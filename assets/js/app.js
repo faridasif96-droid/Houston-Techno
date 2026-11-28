@@ -1,0 +1,330 @@
+/* Houston Techno — shared app layer: store, chrome (header/sidebar/footer/tab bar),
+   components, animations. Each page calls HT.page(render). */
+(function () {
+  const D = window.HT_DATA;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  /* ---------------- Icons (paths from the Paper file) ---------------- */
+  const heartPath = '<path fill="currentColor" d="m15.25 2.615.694.75.75-.748A8.88 8.88 0 0 1 24.538.122C28.844.839 32 4.565 32 8.934v.363a9.6 9.6 0 0 1-2.975 6.843L17.731 26.684a2.6 2.6 0 0 1-3.462 0L2.974 16.14A9.6 9.6 0 0 1 0 9.297v-.363C0 4.565 3.158.839 7.463.122c2.793-.475 5.75.454 7.787 2.493Zm.694 4.994-2.813-2.925a5.9 5.9 0 0 0-5.175-1.604A5.92 5.92 0 0 0 3 8.934v.363a6.6 6.6 0 0 0 2.021 4.65L16 24.197l10.981-10.25A6.6 6.6 0 0 0 29 9.297v-.363a5.92 5.92 0 0 0-4.956-5.854 5.9 5.9 0 0 0-5.175 1.604Z"/>';
+  const I = {
+    logo: '<svg viewBox="0 0 30 30" aria-hidden="true"><path fill="currentColor" d="M14.998 0C11.02 0 7.205 1.581 4.392 4.395 1.579 7.208 0 11.023 0 15.002c0 3.978 1.581 7.793 4.395 10.606C7.208 28.421 11.023 30 15.002 30c1.97 0 3.92-.388 5.74-1.142a14.998 14.998 0 0 0 8.117-8.119A15 15 0 0 0 30 14.998a14.997 14.997 0 0 0-9.261-13.857A15 15 0 0 0 14.998 0Zm6.03 15.576a40 40 0 0 0-2.551-3.305 30 30 0 0 0-2.751-2.803c-.985-.859-2.059-1.674-3.238-2.243a14 14 0 0 0-2.453-.914c-.095-.025-.354-.143-.429-.025-.048.073-.01.209-.004.289l.067.525c.252 2.093.347 4.304-.304 6.339a7 7 0 0 1-1.832 2.873c-.704.646-1.708 1.296-2.705 1.248a2 2 0 0 1-.552-.101c-1.067-.359-1.13-1.51-1.137-2.459a12 12 0 0 1 .369-3.025 11.94 11.94 0 0 1 7.531-8.239 12 12 0 0 1 3.959-.677 11.94 11.94 0 0 1 9.915 5.347c.545.832.983 1.731 1.305 2.669.106.296.198.596.278.898.249.989.375 2.008.368 3.025-.014 1.918-.631 4.034-3.039 3.019-1.137-.481-2.086-1.452-2.792-2.441Z"/></svg>',
+    search: '<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M26 13a12.9 12.9 0 0 1-2.5 7.669l7.912 7.918a2.003 2.003 0 0 1-2.831 2.832L20.669 23.5A12.9 12.9 0 0 1 13 26C5.819 26 0 20.181 0 13S5.819 0 13 0s13 5.819 13 13Zm-13 9a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z"/></svg>',
+    heart: `<svg viewBox="0 0 32 27.37" aria-hidden="true">${heartPath}</svg>`,
+    heartSm: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.5-9.3C1 7.6 3.4 4 7 4c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.6 0 6 3.6 4.5 7.2-2 4.7-9.5 9.3-9.5 9.3Z" stroke-linejoin="round"/></svg>',
+    ticket: '<svg viewBox="0 0 36 24" aria-hidden="true"><path fill="currentColor" d="M4 0a4 4 0 0 0-4 4v4c0 .55.462.981.981 1.163a2.997 2.997 0 0 1 0 5.674C.462 15.019 0 15.45 0 16v4a4 4 0 0 0 4 4h28a4 4 0 0 0 4-4v-4c0-.55-.463-.981-.981-1.163a2.997 2.997 0 0 1 0-5.674C35.537 8.981 36 8.55 36 8V4a4 4 0 0 0-4-4H4Zm4 7v10a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1ZM6 6a2 2 0 0 1 2-2h20a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6Z"/></svg>',
+    user: '<svg viewBox="0 0 28 32" aria-hidden="true"><path fill="currentColor" d="M19 8a5 5 0 1 0-10 0 5 5 0 0 0 10 0ZM6 8a8 8 0 1 1 16 0A8 8 0 0 1 6 8Zm-2.919 21h21.838c-.556-3.956-3.956-7-8.063-7h-5.712c-4.106 0-7.507 3.044-8.063 7ZM0 30.144C0 23.987 4.988 19 11.144 19h5.712C23.013 19 28 23.987 28 30.144A1.856 1.856 0 0 1 26.144 32H1.856A1.856 1.856 0 0 1 0 30.144Z"/></svg>',
+    home: '<svg viewBox="0 0 30 30" aria-hidden="true"><path fill="currentColor" d="M15 1.5c.43 0 .85.15 1.18.43l11.5 9.6c.43.36.69.9.69 1.47V26a2.5 2.5 0 0 1-2.5 2.5H19a1.5 1.5 0 0 1-1.5-1.5v-7h-5v7a1.5 1.5 0 0 1-1.5 1.5H4.13A2.5 2.5 0 0 1 1.63 26V13c0-.57.26-1.1.69-1.47l11.5-9.6c.33-.28.75-.43 1.18-.43Zm0 3.42L4.63 13.6v11.9H9.5v-7A1.5 1.5 0 0 1 11 17h8a1.5 1.5 0 0 1 1.5 1.5v7h4.87V13.6L15 4.92Z"/></svg>',
+    pin: '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M13.33 6.67c0 3.33-3.69 6.8-4.93 7.87a.67.67 0 0 1-.8 0C6.36 13.47 2.67 10 2.67 6.67a5.33 5.33 0 0 1 10.66 0Z" fill="none" stroke="#FF7E7E" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="6.67" r="2" fill="none" stroke="#FF7E7E" stroke-width="1.8"/></svg>',
+    arrowR: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8h10m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    chevR: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    chevL: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m15 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
+    menu: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+    close: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+    closeSm: '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
+    check: '<svg viewBox="0 0 36 36" aria-hidden="true"><path d="m9 18.5 6 6 12-13" fill="none" stroke="#0A0A0B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 10h17M8 3v4m8-4v4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    venue: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11s-7-6-7-11a7 7 0 0 1 14 0Z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="10" r="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>',
+    wave: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 12h2l2-6 3 12 3-9 2 6 2-3h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    history: '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6M3.5 4v4h4M12 8v4l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  };
+
+  /* ---------------- Store (localStorage, fails soft) ---------------- */
+  const KEY = "houston-techno:v1";
+  const fresh = () => ({ cart: [], wishlist: [...D.seedWishlist], orders: JSON.parse(JSON.stringify(D.seedOrders)), follows: [], recent: ["Acid", "SonicFlow", "Industrial", "Warehouse Live"], profile: { name: "John Doe", email: "john.doe@example.com", bio: "Houston based techno enthusiast. Lover of Acid and Detroit sounds." }, prefs: { notify: true, newsletter: false, twofa: false } });
+  let state;
+  try { state = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch (e) { state = fresh(); }
+  state = { ...fresh(), ...state };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* private mode */ } document.dispatchEvent(new CustomEvent("ht:change")); };
+
+  /* ---------------- Lookups + formatting ---------------- */
+  const byId = (list) => Object.fromEntries(list.map((x) => [x.id, x]));
+  const EV = byId(D.events), AR = byId(D.artists), GE = byId(D.genres);
+  const parseDate = (iso, t = "00:00") => new Date(`${iso}T${t}:00`);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const isUpcoming = (e) => parseDate(e.date) >= today;
+  const fmt = (iso, o) => parseDate(iso).toLocaleDateString("en-US", o);
+  const fmtShort = (iso) => fmt(iso, { month: "short", day: "2-digit" });
+  const fmtLong = (iso) => fmt(iso, { month: "long", day: "numeric", year: "numeric" });
+  const fmtDay = (iso) => fmt(iso, { weekday: "long", month: "long", day: "numeric" });
+  const money = (n) => (n === 0 ? "Free" : `$${n.toFixed(2)}`);
+  const venueName = (id) => D.venues[id]?.name || id;
+  const tierPrice = (e, tier) => (e.price === 0 ? 0 : tier === "vip" ? +(e.price + 20).toFixed(2) : e.price);
+  const FEE = 2.5;
+  const lineFee = (e, qty) => (e.price === 0 ? 0 : FEE * qty);
+  const sortByDate = (a, b) => parseDate(a.date, a.start) - parseDate(b.date, b.start);
+  const upcomingEvents = () => D.events.filter(isUpcoming).sort(sortByDate);
+  const qs = (k) => new URLSearchParams(location.search).get(k);
+
+  const cart = {
+    items: () => state.cart.filter((i) => EV[i.eventId]),
+    count: () => cart.items().reduce((s, i) => s + i.qty, 0),
+    add(eventId, qty = 1, tier = "ga") {
+      const ex = state.cart.find((i) => i.eventId === eventId && i.tier === tier);
+      if (ex) ex.qty = Math.min(10, ex.qty + qty); else state.cart.push({ eventId, qty, tier });
+      save(); bump(".cart-count");
+    },
+    set(idx, qty) { const it = state.cart[idx]; if (!it) return; it.qty = Math.max(1, Math.min(10, qty)); save(); },
+    remove(idx) { state.cart.splice(idx, 1); save(); },
+    totals() {
+      let sub = 0, fee = 0;
+      cart.items().forEach((i) => { const e = EV[i.eventId]; sub += tierPrice(e, i.tier) * i.qty; fee += lineFee(e, i.qty); });
+      return { sub, fee, total: sub + fee };
+    },
+  };
+  const wish = {
+    has: (id) => state.wishlist.includes(id),
+    toggle(id) {
+      const on = !wish.has(id);
+      state.wishlist = on ? [...state.wishlist, id] : state.wishlist.filter((x) => x !== id);
+      save(); bump(".wish-count");
+      return on;
+    },
+  };
+  const orders = {
+    all: () => state.orders.filter((o) => o.items.every((i) => EV[i.eventId])),
+    place() {
+      const items = cart.items();
+      if (!items.length) return null;
+      const t = cart.totals();
+      const id = "HT-" + Math.floor(10000 + Math.random() * 89999);
+      state.orders.unshift({ id, items: JSON.parse(JSON.stringify(items)), status: "upcoming", placed: new Date().toISOString().slice(0, 10), total: t.total });
+      state.cart = [];
+      save();
+      return id;
+    },
+    total(o) { return o.total ?? o.items.reduce((s, i) => { const e = EV[i.eventId]; return s + tierPrice(e, i.tier) * i.qty + lineFee(e, i.qty); }, 0); },
+  };
+
+  /* ---------------- UI helpers ---------------- */
+  function bump(sel) { $$(sel).forEach((b) => { b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); }); }
+  function toast(msg, link) {
+    let wrap = $(".toast-wrap");
+    if (!wrap) { wrap = document.createElement("div"); wrap.className = "toast-wrap"; wrap.setAttribute("role", "status"); wrap.setAttribute("aria-live", "polite"); document.body.appendChild(wrap); }
+    const t = document.createElement("div");
+    t.className = "toast";
+    t.innerHTML = `<span class="dot"></span><span>${esc(msg)}</span>${link ? `<a href="${link.href}">${esc(link.label)}</a>` : ""}`;
+    wrap.appendChild(t);
+    while (wrap.children.length > 3) wrap.firstElementChild.remove();
+    setTimeout(() => { t.classList.add("out"); t.addEventListener("animationend", () => t.remove(), { once: true }); }, 3200);
+  }
+  function confirmDialog({ title, body, ok = "Confirm", danger = false }) {
+    return new Promise((res) => {
+      const prev = document.activeElement;
+      const b = document.createElement("div");
+      b.className = "dialog-backdrop";
+      b.innerHTML = `<div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t"><h3 id="dlg-t">${esc(title)}</h3><p>${esc(body)}</p><div class="actions"><button class="btn btn-ghost btn-sm" data-x>Cancel</button><button class="btn ${danger ? "btn-danger" : "btn-primary"} btn-sm" data-ok>${esc(ok)}</button></div></div>`;
+      const done = (v) => { b.remove(); document.removeEventListener("keydown", onKey); prev?.focus?.(); res(v); };
+      const onKey = (e) => { if (e.key === "Escape") done(false); };
+      b.addEventListener("click", (e) => { if (e.target === b || e.target.closest("[data-x]")) done(false); else if (e.target.closest("[data-ok]")) done(true); });
+      document.addEventListener("keydown", onKey);
+      document.body.appendChild(b);
+      $("[data-ok]", b).focus();
+    });
+  }
+  function highlight(text, q) {
+    const t = esc(text);
+    if (!q) return t;
+    const re = new RegExp(`(${esc(q).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "ig");
+    return t.replace(re, "<mark>$1</mark>");
+  }
+
+  /* ---------------- Components ---------------- */
+  const heartBtn = (id, label) => `<button class="heart" type="button" data-wish="${id}" aria-pressed="${wish.has(id)}" aria-label="Save ${esc(label)} to wishlist">${I.heartSm}</button>`;
+  function eventCard(e, opts = {}) {
+    const g = GE[e.genre];
+    return `<article class="event-card">
+      <div class="media"><img src="${e.img}" alt="" loading="lazy"><span class="badge">${esc(e.artist ? AR[e.artist].tag : g.name)}</span>${heartBtn(e.id, e.title)}</div>
+      <div class="body">
+        <div class="row"><h3><a class="card-link" href="event.html?id=${e.id}">${esc(e.title)}</a></h3><span class="date">${fmtShort(e.date)}</span></div>
+        ${opts.venue ? `<p class="desc" style="-webkit-line-clamp:1">${esc(e.artist ? e.subtitle + " · " : "")}${esc(venueName(e.venue))}</p>` : `<p class="desc">${esc(e.blurb)}</p>`}
+        ${opts.buy ? `<div class="foot"><span class="price">${money(e.price)}</span><a class="btn btn-primary btn-sm" href="event.html?id=${e.id}">${e.price === 0 ? "Reserve" : "Get tickets"}</a></div>` : ""}
+      </div>
+    </article>`;
+  }
+  function genreTile(g) {
+    const n = upcomingEvents().filter((e) => e.genre === g.id).length;
+    return `<a class="genre-tile" href="genre.html?g=${g.id}"><div class="media"><img src="${g.thumb}" alt="" loading="lazy"></div><div class="txt"><span class="k">Genre</span><span class="v">${g.name}</span><span class="n">${n} upcoming</span></div></a>`;
+  }
+  function eventRow(e) {
+    return `<div class="event-row">
+      <div class="when"><div class="m">${fmt(e.date, { month: "short" })}</div><div class="d">${fmt(e.date, { day: "2-digit" })}</div></div>
+      <div><h3><a href="event.html?id=${e.id}">${esc(e.title)}</a></h3><div class="venue">${esc(venueName(e.venue))}</div></div>
+      <div class="price">${money(e.price)}</div>
+      <a class="btn btn-primary btn-sm" href="event.html?id=${e.id}">${e.price === 0 ? "Reserve" : "Get tickets"}</a>
+    </div>`;
+  }
+  function artistCard(a, opts = {}) {
+    return `<article class="artist-card">
+      <div class="media"><img src="${a.img}" alt="" loading="lazy">${heartBtn(a.id, a.name)}</div>
+      <div class="body">${opts.isNew ? '<span class="badge badge-solid" style="align-self:flex-start">New</span>' : ""}
+        <h3><a class="card-link" href="event.html?id=${a.id}">${esc(a.name)}</a></h3>
+        <div class="meta"><span class="g">${esc(a.tag)}</span><span class="f">${(a.followers / 1000).toFixed(1)}k followers</span></div>
+      </div></article>`;
+  }
+
+  /* ---------------- Chrome ---------------- */
+  const page = document.body.dataset.page || "";
+  const navCur = (p) => (p === page ? ' aria-current="page"' : "");
+  function header() {
+    return `<header class="site-header">
+      <div class="header-left">
+        <button class="menu-btn" type="button" data-drawer aria-label="Open menu">${I.menu}</button>
+        <a class="logo" href="index.html" aria-label="Houston Techno home">${I.logo}<span>Houston Techno</span></a>
+        <nav class="main-nav" aria-label="Main"><a href="events.html"${navCur("events")}>Events</a><a href="artists.html"${navCur("artists")}>Artists</a><a href="schedule.html"${navCur("schedule")}>Schedule</a></nav>
+      </div>
+      <div class="header-right">
+        ${page === "search" ? "" : `<div class="header-search">
+          <form action="search.html" role="search"><span class="muted">${I.search}</span><input type="search" name="q" placeholder="Search events…" autocomplete="off" aria-label="Search" aria-controls="typeahead" aria-expanded="false"></form>
+          <div class="typeahead" id="typeahead" role="listbox"></div>
+        </div>`}
+        <div class="header-icons">
+          <a class="icon-btn" href="wishlist.html" aria-label="Wishlist">${I.heart}<span class="count-badge wish-count"></span></a>
+          <a class="icon-btn" href="cart.html" aria-label="Cart">${I.ticket}<span class="count-badge cart-count"></span></a>
+          <a class="icon-btn" href="account.html" aria-label="Account">${I.user}<span class="label user-name">${esc(state.profile.name)}</span></a>
+        </div>
+      </div>
+    </header>
+    <header class="m-header">
+      <button class="m-btn m-menu" type="button" data-drawer aria-label="Open menu">${I.menu}</button>
+      <a class="logo" href="index.html" aria-label="Houston Techno home">${I.logo}<span>Houston Techno</span></a>
+      <a class="m-btn m-wish" href="wishlist.html" aria-label="Wishlist">${I.heart}<span class="count-badge wish-count"></span></a>
+    </header>`;
+  }
+  function sidebar() {
+    const cat = qs("g");
+    return `<aside class="sidebar" aria-label="Browse">
+      <div class="side-group"><div class="label">Categories</div><nav class="side-cats">
+        <a href="events.html"${page === "home" ? ' aria-current="page"' : ""}>Browse All</a>
+        ${D.genres.map((g) => `<a href="genre.html?g=${g.id}"${cat === g.id ? ' aria-current="page"' : ""}>${g.name}</a>`).join("")}
+      </nav></div>
+      <div class="side-group"><div class="label">Location</div><div class="side-loc">${I.pin}<span>Houston, TX</span></div></div>
+      <div class="side-group"><div class="label">Trending Venues</div><nav class="side-venues">${D.trendingVenues.map((v) => `<a href="search.html?q=${encodeURIComponent(D.venues[v].name)}">${D.venues[v].name}</a>`).join("")}</nav></div>
+    </aside>`;
+  }
+  function footer() {
+    return `<footer class="site-footer"><div class="footer-inner">
+      <div><a class="logo" href="index.html">${I.logo}<span>Houston Techno</span></a><p class="footer-blurb">Tickets, artists and the full schedule for Houston's underground electronic scene.</p></div>
+      <div><h4>Explore</h4><ul><li><a href="events.html">Events</a></li><li><a href="artists.html">Artists</a></li><li><a href="schedule.html">Schedule</a></li><li><a href="search.html">Search</a></li></ul></div>
+      <div><h4>Genres</h4><ul>${D.genres.map((g) => `<li><a href="genre.html?g=${g.id}">${g.name}</a></li>`).join("")}</ul></div>
+      <div><h4>Account</h4><ul><li><a href="account.html">Profile</a></li><li><a href="orders.html">My Orders</a></li><li><a href="wishlist.html">Wishlist</a></li><li><a href="cart.html">Cart</a></li></ul></div>
+    </div><p class="footer-legal">© ${new Date().getFullYear()} Houston Techno · Shipping signal since 2012</p></footer>`;
+  }
+  function tabbar() {
+    const t = (href, p, icon, label, extra = "") => `<a href="${href}"${page === p ? ' aria-current="page"' : ""}>${icon}<span>${label}</span>${extra}</a>`;
+    return `<nav class="tabbar" aria-label="Primary">${t("index.html", "home", I.home, "Home")}${t("search.html", "search", I.search, "Search")}${t("cart.html", "cart", I.ticket, "Tickets", '<span class="count-badge cart-count"></span>')}${t("account.html", "account", I.user, "Profile")}</nav>`;
+  }
+  function drawer() {
+    return `<div class="drawer-backdrop" data-drawer-close></div>
+    <aside class="drawer" aria-label="Menu">
+      <div class="drawer-top"><a class="logo" href="index.html">${I.logo}<span>Houston Techno</span></a><button class="drawer-close" data-drawer-close aria-label="Close menu">${I.close}</button></div>
+      <nav class="drawer-nav"><a href="index.html"${navCur("home")}>Home</a><a href="events.html"${navCur("events")}>Events</a><a href="artists.html"${navCur("artists")}>Artists</a><a href="schedule.html"${navCur("schedule")}>Schedule</a><a href="search.html"${navCur("search")}>Search</a><a href="wishlist.html"${navCur("wishlist")}>Wishlist</a><a href="orders.html"${navCur("orders")}>My Orders</a></nav>
+      <div class="side-group"><div class="label">Genres</div><div class="chip-row">${D.genres.map((g) => `<a class="chip chip-light" href="genre.html?g=${g.id}">${g.name}</a>`).join("")}</div></div>
+      <div class="side-group"><div class="label">Trending Venues</div><nav class="side-venues">${D.trendingVenues.map((v) => `<a href="search.html?q=${encodeURIComponent(D.venues[v].name)}">${D.venues[v].name}</a>`).join("")}</nav></div>
+    </aside>`;
+  }
+  function updateBadges() {
+    const c = cart.count(), w = state.wishlist.filter((id) => EV[id]).length;
+    $$(".cart-count").forEach((b) => { b.textContent = c; b.classList.toggle("show", c > 0); });
+    $$(".wish-count").forEach((b) => { b.textContent = w; b.classList.toggle("show", w > 0); });
+  }
+
+  function mountChrome() {
+    const main = $("#main");
+    document.body.insertAdjacentHTML("afterbegin", `<a class="skip-link" href="#main">Skip to content</a>${header()}`);
+    if (document.body.dataset.sidebar === "true") {
+      const shell = document.createElement("div");
+      shell.className = "shell";
+      main.parentNode.insertBefore(shell, main);
+      shell.insertAdjacentHTML("afterbegin", sidebar());
+      shell.appendChild(main);
+    }
+    if (document.body.dataset.footer !== "false") document.body.insertAdjacentHTML("beforeend", footer());
+    document.body.insertAdjacentHTML("beforeend", tabbar() + drawer());
+    updateBadges();
+    setupTypeahead();
+  }
+
+  /* Shared search used by header typeahead + search page */
+  function searchAll(q) {
+    q = q.trim().toLowerCase();
+    if (!q) return { events: [], artists: [], genres: [], venues: [] };
+    const has = (s) => String(s).toLowerCase().includes(q);
+    return {
+      artists: D.artists.filter((a) => has(a.name) || has(a.tag)),
+      events: upcomingEvents().filter((e) => has(e.title) || has(e.subtitle) || has(venueName(e.venue)) || has(GE[e.genre].name) || (e.artist && has(AR[e.artist].tag))),
+      genres: D.genres.filter((g) => has(g.name)),
+      venues: Object.entries(D.venues).filter(([, v]) => has(v.name) || has(v.area)).map(([id, v]) => ({ id, ...v })),
+    };
+  }
+  function setupTypeahead() {
+    const input = $(".header-search input"), box = $("#typeahead");
+    if (!input) return;
+    let idx = -1;
+    const close = () => { box.classList.remove("open"); input.setAttribute("aria-expanded", "false"); idx = -1; };
+    input.addEventListener("input", () => {
+      const q = input.value.trim();
+      if (!q) return close();
+      const r = searchAll(q);
+      const rows = [
+        ...r.artists.slice(0, 3).map((a) => ({ href: `event.html?id=${a.id}`, img: a.img, t: a.name, s: `Artist · ${a.tag}` })),
+        ...r.genres.slice(0, 2).map((g) => ({ href: `genre.html?g=${g.id}`, img: g.thumb, t: g.name, s: "Genre" })),
+        ...r.events.filter((e) => !e.artist).slice(0, 2).map((e) => ({ href: `event.html?id=${e.id}`, img: e.img, t: e.title, s: `${fmtShort(e.date)} · ${venueName(e.venue)}` })),
+        ...r.venues.slice(0, 2).map((v) => ({ href: `search.html?q=${encodeURIComponent(v.name)}`, img: null, t: v.name, s: `Venue · ${v.area}` })),
+      ].slice(0, 6);
+      box.innerHTML = (rows.length ? rows.map((x) => `<a role="option" href="${x.href}">${x.img ? `<img src="${x.img}" alt="">` : `<span class="ta-ico">${I.venue}</span>`}<span><span class="ta-title">${highlight(x.t, q)}</span><span class="ta-sub">${esc(x.s)}</span></span></a>`).join("") : `<div class="ta-empty">No quick matches for “${esc(q)}”</div>`) + `<a class="ta-all" href="search.html?q=${encodeURIComponent(q)}">See all results ${I.arrowR}</a>`;
+      box.classList.add("open"); input.setAttribute("aria-expanded", "true"); idx = -1;
+    });
+    input.addEventListener("keydown", (e) => {
+      const opts = $$("a", box);
+      if (!box.classList.contains("open") || !opts.length) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        idx = (idx + (e.key === "ArrowDown" ? 1 : -1) + opts.length) % opts.length;
+        opts.forEach((o, i) => o.classList.toggle("is-focus", i === idx));
+      } else if (e.key === "Enter" && idx >= 0) { e.preventDefault(); location.href = opts[idx].href; }
+      else if (e.key === "Escape") close();
+    });
+    document.addEventListener("click", (e) => { if (!e.target.closest(".header-search")) close(); });
+    $(".header-search form").addEventListener("submit", (e) => { if (!input.value.trim()) e.preventDefault(); });
+  }
+
+  /* Global delegated interactions */
+  function setDrawer(open) {
+    document.body.classList.toggle("drawer-open", open);
+    if (open) $(".drawer-close")?.focus();
+  }
+  document.addEventListener("click", (e) => {
+    const w = e.target.closest("[data-wish]");
+    if (w) {
+      e.preventDefault();
+      const id = w.dataset.wish, on = wish.toggle(id), name = EV[id]?.title || id;
+      $$(`[data-wish="${id}"]`).forEach((b) => { b.setAttribute("aria-pressed", on); b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); });
+      toast(on ? `${name} saved to your wishlist` : `${name} removed from wishlist`, on ? { href: "wishlist.html", label: "View" } : null);
+      document.dispatchEvent(new CustomEvent("ht:wish", { detail: { id, on } }));
+      return;
+    }
+    if (e.target.closest("[data-drawer]")) setDrawer(true);
+    if (e.target.closest("[data-drawer-close]")) setDrawer(false);
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("drawer-open")) setDrawer(false); });
+  document.addEventListener("ht:change", updateBadges);
+  window.addEventListener("storage", (e) => { if (e.key === KEY) { try { state = { ...fresh(), ...JSON.parse(e.newValue) }; } catch (_) {} updateBadges(); } });
+
+  /* Content no longer fades in on scroll (taste rule: no scroll-reveal on cards or sections).
+     The hero enters once on load via CSS; reveal() stays as a no-op so page scripts keep working. */
+  function reveal() {}
+
+  function pageInit(render) {
+    const go = () => {
+      mountChrome();
+      render($("#main"));
+    };
+    document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", go) : go();
+  }
+
+  window.HT = { D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, searchAll, reveal, page: pageInit, updateBadges };
+})();

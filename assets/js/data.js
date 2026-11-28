@@ -1,0 +1,246 @@
+/* Houston Techno — content data.
+   Names and dates were normalised from the Paper file (e.g. "DJ Zone" → DJ Zane,
+   "EchoLove"/"EchoHive" → EchoWave) and events moved to upcoming dates. */
+(function () {
+  const img = (n) => `assets/img/${n}.webp`;
+
+  const venues = {
+    "toyota-center": { name: "Toyota Center", area: "Downtown" },
+    "house-of-blues": { name: "House of Blues", area: "Downtown" },
+    "nrg-stadium": { name: "NRG Stadium", area: "NRG Park" },
+    "the-factory": { name: "The Factory", area: "EaDo" },
+    "warehouse-live": { name: "Warehouse Live", area: "EaDo" },
+    "the-astorian": { name: "The Astorian", area: "Sixth Ward" },
+    "stereo-live": { name: "Stereo Live", area: "Westchase" },
+    "white-oak": { name: "White Oak Music Hall", area: "Near Northside" },
+    "numbers": { name: "Numbers Nightclub", area: "Montrose" },
+    "scout-bar": { name: "Scout Bar", area: "Clear Lake" },
+    "the-silo": { name: "The Silo", area: "Second Ward" },
+    "bauhaus": { name: "Bauhaus Houston", area: "Midtown" },
+    "iron-horse": { name: "Iron Horse Warehouse", area: "Fifth Ward" },
+    "post-oak": { name: "Post Oak Hilton Ballroom", area: "Uptown" },
+    "miller": { name: "Miller Outdoor Theatre", area: "Hermann Park" },
+    "smart-financial": { name: "Smart Financial Centre", area: "Sugar Land" },
+    "skyline": { name: "Skyline Event Hall", area: "Downtown" },
+    "jade-garden": { name: "Jade Garden Amphitheater", area: "Hermann Park" },
+    "harmony-center": { name: "Harmony Center", area: "Galleria" },
+    "east-end-lot": { name: "East End Rail Yard", area: "East End" },
+  };
+  const trendingVenues = ["toyota-center", "house-of-blues", "nrg-stadium", "the-factory"];
+
+  const genres = [
+    {
+      id: "house", name: "House", thumb: img("g-house-thumb"), hero: img("g-house-hero"), mobile: img("m-house"), pill: img("pill-house"),
+      blurb: "Born in Chicago warehouses and raised in Houston clubs. Four-to-the-floor kicks, soulful chords and rolling basslines: the warm heartbeat of the dance floor.",
+      top: [
+        { name: "Deepchord", role: "Atmos / Dub", img: img("h-deepchord") },
+        { name: "Fluxion", role: "Minimal Dub", img: img("h-fluxion") },
+        { name: "Moritz von Oswald", role: "The Master", img: img("h-moritz") },
+        { name: "Rod Modell", role: "Field Recording / Dub", img: img("h-rodmodell") },
+      ],
+      related: ["minimal", "detroit", "trance"],
+    },
+    {
+      id: "acid", name: "Acid", thumb: img("g-acid-thumb"), hero: img("g-acid-hero"), mobile: img("m-acid"), pill: img("ac-3"),
+      blurb: "The sound of the Roland TB-303. Squelching filters, resonating basslines, and high-energy warehouse energy that defined a generation of ravers.",
+      top: [
+        { name: "Richie Hawtin", role: "Acid Legend", img: img("ac-1") },
+        { name: "Tin Man", role: "Neo-Acid", img: img("ac-2") },
+        { name: "Boston 168", role: "Analog Explorers", img: img("ac-3") },
+        { name: "Hardfloor", role: "303 Kings", img: img("ac-4") },
+      ],
+      related: ["industrial", "trance", "house"],
+    },
+    {
+      id: "industrial", name: "Industrial", thumb: img("g-industrial-thumb"), hero: img("g-industrial-hero"), mobile: img("m-industrial"), pill: img("a-darkmatter"),
+      blurb: "Cold, mechanical, and uncompromising. Industrial techno fuses harsh rhythmic noise with heavy four-to-the-floor beats for an abrasive, powerful experience.",
+      top: [
+        { name: "Perc", role: "The Architect", img: img("in-1") },
+        { name: "Paula Temple", role: "Noise Queen", img: img("in-2") },
+        { name: "Ancient Methods", role: "Pitch Black", img: img("in-3") },
+        { name: "I Hate Models", role: "Melodic Industrial", img: img("in-4") },
+      ],
+      related: ["acid", "detroit", "minimal"],
+    },
+    {
+      id: "detroit", name: "Detroit", thumb: img("g-detroit-thumb"), hero: img("g-detroit-hero"), mobile: img("m-detroit"), pill: img("pill-detroit"),
+      blurb: "The birthplace of techno. Soulful, futuristic, and deeply rhythmic. Detroit techno is about the marriage of the motor city and the machine soul.",
+      top: [
+        { name: "Jeff Mills", role: "The Wizard", img: img("de-1") },
+        { name: "Juan Atkins", role: "Originator", img: img("de-2") },
+        { name: "Kevin Saunderson", role: "Soulful Techno", img: img("de-3") },
+        { name: "Robert Hood", role: "Minimal Detroit", img: img("de-4") },
+      ],
+      related: ["house", "minimal", "industrial"],
+    },
+    {
+      id: "trance", name: "Trance", thumb: img("tr-4"), hero: img("g-trance-tex"), mobile: img("tr-2"), pill: img("tr-3"),
+      blurb: "Ethereal, uplifting, and profoundly melodic. Trance is where long builds, shimmering synths and euphoric breakdowns lift the whole room.",
+      top: [
+        { name: "Liam Rivers", role: "The Enchanter", img: img("tr-1") },
+        { name: "Marco Vega", role: "Pioneer", img: img("tr-2") },
+        { name: "Ethan Carter", role: "Groovy Techno", img: img("tr-3") },
+        { name: "Victor Lane", role: "Subtle Trance", img: img("tr-4") },
+      ],
+      related: ["acid", "house", "minimal"],
+    },
+    {
+      id: "minimal", name: "Minimal", thumb: img("m-minimal"), hero: img("m-minimal"), mobile: img("m-minimal"), pill: img("pill-ambient"),
+      blurb: "Less is more. Stripped-back grooves, hypnotic repetition and micro-detail that rewards close listening on a dark floor at 3 a.m.",
+      top: [
+        { name: "Sqenix", role: "Micro-House", img: img("a-sqenix") },
+        { name: "Qausar", role: "Hypnotic", img: img("a-qausar") },
+        { name: "DJ Zane", role: "Deep Minimal", img: img("a-djzane") },
+        { name: "HWoev", role: "Dub Minimal", img: img("a-hwoev") },
+      ],
+      related: ["house", "detroit", "trance"],
+    },
+  ];
+
+  // Artists — each headlines one event (artist id === event id).
+  const A = (id, name, genre, tag, image, followers, bio, about, ev) => ({ id, name, genre, tag, img: img(image), followers, bio, about, ev });
+  const artists = [
+    A("cyberpulse", "CyberPulse", "industrial", "Industrial", "a-cyberpulse", 18400,
+      "CyberPulse is a three-piece live electronic band: drum machines, modular synths and a light show that runs to the beat.",
+      "The Convergence Tour stops at House of Blues for one night, with the full audiovisual rig and a two-hour set.",
+      { title: "The Convergence Tour", date: "2027-06-15", start: "22:00", end: "04:00", venue: "house-of-blues", price: 33.99 }),
+    A("sonicflow", "SonicFlow", "trance", "Trance", "a-sonicflow", 22100,
+      "SonicFlow blends innovative synths with organic sounds, crafting an ethereal listening experience.",
+      "SonicFlow is back in Houston for an exclusive night of soaring melodies and atmospheric sounds, with a three-hour extended set.",
+      { title: "Ambient Sessions", date: "2027-08-22", start: "21:00", end: "03:00", venue: "toyota-center", price: 33.99 }),
+    A("echowave", "EchoWave", "house", "House", "a-echowave", 12700,
+      "EchoWave is a dynamic house artist who captivates audiences with deep grooves and infectious energy.",
+      "Expect warm chords, rolling bass and a crowd that doesn't stop moving. EchoWave plays The Astorian with a live keys setup.",
+      { title: "Deep Frequencies", date: "2027-07-06", start: "21:00", end: "02:00", venue: "the-astorian", price: 21.99 }),
+    A("djzane", "DJ Zane", "minimal", "Minimal", "a-djzane", 16900,
+      "DJ Zane is a Houston producer who plays long, bass-heavy minimal sets.",
+      "His tracks are a staple of Houston's after-hours scene. Resident at White Oak Music Hall, Zane brings his marathon minimal set to NRG.",
+      { title: "Zane All Night", date: "2027-09-05", start: "22:00", end: "05:00", venue: "nrg-stadium", price: 27.99 }),
+    A("rhythmnest", "RhythmNest", "detroit", "Detroit", "a-rhythmnest", 14300,
+      "RhythmNest is an experimental electronic duo that merges traditional instrumentation with cutting-edge technology.",
+      "Open Air Houston: a massive 12-hour outdoor techno marathon featuring the world's best selectors in a never-before-seen industrial location.",
+      { title: "Open Air Houston", date: "2027-09-12", start: "14:00", end: "02:00", venue: "warehouse-live", price: 28.99 }),
+    A("darkmatter", "DarkMatter", "industrial", "Industrial", "a-darkmatter", 9800,
+      "DarkMatter plays hard industrial techno at around 140 BPM, with distorted kicks and slow, dark pads.",
+      "DarkMatter takes over Warehouse Live from 23:00 to 05:00: one room, one sound system, no openers.",
+      { title: "Event Horizon", date: "2027-06-28", start: "23:00", end: "05:00", venue: "warehouse-live", price: 28.99 }),
+    A("sonicflux", "SonicFlux", "industrial", "Techno", "a-sonicflux", 32100,
+      "SonicFlux has played Houston hard techno nights since 2014.",
+      "With a career spanning over a decade, SonicFlux has evolved from a local Houston favorite to a global force in the techno scene. His latest EP, \"Neon Void,\" has topped the charts on every major platform. His live sets build slowly and peak late.",
+      { title: "Neon Void Live", date: "2027-10-24", start: "22:00", end: "04:00", venue: "the-factory", price: 31.99 }),
+    A("voidwalker", "VoidWalker", "industrial", "Dark Techno", "a-voidwalker", 21000,
+      "VoidWalker crafts cavernous dark techno: sub-heavy, slow-burning and cinematic.",
+      "A rising name on the Houston circuit, VoidWalker's debut headline show pairs a pitch-black room with a custom laser rig.",
+      { title: "Into the Void", date: "2027-03-13", start: "22:00", end: "03:00", venue: "stereo-live", price: 25.99 }),
+    A("lunarorbit", "LunarOrbit", "house", "Deep House", "a-lunarorbit", 14700,
+      "LunarOrbit makes deep, nocturnal house: dusty drums, lush pads and late-night vocals.",
+      "LunarOrbit's Full Moon Sessions return to The Astorian with a sunrise-to-close extended set.",
+      { title: "Full Moon Sessions", date: "2027-04-03", start: "21:00", end: "03:00", venue: "the-astorian", price: 24.99 }),
+    A("novalink", "NovaLink", "industrial", "EBM", "a-novalink", 9400,
+      "NovaLink fuses EBM swagger with modern techno: driving, physical, and dark.",
+      "Expect live modular hardware, vocals and a body-music workout at Numbers Nightclub.",
+      { title: "Body Electric", date: "2027-04-17", start: "22:00", end: "03:00", venue: "numbers", price: 22.99 }),
+    A("staticdrift", "StaticDrift", "acid", "Acid", "a-staticdrift", 5200,
+      "StaticDrift twists 303 lines into glitchy, hypnotic acid workouts.",
+      "Fresh off a breakout EP, StaticDrift headlines The Silo with an all-hardware acid set.",
+      { title: "Static Acid", date: "2027-05-01", start: "22:00", end: "03:00", venue: "the-silo", price: 21.99 }),
+    A("v1b3", "V1B3", "acid", "Acid Techno", "a-v1b3", 7600,
+      "V1B3 builds kaleidoscopic acid techno with relentless, rolling energy.",
+      "V1B3 lands at Scout Bar for a sweaty, strobe-lit night of acid and rave.",
+      { title: "Kaleidoscope", date: "2027-07-22", start: "22:00", end: "03:00", venue: "scout-bar", price: 22.99 }),
+    A("pulsewave", "PulseWave", "house", "House", "a-pulsewave", 11200,
+      "PulseWave plays peak-time house: vocal hooks, piano stabs and a steady 124 BPM.",
+      "PulseWave brings a joyful, peak-time house set to Numbers Nightclub.",
+      { title: "Pulse Party", date: "2027-01-22", start: "21:00", end: "02:00", venue: "numbers", price: 24.99 }),
+    A("hwoev", "HWoev", "house", "Dub House", "a-hwoev", 6100,
+      "HWoev pushes house into dubby, spacious territory with crisp percussion and deep low end.",
+      "An intimate, sound-system focused night at Scout Bar.",
+      { title: "Dub Rooms", date: "2027-02-05", start: "21:00", end: "02:00", venue: "scout-bar", price: 19.99 }),
+    A("ac1d", "Ac1d", "acid", "Acid", "a-ac1d", 8300,
+      "Ac1d is all squelch and swing: classic 303 acid filtered through a modern lens.",
+      "Ac1d's monthly residency at The Silo returns with special guests.",
+      { title: "Acid Residency", date: "2027-02-12", start: "22:00", end: "03:00", venue: "the-silo", price: 22.99 }),
+    A("sqenix", "Sqenix", "minimal", "Minimal", "a-sqenix", 7200,
+      "Sqenix sculpts micro-detailed minimal grooves that slowly hypnotise the room.",
+      "A long-form, eyes-closed minimal set at Warehouse Live.",
+      { title: "Micro Sessions", date: "2027-02-26", start: "22:00", end: "04:00", venue: "warehouse-live", price: 21.99 }),
+    A("qausar", "Qausar", "minimal", "Techno", "a-qausar", 10400,
+      "Qausar plays hypnotic techno built from long, slowly changing sequences.",
+      "Qausar opens the season at Warehouse Live with a hypnotic, four-hour journey.",
+      { title: "Season Opener", date: "2026-12-04", start: "22:00", end: "03:00", venue: "warehouse-live", price: 24.99 }),
+    A("synth", "Synth", "industrial", "Industrial", "a-synth", 6800,
+      "Synth makes brooding, machine-driven industrial techno with cinematic tension.",
+      "Synth headlines The Factory with a full analogue live set.",
+      { title: "Machine Room", date: "2026-12-11", start: "22:00", end: "03:00", venue: "the-factory", price: 22.99 }),
+    A("retropulse", "RetroPulse", "industrial", "EBM", "a-retropulse", 5900,
+      "RetroPulse channels 80s EBM and new beat into blistering modern techno.",
+      "A neon-lit night of body music at Stereo Live.",
+      { title: "Neon Body", date: "2026-12-18", start: "22:00", end: "03:00", venue: "stereo-live", price: 26.99 }),
+    A("electrowave", "ElectroWave", "detroit", "Electro", "a-electrowave", 8800,
+      "ElectroWave carries the Detroit electro torch with futuristic funk and robotic grooves.",
+      "ElectroWave starts the new year at The Astorian.",
+      { title: "New Year Electro", date: "2027-01-08", start: "21:00", end: "02:00", venue: "the-astorian", price: 21.99 }),
+    A("beatwave", "BeatWave", "detroit", "Detroit", "a-beatwave", 7900,
+      "BeatWave blends soulful Detroit chords with tough, jacking drums.",
+      "BeatWave's Motor City tribute night at White Oak Music Hall.",
+      { title: "Motor City Tribute", date: "2027-01-15", start: "21:00", end: "02:00", venue: "white-oak", price: 23.99 }),
+  ];
+
+  // Genre events without a roster headliner (from the genre pages).
+  const E = (id, title, genre, date, venue, price, image, start = "21:00", end = "02:00") => ({ id, title, genre, date, venue, price, img: img(image), start, end });
+  const extraEvents = [
+    E("bassline-convergence", "Bassline Convergence", "house", "2027-06-12", "the-factory", 25, "g-house-hero"),
+    E("echo-chamber", "Echo Chamber Sessions", "house", "2027-07-05", "house-of-blues", 32, "h-rodmodell"),
+    E("deep-sea-rhythms", "Deep Sea Rhythms", "house", "2027-08-19", "warehouse-live", 20, "h-fluxion"),
+    E("303-day", "303 Day Houston", "acid", "2027-03-03", "numbers", 40, "g-acid-hero"),
+    E("laser-rave", "Laser Rave 2.0", "acid", "2027-07-15", "the-silo", 35, "ac-1"),
+    E("acid-reign", "Acid Reign Live", "acid", "2027-09-02", "bauhaus", 28, "ac-4"),
+    E("concrete-signal", "Concrete Signal", "industrial", "2027-06-30", "stereo-live", 45, "g-industrial-hero"),
+    E("abrasive-nights", "Abrasive Nights", "industrial", "2027-08-12", "white-oak", 38, "in-4"),
+    E("hallow-techno", "Hallow-Techno Industrial", "industrial", "2027-10-31", "iron-horse", 50, "in-1"),
+    E("soul-of-detroit", "Soul of Detroit Tour", "detroit", "2027-07-04", "post-oak", 60, "g-detroit-hero", "20:00", "01:00"),
+    E("motor-city-roots", "Motor City Roots", "detroit", "2027-08-24", "miller", 0, "de-2", "18:00", "23:00"),
+    E("wizard-live", "The Wizard Live", "detroit", "2027-09-18", "smart-financial", 75, "de-1", "20:00", "01:00"),
+    E("trance-vibes", "Trance Vibes Festival", "trance", "2027-07-03", "skyline", 60, "g-trance-tex", "16:00", "02:00"),
+    E("harmony-haven", "Harmony Haven", "trance", "2027-08-28", "jade-garden", 0, "tr-3", "17:00", "23:00"),
+    E("magic-of-trance", "Magic of Trance Show", "trance", "2027-09-25", "harmony-center", 75, "tr-1", "20:00", "02:00"),
+    E("minimal-mondays", "Minimal Mondays", "minimal", "2027-01-04", "numbers", 15, "m-minimal", "21:00", "01:00"),
+    E("reduction", "Reduction: Winter Edition", "minimal", "2026-12-12", "the-silo", 18, "a-sqenix"),
+    E("winter-solstice", "Winter Solstice Rave", "industrial", "2026-12-19", "east-end-lot", 30, "spotlight-stage", "20:00", "04:00"),
+  ];
+
+  const events = [
+    ...artists.map((a) => ({ id: a.id, artist: a.id, title: a.name, subtitle: a.ev.title, genre: a.genre, date: a.ev.date, start: a.ev.start, end: a.ev.end, venue: a.ev.venue, price: a.ev.price, img: a.img, blurb: a.bio, about: a.about })),
+    ...extraEvents.map((e) => {
+      const g = genres.find((x) => x.id === e.genre);
+      return { ...e, artist: null, subtitle: `${g.name} night`, blurb: `${e.title} at ${venues[e.venue].name}. ${g.blurb.split(". ")[0]}.`, about: g.blurb };
+    }),
+  ];
+
+  const collections = [
+    { id: "outdoor", name: "Outdoor Summer Series", img: img("hero-swirl"), match: (e) => ["miller", "jade-garden", "skyline", "east-end-lot"].includes(e.venue) || e.id === "rhythmnest" },
+    { id: "warehouse", name: "Warehouse Raves", img: img("a-sonicflow"), match: (e) => ["warehouse-live", "the-factory", "iron-horse", "the-silo", "east-end-lot"].includes(e.venue) },
+    { id: "underground", name: "Underground Classics", img: img("a-echowave"), match: (e) => ["detroit", "acid", "minimal"].includes(e.genre) },
+  ];
+
+  const residents = [
+    { artist: "sonicflux", venue: "Warehouse Live", tag: "Techno" },
+    { artist: "cyberpulse", venue: "Stereo Live", tag: "Industrial" },
+    { artist: "djzane", venue: "White Oak Music Hall", tag: "Minimal" },
+  ];
+
+  // Seeded demo state (first visit only).
+  const seedWishlist = ["sonicflow", "cyberpulse", "djzane", "echowave", "rhythmnest", "v1b3"];
+  const seedOrders = [
+    { id: "HT-99201", items: [{ eventId: "cyberpulse", qty: 2, tier: "ga" }], status: "upcoming", placed: "2026-10-02" },
+    { id: "HT-99188", items: [{ eventId: "sonicflow", qty: 1, tier: "ga" }], status: "upcoming", placed: "2026-09-21" },
+    { id: "HT-99173", items: [{ eventId: "rhythmnest", qty: 1, tier: "vip" }], status: "upcoming", placed: "2026-09-02" },
+    { id: "HT-98902", items: [{ eventId: "echowave", qty: 2, tier: "ga" }], status: "completed", placed: "2026-06-11", eventDate: "2026-07-06" },
+    { id: "HT-98877", items: [{ eventId: "pulsewave", qty: 1, tier: "ga" }], status: "completed", placed: "2026-05-30", eventDate: "2026-06-20" },
+    { id: "HT-98710", items: [{ eventId: "darkmatter", qty: 2, tier: "ga" }], status: "completed", placed: "2026-04-18", eventDate: "2026-05-16" },
+    { id: "HT-98655", items: [{ eventId: "lunarorbit", qty: 1, tier: "ga" }], status: "completed", placed: "2026-03-02", eventDate: "2026-04-04" },
+    { id: "HT-98590", items: [{ eventId: "ac1d", qty: 1, tier: "ga" }], status: "cancelled", placed: "2026-02-10", eventDate: "2026-03-14" },
+  ];
+
+  window.HT_DATA = { venues, trendingVenues, genres, artists, events, collections, residents, seedWishlist, seedOrders, img };
+})();

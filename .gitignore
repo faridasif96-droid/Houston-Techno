@@ -1,0 +1,9 @@
+# Taste-skill working copies (duplicates of before/ and after/)
+.taste-skill/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+node_modules/
