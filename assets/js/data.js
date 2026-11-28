@@ -218,7 +218,7 @@
   ];
 
   const collections = [
-    { id: "outdoor", name: "Outdoor Summer Series", img: img("hero-swirl"), match: (e) => ["miller", "jade-garden", "skyline", "east-end-lot"].includes(e.venue) || e.id === "rhythmnest" },
+    { id: "outdoor", name: "Outdoor Summer Series", img: img("g-detroit-hero"), match: (e) => ["miller", "jade-garden", "skyline", "east-end-lot"].includes(e.venue) || e.id === "rhythmnest" },
     { id: "warehouse", name: "Warehouse Raves", img: img("a-sonicflow"), match: (e) => ["warehouse-live", "the-factory", "iron-horse", "the-silo", "east-end-lot"].includes(e.venue) },
     { id: "underground", name: "Underground Classics", img: img("a-echowave"), match: (e) => ["detroit", "acid", "minimal"].includes(e.genre) },
   ];

@@ -849,3 +849,13 @@ mark { background: rgba(255, 126, 126, .28); color: inherit; border-radius: 3px;
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
   .reveal { opacity: 1; transform: none; }
 }
+
+/* Events hero: sound-wave terrain (assets/js/wave.js) instead of a photo */
+.hero-wave { border: 1px solid var(--line); }
+.hero-wave .hero-bg { background: radial-gradient(55% 75% at 78% 60%, rgba(255, 77, 109, .16), transparent 70%), var(--bg); }
+.hero-wave .hh-wave { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hero-wave::before { background: linear-gradient(90deg, rgba(10, 10, 11, .9) 0%, rgba(10, 10, 11, .55) 40%, rgba(10, 10, 11, 0) 66%), linear-gradient(0deg, rgba(10, 10, 11, .5) 0%, rgba(10, 10, 11, 0) 30%); }
+@media (max-width: 820px) {
+  .hero-wave::before { background: linear-gradient(180deg, rgba(10, 10, 11, .2) 0%, rgba(10, 10, 11, .55) 55%, rgba(10, 10, 11, .75) 100%); }
+  .hero-wave p { text-shadow: 0 1px 12px rgba(10, 10, 11, .9); }
+}

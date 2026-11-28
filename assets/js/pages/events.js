@@ -6,8 +6,8 @@ HT.page((main) => {
   const st = { when: qs("when") || "all", genre: qs("genre") || "", collection: qs("collection") || "", sort: "date", shown: PAGE };
 
   main.innerHTML = `
-    <section class="hero" data-reveal>
-      <div class="hero-bg"><img src="${D.img("hero-swirl")}" alt="" fetchpriority="high"></div>
+    <section class="hero hero-wave">
+      <div class="hero-bg" aria-hidden="true"><canvas class="hh-wave"></canvas></div>
       <div class="hero-copy">
         <span class="badge badge-solid">${fmtShort(hero.date)} · ${esc(HT.venueName(hero.venue))}</span>
         <h1>RhythmNest: Open Air Houston</h1>
@@ -82,6 +82,7 @@ HT.page((main) => {
   main.querySelector("[data-genre]").addEventListener("change", (e) => { st.genre = e.target.value; st.shown = PAGE; draw(); });
   main.querySelector("[data-sort]").addEventListener("change", (e) => { st.sort = e.target.value; draw(); });
   more.addEventListener("click", () => { st.shown += PAGE; draw(); });
+  if (window.HTWave) window.HTWave(main.querySelector(".hh-wave"));
   draw();
   if (st.collection || st.genre || location.hash === "#upcoming") setTimeout(() => main.querySelector("#upcoming").scrollIntoView(), 60);
 });

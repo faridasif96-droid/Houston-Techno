@@ -6,7 +6,7 @@
 window.HTWave = function (canvas) {
   const ctx = canvas && canvas.getContext("2d");
   if (!ctx) return;
-  const hero = canvas.closest(".home-hero");
+  const hero = canvas.closest(".home-hero, .hero") || canvas.parentElement;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let w = 0, h = 0, dpr = 1, lines = [], raf = 0, visible = true;
   const t0 = performance.now();
