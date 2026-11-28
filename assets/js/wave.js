@@ -1,0 +1,120 @@
+/* Sound-wave terrain for the home hero.
+   Stacked waveform lines drawn on a canvas at device resolution, so it stays sharp
+   at every size. Peaks lean right (around the "Up next" panel) and keep the headline
+   side calm; they swell near the pointer. Pauses off-screen and in hidden tabs;
+   draws one still frame under reduced motion. */
+window.HTWave = function (canvas) {
+  const ctx = canvas && canvas.getContext("2d");
+  if (!ctx) return;
+  const hero = canvas.closest(".home-hero");
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let w = 0, h = 0, dpr = 1, lines = [], raf = 0, visible = true;
+  const t0 = performance.now();
+  const ptr = { x: -9999, y: -9999, k: 0 };
+
+  // Deterministic random so the terrain looks the same on every load
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+  function build() {
+    const r = canvas.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = Math.max(1, Math.round(r.width));
+    h = Math.max(1, Math.round(r.height));
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const narrow = w < 820;
+    const count = narrow ? 30 : 46;
+    seed = 7;
+    lines = Array.from({ length: count }, (_, i) => ({
+      depth: i / (count - 1), // 0 = back (top), 1 = front (bottom)
+      jit: rnd() * 100,
+      bumps: Array.from({ length: 6 }, () => ({
+        c: narrow ? 0.1 + rnd() * 0.8 : 0.34 + rnd() * 0.64, // peaks lean right on desktop
+        s: 0.014 + rnd() * 0.06,
+        a: 0.35 + rnd() * 0.65,
+        sp: 0.35 + rnd() * 0.9,
+        ph: rnd() * Math.PI * 2,
+      })),
+    }));
+  }
+
+  const COLORS = ["255,77,109", "255,104,118", "255,138,128"]; // rose → coral, back to front
+
+  function frame(now) {
+    const t = (now - t0) / 1000;
+    ptr.k += ((ptr.x > -999 ? 1 : 0) - ptr.k) * 0.06; // ease the pointer swell in and out
+    ctx.clearRect(0, 0, w, h);
+    const top = h * 0.16, bottom = h * 1.04, step = Math.max(3, Math.round(w / 320));
+    const amp = Math.min(h * 0.3, 240);
+    for (const L of lines) {
+      const p = L.depth;
+      const y0 = top + (bottom - top) * Math.pow(p, 0.92);
+      const A = amp * (0.3 + 0.85 * p);
+      ctx.beginPath();
+      ctx.moveTo(0, y0);
+      for (let x = 0; x <= w + step; x += step) {
+        const u = x / w;
+        let y = 0;
+        for (const b of L.bumps) {
+          const d = (u - b.c) / b.s;
+          y += b.a * Math.exp(-d * d) * (0.55 + 0.45 * Math.sin(t * b.sp + b.ph));
+        }
+        y += 0.06 * Math.sin(u * 140 + L.jit + t * 3.1) * Math.min(1, y * 2); // fine signal texture on the peaks
+        if (ptr.k > 0.01) {
+          const dx = (x - ptr.x) / 160, dy = (y0 - ptr.y) / 220;
+          y += 0.9 * ptr.k * Math.exp(-dx * dx - dy * dy);
+        }
+        ctx.lineTo(x, y0 - y * A);
+      }
+      // Occlude the lines behind, then stroke (with a soft glow on the front half)
+      ctx.lineTo(w, h);
+      ctx.lineTo(0, h);
+      ctx.closePath();
+      ctx.fillStyle = "#0A0A0B";
+      ctx.fill();
+      const rgb = COLORS[p > 0.66 ? 2 : p > 0.33 ? 1 : 0];
+      if (p > 0.45) {
+        ctx.strokeStyle = "rgba(" + rgb + "," + (0.14 * p).toFixed(3) + ")";
+        ctx.lineWidth = 5;
+        ctx.stroke();
+      }
+      ctx.strokeStyle = "rgba(" + rgb + "," + (0.22 + 0.78 * p).toFixed(3) + ")";
+      ctx.lineWidth = p > 0.8 ? 1.7 : 1.25;
+      ctx.stroke();
+    }
+    if (!still && visible) raf = requestAnimationFrame(frame);
+  }
+
+  function start() {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(frame);
+  }
+
+  build();
+  start();
+
+  // Rebuild whenever the hero's size changes (fonts loading, resize, rotation) so the canvas never stretches
+  const onSize = () => {
+    const r = canvas.getBoundingClientRect();
+    if (Math.round(r.width) === w && Math.round(r.height) === h) return;
+    build();
+    start();
+  };
+  if ("ResizeObserver" in window) new ResizeObserver(onSize).observe(canvas);
+  else window.addEventListener("resize", onSize);
+
+  if (!still) {
+    hero.addEventListener("pointermove", (e) => {
+      const r = canvas.getBoundingClientRect();
+      ptr.x = e.clientX - r.left;
+      ptr.y = e.clientY - r.top;
+    });
+    hero.addEventListener("pointerleave", () => { ptr.x = ptr.y = -9999; });
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible) start(); }).observe(hero);
+    }
+    document.addEventListener("visibilitychange", () => { visible = !document.hidden; if (visible) start(); });
+  }
+};

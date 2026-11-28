@@ -19,16 +19,9 @@ HT.page((main) => {
   ];
   let vibe = vibes[0].id;
 
-  // Equaliser strip: deterministic bar heights/speeds
-  const bars = Array.from({ length: 72 }, (_, i) => {
-    const h = 25 + ((i * 37) % 70), d = 0.9 + ((i * 13) % 9) / 10, dl = ((i * 7) % 10) / 10;
-    return `<i style="--h:${h}%;--d:${d}s;--dl:-${dl}s"></i>`;
-  }).join("");
-
   main.innerHTML = `
     <section class="home-hero" aria-labelledby="hh-title">
-      <div class="hh-bg" aria-hidden="true"><img src="${D.img("hero-swirl")}" alt="" fetchpriority="high"></div>
-      <div class="hh-eq" aria-hidden="true">${bars}</div>
+      <div class="hh-bg" aria-hidden="true"><canvas class="hh-wave"></canvas></div>
       <div class="hh-inner">
         <div class="hh-copy">
           <span class="hh-eyebrow"><span class="live-dot"></span>Houston's electronic music guide</span>
@@ -121,5 +114,6 @@ HT.page((main) => {
     vibe = n.dataset.vibe; drawVibe(); n.focus();
   });
   main.querySelector(".hh-search").addEventListener("submit", (e) => { if (!e.target.q.value.trim()) e.preventDefault(); });
+  if (window.HTWave) window.HTWave(main.querySelector(".hh-wave"));
   drawVibe();
 });
