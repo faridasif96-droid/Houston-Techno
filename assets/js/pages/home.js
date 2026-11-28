@@ -5,7 +5,10 @@ HT.page((main) => {
   const upcoming = upcomingEvents();
   const next = upcoming.slice(0, 5);
   const onSaleArtists = D.artists.filter((a) => HT.isUpcoming(EV[a.id]));
-  const rising = [...onSaleArtists].sort((a, b) => a.followers - b.followers).slice(0, 4);
+  const nextIds = new Set(next.map((e) => e.id));
+  const rising = onSaleArtists.filter((a) => !nextIds.has(a.id)).sort((a, b) => a.followers - b.followers).slice(0, 4);
+  const risingIds = new Set(rising.map((a) => a.id));
+  const soon = upcoming.filter((e) => !nextIds.has(e.id) && !risingIds.has(e.id)).slice(0, 6);
   const countFor = (g) => upcoming.filter((e) => e.genre === g).length;
 
   const vibes = [
@@ -28,12 +31,12 @@ HT.page((main) => {
       <div class="hh-eq" aria-hidden="true">${bars}</div>
       <div class="hh-inner">
         <div class="hh-copy">
-          <span class="hh-eyebrow"><span class="live-dot"></span>Houston · ${upcoming.length} shows on sale</span>
+          <span class="hh-eyebrow"><span class="live-dot"></span>Houston's electronic music guide</span>
           <h1 id="hh-title">Find your <span class="coral">sound</span> in Houston's underground</h1>
           <p class="hh-lede">Discover rising artists and genres you haven't heard yet, then get tickets to their next show in the city.</p>
           <form class="hh-search" action="search.html" role="search">
             <span class="coral">${I.search}</span>
-            <input type="search" name="q" placeholder="Search artists, genres or venues" aria-label="Search artists, genres or venues" autocomplete="off">
+            <input type="search" name="q" placeholder="Artists, genres or venues" aria-label="Search artists, genres or venues" autocomplete="off">
             <button class="btn btn-primary" type="submit">Search</button>
           </form>
           <div class="hh-chips" aria-label="Jump to a genre">
@@ -62,20 +65,20 @@ HT.page((main) => {
       <section class="section sound" aria-labelledby="sound-title">
         <div class="section-head"><div><h2 class="section-title" id="sound-title">What do you want to hear?</h2><p class="section-sub">Pick a vibe and we'll match you with genres, artists and the next show.</p></div></div>
         <div class="vibe-tabs" role="tablist" aria-label="Pick a vibe">
-          ${vibes.map((v) => `<button role="tab" data-vibe="${v.id}" aria-selected="${v.id === vibe}"><strong>${v.name}</strong><span>${v.genres.map((g) => GE[g].name).join(" · ")}</span></button>`).join("")}
+          ${vibes.map((v) => `<button role="tab" data-vibe="${v.id}" aria-selected="${v.id === vibe}"><strong>${v.name}</strong><span>${v.genres.reduce((n, g) => n + countFor(g), 0)} shows · ${D.artists.filter((a) => v.genres.includes(a.genre) && HT.isUpcoming(EV[a.id])).length} artists</span></button>`).join("")}
         </div>
         <div class="vibe-result" id="vibe-result" role="tabpanel" aria-live="polite"></div>
       </section>
 
       <section class="section" aria-labelledby="genres-title">
-        <div class="section-head"><h2 class="section-title" id="genres-title">Browse by genre</h2><a class="link-arrow" href="events.html#genres">All events by genre ${I.arrowR}</a></div>
+        <div class="section-head"><div><h2 class="section-title" id="genres-title">Browse by genre</h2><p class="section-sub">Six sounds, each with its own artists and nights.</p></div><a class="link-arrow" href="events.html#genres">All events by genre ${I.arrowR}</a></div>
         <div class="genre-cards">
           ${D.genres.map((g) => {
-            const names = D.artists.filter((a) => a.genre === g.id).sort((a, b) => b.followers - a.followers).slice(0, 3).map((a) => a.name);
+            const names = [...D.artists.filter((a) => a.genre === g.id).sort((a, b) => b.followers - a.followers).map((a) => a.name), ...upcoming.filter((e) => e.genre === g.id && !e.artist).map((e) => e.title)].slice(0, 3);
             return `<a class="genre-card" href="genre.html?g=${g.id}">
               <img src="${g.mobile}" alt="" loading="lazy">
               <span class="gc-count">${countFor(g.id)} shows</span>
-              <span class="gc-body"><span class="gc-name">${g.name}</span><span class="gc-artists">${names.length ? esc(names.join(", ")) : esc(g.top.slice(0, 3).map((t) => t.name).join(", "))}</span></span>
+              <span class="gc-body"><span class="gc-name">${g.name}</span><span class="gc-artists">${esc(names.join(", "))}</span></span>
             </a>`;
           }).join("")}
         </div>
@@ -87,8 +90,8 @@ HT.page((main) => {
       </section>
 
       <section class="section" aria-labelledby="soon-title">
-        <div class="section-head"><h2 class="section-title" id="soon-title">Coming up</h2><a class="link-arrow" href="events.html#upcoming">View all events ${I.arrowR}</a></div>
-        <div class="event-grid soon-grid">${upcoming.slice(5, 11).map((e) => eventCard(e, { buy: true, venue: true })).join("")}</div>
+        <div class="section-head"><div><h2 class="section-title" id="soon-title">Coming up</h2><p class="section-sub">More shows on sale over the next few months.</p></div><a class="link-arrow" href="events.html#upcoming">View all events ${I.arrowR}</a></div>
+        <div class="event-grid soon-grid">${soon.map((e) => eventCard(e, { buy: true, venue: true })).join("")}</div>
       </section>
     </div>`;
 
