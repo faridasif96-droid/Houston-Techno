@@ -32,3 +32,11 @@ Then open http://localhost:5180.
 ## Screenshots
 
 `before/` and `after/` hold full-page desktop (1440px) and phone (390px) screenshots of every page, before and after the taste-skill polish pass.
+
+## Cache busting
+
+Every local CSS and JS link carries a `?v=` tag (currently `20261129`). After changing CSS or JS, bump it in all pages so browsers fetch the new files:
+
+```sh
+sed -i -E 's/\?v=[0-9]+"/?v='"$(date +%Y%m%d%H%M)"'"/g' *.html
+```
