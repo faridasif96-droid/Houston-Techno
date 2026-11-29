@@ -1,5 +1,5 @@
 /* Home: a discovery page. A simple hero with a live Up next board,
-   a draggable sound map with a synthesized preview, genre cards, rising artists and upcoming shows. */
+   a draggable sound map with a synthesized preview, a genre index, a rising-artist spotlight and a seasonal agenda. */
 HT.page((main) => {
   const { D, AR, GE, EV, esc, eventCard, artistCard, upcomingEvents, fmtShort, fmt, venueName, money, I } = HT;
   const upcoming = upcomingEvents();
@@ -7,9 +7,22 @@ HT.page((main) => {
   const onSaleArtists = D.artists.filter((a) => HT.isUpcoming(EV[a.id]));
   const nextIds = new Set(next.map((e) => e.id));
   const rising = onSaleArtists.filter((a) => !nextIds.has(a.id)).sort((a, b) => a.followers - b.followers).slice(0, 4);
-  const risingIds = new Set(rising.map((a) => a.id));
-  const soon = upcoming.filter((e) => !nextIds.has(e.id) && !risingIds.has(e.id)).slice(0, 6);
   const countFor = (g) => upcoming.filter((e) => e.genre === g).length;
+  const kFmt = (n) => `${(n / 1000).toFixed(1)}k`;
+  // Coming up: the calendar grouped by season (monthly lists are too thin to browse).
+  const SEASON = ["Winter", "Winter", "Spring", "Spring", "Spring", "Summer", "Summer", "Summer", "Fall", "Fall", "Fall", "Winter"];
+  const monthName = (iso, len = "long") => HT.parseDate(iso).toLocaleDateString("en-US", { month: len });
+  const months = [];
+  upcoming.forEach((e) => {
+    const d = HT.parseDate(e.date), mi = d.getMonth(), key = SEASON[mi] + (mi === 11 ? d.getFullYear() + 1 : d.getFullYear());
+    let m = months.find((x) => x.key === key);
+    if (!m) { m = { key, name: SEASON[mi], list: [] }; months.push(m); }
+    m.list.push(e);
+  });
+  months.forEach((m) => {
+    const first = monthName(m.list[0].date, "short"), last = monthName(m.list[m.list.length - 1].date, "short");
+    m.range = first === last ? first : `${first} – ${last}`;
+  });
 
   /* Sound map: x = warm (0) to dark (1), y = deep (0) to hard (1). */
   const GPOS = { house: [0.2, 0.26], minimal: [0.5, 0.18], detroit: [0.47, 0.43], trance: [0.27, 0.7], acid: [0.68, 0.62], industrial: [0.85, 0.82] };
@@ -75,27 +88,34 @@ HT.page((main) => {
       </section>
 
       <section class="section" aria-labelledby="genres-title">
-        <div class="section-head"><div><h2 class="section-title" id="genres-title">Browse by genre</h2><p class="section-sub">Six sounds, each with its own artists and nights.</p></div><a class="link-arrow" href="events.html#genres">All events by genre ${I.arrowR}</a></div>
-        <div class="genre-cards">
-          ${D.genres.map((g) => {
-            const names = [...D.artists.filter((a) => a.genre === g.id).sort((a, b) => b.followers - a.followers).map((a) => a.name), ...upcoming.filter((e) => e.genre === g.id && !e.artist).map((e) => e.title)].slice(0, 3);
-            return `<a class="genre-card" href="genre.html?g=${g.id}">
-              <img src="${g.mobile}" alt="" loading="lazy">
-              <span class="gc-count">${countFor(g.id)} shows</span>
-              <span class="gc-body"><span class="gc-name">${g.name}</span><span class="gc-artists">${esc(names.join(", "))}</span></span>
-            </a>`;
-          }).join("")}
+        <div class="section-head"><div><h2 class="section-title" id="genres-title">Browse by genre</h2><p class="section-sub">Six sounds, each with its own tempo, artists and nights.</p></div><a class="link-arrow" href="events.html#genres">All events by genre ${I.arrowR}</a></div>
+        <div class="gx">
+          <div class="gx-list" role="tablist" aria-label="Genres" aria-orientation="vertical">
+            ${D.genres.map((g, i) => `<button type="button" role="tab" id="gx-tab-${g.id}" aria-controls="gx-panel" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" data-gx="${g.id}"><span class="gx-n">${String(i + 1).padStart(2, "0")}</span><span class="gx-name">${g.name}</span><span class="gx-c">${countFor(g.id)} shows</span><span class="gx-arrow" aria-hidden="true">${I.arrowR}</span></button>`).join("")}
+          </div>
+          <div class="gx-panel" id="gx-panel" role="tabpanel" aria-labelledby="gx-tab-${D.genres[0].id}">
+            <div class="gx-media" aria-hidden="true">${D.genres.map((g, i) => `<img src="${g.hero || g.thumb}" alt="" data-gimg="${g.id}"${i === 0 ? ' class="is-on"' : ' loading="lazy"'}>`).join("")}</div>
+            <div class="gx-body" aria-live="polite"></div>
+          </div>
         </div>
       </section>
 
       <section class="section" aria-labelledby="rising-title">
-        <div class="section-head"><div><h2 class="section-title" id="rising-title">Rising artists</h2><p class="section-sub">New names on the Houston circuit, all with shows on sale.</p></div><a class="link-arrow" href="artists.html#all">All artists ${I.arrowR}</a></div>
-        <div class="artist-grid rising-grid">${rising.map((a) => artistCard(a, { isNew: true })).join("")}</div>
+        <div class="section-head"><div><h2 class="section-title" id="rising-title">Rising artists</h2><p class="section-sub">New names on the Houston circuit, all with shows on sale. Follow one to hear when they book a date.</p></div><a class="link-arrow" href="artists.html#all">All artists ${I.arrowR}</a></div>
+        <div class="rs">
+          <article class="rs-spot" aria-live="polite"></article>
+          <ol class="rs-list" aria-label="Rising artists">
+            ${rising.map((a, i) => `<li><button type="button" class="rs-pick" data-ra="${a.id}" aria-pressed="${i === 0}"><span class="rs-n">${String(i + 1).padStart(2, "0")}</span><img src="${a.img}" alt="" loading="lazy"><span class="rs-info"><strong>${esc(a.name)}</strong><span>${esc(a.tag)} · ${kFmt(a.followers)} followers</span></span><span class="rs-when"><b>${fmt(EV[a.id].date, { day: "2-digit" })}</b>${fmt(EV[a.id].date, { month: "short" })}</span></button></li>`).join("")}
+          </ol>
+        </div>
       </section>
 
       <section class="section" aria-labelledby="soon-title">
-        <div class="section-head"><div><h2 class="section-title" id="soon-title">Coming up</h2><p class="section-sub">More shows on sale over the next few months.</p></div><a class="link-arrow" href="events.html#upcoming">View all events ${I.arrowR}</a></div>
-        <div class="event-grid soon-grid">${soon.map((e) => eventCard(e, { buy: true, venue: true })).join("")}</div>
+        <div class="section-head"><div><h2 class="section-title" id="soon-title">Coming up</h2><p class="section-sub">The season ahead, night by night.</p></div><a class="link-arrow" href="events.html#upcoming">View all events ${I.arrowR}</a></div>
+        <div class="ag-tabs" role="tablist" aria-label="Season">
+          ${months.map((m, i) => `<button type="button" role="tab" data-m="${m.key}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}"><span>${m.name} <small>${m.range}</small></span><b>${m.list.length}</b></button>`).join("")}
+        </div>
+        <div class="ag" role="tabpanel" aria-live="polite"></div>
       </section>
     </div>`;
 
@@ -393,5 +413,110 @@ HT.page((main) => {
   drawRange();
   drawBoard();
   if (window.HTWave) window.HTWave(main.querySelector(".hh-wave"));
+  /* ---------- Browse by genre: an index with a live preview ---------- */
+  const isFollowing = (id) => HT.state().follows.includes(id);
+  function toggleFollow(id, name, btn, labels) {
+    const s = HT.state();
+    s.follows = isFollowing(id) ? s.follows.filter((x) => x !== id) : [...s.follows, id];
+    HT.save();
+    const on = isFollowing(id);
+    btn.setAttribute("aria-pressed", on);
+    btn.querySelector("[data-fl]").textContent = on ? labels[1] : labels[0];
+    HT.toast(on ? `You're following ${name}. We'll let you know about new shows.` : `Unfollowed ${name}`);
+  }
+  const bpmOf = (y) => Math.round(115 + y * 35);
+  const gxBody = main.querySelector(".gx-body"), gxPanel = main.querySelector(".gx-panel");
+  let gxCur = "";
+  function drawGenre(id) {
+    if (id === gxCur) return;
+    gxCur = id;
+    const g = GE[id];
+    const ys = onSaleArtists.filter((a) => a.genre === id).map((a) => APOS[a.id][1]);
+    const lo = bpmOf(Math.min(...(ys.length ? ys : [GPOS[id][1] - 0.05]))), hi = bpmOf(Math.max(...(ys.length ? ys : [GPOS[id][1] + 0.05])));
+    const people = D.artists.filter((a) => a.genre === id).sort((a, b) => b.followers - a.followers).slice(0, 4);
+    const nextShow = upcoming.find((e) => e.genre === id);
+    main.querySelectorAll("[data-gx]").forEach((b) => { const on = b.dataset.gx === id; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
+    main.querySelectorAll("[data-gimg]").forEach((im) => im.classList.toggle("is-on", im.dataset.gimg === id));
+    gxPanel.setAttribute("aria-labelledby", `gx-tab-${id}`);
+    gxBody.innerHTML = `
+      <span class="gx-bpm">${lo === hi ? lo : `${lo}–${hi}`} BPM · ${countFor(id)} shows on sale</span>
+      <h3>${g.name}</h3>
+      <p>${esc(g.blurb)}</p>
+      ${people.length ? `<div class="gx-people"><span class="gx-faces">${people.map((a) => `<img src="${a.img}" alt="" loading="lazy">`).join("")}</span><span>${people.slice(0, 3).map((a) => esc(a.name)).join(", ")}${people.length > 3 ? " and more" : ""}</span></div>` : ""}
+      ${nextShow ? `<a class="gx-next" href="event.html?id=${nextShow.id}"><span>Next show</span><strong>${esc(nextShow.title)}</strong><em>${fmtShort(nextShow.date)} · ${esc(venueName(nextShow.venue))}</em>${I.arrowR}</a>` : ""}
+      <div class="gx-actions"><a class="btn btn-primary" href="genre.html?g=${id}">Explore ${g.name} ${I.arrowR}</a><button type="button" class="btn btn-ghost gx-follow" aria-pressed="${isFollowing(id)}"><span data-fl>${isFollowing(id) ? "Following" : "Follow genre"}</span></button></div>`;
+    gxBody.classList.remove("swap"); void gxBody.offsetWidth; gxBody.classList.add("swap");
+  }
+  const gxList = main.querySelector(".gx-list");
+  gxList.addEventListener("click", (e) => { const b = e.target.closest("[data-gx]"); if (b) drawGenre(b.dataset.gx); });
+  gxList.addEventListener("pointerover", (e) => { if (e.pointerType !== "mouse") return; const b = e.target.closest("[data-gx]"); if (b) drawGenre(b.dataset.gx); });
+  gxList.addEventListener("keydown", (e) => {
+    const keys = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
+    if (!(e.key in keys)) return;
+    e.preventDefault();
+    const tabs = [...gxList.querySelectorAll("[data-gx]")], i = tabs.findIndex((t) => t.dataset.gx === gxCur);
+    const n = tabs[(i + keys[e.key] + tabs.length) % tabs.length];
+    drawGenre(n.dataset.gx); n.focus();
+  });
+  gxBody.addEventListener("click", (e) => { const b = e.target.closest(".gx-follow"); if (b) toggleFollow(gxCur, GE[gxCur].name, b, ["Follow genre", "Following"]); });
+  drawGenre(D.genres[0].id);
+
+  /* ---------- Rising artists: spotlight + picks ---------- */
+  const spot = main.querySelector(".rs-spot");
+  let raCur = "";
+  function drawSpot(id) {
+    if (id === raCur) return;
+    raCur = id;
+    const a = AR[id], e = EV[id], rank = rising.findIndex((x) => x.id === id) + 1;
+    main.querySelectorAll("[data-ra]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.ra === id));
+    spot.innerHTML = `
+      <a class="rs-media" href="event.html?id=${id}" tabindex="-1" aria-hidden="true"><img src="${a.img}" alt=""></a>
+      <div class="rs-body">
+        <span class="rs-label">#${rank} rising · ${esc(a.tag)}</span>
+        <h3><a href="event.html?id=${id}">${esc(a.name)}</a></h3>
+        <p>${esc(a.bio)}</p>
+        <dl class="rs-stats">
+          <div><dt>Followers</dt><dd>${kFmt(a.followers)}</dd></div>
+          <div><dt>Next show</dt><dd>${fmtShort(e.date)}</dd></div>
+          <div><dt>Venue</dt><dd>${esc(venueName(e.venue))}</dd></div>
+        </dl>
+        <div class="rs-actions"><a class="btn btn-primary" href="event.html?id=${id}">${e.price === 0 ? "Reserve free" : "Get tickets · " + money(e.price)}</a><button type="button" class="btn btn-ghost rs-follow" aria-pressed="${isFollowing(id)}"><span data-fl>${isFollowing(id) ? "Following" : "Follow"}</span></button></div>
+      </div>`;
+    spot.classList.remove("swap"); void spot.offsetWidth; spot.classList.add("swap");
+  }
+  main.querySelector(".rs-list").addEventListener("click", (e) => { const b = e.target.closest("[data-ra]"); if (b) drawSpot(b.dataset.ra); });
+  spot.addEventListener("click", (e) => { const b = e.target.closest(".rs-follow"); if (b) toggleFollow(raCur, AR[raCur].name, b, ["Follow", "Following"]); });
+  if (rising.length) drawSpot(rising[0].id);
+
+  /* ---------- Coming up: agenda by season ---------- */
+  const ag = main.querySelector(".ag"), agTabs = main.querySelector(".ag-tabs");
+  let mCur = "";
+  function drawMonth(key) {
+    if (key === mCur) return;
+    mCur = key;
+    const m = months.find((x) => x.key === key), shown = m.list.slice(0, 8), more = m.list.length - shown.length;
+    agTabs.querySelectorAll("[data-m]").forEach((b) => { const on = b.dataset.m === key; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
+    let lastMonth = "";
+    const head = (e) => { const mn = monthName(e.date); if (mn === lastMonth) return ""; lastMonth = mn; return `<li class="ag-month" aria-hidden="true">${mn}</li>`; };
+    ag.innerHTML = `<ol class="ag-list">${shown.map((e) => `${head(e)}<li class="ag-row">
+        <a class="ag-link" href="event.html?id=${e.id}">
+          <span class="ag-date"><b>${fmt(e.date, { day: "2-digit" })}</b>${fmt(e.date, { weekday: "short" })}</span>
+          <img src="${e.img}" alt="" loading="lazy">
+          <span class="ag-info"><strong>${esc(e.title)}</strong><span>${esc(e.artist ? AR[e.artist].tag : GE[e.genre].name)} · ${esc(venueName(e.venue))}${D.venues[e.venue] ? `, ${esc(D.venues[e.venue].area)}` : ""}</span></span>
+          <span class="ag-time">${e.start}</span>
+          <span class="ag-price">${e.price === 0 ? "Free" : money(e.price)}</span>
+        </a>${HT.heartBtn(e.id, e.title)}<a class="btn btn-primary btn-sm ag-buy" href="event.html?id=${e.id}">Tickets</a></li>`).join("")}</ol>
+      ${more > 0 ? `<a class="ag-more" href="events.html#upcoming">See all ${m.list.length} ${m.name.toLowerCase()} shows ${I.arrowR}</a>` : ""}`;
+    ag.classList.remove("swap"); void ag.offsetWidth; ag.classList.add("swap");
+  }
+  agTabs.addEventListener("click", (e) => { const b = e.target.closest("[data-m]"); if (b) drawMonth(b.dataset.m); });
+  agTabs.addEventListener("keydown", (e) => {
+    if (!["ArrowRight", "ArrowLeft"].includes(e.key)) return;
+    const tabs = [...agTabs.querySelectorAll("[data-m]")], i = tabs.findIndex((t) => t.dataset.m === mCur);
+    const n = tabs[(i + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
+    drawMonth(n.dataset.m); n.focus();
+  });
+  if (months.length) drawMonth(months[0].key);
+
   initMap();
 });
