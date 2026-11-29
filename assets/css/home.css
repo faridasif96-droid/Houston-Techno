@@ -248,3 +248,33 @@
   .upnext-list li > a { grid-template-columns: 40px minmax(0, 1fr) auto; }
   .upnext-list img { display: none; }
 }
+
+/* ---------- Up next sits on the hero itself: no panel ---------- */
+.upnext { position: relative; isolation: isolate; background: none; border: 0; border-radius: 0; padding: 0; box-shadow: none; backdrop-filter: none; gap: 18px; }
+/* a soft pool of darkness behind the column so text reads over the wave, with no visible edge */
+.upnext::before { content: ""; position: absolute; inset: -24px -32px; z-index: -1; border-radius: 48px; background: rgba(10, 10, 11, .8); filter: blur(36px); pointer-events: none; }
+.un-range { display: flex; gap: 24px; padding: 0; border-radius: 0; background: none; border-bottom: 1px solid var(--line); }
+.un-range button { height: 40px; padding: 0; border-radius: 0; margin-bottom: -1px; border-bottom: 2px solid transparent; transition: color .2s, border-color .2s; }
+.un-range button[aria-selected="true"] { background: none; box-shadow: none; color: var(--text); border-bottom-color: var(--coral); }
+
+.un-feature { border: 0; border-radius: 0; overflow: visible; min-height: 300px; margin-bottom: 14px; }
+.un-feature::before { display: none; }
+.unf-media { border-radius: 18px; overflow: hidden; inset: 0 0 64px;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 38%, transparent 92%), linear-gradient(90deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 38%, transparent 92%), linear-gradient(90deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
+  mask-composite: intersect; opacity: .9; }
+.unf-body { padding: 0; text-shadow: 0 2px 16px rgba(10, 10, 11, .9); }
+.unf-flag, .unf-actions { text-shadow: none; }
+.unf-body h3 { font-size: 40px; }
+
+.un-more { justify-content: flex-start; height: auto; padding: 4px 0 0; border: 0; border-radius: 0; background: none; }
+.un-more:hover { background: none; color: var(--text); }
+.un-empty { padding: 8px 0; border: 0; border-radius: 0; }
+
+@media (max-width: 820px) {
+  .upnext::before { inset: -16px -12px; filter: blur(24px); }
+  .un-range { gap: 18px; }
+  .un-feature { min-height: 280px; }
+  .unf-body h3 { font-size: 32px; }
+}
