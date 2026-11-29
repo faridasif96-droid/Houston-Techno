@@ -1,4 +1,4 @@
-/* Home: a discovery page. Full-width hero (genre filter + live Up next board),
+/* Home: a discovery page. A simple hero with a live Up next board,
    a draggable sound map with a synthesized preview, genre cards, rising artists and upcoming shows. */
 HT.page((main) => {
   const { D, AR, GE, EV, esc, eventCard, artistCard, upcomingEvents, fmtShort, fmt, venueName, money, I } = HT;
@@ -34,19 +34,8 @@ HT.page((main) => {
         <div class="hh-copy">
           <span class="hh-eyebrow"><span class="live-dot"></span>Houston's electronic music guide</span>
           <h1 id="hh-title">Find your <span class="coral">sound</span> in Houston's underground</h1>
-          <p class="hh-lede">Discover rising artists and genres you haven't heard yet. Pick a sound to see who's playing next.</p>
-          <div class="hh-filter">
-            <span class="hh-filter-label">Show me what's next in</span>
-            <div class="hh-chips" role="group" aria-label="Filter Up next by genre">
-              <button class="hh-chip" type="button" data-g="" aria-pressed="true">All<span data-count=""></span></button>
-              ${D.genres.map((g) => `<button class="hh-chip" type="button" data-g="${g.id}" aria-pressed="false">${g.name}<span data-count="${g.id}"></span></button>`).join("")}
-            </div>
-          </div>
-          <dl class="hh-stats">
-            <div><dt>Shows on sale</dt><dd>${upcoming.length}</dd></div>
-            <div><dt>Artists</dt><dd>${onSaleArtists.length}</dd></div>
-            <div><dt>Genres</dt><dd>${D.genres.length}</dd></div>
-          </dl>
+          <p class="hh-lede">Discover rising artists and genres you haven't heard yet, and see who's playing next.</p>
+          <a class="btn btn-primary hh-cta" href="#sound">Find your sound ${I.arrowR}</a>
         </div>
         <aside class="upnext" aria-labelledby="un-title">
           <div class="upnext-head"><h2 id="un-title"><span class="live-dot"></span>Up next in Houston</h2><a class="link-arrow" href="schedule.html">Full schedule ${I.arrowR}</a></div>
@@ -61,7 +50,7 @@ HT.page((main) => {
     </section>
 
     <div class="page home-body">
-      <section class="section sound" aria-labelledby="sound-title">
+      <section class="section sound" id="sound" aria-labelledby="sound-title">
         <div class="section-head"><div><h2 class="section-title" id="sound-title">What do you want to hear?</h2><p class="section-sub">Drag the dot across Houston's sound map. The artists closest to it rise to the top, and you can hear a rough sketch of that sound.</p></div></div>
         <div class="sm-presets" role="group" aria-label="Jump to a vibe"><span>Try</span>${presets.map((p, i) => `<button type="button" class="sm-preset" data-preset="${i}" aria-pressed="false">${p.name}</button>`).join("")}</div>
         <div class="sm">
@@ -338,41 +327,32 @@ HT.page((main) => {
       },
     };
   }
-  /* ---------- Up next board: genre chips + time range filter it ---------- */
+  /* ---------- Up next board: the time range filters it ---------- */
   const board = main.querySelector(".un-board");
   const RANGE_LABEL = { 7: "the next 7 days", 30: "the next 30 days", all: "the schedule" };
   const pad = (n) => String(n).padStart(2, "0");
-  let genre = "", range = "all", tick = 0;
+  let range = "all", tick = 0;
 
   const inRange = (e, r) => r === "all" || (HT.parseDate(e.date) - HT.today) / 864e5 <= +r;
   const tagOf = (e) => (e.artist ? AR[e.artist].tag : GE[e.genre].name);
 
-  function drawCounts() {
-    main.querySelectorAll("[data-count]").forEach((s) => {
-      const g = s.dataset.count;
-      const n = upcoming.filter((e) => (!g || e.genre === g) && inRange(e, range)).length;
-      s.textContent = n;
-      s.parentElement.classList.toggle("is-zero", n === 0);
-    });
-    main.querySelectorAll("[data-g]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.g === genre));
+  function drawRange() {
     main.querySelectorAll("[data-r]").forEach((b) => b.setAttribute("aria-selected", b.dataset.r === range));
   }
 
   function drawBoard() {
     clearInterval(tick);
-    const list = upcoming.filter((e) => (!genre || e.genre === genre) && inRange(e, range));
-    const gName = genre ? GE[genre].name : "";
-    const gWord = gName ? esc(gName) + " " : "";
+    const list = upcoming.filter((e) => inRange(e, range));
     if (!list.length) {
-      board.innerHTML = `<div class="un-empty"><strong>No ${gWord}shows in ${RANGE_LABEL[range]}.</strong>
-        <p>The next one is further out.</p><button class="btn btn-outline btn-sm" type="button" data-widen>See all upcoming ${gWord}shows</button></div>`;
+      board.innerHTML = `<div class="un-empty"><strong>No shows in ${RANGE_LABEL[range]}.</strong>
+        <p>The next one is further out.</p><button class="btn btn-outline btn-sm" type="button" data-widen>See all upcoming shows</button></div>`;
     } else {
       const f = list[0], rest = list.slice(1, 4), more = list.length - 4;
       board.innerHTML = `
         <article class="un-feature">
           <a class="unf-media" href="event.html?id=${f.id}" tabindex="-1" aria-hidden="true"><img src="${f.img}" alt=""></a>
           <div class="unf-body">
-            <span class="badge badge-solid unf-flag">Next up${gName ? ` in ${esc(gName)}` : ""}</span>
+            <span class="badge badge-solid unf-flag">Next up</span>
             <span class="unf-meta">${fmt(f.date, { weekday: "short", month: "short", day: "numeric" })} · ${f.start} · ${esc(venueName(f.venue))}</span>
             <h3><a href="event.html?id=${f.id}">${esc(f.title)}</a></h3>
             <span class="unf-sub">${esc(tagOf(f))}${f.subtitle && f.artist ? " · " + esc(f.subtitle) : ""}</span>
@@ -388,7 +368,7 @@ HT.page((main) => {
             <span class="un-info"><strong>${esc(e.title)}</strong><span>${esc(tagOf(e))} · ${esc(venueName(e.venue))}</span></span>
             <span class="un-price">${money(e.price)}</span>
           </a>${HT.heartBtn(e.id, e.title)}</li>`).join("")}</ol>` : ""}
-        ${more > 0 ? `<a class="un-more" href="events.html${genre ? `?genre=${genre}` : ""}#upcoming">${more} more ${gWord}show${more === 1 ? "" : "s"} ${I.arrowR}</a>` : ""}`;
+        ${more > 0 ? `<a class="un-more" href="events.html#upcoming">${more} more show${more === 1 ? "" : "s"} ${I.arrowR}</a>` : ""}`;
 
       // live countdown to doors on the featured show
       const target = HT.parseDate(f.date, f.start), units = {};
@@ -404,18 +384,14 @@ HT.page((main) => {
     board.classList.remove("swap"); void board.offsetWidth; board.classList.add("swap");
   }
 
-  main.querySelector(".hh-chips").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-g]"); if (!b) return;
-    genre = b.dataset.g; drawCounts(); drawBoard();
-  });
   main.querySelector(".un-range").addEventListener("click", (e) => {
     const b = e.target.closest("[data-r]"); if (!b) return;
-    range = b.dataset.r; drawCounts(); drawBoard();
+    range = b.dataset.r; drawRange(); drawBoard();
   });
   board.addEventListener("click", (e) => {
-    if (e.target.closest("[data-widen]")) { range = "all"; drawCounts(); drawBoard(); }
+    if (e.target.closest("[data-widen]")) { range = "all"; drawRange(); drawBoard(); }
   });
-  drawCounts();
+  drawRange();
   drawBoard();
   if (window.HTWave) window.HTWave(main.querySelector(".hh-wave"));
   initMap();
