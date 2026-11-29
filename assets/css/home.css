@@ -99,9 +99,9 @@
 .sm-dot.is-hit[data-side="t"] em, .sm-dot.is-hit[data-side="b"] em { transform: translate(-50%, 0); }
 .sm-dot[data-side="none"] em { opacity: 0; }
 .sm-puck { position: absolute; z-index: 3; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; cursor: grab; touch-action: none; display: grid; place-items: center; outline: none; }
-.sm-puck::before { content: ""; width: 20px; height: 20px; border-radius: 50%; background: var(--coral); box-shadow: 0 0 0 6px rgba(255, 126, 126, .22), 0 0 40px 8px rgba(255, 126, 126, .45); transition: transform .2s var(--ease); }
+.sm-puck::before { content: ""; width: 20px; height: 20px; border-radius: 50%; background: var(--coral); box-shadow: 0 0 0 6px rgba(255, 126, 126, .22), 0 4px 14px rgba(0, 0, 0, .6); transition: transform .2s var(--ease); }
 .sm-puck:hover::before, .is-dragging .sm-puck::before { transform: scale(1.12); }
-.sm-puck:focus-visible::before { box-shadow: 0 0 0 6px rgba(255, 126, 126, .22), 0 0 0 9px var(--text), 0 0 40px 8px rgba(255, 126, 126, .45); }
+.sm-puck:focus-visible::before { box-shadow: 0 0 0 6px rgba(255, 126, 126, .22), 0 0 0 9px var(--text), 0 4px 14px rgba(0, 0, 0, .6); }
 .sm-ring { position: absolute; inset: 0; border-radius: 50%; border: 1px solid rgba(255, 126, 126, .7); opacity: 0; pointer-events: none; }
 .sm-puck.beat .sm-ring { animation: smBeat .5s var(--ease-out); }
 @keyframes smBeat { from { opacity: 1; transform: scale(.5); } to { opacity: 0; transform: scale(2.4); } }
