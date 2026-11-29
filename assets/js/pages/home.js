@@ -26,14 +26,13 @@ HT.page((main) => {
         <div class="hh-copy">
           <span class="hh-eyebrow"><span class="live-dot"></span>Houston's electronic music guide</span>
           <h1 id="hh-title">Find your <span class="coral">sound</span> in Houston's underground</h1>
-          <p class="hh-lede">Discover rising artists and genres you haven't heard yet, then get tickets to their next show in the city.</p>
-          <form class="hh-search" action="search.html" role="search">
-            <span class="coral">${I.search}</span>
-            <input type="search" name="q" placeholder="Artists, genres or venues" aria-label="Search artists, genres or venues" autocomplete="off">
-            <button class="btn btn-primary" type="submit">Search</button>
-          </form>
-          <div class="hh-chips" aria-label="Jump to a genre">
-            ${D.genres.map((g) => `<a class="hh-chip" href="genre.html?g=${g.id}">${g.name}<span>${countFor(g.id)}</span></a>`).join("")}
+          <p class="hh-lede">Discover rising artists and genres you haven't heard yet. Pick a sound to see who's playing next.</p>
+          <div class="hh-filter">
+            <span class="hh-filter-label">Show me what's next in</span>
+            <div class="hh-chips" role="group" aria-label="Filter Up next by genre">
+              <button class="hh-chip" type="button" data-g="" aria-pressed="true">All<span data-count=""></span></button>
+              ${D.genres.map((g) => `<button class="hh-chip" type="button" data-g="${g.id}" aria-pressed="false">${g.name}<span data-count="${g.id}"></span></button>`).join("")}
+            </div>
           </div>
           <dl class="hh-stats">
             <div><dt>Shows on sale</dt><dd>${upcoming.length}</dd></div>
@@ -42,14 +41,13 @@ HT.page((main) => {
           </dl>
         </div>
         <aside class="upnext" aria-labelledby="un-title">
-          <div class="upnext-head"><h2 id="un-title"><span class="live-dot"></span>Up next in Houston</h2><a class="link-arrow" href="schedule.html">Schedule ${I.arrowR}</a></div>
-          <ol class="upnext-list">
-            ${next.map((e) => `<li><a href="event.html?id=${e.id}">
-              <img src="${e.img}" alt="" loading="eager">
-              <span class="un-date"><b>${fmt(e.date, { day: "2-digit" })}</b>${fmt(e.date, { month: "short" })}</span>
-              <span class="un-info"><strong>${esc(e.title)}</strong><span>${esc(e.artist ? AR[e.artist].tag : GE[e.genre].name)} · ${esc(venueName(e.venue))}</span></span>
-              <span class="un-price">${money(e.price)}</span></a></li>`).join("")}
-          </ol>
+          <div class="upnext-head"><h2 id="un-title"><span class="live-dot"></span>Up next in Houston</h2><a class="link-arrow" href="schedule.html">Full schedule ${I.arrowR}</a></div>
+          <div class="un-range" role="tablist" aria-label="Time range">
+            <button role="tab" type="button" data-r="7" aria-selected="false">Next 7 days</button>
+            <button role="tab" type="button" data-r="30" aria-selected="false">Next 30 days</button>
+            <button role="tab" type="button" data-r="all" aria-selected="true">All upcoming</button>
+          </div>
+          <div class="un-board" aria-live="polite"></div>
         </aside>
       </div>
     </section>
@@ -113,7 +111,85 @@ HT.page((main) => {
     const n = tabs[(i + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
     vibe = n.dataset.vibe; drawVibe(); n.focus();
   });
-  main.querySelector(".hh-search").addEventListener("submit", (e) => { if (!e.target.q.value.trim()) e.preventDefault(); });
+  /* ---------- Up next board: genre chips + time range filter it ---------- */
+  const board = main.querySelector(".un-board");
+  const RANGE_LABEL = { 7: "the next 7 days", 30: "the next 30 days", all: "the schedule" };
+  const pad = (n) => String(n).padStart(2, "0");
+  let genre = "", range = "all", tick = 0;
+
+  const inRange = (e, r) => r === "all" || (HT.parseDate(e.date) - HT.today) / 864e5 <= +r;
+  const tagOf = (e) => (e.artist ? AR[e.artist].tag : GE[e.genre].name);
+
+  function drawCounts() {
+    main.querySelectorAll("[data-count]").forEach((s) => {
+      const g = s.dataset.count;
+      const n = upcoming.filter((e) => (!g || e.genre === g) && inRange(e, range)).length;
+      s.textContent = n;
+      s.parentElement.classList.toggle("is-zero", n === 0);
+    });
+    main.querySelectorAll("[data-g]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.g === genre));
+    main.querySelectorAll("[data-r]").forEach((b) => b.setAttribute("aria-selected", b.dataset.r === range));
+  }
+
+  function drawBoard() {
+    clearInterval(tick);
+    const list = upcoming.filter((e) => (!genre || e.genre === genre) && inRange(e, range));
+    const gName = genre ? GE[genre].name : "";
+    const gWord = gName ? esc(gName) + " " : "";
+    if (!list.length) {
+      board.innerHTML = `<div class="un-empty"><strong>No ${gWord}shows in ${RANGE_LABEL[range]}.</strong>
+        <p>The next one is further out.</p><button class="btn btn-outline btn-sm" type="button" data-widen>See all upcoming ${gWord}shows</button></div>`;
+    } else {
+      const f = list[0], rest = list.slice(1, 4), more = list.length - 4;
+      board.innerHTML = `
+        <article class="un-feature">
+          <a class="unf-media" href="event.html?id=${f.id}" tabindex="-1" aria-hidden="true"><img src="${f.img}" alt=""></a>
+          <div class="unf-body">
+            <span class="badge badge-solid unf-flag">Next up${gName ? ` in ${esc(gName)}` : ""}</span>
+            <span class="unf-meta">${fmt(f.date, { weekday: "short", month: "short", day: "numeric" })} · ${f.start} · ${esc(venueName(f.venue))}</span>
+            <h3><a href="event.html?id=${f.id}">${esc(f.title)}</a></h3>
+            <span class="unf-sub">${esc(tagOf(f))}${f.subtitle && f.artist ? " · " + esc(f.subtitle) : ""}</span>
+            <div class="unf-count" aria-label="Time until doors"><span>Doors in</span>
+              <b data-u="d">00</b><i>d</i><b data-u="h">00</b><i>h</i><b data-u="m">00</b><i>m</i><b data-u="s">00</b><i>s</i></div>
+            <div class="unf-actions"><a class="btn btn-primary btn-sm" href="event.html?id=${f.id}">${f.price === 0 ? "Reserve free" : "Get tickets · " + money(f.price)}</a>${HT.heartBtn(f.id, f.title)}</div>
+          </div>
+        </article>
+        ${rest.length ? `<ol class="upnext-list">${rest.map((e) => `<li>
+          <a href="event.html?id=${e.id}">
+            <img src="${e.img}" alt="" loading="lazy">
+            <span class="un-date"><b>${fmt(e.date, { day: "2-digit" })}</b>${fmt(e.date, { month: "short" })}</span>
+            <span class="un-info"><strong>${esc(e.title)}</strong><span>${esc(tagOf(e))} · ${esc(venueName(e.venue))}</span></span>
+            <span class="un-price">${money(e.price)}</span>
+          </a>${HT.heartBtn(e.id, e.title)}</li>`).join("")}</ol>` : ""}
+        ${more > 0 ? `<a class="un-more" href="events.html${genre ? `?genre=${genre}` : ""}#upcoming">${more} more ${gWord}show${more === 1 ? "" : "s"} ${I.arrowR}</a>` : ""}`;
+
+      // live countdown to doors on the featured show
+      const target = HT.parseDate(f.date, f.start), units = {};
+      board.querySelectorAll("[data-u]").forEach((b) => (units[b.dataset.u] = b));
+      const step = () => {
+        const s = Math.max(0, Math.floor((target - new Date()) / 1000));
+        const v = { d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600), m: Math.floor((s % 3600) / 60), s: s % 60 };
+        for (const k in v) if (units[k].textContent !== pad(v[k])) units[k].textContent = pad(v[k]);
+      };
+      step();
+      tick = setInterval(step, 1000);
+    }
+    board.classList.remove("swap"); void board.offsetWidth; board.classList.add("swap");
+  }
+
+  main.querySelector(".hh-chips").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-g]"); if (!b) return;
+    genre = b.dataset.g; drawCounts(); drawBoard();
+  });
+  main.querySelector(".un-range").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-r]"); if (!b) return;
+    range = b.dataset.r; drawCounts(); drawBoard();
+  });
+  board.addEventListener("click", (e) => {
+    if (e.target.closest("[data-widen]")) { range = "all"; drawCounts(); drawBoard(); }
+  });
+  drawCounts();
+  drawBoard();
   if (window.HTWave) window.HTWave(main.querySelector(".hh-wave"));
   drawVibe();
 });
