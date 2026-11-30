@@ -205,7 +205,7 @@
       </div>
       <div class="header-right">
         ${page === "search" ? "" : `<div class="header-search">
-          <form action="search.html" role="search"><span class="muted">${I.search}</span><input type="search" name="q" placeholder="Events, artists, venues" autocomplete="off" aria-label="Search events, artists and venues" aria-controls="typeahead" aria-expanded="false"></form>
+          <form action="search.html" role="search"><span class="muted">${I.search}</span><input type="search" name="q" placeholder="Events, artists, venues" autocomplete="off" aria-label="Search events, artists and venues" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="typeahead" aria-expanded="false"></form>
           <div class="typeahead" id="typeahead" role="listbox"></div>
         </div>`}
         <div class="header-icons">
@@ -243,7 +243,7 @@
   }
   function tabbar() {
     const t = (href, p, icon, label, extra = "") => `<a href="${href}"${page === p ? ' aria-current="page"' : ""}>${icon}<span>${label}</span>${extra}</a>`;
-    return `<nav class="tabbar" aria-label="Primary">${t("index.html", "home", I.home, "Home")}${t("search.html", "search", I.search, "Search")}${t("cart.html", "cart", I.ticket, "Cart", '<span class="count-badge cart-count"></span>')}${t("account.html", "account", I.user, "Profile")}</nav>`;
+    return `<nav class="tabbar" aria-label="Primary">${t("index.html", "home", I.home, "Home")}${t("search.html", "search", I.search, "Search")}${t("cart.html", "cart", I.ticket, "Cart", '<span class="count-badge cart-count"></span>')}${t("account.html", "account", I.user, "Account")}</nav>`;
   }
   function drawer() {
     return `<div class="drawer-backdrop" data-drawer-close></div>
@@ -256,8 +256,8 @@
   }
   function updateBadges() {
     const c = cart.count(), w = state.wishlist.filter((id) => EV[id]).length;
-    $$(".cart-count").forEach((b) => { b.textContent = c; b.classList.toggle("show", c > 0); });
-    $$(".wish-count").forEach((b) => { b.textContent = w; b.classList.toggle("show", w > 0); });
+    $$(".cart-count").forEach((b) => { b.textContent = c; b.classList.toggle("show", c > 0); b.setAttribute("aria-hidden", "true"); b.closest("a")?.setAttribute("aria-label", c ? `Cart, ${c} ticket${c === 1 ? "" : "s"}` : "Cart"); });
+    $$(".wish-count").forEach((b) => { b.textContent = w; b.classList.toggle("show", w > 0); b.setAttribute("aria-hidden", "true"); b.closest("a")?.setAttribute("aria-label", w ? `Wishlist, ${w} saved` : "Wishlist"); });
   }
 
   function mountChrome() {
@@ -294,7 +294,7 @@
     const input = $(".header-search input"), box = $("#typeahead");
     if (!input) return;
     let idx = -1;
-    const close = () => { box.classList.remove("open"); input.setAttribute("aria-expanded", "false"); idx = -1; };
+    const close = () => { box.classList.remove("open"); input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); idx = -1; };
     input.addEventListener("input", () => {
       const q = input.value.trim();
       if (!q) return close();
@@ -305,8 +305,8 @@
         ...r.events.filter((e) => !e.artist).slice(0, 2).map((e) => ({ href: `event.html?id=${e.id}`, img: e.img, t: e.title, s: `${fmtShort(e.date)} · ${venueName(e.venue)}` })),
         ...r.venues.slice(0, 2).map((v) => ({ href: `search.html?q=${encodeURIComponent(v.name)}`, img: null, t: v.name, s: `Venue · ${v.area}` })),
       ].slice(0, 6);
-      box.innerHTML = (rows.length ? rows.map((x) => `<a role="option" href="${x.href}">${x.img ? `<img src="${x.img}" alt="">` : `<span class="ta-ico">${I.venue}</span>`}<span><span class="ta-title">${highlight(x.t, q)}</span><span class="ta-sub">${esc(x.s)}</span></span></a>`).join("") : `<div class="ta-empty">No quick matches for “${esc(q)}”</div>`) + `<a class="ta-all" href="search.html?q=${encodeURIComponent(q)}">See all results ${I.arrowR}</a>`;
-      box.classList.add("open"); input.setAttribute("aria-expanded", "true"); idx = -1;
+      box.innerHTML = (rows.length ? rows.map((x, i) => `<a role="option" id="ta-opt-${i}" aria-selected="false" href="${x.href}">${x.img ? `<img src="${x.img}" alt="">` : `<span class="ta-ico">${I.venue}</span>`}<span><span class="ta-title">${highlight(x.t, q)}</span><span class="ta-sub">${esc(x.s)}</span></span></a>`).join("") : `<div class="ta-empty" role="option" aria-disabled="true" aria-selected="false">No quick matches for “${esc(q)}”</div>`) + `<a class="ta-all" role="option" id="ta-opt-all" aria-selected="false" href="search.html?q=${encodeURIComponent(q)}">See all results ${I.arrowR}</a>`;
+      box.classList.add("open"); input.setAttribute("aria-expanded", "true"); input.removeAttribute("aria-activedescendant"); idx = -1;
     });
     input.addEventListener("keydown", (e) => {
       const opts = $$("a", box);
@@ -314,7 +314,8 @@
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
         idx = (idx + (e.key === "ArrowDown" ? 1 : -1) + opts.length) % opts.length;
-        opts.forEach((o, i) => o.classList.toggle("is-focus", i === idx));
+        opts.forEach((o, i) => { o.classList.toggle("is-focus", i === idx); o.setAttribute("aria-selected", i === idx); });
+        input.setAttribute("aria-activedescendant", opts[idx].id);
       } else if (e.key === "Enter" && idx >= 0) { e.preventDefault(); location.href = opts[idx].href; }
       else if (e.key === "Escape") close();
     });
@@ -339,11 +340,11 @@
   function setupGenresMenu() {
     const wrap = $(".nav-genres"); if (!wrap) return;
     const btn = wrap.querySelector(".nav-genres-btn"), menu = wrap.querySelector(".nav-genres-menu");
-    let t = 0;
-    const set = (open) => { clearTimeout(t); menu.hidden = !open; btn.setAttribute("aria-expanded", open); wrap.classList.toggle("is-open", open); };
+    let t = 0, openT = 0;
+    const set = (open) => { clearTimeout(t); clearTimeout(openT); menu.hidden = !open; btn.setAttribute("aria-expanded", open); wrap.classList.toggle("is-open", open); };
     btn.addEventListener("click", () => set(menu.hidden));
-    wrap.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") set(true); });
-    wrap.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") t = setTimeout(() => set(false), 160); });
+    wrap.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { clearTimeout(t); openT = setTimeout(() => set(true), 140); } });
+    wrap.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") { clearTimeout(openT); t = setTimeout(() => set(false), 160); } });
     wrap.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && !menu.hidden) { set(false); btn.focus(); }
       if (e.key === "ArrowDown" && document.activeElement === btn) { e.preventDefault(); set(true); menu.querySelector("a").focus(); }
@@ -365,6 +366,7 @@
     if (e.target.closest("[data-drawer-close]")) setDrawer(false);
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("drawer-open")) setDrawer(false); });
+  matchMedia("(min-width: 821px)").addEventListener("change", (e) => { if (e.matches) setDrawer(false); });
   document.addEventListener("ht:change", updateBadges);
   window.addEventListener("storage", (e) => { if (e.key === KEY) { try { state = { ...fresh(), ...JSON.parse(e.newValue) }; } catch (_) {} updateBadges(); } });
 

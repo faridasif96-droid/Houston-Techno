@@ -919,3 +919,9 @@ mark { background: rgba(255, 126, 126, .28); color: inherit; border-radius: 3px;
 .drawer-nav a { font-size: 22px; padding: 9px 0; }
 .drawer .side-group { gap: 12px; }
 .drawer-close { width: 44px; height: 44px; }
+
+@media (max-width: 360px) {
+  .m-header .logo { gap: 8px; }
+  .m-header .logo .logo-word { font-size: 20px; }
+  .m-header .logo-mark, .m-header .logo svg { width: 26px; height: 26px; }
+}
