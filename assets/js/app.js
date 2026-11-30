@@ -189,24 +189,35 @@
   function header() {
     return `<header class="site-header">
       <div class="header-left">
-        <button class="menu-btn" type="button" data-drawer aria-label="Open menu">${I.menu}</button>
         <a class="logo" href="index.html" aria-label="Houston Techno home">${logoInner()}</a>
-        <nav class="main-nav" aria-label="Main"><a href="events.html"${navCur("events")}>Events</a><a href="artists.html"${navCur("artists")}>Artists</a><a href="schedule.html"${navCur("schedule")}>Schedule</a></nav>
+        <nav class="main-nav" aria-label="Main">
+          <a href="events.html"${navCur("events")}>Events</a>
+          <div class="nav-genres">
+            <button type="button" class="nav-genres-btn" aria-expanded="false" aria-controls="nav-genres-menu"${page === "genre" ? ' data-current="true"' : ""}>Genres<svg class="nav-chev" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="nav-genres-menu" id="nav-genres-menu" hidden>
+              ${D.genres.map((g) => `<a href="genre.html?g=${g.id}"${page === "genre" && qs("g") === g.id ? ' aria-current="page"' : ""}><span>${g.name}</span><small>${upcomingEvents().filter((e) => e.genre === g.id).length} shows</small></a>`).join("")}
+              <a class="nav-genres-all" href="events.html#genres">All events by genre ${I.arrowR}</a>
+            </div>
+          </div>
+          <a href="artists.html"${navCur("artists")}>Artists</a>
+          <a href="schedule.html"${navCur("schedule")}>Schedule</a>
+        </nav>
       </div>
       <div class="header-right">
         ${page === "search" ? "" : `<div class="header-search">
-          <form action="search.html" role="search"><span class="muted">${I.search}</span><input type="search" name="q" placeholder="Search events…" autocomplete="off" aria-label="Search" aria-controls="typeahead" aria-expanded="false"></form>
+          <form action="search.html" role="search"><span class="muted">${I.search}</span><input type="search" name="q" placeholder="Events, artists, venues" autocomplete="off" aria-label="Search events, artists and venues" aria-controls="typeahead" aria-expanded="false"></form>
           <div class="typeahead" id="typeahead" role="listbox"></div>
         </div>`}
         <div class="header-icons">
-          <a class="icon-btn" href="wishlist.html" aria-label="Wishlist">${I.heart}<span class="count-badge wish-count"></span></a>
-          <a class="icon-btn" href="cart.html" aria-label="Cart">${I.ticket}<span class="count-badge cart-count"></span></a>
-          <a class="icon-btn" href="account.html" aria-label="Account">${I.user}<span class="label user-name">${esc(state.profile.name)}</span></a>
+          ${page === "search" ? "" : `<a class="icon-btn search-btn" href="search.html" aria-label="Search" title="Search">${I.search}</a>`}
+          <a class="icon-btn" href="wishlist.html" aria-label="Wishlist" title="Wishlist">${I.heart}<span class="count-badge wish-count"></span></a>
+          <a class="icon-btn" href="cart.html" aria-label="Cart" title="Cart">${I.ticket}<span class="count-badge cart-count"></span></a>
+          <a class="icon-btn" href="account.html" aria-label="Account" title="Account">${I.user}<span class="label user-name">Account</span></a>
         </div>
       </div>
     </header>
     <header class="m-header">
-      <button class="m-btn m-menu" type="button" data-drawer aria-label="Open menu">${I.menu}</button>
+      <button class="m-btn m-menu" type="button" data-drawer aria-label="Open menu" aria-expanded="false" aria-controls="site-drawer">${I.menu}</button>
       <a class="logo" href="index.html" aria-label="Houston Techno home">${logoInner()}</a>
       <a class="m-btn m-wish" href="wishlist.html" aria-label="Wishlist">${I.heart}<span class="count-badge wish-count"></span></a>
     </header>`;
@@ -232,13 +243,13 @@
   }
   function tabbar() {
     const t = (href, p, icon, label, extra = "") => `<a href="${href}"${page === p ? ' aria-current="page"' : ""}>${icon}<span>${label}</span>${extra}</a>`;
-    return `<nav class="tabbar" aria-label="Primary">${t("index.html", "home", I.home, "Home")}${t("search.html", "search", I.search, "Search")}${t("cart.html", "cart", I.ticket, "Tickets", '<span class="count-badge cart-count"></span>')}${t("account.html", "account", I.user, "Profile")}</nav>`;
+    return `<nav class="tabbar" aria-label="Primary">${t("index.html", "home", I.home, "Home")}${t("search.html", "search", I.search, "Search")}${t("cart.html", "cart", I.ticket, "Cart", '<span class="count-badge cart-count"></span>')}${t("account.html", "account", I.user, "Profile")}</nav>`;
   }
   function drawer() {
     return `<div class="drawer-backdrop" data-drawer-close></div>
-    <aside class="drawer" aria-label="Menu">
+    <aside class="drawer" id="site-drawer" role="dialog" aria-modal="true" aria-label="Menu">
       <div class="drawer-top"><a class="logo" href="index.html" aria-label="Houston Techno home">${logoInner()}</a><button class="drawer-close" data-drawer-close aria-label="Close menu">${I.close}</button></div>
-      <nav class="drawer-nav"><a href="index.html"${navCur("home")}>Home</a><a href="events.html"${navCur("events")}>Events</a><a href="artists.html"${navCur("artists")}>Artists</a><a href="schedule.html"${navCur("schedule")}>Schedule</a><a href="search.html"${navCur("search")}>Search</a><a href="wishlist.html"${navCur("wishlist")}>Wishlist</a><a href="orders.html"${navCur("orders")}>My Orders</a></nav>
+      <nav class="drawer-nav"><a class="in-tabbar" href="index.html"${navCur("home")}>Home</a><a href="events.html"${navCur("events")}>Events</a><a href="artists.html"${navCur("artists")}>Artists</a><a href="schedule.html"${navCur("schedule")}>Schedule</a><a class="in-tabbar" href="search.html"${navCur("search")}>Search</a><a href="wishlist.html"${navCur("wishlist")}>Wishlist</a><a href="orders.html"${navCur("orders")}>My Orders</a></nav>
       <div class="side-group"><div class="label">Genres</div><div class="chip-row">${D.genres.map((g) => `<a class="chip chip-light" href="genre.html?g=${g.id}">${g.name}</a>`).join("")}</div></div>
       <div class="side-group"><div class="label">Trending Venues</div><nav class="side-venues">${D.trendingVenues.map((v) => `<a href="search.html?q=${encodeURIComponent(D.venues[v].name)}">${D.venues[v].name}</a>`).join("")}</nav></div>
     </aside>`;
@@ -263,6 +274,7 @@
     document.body.insertAdjacentHTML("beforeend", tabbar() + drawer());
     updateBadges();
     setupTypeahead();
+    setupGenresMenu();
     wireLogos();
   }
 
@@ -311,9 +323,33 @@
   }
 
   /* Global delegated interactions */
+  // Side menu: everything outside it goes inert while open (so Tab stays inside and the page can't be
+  // reached), the menu buttons report their state, and focus returns to whichever button opened it.
+  let drawerOpener = null;
   function setDrawer(open) {
+    const drawer = $(".drawer");
+    if (!drawer || document.body.classList.contains("drawer-open") === open) return;
     document.body.classList.toggle("drawer-open", open);
-    if (open) $(".drawer-close")?.focus();
+    [...document.body.children].forEach((el) => { if (el !== drawer && !el.classList.contains("drawer-backdrop") && el.tagName !== "SCRIPT") el.inert = open; });
+    $$("[data-drawer]").forEach((b) => b.setAttribute("aria-expanded", open));
+    if (open) { drawerOpener = document.activeElement; $(".drawer-close")?.focus(); }
+    else if (drawerOpener && drawerOpener.focus) { drawerOpener.focus(); drawerOpener = null; }
+  }
+  // Genres menu in the header: opens on hover with a mouse, on click, and with the keyboard; Escape closes it.
+  function setupGenresMenu() {
+    const wrap = $(".nav-genres"); if (!wrap) return;
+    const btn = wrap.querySelector(".nav-genres-btn"), menu = wrap.querySelector(".nav-genres-menu");
+    let t = 0;
+    const set = (open) => { clearTimeout(t); menu.hidden = !open; btn.setAttribute("aria-expanded", open); wrap.classList.toggle("is-open", open); };
+    btn.addEventListener("click", () => set(menu.hidden));
+    wrap.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") set(true); });
+    wrap.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") t = setTimeout(() => set(false), 160); });
+    wrap.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !menu.hidden) { set(false); btn.focus(); }
+      if (e.key === "ArrowDown" && document.activeElement === btn) { e.preventDefault(); set(true); menu.querySelector("a").focus(); }
+    });
+    wrap.addEventListener("focusout", (e) => { if (!wrap.contains(e.relatedTarget)) set(false); });
+    document.addEventListener("click", (e) => { if (!wrap.contains(e.target)) set(false); });
   }
   document.addEventListener("click", (e) => {
     const w = e.target.closest("[data-wish]");

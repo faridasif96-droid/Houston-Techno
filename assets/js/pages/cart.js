@@ -6,7 +6,7 @@ HT.page((main) => {
     const count = items.reduce((s, i) => s + i.qty, 0);
     if (!items.length) {
       const picks = upcomingEvents().filter((e) => e.artist).slice(0, 3);
-      main.innerHTML = `<h1 class="page-title">Shopping Cart</h1>
+      main.innerHTML = `<h1 class="page-title">Cart</h1>
         <div class="empty">${I.ticket}<h3>Your cart is empty</h3><p>Find a night out. Tickets you add will show up here.</p><a class="btn btn-primary" href="events.html">Browse events</a></div>
         <section class="section"><h2 class="section-title">Coming up soon</h2><div class="event-grid" data-stagger>${picks.map((e) => eventCard(e, { buy: true, venue: true })).join("")}</div></section>`;
       HT.reveal(main);
@@ -15,7 +15,7 @@ HT.page((main) => {
     const t = HT.cart.totals();
     main.innerHTML = `<div class="cart-layout">
       <div>
-        <h1 class="page-title">Shopping Cart (${count})</h1>
+        <h1 class="page-title">Cart (${count})</h1>
         <div class="cart-items" data-stagger>${items.map((i) => {
           const e = EV[i.eventId];
           return `<div class="cart-item" data-idx="${i.idx}">
