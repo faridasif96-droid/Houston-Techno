@@ -26,8 +26,8 @@ HT.page((main) => {
   });
 
   /* Sound map: x = warm (0) to dark (1), y = deep (0) to hard (1). */
-  const GPOS = { house: [0.2, 0.26], minimal: [0.5, 0.18], detroit: [0.47, 0.43], trance: [0.27, 0.7], acid: [0.68, 0.62], industrial: [0.85, 0.82] };
-  const TPOS = { "House": [0.22, 0.3], "Deep House": [0.13, 0.2], "Dub House": [0.3, 0.13], "Minimal": [0.5, 0.22], "Detroit": [0.43, 0.4], "Electro": [0.55, 0.47], "Techno": [0.62, 0.53], "Trance": [0.28, 0.68], "Acid": [0.66, 0.6], "Acid Techno": [0.75, 0.7], "Dark Techno": [0.8, 0.73], "EBM": [0.74, 0.86], "Industrial": [0.88, 0.86], "minimal:Techno": [0.57, 0.3] };
+  const GPOS = { house: [0.2, 0.26], minimal: [0.5, 0.18], detroit: [0.47, 0.43], trance: [0.27, 0.7], dnb: [0.36, 0.89], industrial: [0.85, 0.82] };
+  const TPOS = { "House": [0.22, 0.3], "Deep House": [0.13, 0.2], "Dub House": [0.3, 0.13], "Minimal": [0.5, 0.22], "Detroit": [0.43, 0.4], "Electro": [0.55, 0.47], "Techno": [0.62, 0.53], "Trance": [0.28, 0.68], "Drum & Bass": [0.38, 0.9], "Jungle": [0.47, 0.93], "Liquid D&B": [0.27, 0.87], "Dark Techno": [0.8, 0.73], "EBM": [0.74, 0.86], "Industrial": [0.88, 0.86], "minimal:Techno": [0.57, 0.3] };
   const hash = (str, k) => { let h = k * 7919; for (const c of str) h = (h * 31 + c.charCodeAt(0)) >>> 0; return (h % 1000) / 1000 - 0.5; };
   const clamp = (v, lo = 0.04, hi = 0.96) => Math.min(hi, Math.max(lo, v));
   const APOS = {};
@@ -36,7 +36,7 @@ HT.page((main) => {
     { name: "Warm & groovy", p: [0.2, 0.27] },
     { name: "Hypnotic", p: [0.48, 0.18] },
     { name: "Euphoric", p: [0.27, 0.7] },
-    { name: "Acid", p: [0.68, 0.63] },
+    { name: "Drum & bass", p: [0.36, 0.89] },
     { name: "Hard & dark", p: [0.86, 0.84] },
   ];
   const pct = (v) => (v * 100).toFixed(2) + "%";
@@ -134,8 +134,13 @@ HT.page((main) => {
 
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const score = (d) => Math.max(0, Math.min(1, 1 - d / 0.62));
-  const bpmAt = (p) => Math.round(115 + p[1] * 35);
-  const moodAt = (p) => `${p[0] < 0.36 ? "Warm" : p[0] < 0.64 ? "Moody" : "Dark"} · ${p[1] < 0.36 ? "Deep" : p[1] < 0.64 ? "Driving" : "Hard"}`;
+  // Tempo climbs from 115 to about 154 BPM up the map; near the drum & bass zone it is pulled up to 174.
+  const bpmAt = (p) => {
+    const base = 115 + p[1] * 40;
+    const w = Math.min(1, Math.max(0, (score(dist(p, GPOS.dnb) * 1.6) - 0.3) / 0.5));
+    return Math.round(base + (174 - base) * w);
+  };
+  const moodAt = (p) => `${p[0] < 0.36 ? "Warm" : p[0] < 0.64 ? "Moody" : "Dark"} · ${p[1] < 0.36 ? "Deep" : p[1] < 0.64 ? "Driving" : p[1] < 0.86 ? "Hard" : "Fast"}`;
   const evPos = (e) => (e.artist && APOS[e.artist]) || GPOS[e.genre];
 
   function matches() {
@@ -248,7 +253,7 @@ HT.page((main) => {
       const b = ev.target.closest("[data-preset]"); if (b) glideTo(presets[b.dataset.preset].p);
     });
     playBtn.addEventListener("click", () => {
-      if (!sketch) sketch = makeSketch(() => ({ x: pos[0], y: pos[1], bpm: bpmAt(pos), acid: score(dist(pos, GPOS.acid) * 1.6) }), onBeat);
+      if (!sketch) sketch = makeSketch(() => ({ x: pos[0], y: pos[1], bpm: bpmAt(pos), dnb: score(dist(pos, GPOS.dnb) * 1.6) }), onBeat);
       if (!sketch) { playBtn.disabled = true; el("play-label").textContent = "Audio unavailable"; return; }
       setPlaying(!sketch.playing);
     });
@@ -269,7 +274,8 @@ HT.page((main) => {
     puck.classList.remove("beat"); void puck.offsetWidth; puck.classList.add("beat");
   }
 
-  /* A tiny generative loop: kick, hats, bass, chord stabs. Position sets tempo, tone and grit. */
+  /* A tiny generative loop: kick, hats, bass, chord stabs, or a two-step break with reese bass near drum & bass.
+     Position sets tempo, tone and grit. */
   function makeSketch(params, beat) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
@@ -303,13 +309,30 @@ HT.page((main) => {
     function bass(t, note, len, p) {
       const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
       o.type = p.x > 0.5 ? "sawtooth" : "square"; o.frequency.value = hz(note);
-      f.type = "lowpass"; f.Q.value = 3 + p.acid * 18;
-      const base = 260 + (1 - p.x) * 500, peak = base + 600 + p.acid * 2600;
+      f.type = "lowpass"; f.Q.value = 3;
+      const base = 260 + (1 - p.x) * 500, peak = base + 600;
       f.frequency.setValueAtTime(peak, t); f.frequency.exponentialRampToValueAtTime(base, t + len * 0.9);
       env(g, t, 0.32, len);
       o.connect(f); f.connect(g); g.connect(master);
       if (p.y > 0.6) { const d = ctx.createGain(); d.gain.value = 0.5; g.connect(d); d.connect(shaper); }
       o.start(t); o.stop(t + len + 0.02);
+    }
+    function snare(t) {
+      const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = noise; f.type = "bandpass"; f.frequency.value = 1900; f.Q.value = 0.7;
+      env(g, t, 0.42, 0.17);
+      s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * 0.5); s.stop(t + 0.2);
+      const o = ctx.createOscillator(), og = ctx.createGain();
+      o.type = "triangle"; o.frequency.setValueAtTime(240, t); o.frequency.exponentialRampToValueAtTime(170, t + 0.08);
+      env(og, t, 0.22, 0.1); o.connect(og); og.connect(master); o.start(t); o.stop(t + 0.12);
+    }
+    // a "reese" bass: two detuned saws through a slowly moving low-pass
+    function reese(t, note, len) {
+      const f = ctx.createBiquadFilter(), g = ctx.createGain();
+      f.type = "lowpass"; f.Q.value = 2; f.frequency.setValueAtTime(320, t); f.frequency.linearRampToValueAtTime(620, t + len * 0.5); f.frequency.linearRampToValueAtTime(300, t + len);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.26, t + 0.02); g.gain.setValueAtTime(0.26, t + len * 0.85); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      [-9, 9].forEach((cents) => { const o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = hz(note - 12); o.detune.value = cents; o.connect(f); o.start(t); o.stop(t + len + 0.02); });
+      f.connect(g); g.connect(master);
     }
     function stab(t, p) {
       [0, 3, 7, 10].forEach((n) => {
@@ -321,18 +344,27 @@ HT.page((main) => {
       });
     }
 
-    const WARM = [0, 0, 7, 0, 0, 10, 7, 5], DARK = [0, 0, 0, 1, 0, 0, 3, 0], ACID = [0, 12, 0, 3, 15, 0, 7, 12];
+    const WARM = [0, 0, 7, 0, 0, 10, 7, 5], DARK = [0, 0, 0, 1, 0, 0, 3, 0], DNB_ROOTS = [0, 0, -2, 3];
     let step = 0, next = 0, timer = 0;
     function schedule() {
       const p = params(), dur = 60 / p.bpm / 4;
       while (next < ctx.currentTime + 0.12) {
-        const s = step % 16, pat = p.acid > 0.45 ? ACID : p.x > 0.58 ? DARK : WARM;
+        const s = step % 16, pat = p.x > 0.58 ? DARK : WARM;
+        if (p.dnb > 0.45) {
+          // two-step break: kick on 1 and the "and" of 3, snare on 2 and 4, busy hats, long reese notes
+          if (s === 0 || s === 10) { kick(next, 0.25); const d = (next - ctx.currentTime) * 1000; setTimeout(beat, Math.max(0, d)); }
+          if (s === 4 || s === 12) snare(next);
+          if (s % 2 === 1) hat(next, s % 4 === 3 ? 0.11 : 0.06, false);
+          if (s === 0) reese(next, DNB_ROOTS[Math.floor(step / 16) % 4], dur * 15);
+          next += dur; step++;
+          continue;
+        }
         if (s % 4 === 0) { kick(next, Math.max(0, (p.x + p.y) / 2 - 0.35) * 1.5); const d = (next - ctx.currentTime) * 1000; setTimeout(beat, Math.max(0, d)); }
         if (s % 4 === 2) hat(next, 0.16, p.x < 0.5);
         else if (p.y > 0.5 && s % 2 === 1) hat(next, 0.06, false);
-        const rolling = p.y > 0.55 || p.acid > 0.45;
+        const rolling = p.y > 0.55;
         if (rolling ? s % 4 !== 0 : s % 4 === 2 || s === 7 || s === 15) bass(next, pat[s % 8], dur * (rolling ? 0.9 : 1.6), p);
-        if (p.x < 0.55 && (s === 6 || s === 14) && p.acid < 0.45) stab(next, p);
+        if (p.x < 0.55 && (s === 6 || s === 14)) stab(next, p);
         next += dur; step++;
       }
     }
@@ -420,15 +452,15 @@ HT.page((main) => {
     btn.querySelector("[data-fl]").textContent = on ? labels[1] : labels[0];
     HT.toast(on ? `You're following ${name}. We'll let you know about new shows.` : `Unfollowed ${name}`);
   }
-  const bpmOf = (y) => Math.round(115 + y * 35);
   const gxBody = main.querySelector(".gx-body"), gxPanel = main.querySelector(".gx-panel");
   let gxCur = "";
   function drawGenre(id) {
     if (id === gxCur) return;
     gxCur = id;
     const g = GE[id];
-    const ys = onSaleArtists.filter((a) => a.genre === id).map((a) => APOS[a.id][1]);
-    const lo = bpmOf(Math.min(...(ys.length ? ys : [GPOS[id][1] - 0.05]))), hi = bpmOf(Math.max(...(ys.length ? ys : [GPOS[id][1] + 0.05])));
+    const bpms = onSaleArtists.filter((a) => a.genre === id).map((a) => bpmAt(APOS[a.id]));
+    if (!bpms.length) bpms.push(bpmAt(GPOS[id]));
+    const lo = Math.min(...bpms), hi = Math.max(...bpms);
     const people = D.artists.filter((a) => a.genre === id).sort((a, b) => b.followers - a.followers).slice(0, 4);
     const nextShow = upcoming.find((e) => e.genre === id);
     main.querySelectorAll("[data-gx]").forEach((b) => { const on = b.dataset.gx === id; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
