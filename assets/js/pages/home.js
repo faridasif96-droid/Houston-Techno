@@ -80,6 +80,11 @@ HT.page((main) => {
               <div class="sm-bpm"><b data-bpm>124</b><span>BPM</span></div>
               <div class="sm-mood"><strong data-mood></strong><span data-like></span></div>
               <button class="btn btn-outline btn-sm sm-play" type="button" aria-pressed="false"><span class="sm-play-ico" aria-hidden="true"></span><span data-play-label>Hear it</span></button>
+              <div class="sm-vol">
+                <button type="button" class="sm-mute" aria-pressed="false" aria-label="Mute"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="sm-wave1" d="M16 9.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="sm-wave2" d="M18.5 7a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="sm-x" d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+                <input type="range" class="sm-range" min="0" max="100" step="1" value="90" aria-label="Volume">
+                <span class="sm-vol-val" aria-hidden="true">90%</span>
+              </div>
             </div>
             <div class="sm-genres" data-genres></div>
             <div class="sm-list-head"><span>Closest artists</span><span>Match</span></div>
@@ -131,6 +136,25 @@ HT.page((main) => {
   const playBtn = main.querySelector(".sm-play");
   const pos = [0.2, 0.27];
   let listKey = "", tween = 0, sketch = null;
+  const range = main.querySelector(".sm-range"), muteBtn = main.querySelector(".sm-mute"), volVal = main.querySelector(".sm-vol-val");
+  let volume = 0.9, muted = false;
+  try { const v = parseFloat(localStorage.getItem("ht-volume")); if (v >= 0 && v <= 1) volume = v; muted = localStorage.getItem("ht-muted") === "1"; } catch (e) { /* storage blocked */ }
+  function applyVolume() {
+    const v = muted ? 0 : volume, pctV = Math.round(volume * 100);
+    range.value = pctV;
+    range.style.setProperty("--v", (muted ? 0 : pctV) + "%");
+    range.setAttribute("aria-valuetext", muted ? "Muted" : pctV + " percent");
+    volVal.textContent = muted ? "Muted" : pctV + "%";
+    muteBtn.setAttribute("aria-pressed", muted);
+    muteBtn.setAttribute("aria-label", muted ? "Unmute" : "Mute");
+    muteBtn.classList.toggle("is-quiet", !muted && volume < 0.45);
+    muteBtn.classList.toggle("is-off", muted || volume === 0);
+    if (sketch) sketch.setVolume(v);
+    try { localStorage.setItem("ht-volume", String(volume)); localStorage.setItem("ht-muted", muted ? "1" : "0"); } catch (e) { /* storage blocked */ }
+  }
+  range.addEventListener("input", () => { volume = range.value / 100; muted = volume === 0 ? muted : false; applyVolume(); });
+  muteBtn.addEventListener("click", () => { if (volume === 0) { volume = 0.5; muted = false; } else muted = !muted; applyVolume(); });
+  applyVolume();
 
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const score = (d) => Math.max(0, Math.min(1, 1 - d / 0.62));
@@ -256,7 +280,7 @@ HT.page((main) => {
     playBtn.addEventListener("click", () => {
       if (!sketch) {
         sketch = makePlayer(onBeat);
-        if (sketch) sketch.onwait = (on) => playBtn.classList.toggle("is-loading", on && sketch.playing);
+        if (sketch) { sketch.onwait = (on) => playBtn.classList.toggle("is-loading", on && sketch.playing); sketch.setVolume(muted ? 0 : volume, true); }
       }
       if (!sketch) { playBtn.disabled = true; el("play-label").textContent = "Audio unavailable"; return; }
       setPlaying(!sketch.playing);
@@ -321,6 +345,11 @@ HT.page((main) => {
     }
     const api = {
       playing: false, onwait: null,
+      setVolume(v, now) {
+        const g = Math.pow(v, 1.6);
+        if (now) master.gain.value = g;
+        else { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(g, ctx.currentTime, 0.04); }
+      },
       play(id) {
         ctx.resume();
         if (id === current && this.playing) return;

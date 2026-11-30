@@ -438,3 +438,25 @@
 .sm-play.is-loading .sm-play-ico { animation: smLoad .9s ease-in-out infinite; }
 @keyframes smLoad { 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .sm-play.is-loading .sm-play-ico { animation: none; opacity: .5; } }
+
+/* Hear it: volume */
+.sm-vol { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; }
+.sm-mute { flex-shrink: 0; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: var(--text); transition: background-color .2s, color .2s; }
+.sm-mute:hover { background: rgba(255, 255, 255, .07); }
+.sm-mute:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
+.sm-mute .sm-x { display: none; }
+.sm-mute.is-quiet .sm-wave2 { display: none; }
+.sm-mute.is-off { color: var(--muted); }
+.sm-mute.is-off .sm-wave1, .sm-mute.is-off .sm-wave2 { display: none; }
+.sm-mute.is-off .sm-x { display: block; }
+.sm-range { --v: 90%; flex: 1; min-width: 0; height: 24px; margin: 0; background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none; touch-action: pan-y; }
+.sm-range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--coral) var(--v), rgba(255, 255, 255, .14) var(--v)); }
+.sm-range::-moz-range-track { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .14); }
+.sm-range::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--coral); }
+.sm-range::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--text); border: 0; box-shadow: 0 1px 4px rgba(0, 0, 0, .5); transition: transform .15s var(--ease); }
+.sm-range::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--text); border: 0; box-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
+.sm-range:hover::-webkit-slider-thumb, .sm-range:active::-webkit-slider-thumb { transform: scale(1.15); }
+.sm-range:focus-visible { outline: none; }
+.sm-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--coral); }
+.sm-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--coral); }
+.sm-vol-val { flex-shrink: 0; min-width: 5ch; text-align: right; font-family: var(--font-label); font-size: 13px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
