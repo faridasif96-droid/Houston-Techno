@@ -1,5 +1,5 @@
 /* Home: a discovery page. A simple hero with a rotating Up next spotlight,
-   a draggable sound map with a synthesized preview, a genre index, a rising-artist spotlight and a seasonal agenda. */
+   a draggable sound map with genre previews, a genre index, a rising-artist spotlight and a seasonal agenda. */
 HT.page((main) => {
   const { D, AR, GE, EV, esc, eventCard, artistCard, upcomingEvents, fmtShort, fmt, venueName, money, I } = HT;
   const upcoming = upcomingEvents();
@@ -66,7 +66,7 @@ HT.page((main) => {
 
     <div class="page home-body">
       <section class="section sound" id="sound" aria-labelledby="sound-title">
-        <div class="section-head"><div><h2 class="section-title" id="sound-title">What do you want to hear?</h2><p class="section-sub">Drag the dot across Houston's sound map. The artists closest to it rise to the top, and you can hear a rough sketch of that sound.</p></div></div>
+        <div class="section-head"><div><h2 class="section-title" id="sound-title">What do you want to hear?</h2><p class="section-sub">Drag the dot across Houston's sound map. The artists closest to it rise to the top, and you can hear what that corner of the scene sounds like.</p></div></div>
         <div class="sm-presets" role="group" aria-label="Jump to a vibe"><span>Try</span>${presets.map((p, i) => `<button type="button" class="sm-preset" data-preset="${i}" aria-pressed="false">${p.name}</button>`).join("")}</div>
         <div class="sm">
           <div class="sm-map">
@@ -157,7 +157,8 @@ HT.page((main) => {
     const m = matches(), bpm = bpmAt(pos), mood = moodAt(pos), top = m.genres[0].g;
     el("bpm").textContent = bpm;
     el("mood").textContent = mood;
-    el("like").textContent = `Sounds like ${top.name}`;
+    el("like").textContent = sketch && sketch.playing ? `Now playing: ${top.name}` : `Sounds like ${top.name}`;
+    if (sketch && sketch.playing) sketch.play(top.id);
     puck.setAttribute("aria-valuenow", Math.round(pos[1] * 100));
     puck.setAttribute("aria-valuetext", `${mood}, ${bpm} BPM, sounds like ${top.name}`);
 
@@ -253,7 +254,10 @@ HT.page((main) => {
       const b = ev.target.closest("[data-preset]"); if (b) glideTo(presets[b.dataset.preset].p);
     });
     playBtn.addEventListener("click", () => {
-      if (!sketch) sketch = makeSketch(() => ({ x: pos[0], y: pos[1], bpm: bpmAt(pos), dnb: score(dist(pos, GPOS.dnb) * 1.6), melodic: score(dist(pos, GPOS.melodic) * 1.6) }), onBeat);
+      if (!sketch) {
+        sketch = makePlayer(onBeat);
+        if (sketch) sketch.onwait = (on) => playBtn.classList.toggle("is-loading", on && sketch.playing);
+      }
       if (!sketch) { playBtn.disabled = true; el("play-label").textContent = "Audio unavailable"; return; }
       setPlaying(!sketch.playing);
     });
@@ -263,9 +267,11 @@ HT.page((main) => {
   }
 
   function setPlaying(on) {
-    on ? sketch.start() : sketch.stop();
+    on ? sketch.play(matches().genres[0].g.id) : sketch.stop();
     playBtn.setAttribute("aria-pressed", on);
     el("play-label").textContent = on ? "Stop" : "Hear it";
+    if (!on) playBtn.classList.remove("is-loading");
+    update(false);
     map.classList.toggle("is-playing", on);
   }
 
@@ -274,125 +280,66 @@ HT.page((main) => {
     puck.classList.remove("beat"); void puck.offsetWidth; puck.classList.add("beat");
   }
 
-  /* A tiny generative loop: kick, hats, bass and chord stabs; an echoing arpeggio near melodic techno;
-     a two-step break with reese bass near drum & bass.
-     Position sets tempo, tone and grit. */
-  function makeSketch(params, beat) {
+  /* Hear it: plays the real track for the genre nearest the dot, crossfading as the dot moves between genres.
+     Web Audio gain nodes do the fades (element volume is read-only on iPhone), and an analyser
+     on the low end pulses the dot on the kick. */
+  function makePlayer(beat) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     const ctx = new AC();
-    const master = ctx.createGain(); master.gain.value = 0;
-    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
-    master.connect(comp); comp.connect(ctx.destination);
-    const shaper = ctx.createWaveShaper();
-    const curve = new Float32Array(1024);
-    for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; curve[i] = Math.tanh(x * 6); }
-    shaper.curve = curve; shaper.connect(master);
-    const noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-    const nd = noise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-    const hz = (n) => 55 * Math.pow(2, n / 12);
-    const env = (g, t, peak, dec) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dec); };
+    const master = ctx.createGain(); master.gain.value = 0.85;
+    const analyser = ctx.createAnalyser(); analyser.fftSize = 512; analyser.smoothingTimeConstant = 0.2; analyser.minDecibels = -75; analyser.maxDecibels = -5;
+    master.connect(analyser); analyser.connect(ctx.destination);
+    const tracks = {}, bins = new Uint8Array(analyser.frequencyBinCount);
+    let current = "", raf = 0, avg = 0, spread = 0, lastBeat = 0;
 
-    function kick(t, grit) {
-      const o = ctx.createOscillator(), dry = ctx.createGain(), wet = ctx.createGain(), g = ctx.createGain();
-      o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(44, t + 0.12);
-      env(g, t, 0.95, 0.42);
-      dry.gain.value = 1 - grit * 0.7; wet.gain.value = grit * 0.55;
-      o.connect(g); g.connect(dry); g.connect(wet); dry.connect(master); wet.connect(shaper);
-      o.start(t); o.stop(t + 0.45);
+    function track(id) {
+      if (tracks[id]) return tracks[id];
+      const el = new Audio(`assets/audio/${id}.mp3`);
+      el.loop = true; el.preload = "auto"; el.crossOrigin = "anonymous";
+      const gain = ctx.createGain(); gain.gain.value = 0;
+      ctx.createMediaElementSource(el).connect(gain); gain.connect(master);
+      el.addEventListener("waiting", () => api.onwait && api.onwait(true));
+      el.addEventListener("playing", () => api.onwait && api.onwait(false));
+      return (tracks[id] = { el, gain, stopAt: 0 });
     }
-    function hat(t, level, open) {
-      const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-      s.buffer = noise; f.type = "highpass"; f.frequency.value = 7500;
-      env(g, t, level, open ? 0.16 : 0.05);
-      s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * 0.5); s.stop(t + 0.2);
+    function fade(t, to, secs) {
+      const now = ctx.currentTime;
+      t.gain.gain.cancelScheduledValues(now);
+      t.gain.gain.setValueAtTime(t.gain.gain.value, now);
+      t.gain.gain.linearRampToValueAtTime(to, now + secs);
     }
-    function bass(t, note, len, p) {
-      const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-      o.type = p.x > 0.5 ? "sawtooth" : "square"; o.frequency.value = hz(note);
-      f.type = "lowpass"; f.Q.value = 3;
-      const base = 260 + (1 - p.x) * 500, peak = base + 600;
-      f.frequency.setValueAtTime(peak, t); f.frequency.exponentialRampToValueAtTime(base, t + len * 0.9);
-      env(g, t, 0.32, len);
-      o.connect(f); f.connect(g); g.connect(master);
-      if (p.y > 0.6) { const d = ctx.createGain(); d.gain.value = 0.5; g.connect(d); d.connect(shaper); }
-      o.start(t); o.stop(t + len + 0.02);
+    // kick detector: low-end energy jumping clearly above its running average (scaled to how much it varies)
+    function listen() {
+      analyser.getByteFrequencyData(bins);
+      let e = 0; for (let i = 1; i < 5; i++) e += bins[i];
+      e /= 4;
+      const d = e - avg; avg += d * 0.1; spread = spread * 0.9 + Math.abs(d) * 0.1;
+      const now = performance.now();
+      if (d > Math.max(6, spread * 1.7) && now - lastBeat > 390) { lastBeat = now; beat(); }
+      raf = requestAnimationFrame(listen);
     }
-    function snare(t) {
-      const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-      s.buffer = noise; f.type = "bandpass"; f.frequency.value = 1900; f.Q.value = 0.7;
-      env(g, t, 0.42, 0.17);
-      s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * 0.5); s.stop(t + 0.2);
-      const o = ctx.createOscillator(), og = ctx.createGain();
-      o.type = "triangle"; o.frequency.setValueAtTime(240, t); o.frequency.exponentialRampToValueAtTime(170, t + 0.08);
-      env(og, t, 0.22, 0.1); o.connect(og); og.connect(master); o.start(t); o.stop(t + 0.12);
-    }
-    // a "reese" bass: two detuned saws through a slowly moving low-pass
-    function reese(t, note, len) {
-      const f = ctx.createBiquadFilter(), g = ctx.createGain();
-      f.type = "lowpass"; f.Q.value = 2; f.frequency.setValueAtTime(320, t); f.frequency.linearRampToValueAtTime(620, t + len * 0.5); f.frequency.linearRampToValueAtTime(300, t + len);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.26, t + 0.02); g.gain.setValueAtTime(0.26, t + len * 0.85); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-      [-9, 9].forEach((cents) => { const o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = hz(note - 12); o.detune.value = cents; o.connect(f); o.start(t); o.stop(t + len + 0.02); });
-      f.connect(g); g.connect(master);
-    }
-    const echo = ctx.createDelay(1); const fb = ctx.createGain(); const wetEcho = ctx.createGain();
-    fb.gain.value = 0.35; wetEcho.gain.value = 0.35; echo.connect(fb); fb.connect(echo); echo.connect(wetEcho); wetEcho.connect(master);
-    function lead(t, note, len, level, dur) {
-      const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-      o.type = "sawtooth"; o.frequency.value = hz(note + 36);
-      f.type = "lowpass"; f.frequency.value = 2200; f.Q.value = 1;
-      env(g, t, level, len);
-      echo.delayTime.setValueAtTime(dur * 3, t);
-      o.connect(f); f.connect(g); g.connect(master); g.connect(echo);
-      o.start(t); o.stop(t + len + 0.02);
-    }
-    function stab(t, p) {
-      [0, 3, 7, 10].forEach((n) => {
-        const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-        o.type = "triangle"; o.frequency.value = hz(n + 24 + (p.y > 0.5 ? 7 : 0));
-        f.type = "lowpass"; f.frequency.value = 1800 - p.x * 900;
-        env(g, t, 0.07, 0.5);
-        o.connect(f); f.connect(g); g.connect(master); o.start(t); o.stop(t + 0.55);
-      });
-    }
-
-    const WARM = [0, 0, 7, 0, 0, 10, 7, 5], DARK = [0, 0, 0, 1, 0, 0, 3, 0], DNB_ROOTS = [0, 0, -2, 3], ARP = [0, 7, 12, 15, 19, 15, 12, 7], ARP_ROOTS = [0, -4, -2, 3];
-    let step = 0, next = 0, timer = 0;
-    function schedule() {
-      const p = params(), dur = 60 / p.bpm / 4;
-      while (next < ctx.currentTime + 0.12) {
-        const s = step % 16, pat = p.x > 0.58 ? DARK : WARM;
-        if (p.dnb > 0.45) {
-          // two-step break: kick on 1 and the "and" of 3, snare on 2 and 4, busy hats, long reese notes
-          if (s === 0 || s === 10) { kick(next, 0.25); const d = (next - ctx.currentTime) * 1000; setTimeout(beat, Math.max(0, d)); }
-          if (s === 4 || s === 12) snare(next);
-          if (s % 2 === 1) hat(next, s % 4 === 3 ? 0.11 : 0.06, false);
-          if (s === 0) reese(next, DNB_ROOTS[Math.floor(step / 16) % 4], dur * 15);
-          next += dur; step++;
-          continue;
-        }
-        if (s % 4 === 0) { kick(next, Math.max(0, (p.x + p.y) / 2 - 0.35) * 1.5); const d = (next - ctx.currentTime) * 1000; setTimeout(beat, Math.max(0, d)); }
-        if (s % 4 === 2) hat(next, 0.16, p.x < 0.5);
-        else if (p.y > 0.5 && s % 2 === 1) hat(next, 0.06, false);
-        const rolling = p.y > 0.55;
-        if (rolling ? s % 4 !== 0 : s % 4 === 2 || s === 7 || s === 15) bass(next, pat[s % 8], dur * (rolling ? 0.9 : 1.6), p);
-        if (p.melodic > 0.4) lead(next, ARP[s % 8] + ARP_ROOTS[Math.floor(step / 16) % 4], dur * 0.9, 0.05 + p.melodic * 0.05, dur);
-        else if (p.x < 0.55 && (s === 6 || s === 14)) stab(next, p);
-        next += dur; step++;
-      }
-    }
-    return {
-      playing: false,
-      start() {
-        ctx.resume(); this.playing = true;
-        master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(0.55, ctx.currentTime, 0.08);
-        next = ctx.currentTime + 0.06; step = 0; clearInterval(timer); timer = setInterval(schedule, 25); schedule();
+    const api = {
+      playing: false, onwait: null,
+      play(id) {
+        ctx.resume();
+        if (id === current && this.playing) return;
+        const prevId = current, prev = prevId && tracks[prevId];
+        if (prev) { fade(prev, 0, 0.8); clearTimeout(prev.stopAt); prev.stopAt = setTimeout(() => { if (current !== prevId) prev.el.pause(); }, 900); }
+        const t = track(id); current = id;
+        clearTimeout(t.stopAt);
+        t.el.play().catch(() => api.onwait && api.onwait(false));
+        fade(t, 1, prev ? 0.8 : 0.3);
+        if (!this.playing) { this.playing = true; cancelAnimationFrame(raf); listen(); }
       },
       stop() {
-        this.playing = false; clearInterval(timer);
-        master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(0, ctx.currentTime, 0.06);
+        this.playing = false; cancelAnimationFrame(raf);
+        const t = tracks[current];
+        if (t) { fade(t, 0, 0.3); clearTimeout(t.stopAt); t.stopAt = setTimeout(() => t.el.pause(), 350); }
+        current = "";
       },
     };
+    return api;
   }
   /* ---------- Up next: one show at a time, a slow queue of the next four ---------- */
   const stage = main.querySelector(".un-feature"), stageBody = stage.querySelector(".unf-body");

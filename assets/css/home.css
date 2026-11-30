@@ -433,3 +433,8 @@
   .unf-media img { transition: opacity .2s; }
   .unf-body.swap > * { animation: none; }
 }
+
+/* Hear it: loading state while a track buffers */
+.sm-play.is-loading .sm-play-ico { animation: smLoad .9s ease-in-out infinite; }
+@keyframes smLoad { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .sm-play.is-loading .sm-play-ico { animation: none; opacity: .5; } }
