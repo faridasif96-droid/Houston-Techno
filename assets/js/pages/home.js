@@ -26,8 +26,8 @@ HT.page((main) => {
   });
 
   /* Sound map: x = warm (0) to dark (1), y = deep (0) to hard (1). */
-  const GPOS = { house: [0.2, 0.26], minimal: [0.5, 0.18], detroit: [0.47, 0.43], trance: [0.27, 0.7], dnb: [0.36, 0.89], industrial: [0.85, 0.82] };
-  const TPOS = { "House": [0.22, 0.3], "Deep House": [0.13, 0.2], "Dub House": [0.3, 0.13], "Minimal": [0.5, 0.22], "Detroit": [0.43, 0.4], "Electro": [0.55, 0.47], "Techno": [0.62, 0.53], "Trance": [0.28, 0.68], "Drum & Bass": [0.38, 0.9], "Jungle": [0.47, 0.93], "Liquid D&B": [0.27, 0.87], "Dark Techno": [0.8, 0.73], "EBM": [0.74, 0.86], "Industrial": [0.88, 0.86], "minimal:Techno": [0.57, 0.3] };
+  const GPOS = { house: [0.2, 0.26], minimal: [0.5, 0.18], melodic: [0.66, 0.27], trance: [0.27, 0.7], dnb: [0.36, 0.89], industrial: [0.85, 0.82] };
+  const TPOS = { "House": [0.22, 0.3], "Deep House": [0.13, 0.2], "Dub House": [0.3, 0.13], "Minimal": [0.5, 0.22], "Melodic Techno": [0.67, 0.27], "Progressive": [0.56, 0.3], "Techno": [0.62, 0.53], "Trance": [0.28, 0.68], "Drum & Bass": [0.38, 0.9], "Jungle": [0.47, 0.93], "Liquid D&B": [0.27, 0.87], "Dark Techno": [0.8, 0.73], "EBM": [0.74, 0.86], "Industrial": [0.88, 0.86], "minimal:Techno": [0.57, 0.3] };
   const hash = (str, k) => { let h = k * 7919; for (const c of str) h = (h * 31 + c.charCodeAt(0)) >>> 0; return (h % 1000) / 1000 - 0.5; };
   const clamp = (v, lo = 0.04, hi = 0.96) => Math.min(hi, Math.max(lo, v));
   const APOS = {};
@@ -137,7 +137,7 @@ HT.page((main) => {
   // Tempo climbs from 115 to about 154 BPM up the map; near the drum & bass zone it is pulled up to 174.
   const bpmAt = (p) => {
     const base = 115 + p[1] * 40;
-    const w = Math.min(1, Math.max(0, (score(dist(p, GPOS.dnb) * 1.6) - 0.3) / 0.5));
+    const w = Math.min(1, Math.max(0, (score(dist(p, GPOS.dnb) * 1.6) - 0.5) / 0.35));
     return Math.round(base + (174 - base) * w);
   };
   const moodAt = (p) => `${p[0] < 0.36 ? "Warm" : p[0] < 0.64 ? "Moody" : "Dark"} · ${p[1] < 0.36 ? "Deep" : p[1] < 0.64 ? "Driving" : p[1] < 0.86 ? "Hard" : "Fast"}`;
@@ -253,7 +253,7 @@ HT.page((main) => {
       const b = ev.target.closest("[data-preset]"); if (b) glideTo(presets[b.dataset.preset].p);
     });
     playBtn.addEventListener("click", () => {
-      if (!sketch) sketch = makeSketch(() => ({ x: pos[0], y: pos[1], bpm: bpmAt(pos), dnb: score(dist(pos, GPOS.dnb) * 1.6) }), onBeat);
+      if (!sketch) sketch = makeSketch(() => ({ x: pos[0], y: pos[1], bpm: bpmAt(pos), dnb: score(dist(pos, GPOS.dnb) * 1.6), melodic: score(dist(pos, GPOS.melodic) * 1.6) }), onBeat);
       if (!sketch) { playBtn.disabled = true; el("play-label").textContent = "Audio unavailable"; return; }
       setPlaying(!sketch.playing);
     });
@@ -274,7 +274,8 @@ HT.page((main) => {
     puck.classList.remove("beat"); void puck.offsetWidth; puck.classList.add("beat");
   }
 
-  /* A tiny generative loop: kick, hats, bass, chord stabs, or a two-step break with reese bass near drum & bass.
+  /* A tiny generative loop: kick, hats, bass and chord stabs; an echoing arpeggio near melodic techno;
+     a two-step break with reese bass near drum & bass.
      Position sets tempo, tone and grit. */
   function makeSketch(params, beat) {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -334,6 +335,17 @@ HT.page((main) => {
       [-9, 9].forEach((cents) => { const o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = hz(note - 12); o.detune.value = cents; o.connect(f); o.start(t); o.stop(t + len + 0.02); });
       f.connect(g); g.connect(master);
     }
+    const echo = ctx.createDelay(1); const fb = ctx.createGain(); const wetEcho = ctx.createGain();
+    fb.gain.value = 0.35; wetEcho.gain.value = 0.35; echo.connect(fb); fb.connect(echo); echo.connect(wetEcho); wetEcho.connect(master);
+    function lead(t, note, len, level, dur) {
+      const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      o.type = "sawtooth"; o.frequency.value = hz(note + 36);
+      f.type = "lowpass"; f.frequency.value = 2200; f.Q.value = 1;
+      env(g, t, level, len);
+      echo.delayTime.setValueAtTime(dur * 3, t);
+      o.connect(f); f.connect(g); g.connect(master); g.connect(echo);
+      o.start(t); o.stop(t + len + 0.02);
+    }
     function stab(t, p) {
       [0, 3, 7, 10].forEach((n) => {
         const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
@@ -344,7 +356,7 @@ HT.page((main) => {
       });
     }
 
-    const WARM = [0, 0, 7, 0, 0, 10, 7, 5], DARK = [0, 0, 0, 1, 0, 0, 3, 0], DNB_ROOTS = [0, 0, -2, 3];
+    const WARM = [0, 0, 7, 0, 0, 10, 7, 5], DARK = [0, 0, 0, 1, 0, 0, 3, 0], DNB_ROOTS = [0, 0, -2, 3], ARP = [0, 7, 12, 15, 19, 15, 12, 7], ARP_ROOTS = [0, -4, -2, 3];
     let step = 0, next = 0, timer = 0;
     function schedule() {
       const p = params(), dur = 60 / p.bpm / 4;
@@ -364,7 +376,8 @@ HT.page((main) => {
         else if (p.y > 0.5 && s % 2 === 1) hat(next, 0.06, false);
         const rolling = p.y > 0.55;
         if (rolling ? s % 4 !== 0 : s % 4 === 2 || s === 7 || s === 15) bass(next, pat[s % 8], dur * (rolling ? 0.9 : 1.6), p);
-        if (p.x < 0.55 && (s === 6 || s === 14)) stab(next, p);
+        if (p.melodic > 0.4) lead(next, ARP[s % 8] + ARP_ROOTS[Math.floor(step / 16) % 4], dur * 0.9, 0.05 + p.melodic * 0.05, dur);
+        else if (p.x < 0.55 && (s === 6 || s === 14)) stab(next, p);
         next += dur; step++;
       }
     }

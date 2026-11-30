@@ -34,7 +34,7 @@
 
   /* ---------------- Store (localStorage, fails soft) ---------------- */
   const KEY = "houston-techno:v1";
-  const fresh = () => ({ cart: [], wishlist: [...D.seedWishlist], orders: JSON.parse(JSON.stringify(D.seedOrders)), follows: [], recent: ["Drum & Bass", "SonicFlow", "Industrial", "Warehouse Live"], profile: { name: "John Doe", email: "john.doe@example.com", bio: "Houston based techno enthusiast. Lover of drum & bass and Detroit sounds." }, prefs: { notify: true, newsletter: false, twofa: false } });
+  const fresh = () => ({ cart: [], wishlist: [...D.seedWishlist], orders: JSON.parse(JSON.stringify(D.seedOrders)), follows: [], recent: ["Drum & Bass", "SonicFlow", "Industrial", "Warehouse Live"], profile: { name: "John Doe", email: "john.doe@example.com", bio: "Houston based techno enthusiast. Lover of drum & bass and melodic techno." }, prefs: { notify: true, newsletter: false, twofa: false } });
   let state;
   try { state = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch (e) { state = fresh(); }
   state = { ...fresh(), ...state };

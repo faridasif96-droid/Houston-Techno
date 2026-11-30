@@ -38,7 +38,7 @@
         { name: "Moritz von Oswald", role: "The Master", img: img("h-moritz") },
         { name: "Rod Modell", role: "Field Recording / Dub", img: img("h-rodmodell") },
       ],
-      related: ["minimal", "detroit", "trance"],
+      related: ["minimal", "melodic", "trance"],
     },
     {
       id: "dnb", name: "Drum & Bass", thumb: img("g-acid-thumb"), hero: img("g-acid-hero"), mobile: img("m-acid"), pill: img("ac-3"),
@@ -49,7 +49,7 @@
         { name: "Boston 168", role: "Analog Explorers", img: img("ac-3") },
         { name: "Andy C", role: "Rollers King", img: img("ac-4") },
       ],
-      related: ["industrial", "house", "detroit"],
+      related: ["industrial", "house", "melodic"],
     },
     {
       id: "industrial", name: "Industrial", thumb: img("g-industrial-thumb"), hero: img("g-industrial-hero"), mobile: img("m-industrial"), pill: img("a-darkmatter"),
@@ -60,18 +60,18 @@
         { name: "Ancient Methods", role: "Pitch Black", img: img("in-3") },
         { name: "I Hate Models", role: "Melodic Industrial", img: img("in-4") },
       ],
-      related: ["dnb", "detroit", "minimal"],
+      related: ["dnb", "melodic", "minimal"],
     },
     {
-      id: "detroit", name: "Detroit", thumb: img("g-detroit-thumb"), hero: img("g-detroit-hero"), mobile: img("m-detroit"), pill: img("pill-detroit"),
-      blurb: "The birthplace of techno. Soulful, futuristic, and deeply rhythmic. Detroit techno is about the marriage of the motor city and the machine soul.",
+      id: "melodic", name: "Melodic Techno", thumb: img("g-detroit-thumb"), hero: img("g-detroit-hero"), mobile: img("m-detroit"), pill: img("pill-detroit"),
+      blurb: "Techno with its heart on its sleeve. Soaring synth leads, cinematic builds and emotional breakdowns over a steady, driving pulse: the sound filling the biggest rooms in the world right now.",
       top: [
-        { name: "Jeff Mills", role: "The Wizard", img: img("de-1") },
-        { name: "Juan Atkins", role: "Originator", img: img("de-2") },
-        { name: "Kevin Saunderson", role: "Soulful Techno", img: img("de-3") },
-        { name: "Robert Hood", role: "Minimal Detroit", img: img("de-4") },
+        { name: "Tale Of Us", role: "Afterlife Founders", img: img("de-1") },
+        { name: "Stephan Bodzin", role: "Live Synth Master", img: img("de-2") },
+        { name: "Anyma", role: "Visual Futurist", img: img("de-3") },
+        { name: "Mind Against", role: "Cinematic Duo", img: img("de-4") },
       ],
-      related: ["house", "minimal", "industrial"],
+      related: ["trance", "minimal", "house"],
     },
     {
       id: "trance", name: "Trance", thumb: img("tr-4"), hero: img("g-trance-tex"), mobile: img("tr-2"), pill: img("tr-3"),
@@ -93,7 +93,7 @@
         { name: "DJ Zane", role: "Deep Minimal", img: img("a-djzane") },
         { name: "HWoev", role: "Dub Minimal", img: img("a-hwoev") },
       ],
-      related: ["house", "detroit", "trance"],
+      related: ["house", "melodic", "trance"],
     },
   ];
 
@@ -116,8 +116,8 @@
       "DJ Zane is a Houston producer who plays long, bass-heavy minimal sets.",
       "His tracks are a staple of Houston's after-hours scene. Resident at White Oak Music Hall, Zane brings his marathon minimal set to NRG.",
       { title: "Zane All Night", date: "2027-09-05", start: "22:00", end: "05:00", venue: "nrg-stadium", price: 27.99 }),
-    A("rhythmnest", "RhythmNest", "detroit", "Detroit", "a-rhythmnest", 14300,
-      "RhythmNest is an experimental electronic duo that merges traditional instrumentation with cutting-edge technology.",
+    A("rhythmnest", "RhythmNest", "melodic", "Melodic Techno", "a-rhythmnest", 14300,
+      "RhythmNest is an experimental duo that merges live instruments with soaring, cinematic melodic techno.",
       "Open Air Houston: a massive 12-hour outdoor techno marathon featuring the world's best selectors in a never-before-seen industrial location.",
       { title: "Open Air Houston", date: "2027-09-12", start: "14:00", end: "02:00", venue: "warehouse-live", price: 28.99 }),
     A("darkmatter", "DarkMatter", "industrial", "Industrial", "a-darkmatter", 9800,
@@ -176,14 +176,14 @@
       "RetroPulse channels 80s EBM and new beat into blistering modern techno.",
       "A neon-lit night of body music at Stereo Live.",
       { title: "Neon Body", date: "2026-12-18", start: "22:00", end: "03:00", venue: "stereo-live", price: 26.99 }),
-    A("electrowave", "ElectroWave", "detroit", "Electro", "a-electrowave", 8800,
-      "ElectroWave carries the Detroit electro torch with futuristic funk and robotic grooves.",
+    A("electrowave", "ElectroWave", "melodic", "Progressive", "a-electrowave", 8800,
+      "ElectroWave builds slow-burning progressive journeys from lush pads and hypnotic arpeggios.",
       "ElectroWave starts the new year at The Astorian.",
-      { title: "New Year Electro", date: "2027-01-08", start: "21:00", end: "02:00", venue: "the-astorian", price: 21.99 }),
-    A("beatwave", "BeatWave", "detroit", "Detroit", "a-beatwave", 7900,
-      "BeatWave blends soulful Detroit chords with tough, jacking drums.",
-      "BeatWave's Motor City tribute night at White Oak Music Hall.",
-      { title: "Motor City Tribute", date: "2027-01-15", start: "21:00", end: "02:00", venue: "white-oak", price: 23.99 }),
+      { title: "New Year Ascent", date: "2027-01-08", start: "21:00", end: "02:00", venue: "the-astorian", price: 21.99 }),
+    A("beatwave", "BeatWave", "melodic", "Melodic Techno", "a-beatwave", 7900,
+      "BeatWave pairs big, emotional chord work with tough, driving drums.",
+      "BeatWave's sunset-to-close night at White Oak Music Hall.",
+      { title: "Sunset Sessions", date: "2027-01-15", start: "21:00", end: "02:00", venue: "white-oak", price: 23.99 }),
   ];
 
   // Genre events without a roster headliner (from the genre pages).
@@ -198,9 +198,9 @@
     E("concrete-signal", "Concrete Signal", "industrial", "2027-06-30", "stereo-live", 45, "g-industrial-hero"),
     E("abrasive-nights", "Abrasive Nights", "industrial", "2027-08-12", "white-oak", 38, "in-4"),
     E("hallow-techno", "Hallow-Techno Industrial", "industrial", "2027-10-31", "iron-horse", 50, "in-1"),
-    E("soul-of-detroit", "Soul of Detroit Tour", "detroit", "2027-07-04", "post-oak", 60, "g-detroit-hero", "20:00", "01:00"),
-    E("motor-city-roots", "Motor City Roots", "detroit", "2027-08-24", "miller", 0, "de-2", "18:00", "23:00"),
-    E("wizard-live", "The Wizard Live", "detroit", "2027-09-18", "smart-financial", 75, "de-1", "20:00", "01:00"),
+    E("afterglow-tour", "Afterglow Tour", "melodic", "2027-07-04", "post-oak", 60, "g-detroit-hero", "20:00", "01:00"),
+    E("melodies-under-the-sky", "Melodies Under the Sky", "melodic", "2027-08-24", "miller", 0, "de-2", "18:00", "23:00"),
+    E("ascend-live", "Ascend Live", "melodic", "2027-09-18", "smart-financial", 75, "de-1", "20:00", "01:00"),
     E("trance-vibes", "Trance Vibes Festival", "trance", "2027-07-03", "skyline", 60, "g-trance-tex", "16:00", "02:00"),
     E("harmony-haven", "Harmony Haven", "trance", "2027-08-28", "jade-garden", 0, "tr-3", "17:00", "23:00"),
     E("magic-of-trance", "Magic of Trance Show", "trance", "2027-09-25", "harmony-center", 75, "tr-1", "20:00", "02:00"),
@@ -220,7 +220,7 @@
   const collections = [
     { id: "outdoor", name: "Outdoor Summer Series", img: img("g-detroit-hero"), match: (e) => ["miller", "jade-garden", "skyline", "east-end-lot"].includes(e.venue) || e.id === "rhythmnest" },
     { id: "warehouse", name: "Warehouse Raves", img: img("a-sonicflow"), match: (e) => ["warehouse-live", "the-factory", "iron-horse", "the-silo", "east-end-lot"].includes(e.venue) },
-    { id: "underground", name: "Underground Classics", img: img("a-echowave"), match: (e) => ["detroit", "dnb", "minimal"].includes(e.genre) },
+    { id: "underground", name: "Underground Classics", img: img("a-echowave"), match: (e) => ["industrial", "dnb", "minimal"].includes(e.genre) },
   ];
 
   const residents = [

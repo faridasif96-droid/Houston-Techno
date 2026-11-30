@@ -55,7 +55,7 @@ HT.page((main) => {
     if (!term) {
       tabsWrap.innerHTML = "";
       results.innerHTML = `
-        <div class="section"><h2 class="section-title">Trending Right Now</h2><div class="genre-tiles" data-stagger>${["house", "dnb", "detroit"].map((id) => genreTile(GE[id])).join("")}</div></div>
+        <div class="section"><h2 class="section-title">Trending Right Now</h2><div class="genre-tiles" data-stagger>${["house", "dnb", "melodic"].map((id) => genreTile(GE[id])).join("")}</div></div>
         <div class="section" style="margin-top:56px"><div class="section-head"><h2 class="section-title">Coming Up Next</h2><a class="link-arrow" href="schedule.html">Full schedule ${I.arrowR}</a></div><div class="event-grid" data-stagger>${upcomingEvents().slice(0, 3).map((e) => eventCard(e, { buy: true, venue: true })).join("")}</div></div>`;
       HT.reveal(results);
       return;
