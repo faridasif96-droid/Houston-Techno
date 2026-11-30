@@ -7,9 +7,32 @@ HT.page((main) => {
   const queue = upcoming.slice(0, 4);
   const onSaleArtists = D.artists.filter((a) => HT.isUpcoming(EV[a.id]));
   const nextIds = new Set(next.map((e) => e.id));
-  const rising = onSaleArtists.filter((a) => !nextIds.has(a.id)).sort((a, b) => a.followers - b.followers).slice(0, 4);
+  // Rising: the fastest-growing artists (30-day follower growth) with shows on sale, skipping the hero's next shows.
+  const RISE = D.rising || {};
+  const rising = onSaleArtists.filter((a) => RISE[a.id] && !nextIds.has(a.id)).sort((a, b) => RISE[b.id].growth - RISE[a.id].growth).slice(0, 4);
   const countFor = (g) => upcoming.filter((e) => e.genre === g).length;
   const kFmt = (n) => `${(n / 1000).toFixed(1)}k`;
+  const riseSeries = (a) => {
+    const g = RISE[a.id].growth, end = a.followers, start = end / (1 + g / 100) * 0.94;
+    let h = 7; for (const c of a.id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    return Array.from({ length: 8 }, (_, i) => {
+      if (i === 7) return end;
+      const t = i / 7, wob = (((h >> (i * 3)) & 7) / 7 - 0.5) * 0.04;
+      return start + (end - start) * (Math.pow(t, 1.7) + wob * (1 - t));
+    });
+  };
+  function spark(a, w, h, cls) {
+    const v = riseSeries(a), lo = Math.min(...v), hi = Math.max(...v), pad = 3;
+    const pts = v.map((y, i) => [(i / (v.length - 1)) * (w - pad * 2) + pad, h - pad - ((y - lo) / (hi - lo || 1)) * (h - pad * 2)]);
+    const line = pts.map((q, i) => `${i ? "L" : "M"}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(" ");
+    const last = pts[pts.length - 1], gid = `rsg-${cls}-${a.id}`;
+    return `<svg class="${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">
+      <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--coral)" stop-opacity=".35"/><stop offset="1" stop-color="var(--coral)" stop-opacity="0"/></linearGradient></defs>
+      <path d="${line} L${last[0].toFixed(1)} ${h} L${pts[0][0].toFixed(1)} ${h} Z" fill="url(#${gid})"/>
+      <path class="rs-line" d="${line}" fill="none" stroke="var(--coral)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" pathLength="1"/>
+      <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3" fill="var(--coral)"/></svg>`;
+  }
+  const playsFmt = (n) => (n >= 1000 ? `${Math.round(n / 1000)}k` : String(n));
   // Coming up: the calendar grouped by season (monthly lists are too thin to browse).
   const SEASON = ["Winter", "Winter", "Spring", "Spring", "Spring", "Summer", "Summer", "Summer", "Fall", "Fall", "Fall", "Winter"];
   const monthName = (iso, len = "long") => HT.parseDate(iso).toLocaleDateString("en-US", { month: len });
@@ -123,11 +146,11 @@ HT.page((main) => {
       </section>
 
       <section class="section" aria-labelledby="rising-title">
-        <div class="section-head"><div><h2 class="section-title" id="rising-title">Rising artists</h2><p class="section-sub">New names on the Houston circuit, all with shows on sale. Follow one to hear when they book a date.</p></div><a class="link-arrow" href="artists.html#all">All artists ${I.arrowR}</a></div>
+        <div class="section-head"><div><h2 class="section-title" id="rising-title">Rising artists</h2><p class="section-sub">The fastest-growing names on the Houston circuit, ranked by follower growth over the last 30 days. All have shows on sale.</p></div><a class="link-arrow" href="artists.html#all">All artists ${I.arrowR}</a></div>
         <div class="rs">
           <article class="rs-spot" aria-live="polite"></article>
           <ol class="rs-list" aria-label="Rising artists">
-            ${rising.map((a, i) => `<li><button type="button" class="rs-pick" data-ra="${a.id}" aria-pressed="${i === 0}"><span class="rs-n">${String(i + 1).padStart(2, "0")}</span><img src="${a.img}" alt="" loading="lazy"><span class="rs-info"><strong>${esc(a.name)}</strong><span>${esc(a.tag)} · ${kFmt(a.followers)} followers</span></span><span class="rs-when"><b>${fmt(EV[a.id].date, { day: "2-digit" })}</b>${fmt(EV[a.id].date, { month: "short" })}</span></button></li>`).join("")}
+            ${rising.map((a, i) => `<li><button type="button" class="rs-pick" data-ra="${a.id}" aria-pressed="${i === 0}"><span class="rs-n">${String(i + 1).padStart(2, "0")}</span><img src="${a.img}" alt="" loading="lazy"><span class="rs-info"><strong>${esc(a.name)}</strong><span>${esc(a.tag)} · ${kFmt(a.followers)} followers</span></span><span class="rs-trend">${spark(a, 64, 26, "rs-mini")}<b>+${RISE[a.id].growth}%</b></span></button></li>`).join("")}
           </ol>
         </div>
       </section>
@@ -591,14 +614,21 @@ HT.page((main) => {
     raCur = id;
     const a = AR[id], e = EV[id], rank = rising.findIndex((x) => x.id === id) + 1;
     main.querySelectorAll("[data-ra]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.ra === id));
+    const r = RISE[id], ICON = { release: "M9 17V5l10-2v12M9 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm10-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0z", show: "M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4zm10-4v2m0 4v2m0 4v2", buzz: "M13 2 4 14h7l-1 8 9-12h-7z" };
     spot.innerHTML = `
-      <a class="rs-media" href="event.html?id=${id}" tabindex="-1" aria-hidden="true"><img src="${a.img}" alt=""></a>
+      <a class="rs-media" href="event.html?id=${id}" tabindex="-1" aria-hidden="true"><img src="${a.img}" alt=""><span class="rs-rank">#${rank}</span></a>
       <div class="rs-body">
-        <span class="rs-label">#${rank} rising · ${esc(a.tag)}</span>
+        <span class="rs-label">Rising · ${esc(a.tag)}</span>
         <h3><a href="event.html?id=${id}">${esc(a.name)}</a></h3>
-        <p>${esc(a.bio)}</p>
+        <div class="rs-momentum">
+          <div class="rs-growth"><b>+${r.growth}%</b><span>followers in 30 days</span></div>
+          <div class="rs-chart">${spark(a, 220, 64, "rs-big")}<span>${kFmt(riseSeries(a)[0])} → ${kFmt(a.followers)} · last 8 weeks</span></div>
+        </div>
+        <ul class="rs-why" aria-label="Why ${esc(a.name)} is rising">
+          ${r.reasons.map(([k, t]) => `<li><span class="rs-ico rs-ico-${k}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="${ICON[k]}" fill="${k === "buzz" ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${esc(t)}</li>`).join("")}
+        </ul>
         <dl class="rs-stats">
-          <div><dt>Followers</dt><dd>${kFmt(a.followers)}</dd></div>
+          <div><dt>Monthly plays</dt><dd>${playsFmt(r.plays)}</dd></div>
           <div><dt>Next show</dt><dd>${fmtShort(e.date)}</dd></div>
           <div><dt>Venue</dt><dd>${esc(venueName(e.venue))}</dd></div>
         </dl>

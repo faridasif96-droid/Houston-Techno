@@ -230,6 +230,35 @@
   ];
 
   // Seeded demo state (first visit only).
+  // Momentum for up-and-coming artists: follower growth over the last 30 days, monthly plays,
+  // and the reasons they're breaking through (kind: release | show | buzz).
+  const rising = {
+    staticdrift: { growth: 64, plays: 118000, reasons: [
+      ["release", "Breakout EP Static Pressure is the most-saved drum & bass release in Houston this month"],
+      ["show", "First headline show, The Silo on May 1, after a support slot that sold out in a day"],
+      ["buzz", "Three-deck live sets are getting shared across Texas rave pages"] ] },
+    v1b3: { growth: 52, plays: 164000, reasons: [
+      ["show", "Last two Houston shows sold out before the lineup was announced"],
+      ["release", "Kaleidoscope EP picked up by UK jungle radio"],
+      ["buzz", "Fastest-growing jungle act on Houston Techno this year"] ] },
+    hwoev: { growth: 41, plays: 72000, reasons: [
+      ["show", "Dub Rooms residency grew from 80 to 300 people in three months"],
+      ["release", "Remixed by two European dub labels this year"],
+      ["buzz", "Most-saved dub house sets on the site this month"] ] },
+    sqenix: { growth: 37, plays: 95000, reasons: [
+      ["release", "Debut album Micro lands this spring"],
+      ["show", "Booked for a five-hour, eyes-closed set at Warehouse Live"],
+      ["buzz", "Most-followed new minimal act on Houston Techno"] ] },
+    kinetik: { growth: 29, plays: 88000, reasons: [
+      ["show", "Monthly Liquid Residency at The Silo is now selling out"],
+      ["release", "Vocal single Afterlight crossed 50k plays in a week"],
+      ["buzz", "Liquid sets are drawing new crowds to drum & bass"] ] },
+    electrowave: { growth: 24, plays: 67000, reasons: [
+      ["show", "New Year Ascent at The Astorian is already half sold"],
+      ["release", "Progressive EP Arc on rotation in Houston clubs"],
+      ["buzz", "Hypnotic arpeggio edits trending on the site"] ] },
+  };
+
   const seedWishlist = ["sonicflow", "cyberpulse", "djzane", "echowave", "rhythmnest", "v1b3"];
   const seedOrders = [
     { id: "HT-99201", items: [{ eventId: "cyberpulse", qty: 2, tier: "ga" }], status: "upcoming", placed: "2026-10-02" },
@@ -242,5 +271,5 @@
     { id: "HT-98590", items: [{ eventId: "kinetik", qty: 1, tier: "ga" }], status: "cancelled", placed: "2026-02-10", eventDate: "2026-03-14" },
   ];
 
-  window.HT_DATA = { venues, trendingVenues, genres, artists, events, collections, residents, seedWishlist, seedOrders, img };
+  window.HT_DATA = { venues, trendingVenues, genres, artists, events, collections, residents, rising, seedWishlist, seedOrders, img };
 })();
