@@ -169,11 +169,28 @@
   /* ---------------- Chrome ---------------- */
   const page = document.body.dataset.page || "";
   const navCur = (p) => (p === page ? ' aria-current="page"' : "");
+  // Logo: the mark sits in a wrapper that can send out sound rings, and the wordmark is split
+  // into letters so a wave can travel through it on hover.
+  const logoInner = () => `<span class="logo-mark">${I.logo}</span><span class="logo-word">${[..."Houston Techno"].map((c, i) => `<i style="--i:${i}">${c === " " ? "&nbsp;" : c}</i>`).join("")}</span>`;
+  function wireLogos() {
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.querySelectorAll(".logo").forEach((logo) => {
+      let t = 0;
+      const wave = () => {
+        if (calm || logo.classList.contains("is-waving")) return; // let a running wave finish
+        logo.classList.add("is-waving");
+        clearTimeout(t);
+        t = setTimeout(() => logo.classList.remove("is-waving"), 1500);
+      };
+      logo.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") wave(); });
+      logo.addEventListener("focus", wave);
+    });
+  }
   function header() {
     return `<header class="site-header">
       <div class="header-left">
         <button class="menu-btn" type="button" data-drawer aria-label="Open menu">${I.menu}</button>
-        <a class="logo" href="index.html" aria-label="Houston Techno home">${I.logo}<span>Houston Techno</span></a>
+        <a class="logo" href="index.html" aria-label="Houston Techno home">${logoInner()}</a>
         <nav class="main-nav" aria-label="Main"><a href="events.html"${navCur("events")}>Events</a><a href="artists.html"${navCur("artists")}>Artists</a><a href="schedule.html"${navCur("schedule")}>Schedule</a></nav>
       </div>
       <div class="header-right">
@@ -190,7 +207,7 @@
     </header>
     <header class="m-header">
       <button class="m-btn m-menu" type="button" data-drawer aria-label="Open menu">${I.menu}</button>
-      <a class="logo" href="index.html" aria-label="Houston Techno home">${I.logo}<span>Houston Techno</span></a>
+      <a class="logo" href="index.html" aria-label="Houston Techno home">${logoInner()}</a>
       <a class="m-btn m-wish" href="wishlist.html" aria-label="Wishlist">${I.heart}<span class="count-badge wish-count"></span></a>
     </header>`;
   }
@@ -207,7 +224,7 @@
   }
   function footer() {
     return `<footer class="site-footer"><div class="footer-inner">
-      <div><a class="logo" href="index.html">${I.logo}<span>Houston Techno</span></a><p class="footer-blurb">Tickets, artists and the full schedule for Houston's underground electronic scene.</p></div>
+      <div><a class="logo" href="index.html" aria-label="Houston Techno home">${logoInner()}</a><p class="footer-blurb">Tickets, artists and the full schedule for Houston's underground electronic scene.</p></div>
       <div><h4>Explore</h4><ul><li><a href="events.html">Events</a></li><li><a href="artists.html">Artists</a></li><li><a href="schedule.html">Schedule</a></li><li><a href="search.html">Search</a></li></ul></div>
       <div><h4>Genres</h4><ul>${D.genres.map((g) => `<li><a href="genre.html?g=${g.id}">${g.name}</a></li>`).join("")}</ul></div>
       <div><h4>Account</h4><ul><li><a href="account.html">Profile</a></li><li><a href="orders.html">My Orders</a></li><li><a href="wishlist.html">Wishlist</a></li><li><a href="cart.html">Cart</a></li></ul></div>
@@ -220,7 +237,7 @@
   function drawer() {
     return `<div class="drawer-backdrop" data-drawer-close></div>
     <aside class="drawer" aria-label="Menu">
-      <div class="drawer-top"><a class="logo" href="index.html">${I.logo}<span>Houston Techno</span></a><button class="drawer-close" data-drawer-close aria-label="Close menu">${I.close}</button></div>
+      <div class="drawer-top"><a class="logo" href="index.html" aria-label="Houston Techno home">${logoInner()}</a><button class="drawer-close" data-drawer-close aria-label="Close menu">${I.close}</button></div>
       <nav class="drawer-nav"><a href="index.html"${navCur("home")}>Home</a><a href="events.html"${navCur("events")}>Events</a><a href="artists.html"${navCur("artists")}>Artists</a><a href="schedule.html"${navCur("schedule")}>Schedule</a><a href="search.html"${navCur("search")}>Search</a><a href="wishlist.html"${navCur("wishlist")}>Wishlist</a><a href="orders.html"${navCur("orders")}>My Orders</a></nav>
       <div class="side-group"><div class="label">Genres</div><div class="chip-row">${D.genres.map((g) => `<a class="chip chip-light" href="genre.html?g=${g.id}">${g.name}</a>`).join("")}</div></div>
       <div class="side-group"><div class="label">Trending Venues</div><nav class="side-venues">${D.trendingVenues.map((v) => `<a href="search.html?q=${encodeURIComponent(D.venues[v].name)}">${D.venues[v].name}</a>`).join("")}</nav></div>
@@ -246,6 +263,7 @@
     document.body.insertAdjacentHTML("beforeend", tabbar() + drawer());
     updateBadges();
     setupTypeahead();
+    wireLogos();
   }
 
   /* Shared search used by header typeahead + search page */

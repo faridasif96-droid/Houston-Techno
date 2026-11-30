@@ -128,9 +128,19 @@ ul { list-style: none; margin: 0; padding: 0; }
 }
 .header-left { display: flex; align-items: center; gap: 48px; min-width: 0; }
 .logo { display: inline-flex; align-items: center; gap: 11px; flex-shrink: 0; }
-.logo svg { width: 30px; height: 30px; transition: transform .6s var(--ease-out); }
-.logo:hover svg { transform: rotate(-20deg) scale(1.05); }
-.logo span { font-family: var(--font-display); font-size: 26px; line-height: 1; white-space: nowrap; }
+.logo-mark { position: relative; display: inline-grid; place-items: center; width: 30px; height: 30px; flex-shrink: 0; }
+.logo svg { width: 30px; height: 30px; transition: transform .5s var(--ease-out); }
+/* Wave hover: sound rings leave the mark while a crest travels through the wordmark, cresting in coral */
+.logo-mark::before, .logo-mark::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid var(--coral); opacity: 0; pointer-events: none; }
+.logo.is-waving .logo-mark::before { animation: logoRing 1s var(--ease-out) both; }
+.logo.is-waving .logo-mark::after { animation: logoRing 1s var(--ease-out) .18s both; }
+.logo.is-waving svg { animation: logoThump .5s var(--ease-out); }
+.logo-word i { display: inline-block; font-style: normal; will-change: transform; }
+.logo.is-waving .logo-word i { animation: logoWave .7s cubic-bezier(.35, 0, .25, 1) calc(var(--i) * 38ms + 60ms) both; }
+@keyframes logoRing { 0% { opacity: .9; transform: scale(.9); } 100% { opacity: 0; transform: scale(2.1); } }
+@keyframes logoThump { 0% { transform: scale(1); } 30% { transform: scale(.88); } 65% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@keyframes logoWave { 0% { transform: translateY(0); } 35% { transform: translateY(-6px); color: var(--coral); } 70% { transform: translateY(2px); } 100% { transform: translateY(0); } }
+.logo .logo-word { font-family: var(--font-display); font-size: 26px; line-height: 1; white-space: nowrap; }
 .main-nav { display: flex; gap: 32px; }
 .main-nav a { position: relative; font-family: var(--font-label); font-size: 14px; font-weight: 300; text-transform: uppercase; padding-block: 6px; }
 .main-nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--coral); transform: scaleX(0); transform-origin: left; transition: transform .3s var(--ease); }
@@ -205,7 +215,7 @@ main.page, main.page-narrow { width: 100%; }
 .footer-inner li + li { margin-top: 10px; }
 .footer-inner a { font-size: 14px; transition: color .2s; }
 .footer-inner a:hover { color: var(--coral); }
-.footer-inner .logo span { font-size: 22px; }
+.footer-inner .logo .logo-word { font-size: 22px; }
 .footer-blurb { color: var(--muted); font-size: 14px; margin-top: 16px; max-width: 280px; }
 .footer-legal { max-width: var(--max); margin: 48px auto 0; padding-top: 24px; border-top: 1px solid var(--line); text-align: center; font-family: var(--font-label); font-size: 14px; text-transform: uppercase; color: var(--muted); }
 
@@ -326,7 +336,7 @@ body.drawer-open .drawer { transform: none; visibility: visible; transition: tra
 body.drawer-open .drawer-backdrop { opacity: 1; pointer-events: auto; }
 body.drawer-open { overflow: hidden; }
 .drawer-top { display: flex; align-items: center; justify-content: space-between; }
-.drawer-top .logo span { font-size: 22px; }
+.drawer-top .logo .logo-word { font-size: 22px; }
 .drawer-close { width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; border: 1px solid var(--line-strong); }
 .drawer-nav { display: flex; flex-direction: column; gap: 4px; }
 .drawer-nav a { font-family: var(--font-title); font-size: 26px; padding: 6px 0; transition: color .2s, transform .25s var(--ease); }
@@ -737,7 +747,8 @@ mark { background: rgba(255, 126, 126, .28); color: inherit; border-radius: 3px;
     display: flex; position: sticky; top: 0; z-index: 50; height: var(--header-h); align-items: center; justify-content: center;
     background: var(--coral); color: var(--bg); padding: 0 8px;
   }
-  .m-header .logo span { font-size: 24px; }
+  .m-header .logo .logo-word { font-size: 24px; }
+  .m-header .logo-mark::before, .m-header .logo-mark::after { border-color: var(--bg); }
   .m-header .m-btn { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; }
   .m-header .m-btn:active { background: rgba(0, 0, 0, .1); }
   .m-header .m-menu { left: 6px; }
@@ -859,3 +870,6 @@ mark { background: rgba(255, 126, 126, .28); color: inherit; border-radius: 3px;
   .hero-wave::before { background: linear-gradient(180deg, rgba(10, 10, 11, .2) 0%, rgba(10, 10, 11, .55) 55%, rgba(10, 10, 11, .75) 100%); }
   .hero-wave p { text-shadow: 0 1px 12px rgba(10, 10, 11, .9); }
 }
+
+.m-header .logo.is-waving .logo-word i { animation-name: logoWaveDark; }
+@keyframes logoWaveDark { 0% { transform: translateY(0); } 35% { transform: translateY(-6px); opacity: .6; } 70% { transform: translateY(2px); } 100% { transform: translateY(0); } }
