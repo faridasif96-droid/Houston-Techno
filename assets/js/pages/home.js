@@ -1,9 +1,10 @@
-/* Home: a discovery page. A simple hero with a live Up next board,
+/* Home: a discovery page. A simple hero with a rotating Up next spotlight,
    a draggable sound map with a synthesized preview, a genre index, a rising-artist spotlight and a seasonal agenda. */
 HT.page((main) => {
   const { D, AR, GE, EV, esc, eventCard, artistCard, upcomingEvents, fmtShort, fmt, venueName, money, I } = HT;
   const upcoming = upcomingEvents();
   const next = upcoming.slice(0, 5);
+  const queue = upcoming.slice(0, 4);
   const onSaleArtists = D.artists.filter((a) => HT.isUpcoming(EV[a.id]));
   const nextIds = new Set(next.map((e) => e.id));
   const rising = onSaleArtists.filter((a) => !nextIds.has(a.id)).sort((a, b) => a.followers - b.followers).slice(0, 4);
@@ -50,14 +51,15 @@ HT.page((main) => {
           <p class="hh-lede">Discover rising artists and genres you haven't heard yet, and see who's playing next.</p>
           <a class="btn btn-primary hh-cta" href="events.html">Plan your next night out ${I.arrowR}</a>
         </div>
-        <aside class="upnext" aria-labelledby="un-title">
+        <aside class="upnext" aria-labelledby="un-title" aria-roledescription="carousel">
           <div class="upnext-head"><h2 id="un-title"><span class="live-dot"></span>Up next in Houston</h2><a class="link-arrow" href="schedule.html">Full schedule ${I.arrowR}</a></div>
-          <div class="un-range" role="tablist" aria-label="Time range">
-            <button role="tab" type="button" data-r="7" aria-selected="false">Next 7 days</button>
-            <button role="tab" type="button" data-r="30" aria-selected="false">Next 30 days</button>
-            <button role="tab" type="button" data-r="all" aria-selected="true">All upcoming</button>
-          </div>
-          <div class="un-board" aria-live="polite"></div>
+          <article class="un-feature">
+            <a class="unf-media" href="event.html?id=${queue[0].id}" tabindex="-1" aria-hidden="true">${queue.map((e, i) => `<img src="${e.img}" alt="" data-qimg="${i}"${i === 0 ? ' class="is-on"' : ""}>`).join("")}</a>
+            <div class="unf-body" aria-live="polite"></div>
+          </article>
+          <ol class="un-queue" role="tablist" aria-label="Next four shows">
+            ${queue.map((e, i) => `<li><button type="button" role="tab" data-q="${i}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" aria-label="${esc(e.title)}, ${fmtShort(e.date)}"><span class="unq-bar"><i></i></span><span class="unq-date">${fmt(e.date, { weekday: "short" })} ${fmt(e.date, { day: "numeric" })}</span><span class="unq-name">${esc(e.title)}</span></button></li>`).join("")}
+          </ol>
         </aside>
       </div>
     </section>
@@ -347,72 +349,65 @@ HT.page((main) => {
       },
     };
   }
-  /* ---------- Up next board: the time range filters it ---------- */
-  const board = main.querySelector(".un-board");
-  const RANGE_LABEL = { 7: "the next 7 days", 30: "the next 30 days", all: "the schedule" };
+  /* ---------- Up next: one show at a time, a slow queue of the next four ---------- */
+  const stage = main.querySelector(".un-feature"), stageBody = stage.querySelector(".unf-body");
+  const queueEl = main.querySelector(".un-queue"), upnextEl = main.querySelector(".upnext");
   const pad = (n) => String(n).padStart(2, "0");
-  let range = "all", tick = 0;
-
-  const inRange = (e, r) => r === "all" || (HT.parseDate(e.date) - HT.today) / 864e5 <= +r;
   const tagOf = (e) => (e.artist ? AR[e.artist].tag : GE[e.genre].name);
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let qCur = -1, tick = 0;
 
-  function drawRange() {
-    main.querySelectorAll("[data-r]").forEach((b) => b.setAttribute("aria-selected", b.dataset.r === range));
-  }
-
-  function drawBoard() {
+  function showQueued(i) {
+    if (i === qCur) return;
+    qCur = i;
     clearInterval(tick);
-    const list = upcoming.filter((e) => inRange(e, range));
-    if (!list.length) {
-      board.innerHTML = `<div class="un-empty"><strong>No shows in ${RANGE_LABEL[range]}.</strong>
-        <p>The next one is further out.</p><button class="btn btn-outline btn-sm" type="button" data-widen>See all upcoming shows</button></div>`;
-    } else {
-      const f = list[0], rest = list.slice(1, 4), more = list.length - 4;
-      board.innerHTML = `
-        <article class="un-feature">
-          <a class="unf-media" href="event.html?id=${f.id}" tabindex="-1" aria-hidden="true"><img src="${f.img}" alt=""></a>
-          <div class="unf-body">
-            <span class="badge badge-solid unf-flag">Next up</span>
-            <span class="unf-meta">${fmt(f.date, { weekday: "short", month: "short", day: "numeric" })} · ${f.start} · ${esc(venueName(f.venue))}</span>
-            <h3><a href="event.html?id=${f.id}">${esc(f.title)}</a></h3>
-            <span class="unf-sub">${esc(tagOf(f))}${f.subtitle && f.artist ? " · " + esc(f.subtitle) : ""}</span>
-            <div class="unf-count" aria-label="Time until doors"><span>Doors in</span>
-              <b data-u="d">00</b><i>d</i><b data-u="h">00</b><i>h</i><b data-u="m">00</b><i>m</i><b data-u="s">00</b><i>s</i></div>
-            <div class="unf-actions"><a class="btn btn-primary btn-sm" href="event.html?id=${f.id}">${f.price === 0 ? "Reserve free" : "Get tickets · " + money(f.price)}</a>${HT.heartBtn(f.id, f.title)}</div>
-          </div>
-        </article>
-        ${rest.length ? `<ol class="upnext-list">${rest.map((e) => `<li>
-          <a href="event.html?id=${e.id}">
-            <img src="${e.img}" alt="" loading="lazy">
-            <span class="un-date"><b>${fmt(e.date, { day: "2-digit" })}</b>${fmt(e.date, { month: "short" })}</span>
-            <span class="un-info"><strong>${esc(e.title)}</strong><span>${esc(tagOf(e))} · ${esc(venueName(e.venue))}</span></span>
-            <span class="un-price">${money(e.price)}</span>
-          </a>${HT.heartBtn(e.id, e.title)}</li>`).join("")}</ol>` : ""}
-        ${more > 0 ? `<a class="un-more" href="events.html#upcoming">${more} more show${more === 1 ? "" : "s"} ${I.arrowR}</a>` : ""}`;
-
-      // live countdown to doors on the featured show
-      const target = HT.parseDate(f.date, f.start), units = {};
-      board.querySelectorAll("[data-u]").forEach((b) => (units[b.dataset.u] = b));
-      const step = () => {
-        const s = Math.max(0, Math.floor((target - new Date()) / 1000));
-        const v = { d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600), m: Math.floor((s % 3600) / 60), s: s % 60 };
-        for (const k in v) if (units[k].textContent !== pad(v[k])) units[k].textContent = pad(v[k]);
-      };
-      step();
-      tick = setInterval(step, 1000);
-    }
-    board.classList.remove("swap"); void board.offsetWidth; board.classList.add("swap");
+    const f = queue[i];
+    queueEl.querySelectorAll("[data-q]").forEach((b) => { const on = +b.dataset.q === i; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
+    stage.querySelectorAll("[data-qimg]").forEach((im) => im.classList.toggle("is-on", +im.dataset.qimg === i));
+    stage.querySelector(".unf-media").href = `event.html?id=${f.id}`;
+    stageBody.innerHTML = `
+      <span class="badge badge-solid unf-flag">${i === 0 ? "Next up" : `Then · ${fmt(f.date, { weekday: "long" })}`}</span>
+      <span class="unf-meta">${fmt(f.date, { weekday: "short", month: "short", day: "numeric" })} · ${f.start} · ${esc(venueName(f.venue))}</span>
+      <h3><a href="event.html?id=${f.id}">${esc(f.title)}</a></h3>
+      <span class="unf-sub">${esc(tagOf(f))}${f.subtitle && f.artist ? " · " + esc(f.subtitle) : ""}</span>
+      <div class="unf-count" aria-label="Time until doors"><span>Doors in</span>
+        <b data-u="d">00</b><i>d</i><b data-u="h">00</b><i>h</i><b data-u="m">00</b><i>m</i><b data-u="s">00</b><i>s</i></div>
+      <div class="unf-actions"><a class="btn btn-primary btn-sm" href="event.html?id=${f.id}">${f.price === 0 ? "Reserve free" : "Get tickets · " + money(f.price)}</a>${HT.heartBtn(f.id, f.title)}</div>`;
+    const target = HT.parseDate(f.date, f.start), units = {};
+    stageBody.querySelectorAll("[data-u]").forEach((b) => (units[b.dataset.u] = b));
+    const step = () => {
+      const s = Math.max(0, Math.floor((target - new Date()) / 1000));
+      const v = { d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600), m: Math.floor((s % 3600) / 60), s: s % 60 };
+      for (const k in v) if (units[k].textContent !== pad(v[k])) units[k].textContent = pad(v[k]);
+    };
+    step();
+    tick = setInterval(step, 1000);
+    stageBody.classList.remove("swap"); void stageBody.offsetWidth; stageBody.classList.add("swap");
   }
 
-  main.querySelector(".un-range").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-r]"); if (!b) return;
-    range = b.dataset.r; drawRange(); drawBoard();
+  // The active tab's bar fills over a few seconds (CSS); when it finishes, move on.
+  // Hovering or focusing the column, scrolling it away, or switching tabs pauses it.
+  // A click picks a show and stops the rotation, so it never moves under the user.
+  queueEl.addEventListener("animationend", (e) => {
+    if (!e.target.matches(".unq-bar i") || upnextEl.classList.contains("is-manual")) return;
+    showQueued((qCur + 1) % queue.length);
   });
-  board.addEventListener("click", (e) => {
-    if (e.target.closest("[data-widen]")) { range = "all"; drawRange(); drawBoard(); }
+  queueEl.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-q]"); if (!b) return;
+    upnextEl.classList.add("is-manual");
+    showQueued(+b.dataset.q);
   });
-  drawRange();
-  drawBoard();
+  queueEl.addEventListener("keydown", (e) => {
+    if (!["ArrowRight", "ArrowLeft"].includes(e.key)) return;
+    e.preventDefault();
+    upnextEl.classList.add("is-manual");
+    const n = (qCur + (e.key === "ArrowRight" ? 1 : -1) + queue.length) % queue.length;
+    showQueued(n); queueEl.querySelector(`[data-q="${n}"]`).focus();
+  });
+  if (calm) upnextEl.classList.add("is-manual");
+  new IntersectionObserver(([en]) => upnextEl.classList.toggle("is-away", !en.isIntersecting), { threshold: 0.25 }).observe(upnextEl);
+  document.addEventListener("visibilitychange", () => upnextEl.classList.toggle("is-hidden", document.hidden));
+  showQueued(0);
   if (window.HTWave) window.HTWave(main.querySelector(".hh-wave"));
   /* ---------- Browse by genre: an index with a live preview ---------- */
   const isFollowing = (id) => HT.state().follows.includes(id);
