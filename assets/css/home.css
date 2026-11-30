@@ -492,3 +492,23 @@
 @media (prefers-reduced-motion: reduce) { .smp-play.is-loading { animation: none; background: var(--coral); } }
 .sm-vol:hover .sm-range::-webkit-slider-runnable-track, .sm-range:focus-visible::-webkit-slider-runnable-track { background: linear-gradient(90deg, var(--coral) var(--v), rgba(255, 255, 255, .16) var(--v)); }
 .sm-vol:hover .sm-range::-moz-range-progress, .sm-range:focus-visible::-moz-range-progress { background: var(--coral); }
+
+/* Player bar and volume, a size down */
+.sm-player { gap: 4px; }
+.smp-controls { gap: 16px; }
+.smp-btn { width: 32px; height: 32px; }
+.smp-btn svg { width: 17px; height: 17px; }
+.smp-play { width: 42px; height: 42px; }
+.smp-play svg { width: 18px; height: 18px; }
+.smp-track, .sm-vol { gap: 10px; }
+.smp-time, .sm-vol-val { font-size: 12px; }
+.smp-seek, .sm-range { height: 18px; }
+.smp-seek::-webkit-slider-runnable-track, .sm-range::-webkit-slider-runnable-track { height: 3px; }
+.smp-seek::-moz-range-track, .smp-seek::-moz-range-progress, .sm-range::-moz-range-track, .sm-range::-moz-range-progress { height: 3px; }
+.smp-seek::-webkit-slider-thumb { width: 12px; height: 12px; margin-top: -4.5px; }
+.sm-range::-webkit-slider-thumb { width: 13px; height: 13px; margin-top: -5px; }
+.smp-seek::-moz-range-thumb { width: 12px; height: 12px; }
+.sm-range::-moz-range-thumb { width: 13px; height: 13px; }
+.sm-mute { width: 32px; height: 32px; }
+.sm-mute svg { width: 17px; height: 17px; }
+@media (max-width: 820px) { .smp-controls { gap: 12px; } }
