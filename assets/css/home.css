@@ -18,6 +18,9 @@
 @keyframes live { 0% { box-shadow: 0 0 0 0 rgba(255, 126, 126, .6); } 100% { box-shadow: 0 0 0 10px rgba(255, 126, 126, 0); } }
 .home-hero h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(48px, 6.2vw, 96px); line-height: .92; letter-spacing: -.015em; max-width: 12ch; }
 .hh-lede { font-size: 19px; line-height: 1.55; color: #D2D2DA; max-width: 560px; }
+.hh-cta { margin-top: 8px; gap: 10px; height: 52px; padding: 0 26px; font-size: 15px; }
+.hh-cta svg { width: 16px; height: 16px; transition: transform .25s var(--ease); }
+.hh-cta:hover svg { transform: translateX(3px); }
 .sound { scroll-margin-top: calc(var(--header-h) + 24px); }
 
 /* Up next panel */
