@@ -48,7 +48,7 @@ HT.page((main) => {
           <span class="hh-eyebrow"><span class="live-dot"></span>Houston's electronic music guide</span>
           <h1 id="hh-title">Find your <span class="coral">sound</span> in Houston's underground</h1>
           <p class="hh-lede">Discover rising artists and genres you haven't heard yet, and see who's playing next.</p>
-          <a class="btn btn-primary hh-cta" href="events.html">Browse events ${I.arrowR}</a>
+          <a class="btn btn-primary hh-cta" href="events.html">Plan your next night out ${I.arrowR}</a>
         </div>
         <aside class="upnext" aria-labelledby="un-title">
           <div class="upnext-head"><h2 id="un-title"><span class="live-dot"></span>Up next in Houston</h2><a class="link-arrow" href="schedule.html">Full schedule ${I.arrowR}</a></div>
