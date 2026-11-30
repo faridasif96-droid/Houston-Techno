@@ -35,6 +35,7 @@ HT.page((main) => {
   const presets = [
     { name: "Warm & groovy", p: [0.2, 0.27] },
     { name: "Hypnotic", p: [0.48, 0.18] },
+    { name: "Melodic techno", p: [0.66, 0.27] },
     { name: "Euphoric", p: [0.27, 0.7] },
     { name: "Drum & bass", p: [0.36, 0.89] },
     { name: "Hard & dark", p: [0.86, 0.84] },
