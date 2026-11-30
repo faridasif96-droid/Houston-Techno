@@ -1,7 +1,7 @@
 /* Home: a discovery page. A simple hero with a rotating Up next spotlight,
    a draggable sound map with genre previews, a genre grid, rising-artist cards and a seasonal agenda. */
 HT.page((main) => {
-  const { D, AR, GE, EV, esc, eventCard, artistCard, upcomingEvents, fmtShort, fmt, venueName, money, I } = HT;
+  const { D, AR, GE, EV, esc, upcomingEvents, fmtShort, fmt, venueName, money, I } = HT;
   const upcoming = upcomingEvents();
   const next = upcoming.slice(0, 5);
   const queue = upcoming.slice(0, 4);
@@ -11,7 +11,6 @@ HT.page((main) => {
   const RISE = D.rising || {};
   const rising = onSaleArtists.filter((a) => RISE[a.id] && !nextIds.has(a.id)).sort((a, b) => RISE[b.id].growth - RISE[a.id].growth).slice(0, 4);
   const countFor = (g) => upcoming.filter((e) => e.genre === g).length;
-  const kFmt = (n) => `${(n / 1000).toFixed(1)}k`;
   // Coming up: the calendar grouped by season (monthly lists are too thin to browse).
   const SEASON = ["Winter", "Winter", "Spring", "Spring", "Spring", "Summer", "Summer", "Summer", "Fall", "Fall", "Fall", "Winter"];
   const monthName = (iso, len = "long") => HT.parseDate(iso).toLocaleDateString("en-US", { month: len });
@@ -236,7 +235,7 @@ HT.page((main) => {
       listKey = key;
       el("artists").innerHTML = m.artists.map((x) => {
         const e = EV[x.a.id];
-        return `<li><a href="event.html?id=${x.a.id}"><img src="${x.a.img}" alt="" loading="lazy"><span class="sm-a-info"><strong>${esc(x.a.name)}</strong><span>${esc(x.a.tag)} · ${fmtShort(e.date)}</span></span><span class="sm-pct" data-pct="${x.a.id}"></span></a>${HT.heartBtn(x.a.id, x.a.name)}</li>`;
+        return `<li><a href="event.html?id=${x.a.id}"><img src="${x.a.img}" alt="" loading="lazy"><span class="sm-a-info"><strong>${esc(x.a.name)}</strong><span>${esc(x.a.tag)} · ${fmtShort(e.date).replace(" ", " ")}</span></span><span class="sm-pct" data-pct="${x.a.id}"></span></a>${HT.heartBtn(x.a.id, x.a.name)}</li>`;
       }).join("");
       const s = m.show;
       el("next").innerHTML = `<a class="sm-next" href="event.html?id=${s.id}"><img src="${s.img}" alt="" loading="lazy"><span class="sm-next-info"><span class="sm-next-label">Next matching show</span><strong>${esc(s.title)}</strong><span>${fmtShort(s.date)} · ${esc(venueName(s.venue))}</span></span><span class="sm-next-price">${s.price === 0 ? "Free" : money(s.price)}</span></a>`;
@@ -577,7 +576,7 @@ HT.page((main) => {
           <span class="ag-info"><strong>${esc(e.title)}</strong><span>${esc(e.artist ? AR[e.artist].tag : GE[e.genre].name)} · ${esc(venueName(e.venue))}${D.venues[e.venue] ? `, ${esc(D.venues[e.venue].area)}` : ""}</span></span>
           <span class="ag-time">${e.start}</span>
           <span class="ag-price">${e.price === 0 ? "Free" : money(e.price)}</span>
-        </a>${HT.heartBtn(e.id, e.title)}<a class="btn btn-primary btn-sm ag-buy" href="event.html?id=${e.id}">Tickets</a></li>`).join("")}</ol>
+        </a>${HT.heartBtn(e.id, e.title)}<a class="btn btn-outline btn-sm ag-buy" href="event.html?id=${e.id}">Tickets</a></li>`).join("")}</ol>
       ${more > 0 ? `<a class="ag-more" href="events.html#upcoming">See all ${m.list.length} ${m.name.toLowerCase()} shows ${I.arrowR}</a>` : ""}`;
     ag.classList.remove("swap"); void ag.offsetWidth; ag.classList.add("swap");
   }
