@@ -341,6 +341,7 @@ HT.page((main) => {
       sketch.onwait = (on) => playBtn.classList.toggle("is-loading", on && sketch.playing);
       sketch.ontick = drawTime;
       sketch.onended = () => stepGenre(1, true);
+      sketch.onblocked = () => { if (sketch.playing) setPlaying(false); };
       sketch.setVolume(muted ? 0 : volume, true);
       sketch.setRepeat(repeat);
     }
@@ -376,8 +377,9 @@ HT.page((main) => {
   }
 
   /* Genre player: plays the real track for the genre nearest the dot, crossfading as the dot moves between
-     genres. Each file is fetched whole, so seeking works on any server (the local dev server has no range
-     requests). Web Audio gain nodes do the fades (element volume is read-only on iPhone), and an analyser
+     genres. Tracks stream and start inside the click (browsers block sound that starts later); if the server
+     can't seek inside a stream (the local dev server has no range support), the file is fetched whole the
+     first time someone seeks, and playback continues from the blob. Web Audio gain nodes do the fades (element volume is read-only on iPhone), and an analyser
      on the low end pulses the dot on the kick. */
   function makePlayer(beat) {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -392,17 +394,31 @@ HT.page((main) => {
 
     function track(id) {
       if (tracks[id]) return tracks[id];
-      const el = new Audio();
+      const url = `assets/audio/${id}.mp3`, el = new Audio(url);
       el.loop = repeat; el.preload = "auto";
       const gain = ctx.createGain(); gain.gain.value = 0;
       ctx.createMediaElementSource(el).connect(gain); gain.connect(master);
-      const t = { el, gain, stopAt: 0, pending: null };
-      t.ready = fetch(`assets/audio/${id}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then((b) => { el.src = URL.createObjectURL(b); });
+      const t = { el, gain, stopAt: 0, pending: null, url, blob: null };
       el.addEventListener("waiting", () => say("onwait", true));
       el.addEventListener("playing", () => say("onwait", false));
-      el.addEventListener("loadedmetadata", () => { if (t.pending != null) { el.currentTime = t.pending * el.duration; t.pending = null; } say("ontick"); });
+      el.addEventListener("loadedmetadata", () => { if (t.pending != null) { const f = t.pending; t.pending = null; seekTo(t, f); } say("ontick"); });
       el.addEventListener("ended", () => { if (id === current) say("onended", id); });
       return (tracks[id] = t);
+    }
+    const canSeek = (el, at) => { for (let i = 0; i < el.seekable.length; i++) if (el.seekable.start(i) <= at && at <= el.seekable.end(i)) return true; return false; };
+    function seekTo(t, frac) {
+      const el = t.el, at = Math.min(frac, 0.999) * el.duration;
+      if (canSeek(el, at)) { el.currentTime = at; say("ontick"); return; }
+      // no range support: switch this track to a fully downloaded copy, then jump
+      const resume = !el.paused;
+      t.blob = t.blob || fetch(t.url).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then((b) => URL.createObjectURL(b));
+      say("onwait", true);
+      t.blob.then((src) => {
+        const go = () => { el.currentTime = at; if (resume) el.play().catch(() => {}); say("onwait", false); say("ontick"); };
+        if (el.src === src) return go();
+        el.addEventListener("loadedmetadata", go, { once: true });
+        el.src = src;
+      }, () => say("onwait", false));
     }
     function fade(t, to, secs) {
       const now = ctx.currentTime;
@@ -422,7 +438,7 @@ HT.page((main) => {
       raf = requestAnimationFrame(listen);
     }
     const api = {
-      playing: false, onwait: null, ontick: null, onended: null,
+      playing: false, onwait: null, ontick: null, onended: null, onblocked: null,
       setVolume(v, now) {
         const g = Math.pow(v, 1.6);
         if (now) master.gain.value = g;
@@ -432,8 +448,8 @@ HT.page((main) => {
       timeOf(id) { const t = tracks[id]; return t && isFinite(t.el.duration) ? { cur: t.el.currentTime, dur: t.el.duration } : null; },
       seek(id, frac) {
         const t = track(id);
-        if (isFinite(t.el.duration)) { t.el.currentTime = Math.min(frac, 0.999) * t.el.duration; say("ontick"); }
-        else t.pending = frac;
+        if (frac === 0 && t.el.readyState) { t.el.currentTime = 0; say("ontick"); return; }
+        if (isFinite(t.el.duration)) seekTo(t, frac); else t.pending = frac;
       },
       play(id) {
         ctx.resume();
@@ -443,8 +459,9 @@ HT.page((main) => {
         else if (prev) prev.el.pause();
         const t = track(id); current = id; this.playing = true;
         clearTimeout(t.stopAt);
-        say("onwait", true);
-        t.ready.then(() => (current === id && api.playing ? t.el.play() : null)).then(() => say("onwait", false), () => say("onwait", false));
+        if (t.el.readyState < 3) say("onwait", true);
+        // started right here, inside the click, so every browser treats it as user-initiated
+        t.el.play().then(() => say("onwait", false), (err) => { say("onwait", false); if (err && err.name === "NotAllowedError" && current === id) say("onblocked"); });
         fade(t, 1, prev && wasPlaying ? 0.8 : 0.3);
         if (!wasPlaying) { cancelAnimationFrame(raf); listen(); }
       },
