@@ -362,16 +362,16 @@ HT.page((main) => {
     qCur = i;
     clearInterval(tick);
     const f = queue[i];
-    queueEl.querySelectorAll("[data-q]").forEach((b) => { const on = +b.dataset.q === i; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
+    queueEl.querySelectorAll("[data-q]").forEach((b) => { const q = +b.dataset.q, on = q === i; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; b.classList.toggle("is-done", q < i); });
     stage.querySelectorAll("[data-qimg]").forEach((im) => im.classList.toggle("is-on", +im.dataset.qimg === i));
     stage.querySelector(".unf-media").href = `event.html?id=${f.id}`;
     stageBody.innerHTML = `
-      <span class="badge badge-solid unf-flag">${i === 0 ? "Next up" : `Then · ${fmt(f.date, { weekday: "long" })}`}</span>
+      ${i === 0 ? '<span class="badge badge-solid unf-flag">Next up</span>' : ""}
       <span class="unf-meta">${fmt(f.date, { weekday: "short", month: "short", day: "numeric" })} · ${f.start} · ${esc(venueName(f.venue))}</span>
       <h3><a href="event.html?id=${f.id}">${esc(f.title)}</a></h3>
       <span class="unf-sub">${esc(tagOf(f))}${f.subtitle && f.artist ? " · " + esc(f.subtitle) : ""}</span>
       <div class="unf-count" aria-label="Time until doors"><span>Doors in</span>
-        <b data-u="d">00</b><i>d</i><b data-u="h">00</b><i>h</i><b data-u="m">00</b><i>m</i><b data-u="s">00</b><i>s</i></div>
+        <b data-u="d">00</b><i>d</i><b data-u="h">00</b><i>h</i><b data-u="m">00</b><i>m</i><b data-u="s" class="unf-sec">00</b><i>s</i></div>
       <div class="unf-actions"><a class="btn btn-primary btn-sm" href="event.html?id=${f.id}">${f.price === 0 ? "Reserve free" : "Get tickets · " + money(f.price)}</a>${HT.heartBtn(f.id, f.title)}</div>`;
     const target = HT.parseDate(f.date, f.start), units = {};
     stageBody.querySelectorAll("[data-u]").forEach((b) => (units[b.dataset.u] = b));

@@ -418,3 +418,18 @@
   .un-queue { gap: 10px; }
   .unq-name { font-size: 13px; }
 }
+
+/* Up next polish */
+.unf-media img.is-on { animation: unDrift 9s var(--ease-out) both; }
+@keyframes unDrift { from { transform: scale(1.07); } to { transform: scale(1); } }
+.unf-count .unf-sec { color: var(--muted); }
+.un-queue .is-done .unq-bar i { transform: scaleX(1); opacity: .35; }
+.un-queue button:hover .unq-bar { background: rgba(255, 255, 255, .28); }
+.un-queue button:focus-visible { outline: 2px solid var(--coral); outline-offset: 6px; border-radius: 4px; }
+.un-queue button { min-height: 52px; }
+.unf-flag { letter-spacing: .04em; }
+@media (prefers-reduced-motion: reduce) {
+  .unf-media img.is-on { animation: none; }
+  .unf-media img { transition: opacity .2s; }
+  .unf-body.swap > * { animation: none; }
+}
