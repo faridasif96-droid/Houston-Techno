@@ -66,7 +66,7 @@ HT.page((main) => {
 
     <div class="page home-body">
       <section class="section sound" id="sound" aria-labelledby="sound-title">
-        <div class="section-head"><div><h2 class="section-title" id="sound-title">What do you want to hear?</h2><p class="section-sub">Drag the dot across Houston's sound map. The artists closest to it rise to the top, and you can hear what that corner of the scene sounds like.</p></div></div>
+        <div class="section-head"><div><h2 class="section-title" id="sound-title">What do you want to hear?</h2><p class="section-sub">Drag the dot across Houston's sound map. The artists closest to it rise to the top, and you can play what that corner of the scene sounds like.</p></div></div>
         <div class="sm-presets" role="group" aria-label="Jump to a vibe"><span>Try</span>${presets.map((p, i) => `<button type="button" class="sm-preset" data-preset="${i}" aria-pressed="false">${p.name}</button>`).join("")}</div>
         <div class="sm">
           <div class="sm-map">
@@ -79,7 +79,20 @@ HT.page((main) => {
             <div class="sm-read">
               <div class="sm-bpm"><b data-bpm>124</b><span>BPM</span></div>
               <div class="sm-mood"><strong data-mood></strong><span data-like></span></div>
-              <button class="btn btn-outline btn-sm sm-play" type="button" aria-pressed="false"><span class="sm-play-ico" aria-hidden="true"></span><span data-play-label>Hear it</span></button>
+              <div class="sm-player" role="group" aria-label="Genre player">
+                <div class="smp-controls">
+                  <button type="button" class="smp-btn smp-shuffle" aria-pressed="false" aria-label="Shuffle genres"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 3.8C14.3 15 15.5 16 17.5 16H21m0 0-3-3m3 3-3 3M3 16h3.5c1.3 0 2.3-.4 3.1-1.2M14 8.2c.9-.8 2-1.2 3.5-1.2H21m0 0-3-3m3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                  <button type="button" class="smp-btn smp-prev" aria-label="Previous genre"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 5v14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M19 5.5v13a.6.6 0 0 1-.9.5L9 12.5a.6.6 0 0 1 0-1L18.1 5a.6.6 0 0 1 .9.5z" fill="currentColor"/></svg></button>
+                  <button type="button" class="smp-play" aria-pressed="false" aria-label="Play"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path class="smp-i-play" d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/><g class="smp-i-pause" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></g></svg></button>
+                  <button type="button" class="smp-btn smp-next" aria-label="Next genre"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M17 5v14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M5 5.5v13a.6.6 0 0 0 .9.5L15 12.5a.6.6 0 0 0 0-1L5.9 5a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg></button>
+                  <button type="button" class="smp-btn smp-repeat" aria-pressed="false" aria-label="Repeat track"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H19m0 0-3-3m3 3-3 3M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H5m0 0 3 3m-3-3 3-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                </div>
+                <div class="smp-track">
+                  <span class="smp-time" data-cur>0:00</span>
+                  <input type="range" class="smp-seek" min="0" max="1000" step="1" value="0" aria-label="Seek">
+                  <span class="smp-time" data-dur>--:--</span>
+                </div>
+              </div>
               <div class="sm-vol">
                 <button type="button" class="sm-mute" aria-pressed="false" aria-label="Mute"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="sm-wave1" d="M16 9.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="sm-wave2" d="M18.5 7a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="sm-x" d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
                 <input type="range" class="sm-range" min="0" max="100" step="1" value="90" aria-label="Volume">
@@ -133,7 +146,22 @@ HT.page((main) => {
   const panel = main.querySelector(".sm-panel");
   const el = (k) => panel.querySelector(`[data-${k}]`);
   const status = main.querySelector("[data-sm-status]");
-  const playBtn = main.querySelector(".sm-play");
+  const playBtn = main.querySelector(".smp-play"), seekEl = main.querySelector(".smp-seek");
+  const curEl = main.querySelector("[data-cur]"), durEl = main.querySelector("[data-dur]");
+  const shuffleBtn = main.querySelector(".smp-shuffle"), repeatBtn = main.querySelector(".smp-repeat");
+  const ORDER = ["house", "minimal", "melodic", "trance", "dnb", "industrial"];
+  let topId = "", shuffle = false, repeat = false, seeking = false, holdSwitch = false;
+  const fmtT = (t) => (isFinite(t) ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}` : "--:--");
+  // the bar always shows the track for the genre under the dot
+  function drawTime() {
+    if (seeking) return;
+    const t = sketch && topId ? sketch.timeOf(topId) : null, f = t && t.dur ? t.cur / t.dur : 0;
+    curEl.textContent = t ? fmtT(t.cur) : "0:00";
+    durEl.textContent = t ? fmtT(t.dur) : "--:--";
+    seekEl.value = Math.round(f * 1000);
+    seekEl.style.setProperty("--v", (f * 100).toFixed(2) + "%");
+    seekEl.setAttribute("aria-valuetext", `${curEl.textContent} of ${durEl.textContent}`);
+  }
   const pos = [0.2, 0.27];
   let listKey = "", tween = 0, sketch = null;
   const range = main.querySelector(".sm-range"), muteBtn = main.querySelector(".sm-mute"), volVal = main.querySelector(".sm-vol-val");
@@ -182,7 +210,10 @@ HT.page((main) => {
     el("bpm").textContent = bpm;
     el("mood").textContent = mood;
     el("like").textContent = sketch && sketch.playing ? `Now playing: ${top.name}` : `Sounds like ${top.name}`;
-    if (sketch && sketch.playing) sketch.play(top.id);
+    topId = top.id;
+    playBtn.setAttribute("aria-label", sketch && sketch.playing ? "Pause" : `Play ${top.name}`);
+    if (sketch && sketch.playing && !holdSwitch) sketch.play(top.id);
+    drawTime();
     puck.setAttribute("aria-valuenow", Math.round(pos[1] * 100));
     puck.setAttribute("aria-valuetext", `${mood}, ${bpm} BPM, sounds like ${top.name}`);
 
@@ -229,14 +260,14 @@ HT.page((main) => {
 
   function moveTo(p, announce) { pos[0] = clamp(p[0], 0.03, 0.97); pos[1] = clamp(p[1], 0.03, 0.97); update(announce); }
 
-  function glideTo(target) {
+  function glideTo(target, done) {
     cancelAnimationFrame(tween);
-    if (reduce) return moveTo(target, true);
+    if (reduce) { moveTo(target, true); return done && done(); }
     const from = pos.slice(), t0 = performance.now(), dur = 520;
     const stepFn = (now) => {
       const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
       moveTo([from[0] + (target[0] - from[0]) * e, from[1] + (target[1] - from[1]) * e], k === 1);
-      if (k < 1) tween = requestAnimationFrame(stepFn);
+      if (k < 1) tween = requestAnimationFrame(stepFn); else if (done) done();
     };
     tween = requestAnimationFrame(stepFn);
   }
@@ -277,23 +308,63 @@ HT.page((main) => {
     main.querySelector(".sm-presets").addEventListener("click", (ev) => {
       const b = ev.target.closest("[data-preset]"); if (b) glideTo(presets[b.dataset.preset].p);
     });
-    playBtn.addEventListener("click", () => {
-      if (!sketch) {
-        sketch = makePlayer(onBeat);
-        if (sketch) { sketch.onwait = (on) => playBtn.classList.toggle("is-loading", on && sketch.playing); sketch.setVolume(muted ? 0 : volume, true); }
-      }
-      if (!sketch) { playBtn.disabled = true; el("play-label").textContent = "Audio unavailable"; return; }
-      setPlaying(!sketch.playing);
+    playBtn.addEventListener("click", () => { if (ensurePlayer()) setPlaying(!sketch.playing); });
+    main.querySelector(".smp-next").addEventListener("click", () => stepGenre(1));
+    main.querySelector(".smp-prev").addEventListener("click", () => {
+      const t = sketch && sketch.timeOf(topId);
+      if (t && t.cur > 3) sketch.seek(topId, 0); else stepGenre(-1); // like any player: first press rewinds
+    });
+    shuffleBtn.addEventListener("click", () => { shuffle = !shuffle; shuffleBtn.setAttribute("aria-pressed", shuffle); });
+    repeatBtn.addEventListener("click", () => { repeat = !repeat; repeatBtn.setAttribute("aria-pressed", repeat); if (sketch) sketch.setRepeat(repeat); });
+    seekEl.addEventListener("input", () => {
+      seeking = true;
+      const f = seekEl.value / 1000, t = sketch && sketch.timeOf(topId);
+      seekEl.style.setProperty("--v", f * 100 + "%");
+      if (t) curEl.textContent = fmtT(f * t.dur);
+    });
+    seekEl.addEventListener("change", () => {
+      const f = seekEl.value / 1000;
+      seeking = false;
+      if (!ensurePlayer()) return;
+      if (!sketch.playing) setPlaying(true);
+      sketch.seek(topId, f);
     });
     document.addEventListener("visibilitychange", () => { if (document.hidden && sketch && sketch.playing) setPlaying(false); });
     update(false);
     new ResizeObserver(() => { listKey = ""; update(false); }).observe(map);
   }
 
+  function ensurePlayer() {
+    if (!sketch) {
+      sketch = makePlayer(onBeat);
+      if (!sketch) { main.querySelector(".sm-player").classList.add("is-off"); playBtn.disabled = true; playBtn.setAttribute("aria-label", "Audio unavailable"); return false; }
+      sketch.onwait = (on) => playBtn.classList.toggle("is-loading", on && sketch.playing);
+      sketch.ontick = drawTime;
+      sketch.onended = () => stepGenre(1, true);
+      sketch.setVolume(muted ? 0 : volume, true);
+      sketch.setRepeat(repeat);
+    }
+    return true;
+  }
+
+  // previous / next walk the genres in map order (or jump at random with shuffle on), gliding the dot there
+  function stepGenre(dir, auto) {
+    if (!ensurePlayer()) return;
+    const i = ORDER.indexOf(topId);
+    let id = ORDER[(i + dir + ORDER.length) % ORDER.length];
+    if (shuffle) { const rest = ORDER.filter((g) => g !== topId); id = rest[Math.floor(Math.random() * rest.length)]; }
+    sketch.seek(id, 0);
+    holdSwitch = true;
+    glideTo(GPOS[id], () => {
+      holdSwitch = false;
+      if (sketch.playing || auto) sketch.play(id); else setPlaying(true);
+      update(true);
+    });
+  }
+
   function setPlaying(on) {
-    on ? sketch.play(matches().genres[0].g.id) : sketch.stop();
+    on ? sketch.play(matches().genres[0].g.id) : sketch.pause();
     playBtn.setAttribute("aria-pressed", on);
-    el("play-label").textContent = on ? "Stop" : "Hear it";
     if (!on) playBtn.classList.remove("is-loading");
     update(false);
     map.classList.toggle("is-playing", on);
@@ -304,8 +375,9 @@ HT.page((main) => {
     puck.classList.remove("beat"); void puck.offsetWidth; puck.classList.add("beat");
   }
 
-  /* Hear it: plays the real track for the genre nearest the dot, crossfading as the dot moves between genres.
-     Web Audio gain nodes do the fades (element volume is read-only on iPhone), and an analyser
+  /* Genre player: plays the real track for the genre nearest the dot, crossfading as the dot moves between
+     genres. Each file is fetched whole, so seeking works on any server (the local dev server has no range
+     requests). Web Audio gain nodes do the fades (element volume is read-only on iPhone), and an analyser
      on the low end pulses the dot on the kick. */
   function makePlayer(beat) {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -315,17 +387,22 @@ HT.page((main) => {
     const analyser = ctx.createAnalyser(); analyser.fftSize = 512; analyser.smoothingTimeConstant = 0.2; analyser.minDecibels = -75; analyser.maxDecibels = -5;
     master.connect(analyser); analyser.connect(ctx.destination);
     const tracks = {}, bins = new Uint8Array(analyser.frequencyBinCount);
-    let current = "", raf = 0, avg = 0, spread = 0, lastBeat = 0;
+    let current = "", raf = 0, avg = 0, spread = 0, lastBeat = 0, repeat = false;
+    const say = (k, ...a) => api[k] && api[k](...a);
 
     function track(id) {
       if (tracks[id]) return tracks[id];
-      const el = new Audio(`assets/audio/${id}.mp3`);
-      el.loop = true; el.preload = "auto"; el.crossOrigin = "anonymous";
+      const el = new Audio();
+      el.loop = repeat; el.preload = "auto";
       const gain = ctx.createGain(); gain.gain.value = 0;
       ctx.createMediaElementSource(el).connect(gain); gain.connect(master);
-      el.addEventListener("waiting", () => api.onwait && api.onwait(true));
-      el.addEventListener("playing", () => api.onwait && api.onwait(false));
-      return (tracks[id] = { el, gain, stopAt: 0 });
+      const t = { el, gain, stopAt: 0, pending: null };
+      t.ready = fetch(`assets/audio/${id}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then((b) => { el.src = URL.createObjectURL(b); });
+      el.addEventListener("waiting", () => say("onwait", true));
+      el.addEventListener("playing", () => say("onwait", false));
+      el.addEventListener("loadedmetadata", () => { if (t.pending != null) { el.currentTime = t.pending * el.duration; t.pending = null; } say("ontick"); });
+      el.addEventListener("ended", () => { if (id === current) say("onended", id); });
+      return (tracks[id] = t);
     }
     function fade(t, to, secs) {
       const now = ctx.currentTime;
@@ -341,31 +418,41 @@ HT.page((main) => {
       const d = e - avg; avg += d * 0.1; spread = spread * 0.9 + Math.abs(d) * 0.1;
       const now = performance.now();
       if (d > Math.max(6, spread * 1.7) && now - lastBeat > 390) { lastBeat = now; beat(); }
+      say("ontick");
       raf = requestAnimationFrame(listen);
     }
     const api = {
-      playing: false, onwait: null,
+      playing: false, onwait: null, ontick: null, onended: null,
       setVolume(v, now) {
         const g = Math.pow(v, 1.6);
         if (now) master.gain.value = g;
         else { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(g, ctx.currentTime, 0.04); }
       },
+      setRepeat(on) { repeat = on; for (const k in tracks) tracks[k].el.loop = on; },
+      timeOf(id) { const t = tracks[id]; return t && isFinite(t.el.duration) ? { cur: t.el.currentTime, dur: t.el.duration } : null; },
+      seek(id, frac) {
+        const t = track(id);
+        if (isFinite(t.el.duration)) { t.el.currentTime = Math.min(frac, 0.999) * t.el.duration; say("ontick"); }
+        else t.pending = frac;
+      },
       play(id) {
         ctx.resume();
         if (id === current && this.playing) return;
-        const prevId = current, prev = prevId && tracks[prevId];
-        if (prev) { fade(prev, 0, 0.8); clearTimeout(prev.stopAt); prev.stopAt = setTimeout(() => { if (current !== prevId) prev.el.pause(); }, 900); }
-        const t = track(id); current = id;
+        const wasPlaying = this.playing, prevId = current, prev = prevId && prevId !== id && tracks[prevId];
+        if (prev && wasPlaying) { fade(prev, 0, 0.8); clearTimeout(prev.stopAt); prev.stopAt = setTimeout(() => { if (current !== prevId) prev.el.pause(); }, 900); }
+        else if (prev) prev.el.pause();
+        const t = track(id); current = id; this.playing = true;
         clearTimeout(t.stopAt);
-        t.el.play().catch(() => api.onwait && api.onwait(false));
-        fade(t, 1, prev ? 0.8 : 0.3);
-        if (!this.playing) { this.playing = true; cancelAnimationFrame(raf); listen(); }
+        say("onwait", true);
+        t.ready.then(() => (current === id && api.playing ? t.el.play() : null)).then(() => say("onwait", false), () => say("onwait", false));
+        fade(t, 1, prev && wasPlaying ? 0.8 : 0.3);
+        if (!wasPlaying) { cancelAnimationFrame(raf); listen(); }
       },
-      stop() {
+      pause() {
         this.playing = false; cancelAnimationFrame(raf);
         const t = tracks[current];
-        if (t) { fade(t, 0, 0.3); clearTimeout(t.stopAt); t.stopAt = setTimeout(() => t.el.pause(), 350); }
-        current = "";
+        if (t) { fade(t, 0, 0.25); clearTimeout(t.stopAt); t.stopAt = setTimeout(() => t.el.pause(), 280); }
+        say("onwait", false); say("ontick");
       },
     };
     return api;
