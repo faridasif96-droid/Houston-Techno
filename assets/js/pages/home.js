@@ -1,5 +1,5 @@
 /* Home: a discovery page. A simple hero with a rotating Up next spotlight,
-   a draggable sound map with genre previews, a genre index, a rising-artist spotlight and a seasonal agenda. */
+   a draggable sound map with genre previews, a genre grid, rising-artist cards and a seasonal agenda. */
 HT.page((main) => {
   const { D, AR, GE, EV, esc, eventCard, artistCard, upcomingEvents, fmtShort, fmt, venueName, money, I } = HT;
   const upcoming = upcomingEvents();
@@ -49,7 +49,6 @@ HT.page((main) => {
       <div class="hh-bg" aria-hidden="true"><canvas class="hh-wave"></canvas></div>
       <div class="hh-inner">
         <div class="hh-copy">
-          <span class="hh-eyebrow"><span class="live-dot"></span>Houston's electronic music guide</span>
           <h1 id="hh-title">Find your <span class="coral">sound</span> in Houston's underground</h1>
           <p class="hh-lede">Discover rising artists and genres you haven't heard yet, and see who's playing next.</p>
           <a class="btn btn-primary hh-cta" href="events.html">Plan your next night out ${I.arrowR}</a>
@@ -78,17 +77,23 @@ HT.page((main) => {
             ${onSaleArtists.map((a) => `<span class="sm-dot" data-dot="${a.id}" style="left:${pct(APOS[a.id][0])};top:${pct(1 - APOS[a.id][1])}"><em>${esc(a.name)}</em></span>`).join("")}
             <div class="sm-puck" tabindex="0" role="slider" aria-roledescription="sound map" aria-valuemin="0" aria-valuemax="100" aria-label="Sound map position. Left and right arrows go warmer or darker, up and down go harder or deeper."><span class="sm-ring"></span></div>
           </div>
+          <div class="sm-mini"><span class="sm-mini-read"><b data-mini-bpm>124</b> BPM · <span data-mini-like></span></span><button type="button" class="sm-mini-play" aria-pressed="false" aria-label="Play"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path class="smp-i-play" d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/><g class="smp-i-pause" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></g></svg></button></div>
           <div class="sm-panel">
             <div class="sm-read">
               <div class="sm-bpm"><b data-bpm>124</b><span>BPM</span></div>
               <div class="sm-mood"><strong data-mood></strong><span data-like></span></div>
+            </div>
+            <div class="sm-list-head"><span>Closest artists</span><span>How close</span></div>
+            <ol class="sm-artists" data-artists></ol>
+            <div data-next></div>
+            <div class="sm-deck">
               <div class="sm-player" role="group" aria-label="Genre player">
                 <div class="smp-controls">
-                  <button type="button" class="smp-btn smp-shuffle" aria-pressed="false" aria-label="Shuffle genres"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 3.8C14.3 15 15.5 16 17.5 16H21m0 0-3-3m3 3-3 3M3 16h3.5c1.3 0 2.3-.4 3.1-1.2M14 8.2c.9-.8 2-1.2 3.5-1.2H21m0 0-3-3m3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-                  <button type="button" class="smp-btn smp-prev" aria-label="Previous genre"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 5v14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M19 5.5v13a.6.6 0 0 1-.9.5L9 12.5a.6.6 0 0 1 0-1L18.1 5a.6.6 0 0 1 .9.5z" fill="currentColor"/></svg></button>
+                  <button type="button" class="smp-btn smp-shuffle" aria-pressed="false" aria-label="Shuffle genres" title="Shuffle genres"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 3.8C14.3 15 15.5 16 17.5 16H21m0 0-3-3m3 3-3 3M3 16h3.5c1.3 0 2.3-.4 3.1-1.2M14 8.2c.9-.8 2-1.2 3.5-1.2H21m0 0-3-3m3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                  <button type="button" class="smp-btn smp-prev" aria-label="Previous genre" title="Previous genre"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 5v14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M19 5.5v13a.6.6 0 0 1-.9.5L9 12.5a.6.6 0 0 1 0-1L18.1 5a.6.6 0 0 1 .9.5z" fill="currentColor"/></svg></button>
                   <button type="button" class="smp-play" aria-pressed="false" aria-label="Play"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path class="smp-i-play" d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/><g class="smp-i-pause" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></g></svg></button>
-                  <button type="button" class="smp-btn smp-next" aria-label="Next genre"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M17 5v14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M5 5.5v13a.6.6 0 0 0 .9.5L15 12.5a.6.6 0 0 0 0-1L5.9 5a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg></button>
-                  <button type="button" class="smp-btn smp-repeat" aria-pressed="false" aria-label="Repeat track"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H19m0 0-3-3m3 3-3 3M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H5m0 0 3 3m-3-3 3-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                  <button type="button" class="smp-btn smp-next" aria-label="Next genre" title="Next genre"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M17 5v14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M5 5.5v13a.6.6 0 0 0 .9.5L15 12.5a.6.6 0 0 0 0-1L5.9 5a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg></button>
+                  <button type="button" class="smp-btn smp-repeat" aria-pressed="false" aria-label="Repeat track" title="Repeat track"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H19m0 0-3-3m3 3-3 3M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H5m0 0 3 3m-3-3 3-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                 </div>
                 <div class="smp-track">
                   <span class="smp-time" data-cur>0:00</span>
@@ -97,15 +102,11 @@ HT.page((main) => {
                 </div>
               </div>
               <div class="sm-vol">
-                <button type="button" class="sm-mute" aria-pressed="false" aria-label="Mute"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="sm-wave1" d="M16 9.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="sm-wave2" d="M18.5 7a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="sm-x" d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+                <button type="button" class="sm-mute" aria-pressed="false" aria-label="Mute" title="Mute"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="sm-wave1" d="M16 9.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="sm-wave2" d="M18.5 7a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="sm-x" d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
                 <input type="range" class="sm-range" min="0" max="100" step="1" value="90" aria-label="Volume">
-                <span class="sm-vol-val" aria-hidden="true">90%</span>
+                <span class="sm-vol-val sr-only" aria-hidden="true">90%</span>
               </div>
             </div>
-            <div class="sm-genres" data-genres></div>
-            <div class="sm-list-head"><span>Closest artists</span><span>Match</span></div>
-            <ol class="sm-artists" data-artists></ol>
-            <div data-next></div>
           </div>
         </div>
         <p class="sr-only" aria-live="polite" data-sm-status></p>
@@ -113,29 +114,36 @@ HT.page((main) => {
 
       <section class="section" aria-labelledby="genres-title">
         <div class="section-head"><div><h2 class="section-title" id="genres-title">Browse by genre</h2><p class="section-sub">Six sounds, each with its own tempo, artists and nights.</p></div><a class="link-arrow" href="events.html#genres">All events by genre ${I.arrowR}</a></div>
-        <div class="gx">
-          <div class="gx-list" role="tablist" aria-label="Genres" aria-orientation="vertical">
-            ${D.genres.map((g, i) => `<button type="button" role="tab" id="gx-tab-${g.id}" aria-controls="gx-panel" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" data-gx="${g.id}"><span class="gx-n">${String(i + 1).padStart(2, "0")}</span><span class="gx-name">${g.name}</span><span class="gx-c">${countFor(g.id)} shows</span><span class="gx-arrow" aria-hidden="true">${I.arrowR}</span></button>`).join("")}
-          </div>
-          <div class="gx-panel" id="gx-panel" role="tabpanel" aria-labelledby="gx-tab-${D.genres[0].id}">
-            <div class="gx-media" aria-hidden="true">${D.genres.map((g, i) => `<img src="${g.hero || g.thumb}" alt="" data-gimg="${g.id}"${i === 0 ? ' class="is-on"' : ' loading="lazy"'}>`).join("")}</div>
-            <div class="gx-body" aria-live="polite"></div>
-          </div>
+        <div class="gx-grid">
+          ${D.genres.map((g) => {
+            const names = D.artists.filter((a) => a.genre === g.id).sort((a, b) => b.followers - a.followers).slice(0, 2).map((a) => a.name);
+            return `<a class="gx-tile" href="genre.html?g=${g.id}">
+              <img src="${g.hero || g.thumb}" alt="" loading="lazy">
+              <span class="gx-top"><span class="gx-bpm" data-gbpm="${g.id}"></span><span class="gx-count">${countFor(g.id)} shows</span></span>
+              <span class="gx-bottom"><span class="gx-name">${g.name}</span><span class="gx-who">${esc(names.join(", "))}</span></span>
+              <span class="gx-go" aria-hidden="true">${I.arrowR}</span>
+            </a>`;
+          }).join("")}
         </div>
       </section>
 
       <section class="section" aria-labelledby="rising-title">
         <div class="section-head"><div><h2 class="section-title" id="rising-title">Rising artists</h2><p class="section-sub">New names breaking through in Houston, all with shows on sale.</p></div><a class="link-arrow" href="artists.html#all">All artists ${I.arrowR}</a></div>
-        <div class="rs">
-          <article class="rs-spot" aria-live="polite"></article>
-          <ol class="rs-list" aria-label="Rising artists">
-            ${rising.map((a, i) => `<li><button type="button" class="rs-pick" data-ra="${a.id}" aria-pressed="${i === 0}"><span class="rs-n">${String(i + 1).padStart(2, "0")}</span><img src="${a.img}" alt="" loading="lazy"><span class="rs-info"><strong>${esc(a.name)}</strong><span>${esc(a.tag)}</span></span><span class="rs-when"><b>${fmt(EV[a.id].date, { day: "2-digit" })}</b>${fmt(EV[a.id].date, { month: "short" })}</span></button></li>`).join("")}
-          </ol>
-        </div>
+        <ol class="rc-grid">
+          ${rising.map((a, i) => { const e = EV[a.id]; return `<li class="rc">
+            <div class="rc-media"><img src="${a.img}" alt="" loading="lazy"><span class="rc-rank">#${i + 1}</span>${HT.heartBtn(a.id, a.name)}</div>
+            <div class="rc-body">
+              <span class="rc-tag">${esc(a.tag)}</span>
+              <h3><a class="rc-link" href="event.html?id=${a.id}">${esc(a.name)}</a></h3>
+              <p class="rc-why">${esc(RISE[a.id].reasons[0][1])}</p>
+              <span class="rc-next">${fmtShort(e.date)} · ${esc(venueName(e.venue))}</span>
+            </div>
+          </li>`; }).join("")}
+        </ol>
       </section>
 
       <section class="section" aria-labelledby="soon-title">
-        <div class="section-head"><div><h2 class="section-title" id="soon-title">Coming up</h2><p class="section-sub">The season ahead, night by night.</p></div><a class="link-arrow" href="events.html#upcoming">View all events ${I.arrowR}</a></div>
+        <div class="section-head"><div><h2 class="section-title" id="soon-title">Coming up</h2><p class="section-sub">Every show this season, grouped by month.</p></div><a class="link-arrow" href="events.html#upcoming">View all events ${I.arrowR}</a></div>
         <div class="ag-tabs" role="tablist" aria-label="Season">
           ${months.map((m, i) => `<button type="button" role="tab" data-m="${m.key}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}"><span>${m.name} <small>${m.range}</small></span><b>${m.list.length}</b></button>`).join("")}
         </div>
@@ -149,7 +157,7 @@ HT.page((main) => {
   const panel = main.querySelector(".sm-panel");
   const el = (k) => panel.querySelector(`[data-${k}]`);
   const status = main.querySelector("[data-sm-status]");
-  const playBtn = main.querySelector(".smp-play"), seekEl = main.querySelector(".smp-seek");
+  const playBtn = main.querySelector(".smp-play"), seekEl = main.querySelector(".smp-seek"), miniPlay = main.querySelector(".sm-mini-play");
   const curEl = main.querySelector("[data-cur]"), durEl = main.querySelector("[data-dur]");
   const shuffleBtn = main.querySelector(".smp-shuffle"), repeatBtn = main.querySelector(".smp-repeat");
   const ORDER = ["house", "minimal", "melodic", "trance", "dnb", "industrial"];
@@ -214,6 +222,9 @@ HT.page((main) => {
     el("mood").textContent = mood;
     el("like").textContent = sketch && sketch.playing ? `Now playing: ${top.name}` : `Sounds like ${top.name}`;
     topId = top.id;
+    main.querySelector("[data-mini-bpm]").textContent = bpm;
+    main.querySelector("[data-mini-like]").textContent = top.name;
+    miniPlay.setAttribute("aria-label", sketch && sketch.playing ? "Pause" : `Play ${top.name}`);
     playBtn.setAttribute("aria-label", sketch && sketch.playing ? "Pause" : `Play ${top.name}`);
     if (sketch && sketch.playing && !holdSwitch) sketch.play(top.id);
     drawTime();
@@ -223,7 +234,6 @@ HT.page((main) => {
     const key = m.artists.map((x) => x.a.id).join() + "|" + m.genres.slice(0, 2).map((x) => x.g.id).join() + "|" + m.show.id;
     if (key !== listKey) {
       listKey = key;
-      el("genres").innerHTML = m.genres.slice(0, 2).map((x) => `<a class="sm-genre" href="genre.html?g=${x.g.id}"><span class="sm-genre-top"><strong>${x.g.name}</strong><span>${countFor(x.g.id)} shows</span></span><span class="sm-bar"><i data-bar="${x.g.id}"></i></span></a>`).join("");
       el("artists").innerHTML = m.artists.map((x) => {
         const e = EV[x.a.id];
         return `<li><a href="event.html?id=${x.a.id}"><img src="${x.a.img}" alt="" loading="lazy"><span class="sm-a-info"><strong>${esc(x.a.name)}</strong><span>${esc(x.a.tag)} · ${fmtShort(e.date)}</span></span><span class="sm-pct" data-pct="${x.a.id}"></span></a>${HT.heartBtn(x.a.id, x.a.name)}</li>`;
@@ -234,7 +244,6 @@ HT.page((main) => {
       map.querySelectorAll("[data-zone]").forEach((z) => z.classList.toggle("is-on", z.dataset.zone === top.id));
       placeLabels(m.artists.map((x) => x.a.id));
     }
-    m.genres.slice(0, 2).forEach((x) => { const b = panel.querySelector(`[data-bar="${x.g.id}"]`); if (b) b.style.transform = `scaleX(${score(x.d).toFixed(3)})`; });
     m.artists.forEach((x) => { const t = panel.querySelector(`[data-pct="${x.a.id}"]`); if (t) t.textContent = Math.round(score(x.d) * 100) + "%"; });
     main.querySelectorAll("[data-preset]").forEach((b) => b.setAttribute("aria-pressed", dist(pos, presets[b.dataset.preset].p) < 0.03));
     if (announce) status.textContent = `${mood}, ${bpm} BPM. Closest artists: ${m.artists.slice(0, 3).map((x) => x.a.name).join(", ")}.`;
@@ -243,7 +252,8 @@ HT.page((main) => {
   // Put each highlighted artist's name on whichever side of its dot is free and inside the map.
   function placeLabels(ids) {
     const W = map.clientWidth, H = map.clientHeight, px = pos[0] * W, py = (1 - pos[1]) * H;
-    const placed = [[px - 12, py - 12, px + 12, py + 12]];
+    const mr = map.getBoundingClientRect();
+    const placed = [[px - 12, py - 12, px + 12, py + 12], ...[...map.querySelectorAll(".sm-zone > span")].map((z) => { const r = z.getBoundingClientRect(); return [r.left - mr.left - 4, r.top - mr.top - 2, r.right - mr.left + 4, r.bottom - mr.top + 2]; })];
     const hit = (r) => r[0] < 4 || r[2] > W - 4 || r[1] < 4 || r[3] > H - 4 || placed.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
     ids.forEach((id) => {
       const dot = map.querySelector(`[data-dot="${id}"]`), em = dot.firstElementChild;
@@ -282,6 +292,7 @@ HT.page((main) => {
     let drag = null;
     map.addEventListener("pointerdown", (ev) => {
       if (ev.button > 0) return;
+      if (ev.target.closest(".sm-mini")) return;
       const onPuck = ev.target.closest(".sm-puck");
       if (ev.pointerType !== "mouse" && !onPuck) { drag = { tap: true, x: ev.clientX, y: ev.clientY, id: ev.pointerId }; return; }
       cancelAnimationFrame(tween);
@@ -312,6 +323,7 @@ HT.page((main) => {
       const b = ev.target.closest("[data-preset]"); if (b) glideTo(presets[b.dataset.preset].p);
     });
     playBtn.addEventListener("click", () => { if (ensurePlayer()) setPlaying(!sketch.playing); });
+    miniPlay.addEventListener("click", () => { if (ensurePlayer()) setPlaying(!sketch.playing); });
     main.querySelector(".smp-next").addEventListener("click", () => stepGenre(1));
     main.querySelector(".smp-prev").addEventListener("click", () => {
       const t = sketch && sketch.timeOf(topId);
@@ -340,11 +352,11 @@ HT.page((main) => {
   function ensurePlayer() {
     if (!sketch) {
       sketch = makePlayer(onBeat);
-      if (!sketch) { main.querySelector(".sm-player").classList.add("is-off"); playBtn.disabled = true; playBtn.setAttribute("aria-label", "Audio unavailable"); return false; }
+      if (!sketch) { main.querySelector(".sm-player").classList.add("is-off"); playBtn.disabled = true; miniPlay.disabled = true; playBtn.setAttribute("aria-label", "Audio unavailable"); HT.toast("Audio previews aren't supported in this browser."); return false; }
       sketch.onwait = (on) => playBtn.classList.toggle("is-loading", on && sketch.playing);
       sketch.ontick = drawTime;
       sketch.onended = () => stepGenre(1, true);
-      sketch.onblocked = () => { if (sketch.playing) setPlaying(false); };
+      sketch.onblocked = () => { if (sketch.playing) setPlaying(false); HT.toast("Your browser blocked the audio. Press play again to listen."); };
       sketch.setVolume(muted ? 0 : volume, true);
       sketch.setRepeat(repeat);
     }
@@ -369,6 +381,7 @@ HT.page((main) => {
   function setPlaying(on) {
     on ? sketch.play(matches().genres[0].g.id) : sketch.pause();
     playBtn.setAttribute("aria-pressed", on);
+    miniPlay.setAttribute("aria-pressed", on);
     if (!on) playBtn.classList.remove("is-loading");
     update(false);
     map.classList.toggle("is-playing", on);
@@ -498,15 +511,15 @@ HT.page((main) => {
       <span class="unf-meta">${fmt(f.date, { weekday: "short", month: "short", day: "numeric" })} · ${f.start} · ${esc(venueName(f.venue))}</span>
       <h3><a href="event.html?id=${f.id}">${esc(f.title)}</a></h3>
       <span class="unf-sub">${esc(tagOf(f))}${f.subtitle && f.artist ? " · " + esc(f.subtitle) : ""}</span>
-      <div class="unf-count" aria-label="Time until doors"><span>Doors in</span>
-        <b data-u="d">00</b><i>d</i><b data-u="h">00</b><i>h</i><b data-u="m">00</b><i>m</i><b data-u="s" class="unf-sec">00</b><i>s</i></div>
-      <div class="unf-actions"><a class="btn btn-primary btn-sm" href="event.html?id=${f.id}">${f.price === 0 ? "Reserve free" : "Get tickets · " + money(f.price)}</a>${HT.heartBtn(f.id, f.title)}</div>`;
+      <div class="unf-count" role="timer" aria-label="Time until doors"><span>Doors in</span>
+        <b data-u="d">00</b><i>d</i><b data-u="h">00</b><i>h</i><b data-u="m">00</b><i>m</i></div>
+      <div class="unf-actions"><a class="btn btn-outline btn-sm" href="event.html?id=${f.id}">${f.price === 0 ? "Reserve free" : "Get tickets · " + money(f.price)}</a>${HT.heartBtn(f.id, f.title)}</div>`;
     const target = HT.parseDate(f.date, f.start), units = {};
     stageBody.querySelectorAll("[data-u]").forEach((b) => (units[b.dataset.u] = b));
     const step = () => {
       const s = Math.max(0, Math.floor((target - new Date()) / 1000));
       const v = { d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600), m: Math.floor((s % 3600) / 60), s: s % 60 };
-      for (const k in v) if (units[k].textContent !== pad(v[k])) units[k].textContent = pad(v[k]);
+      for (const k in v) if (units[k] && units[k].textContent !== pad(v[k])) units[k].textContent = pad(v[k]);
     };
     step();
     tick = setInterval(step, 1000);
@@ -536,77 +549,16 @@ HT.page((main) => {
   new IntersectionObserver(([en]) => upnextEl.classList.toggle("is-away", !en.isIntersecting), { threshold: 0.25 }).observe(upnextEl);
   document.addEventListener("visibilitychange", () => upnextEl.classList.toggle("is-hidden", document.hidden));
   showQueued(0);
+  upnextEl.classList.add("is-settling");
+  setTimeout(() => upnextEl.classList.remove("is-settling"), calm ? 0 : 3500);
   if (window.HTWave) window.HTWave(main.querySelector(".hh-wave"));
-  /* ---------- Browse by genre: an index with a live preview ---------- */
-  const isFollowing = (id) => HT.state().follows.includes(id);
-  function toggleFollow(id, name, btn, labels) {
-    const s = HT.state();
-    s.follows = isFollowing(id) ? s.follows.filter((x) => x !== id) : [...s.follows, id];
-    HT.save();
-    const on = isFollowing(id);
-    btn.setAttribute("aria-pressed", on);
-    btn.querySelector("[data-fl]").textContent = on ? labels[1] : labels[0];
-    HT.toast(on ? `You're following ${name}. We'll let you know about new shows.` : `Unfollowed ${name}`);
-  }
-  const gxBody = main.querySelector(".gx-body"), gxPanel = main.querySelector(".gx-panel");
-  let gxCur = "";
-  function drawGenre(id) {
-    if (id === gxCur) return;
-    gxCur = id;
-    const g = GE[id];
-    const bpms = onSaleArtists.filter((a) => a.genre === id).map((a) => bpmAt(APOS[a.id]));
+  /* ---------- Browse by genre: tempo range per tile, from the same map positions ---------- */
+  main.querySelectorAll("[data-gbpm]").forEach((el2) => {
+    const id = el2.dataset.gbpm, bpms = onSaleArtists.filter((a) => a.genre === id).map((a) => bpmAt(APOS[a.id]));
     if (!bpms.length) bpms.push(bpmAt(GPOS[id]));
     const lo = Math.min(...bpms), hi = Math.max(...bpms);
-    const people = D.artists.filter((a) => a.genre === id).sort((a, b) => b.followers - a.followers).slice(0, 4);
-    const nextShow = upcoming.find((e) => e.genre === id);
-    main.querySelectorAll("[data-gx]").forEach((b) => { const on = b.dataset.gx === id; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
-    main.querySelectorAll("[data-gimg]").forEach((im) => im.classList.toggle("is-on", im.dataset.gimg === id));
-    gxPanel.setAttribute("aria-labelledby", `gx-tab-${id}`);
-    gxBody.innerHTML = `
-      <span class="gx-bpm">${lo === hi ? lo : `${lo}–${hi}`} BPM · ${countFor(id)} shows on sale</span>
-      <h3>${g.name}</h3>
-      <p>${esc(g.blurb)}</p>
-      ${people.length ? `<div class="gx-people"><span class="gx-faces">${people.map((a) => `<img src="${a.img}" alt="" loading="lazy">`).join("")}</span><span>${people.slice(0, 3).map((a) => esc(a.name)).join(", ")}${people.length > 3 ? " and more" : ""}</span></div>` : ""}
-      ${nextShow ? `<a class="gx-next" href="event.html?id=${nextShow.id}"><span>Next show</span><strong>${esc(nextShow.title)}</strong><em>${fmtShort(nextShow.date)} · ${esc(venueName(nextShow.venue))}</em>${I.arrowR}</a>` : ""}
-      <div class="gx-actions"><a class="btn btn-primary" href="genre.html?g=${id}">Explore ${g.name} ${I.arrowR}</a><button type="button" class="btn btn-ghost gx-follow" aria-pressed="${isFollowing(id)}"><span data-fl>${isFollowing(id) ? "Following" : "Follow genre"}</span></button></div>`;
-    gxBody.classList.remove("swap"); void gxBody.offsetWidth; gxBody.classList.add("swap");
-  }
-  const gxList = main.querySelector(".gx-list");
-  gxList.addEventListener("click", (e) => { const b = e.target.closest("[data-gx]"); if (b) drawGenre(b.dataset.gx); });
-  gxList.addEventListener("pointerover", (e) => { if (e.pointerType !== "mouse") return; const b = e.target.closest("[data-gx]"); if (b) drawGenre(b.dataset.gx); });
-  gxList.addEventListener("keydown", (e) => {
-    const keys = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
-    if (!(e.key in keys)) return;
-    e.preventDefault();
-    const tabs = [...gxList.querySelectorAll("[data-gx]")], i = tabs.findIndex((t) => t.dataset.gx === gxCur);
-    const n = tabs[(i + keys[e.key] + tabs.length) % tabs.length];
-    drawGenre(n.dataset.gx); n.focus();
+    el2.textContent = `${lo === hi ? lo : `${lo}–${hi}`} BPM`;
   });
-  gxBody.addEventListener("click", (e) => { const b = e.target.closest(".gx-follow"); if (b) toggleFollow(gxCur, GE[gxCur].name, b, ["Follow genre", "Following"]); });
-  drawGenre(D.genres[0].id);
-
-  /* ---------- Rising artists: spotlight + picks ---------- */
-  const spot = main.querySelector(".rs-spot");
-  let raCur = "";
-  function drawSpot(id) {
-    if (id === raCur) return;
-    raCur = id;
-    const a = AR[id], e = EV[id], rank = rising.findIndex((x) => x.id === id) + 1;
-    main.querySelectorAll("[data-ra]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.ra === id));
-    spot.innerHTML = `
-      <a class="rs-media" href="event.html?id=${id}" tabindex="-1" aria-hidden="true"><img src="${a.img}" alt=""><span class="rs-rank">#${rank}</span></a>
-      <div class="rs-body">
-        <span class="rs-label">Rising · ${esc(a.tag)}</span>
-        <h3><a href="event.html?id=${id}">${esc(a.name)}</a></h3>
-        <p class="rs-why">${esc(RISE[id].reasons[0][1])}</p>
-        <p class="rs-next">Next show <b>${fmtShort(e.date)} · ${esc(venueName(e.venue))}</b></p>
-        <div class="rs-actions"><a class="btn btn-primary" href="event.html?id=${id}">${e.price === 0 ? "Reserve free" : "Get tickets · " + money(e.price)}</a><button type="button" class="btn btn-ghost rs-follow" aria-pressed="${isFollowing(id)}"><span data-fl>${isFollowing(id) ? "Following" : "Follow"}</span></button></div>
-      </div>`;
-    spot.classList.remove("swap"); void spot.offsetWidth; spot.classList.add("swap");
-  }
-  main.querySelector(".rs-list").addEventListener("click", (e) => { const b = e.target.closest("[data-ra]"); if (b) drawSpot(b.dataset.ra); });
-  spot.addEventListener("click", (e) => { const b = e.target.closest(".rs-follow"); if (b) toggleFollow(raCur, AR[raCur].name, b, ["Follow", "Following"]); });
-  if (rising.length) drawSpot(rising[0].id);
 
   /* ---------- Coming up: agenda by season ---------- */
   const ag = main.querySelector(".ag"), agTabs = main.querySelector(".ag-tabs");
