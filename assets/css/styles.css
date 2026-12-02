@@ -1182,8 +1182,7 @@ mark { background: rgba(255, 126, 126, .28); color: inherit; border-radius: 3px;
 .sc-next-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .sc-next-label { align-self: flex-start; font-family: var(--font-label); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--coral); }
 .sc-next.is-live .sc-next-label { display: inline-flex; align-items: center; gap: 8px; padding: 2px 10px; border-radius: 999px; background: var(--coral); color: var(--bg); }
-.sc-next.is-live .sc-next-label::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: scLive 1.4s ease-in-out infinite; }
-@keyframes scLive { 50% { opacity: .25; } }
+.sc-next.is-live .sc-next-label::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .sc-next h2 { font-family: var(--font-display); font-weight: 400; font-size: 26px; line-height: 1.05; }
 .sc-next h2 a:hover { color: var(--coral); }
 .sc-next p { font-size: 14px; color: var(--muted); }
@@ -1245,7 +1244,7 @@ mark { background: rgba(255, 126, 126, .28); color: inherit; border-radius: 3px;
 .sc-export p { margin: 10px 0 18px; max-width: 70ch; }
 
 @media (prefers-reduced-motion: reduce) {
-  .sc-night.flash, .sc-next.is-live .sc-next-label::before { animation: none; }
+  .sc-night.flash { animation: none; }
   .sc-row { transition: none; }
 }
 @media (max-width: 1020px) {
