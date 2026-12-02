@@ -642,3 +642,25 @@
   .ag-link { align-items: start; }
   .ag-price { padding-top: 4px; }
 }
+
+/* ---------- Browse by genre: back to big tiles, just the name and one line ---------- */
+.gx-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.gx-tile { aspect-ratio: auto; min-height: 240px; padding: 22px; border-radius: 20px; gap: 8px; }
+.gx-tile::before { background: linear-gradient(180deg, rgba(10, 10, 11, .1) 0%, rgba(10, 10, 11, .1) 40%, rgba(10, 10, 11, .9) 100%); }
+.gx-name { font-size: clamp(30px, 2.6vw, 40px); line-height: 1; }
+.gx-meta { font-size: 13px; letter-spacing: .05em; }
+.gx-play { top: 16px; right: 16px; }
+.gx-tile .gx-eq { left: 22px; top: 22px; }
+@media (max-width: 900px) {
+  .gx-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; width: auto; margin-inline: 0; padding-inline: 0; }
+  .gx-tile { flex: none; }
+  .gx-row-wrap::after { display: none; }
+}
+@media (max-width: 820px) {
+  .gx-row { gap: 12px; }
+  .gx-tile { min-height: 168px; padding: 14px; border-radius: 16px; gap: 4px; }
+  .gx-name { font-size: 24px; }
+  .gx-meta { font-size: 11px; }
+  .gx-play { top: 10px; right: 10px; }
+  .gx-tile .gx-eq { left: 14px; top: 14px; }
+}
