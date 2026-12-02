@@ -234,12 +234,52 @@
     </aside>`;
   }
   function footer() {
+    // links that aren't already in the header, tab bar or menu: every genre, the busiest venues, and help
+    const cur = (href) => (page === "genre" && href === `genre.html?g=${qs("g")}` ? ' aria-current="page"' : "");
+    const byVenue = {};
+    upcomingEvents().forEach((e) => { byVenue[e.venue] = (byVenue[e.venue] || 0) + 1; });
+    const venues = Object.keys(byVenue).filter((v) => D.venues[v]).sort((x, y) => byVenue[y] - byVenue[x]).slice(0, 6);
+    const chev = '<svg class="ft-chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const group = (title, links) => `<details class="ft-group" open><summary><h2 class="ft-h">${title}</h2>${chev}</summary><ul>${links.map(([href, label]) => `<li><a href="${href}"${cur(href)}>${label}</a></li>`).join("")}</ul></details>`;
+    const signed = state.prefs && state.prefs.newsletter;
     return `<footer class="site-footer"><div class="footer-inner">
-      <div><a class="logo" href="index.html" aria-label="Houston Techno home">${logoInner()}</a><p class="footer-blurb">Tickets, artists and the full schedule for Houston's underground electronic scene.</p></div>
-      <div><h4>Explore</h4><ul><li><a href="events.html">Events</a></li><li><a href="artists.html">Artists</a></li><li><a href="schedule.html">Schedule</a></li><li><a href="search.html">Search</a></li></ul></div>
-      <div><h4>Genres</h4><ul>${D.genres.map((g) => `<li><a href="genre.html?g=${g.id}">${g.name}</a></li>`).join("")}</ul></div>
-      <div><h4>Account</h4><ul><li><a href="account.html">Profile</a></li><li><a href="orders.html">My Orders</a></li><li><a href="wishlist.html">Wishlist</a></li><li><a href="cart.html">Cart</a></li></ul></div>
-    </div><p class="footer-legal">© ${new Date().getFullYear()} Houston Techno · Shipping signal since 2012</p></footer>`;
+      <div class="ft-brand">
+        <a class="logo" href="index.html" aria-label="Houston Techno home">${logoInner()}</a>
+        <p class="footer-blurb">Tickets, artists and the full schedule for Houston's underground electronic scene.</p>
+        ${signed ? `<p class="ft-news-done">You're on the list for new shows every Friday.</p>` : `<form class="ft-news" data-news novalidate>
+          <label for="ft-email">New shows every Friday, straight to your inbox</label>
+          <div class="ft-news-row"><input id="ft-email" class="input" type="email" name="email" autocomplete="email" placeholder="you@example.com" required aria-describedby="ft-news-err"><button class="btn btn-primary btn-sm" type="submit">Sign up</button></div>
+          <p class="ft-news-err" id="ft-news-err" role="alert"></p>
+        </form>`}
+      </div>
+      <nav class="ft-nav" aria-label="Footer">
+        ${group("Genres", D.genres.map((g) => [`genre.html?g=${g.id}`, g.name]))}
+        ${group("Venues", venues.map((v) => [`search.html?q=${encodeURIComponent(D.venues[v].name)}`, D.venues[v].name]))}
+        ${group("Help", [["help.html#tickets", "Your tickets"], ["help.html#fees", "Fees"], ["help.html#refunds", "Refunds and changes"], ["help.html#contact", "Contact us"], ["help.html#accessibility", "Accessibility"]])}
+      </nav>
+    </div>
+    <div class="footer-legal"><p>© ${new Date().getFullYear()} Houston Techno · Houston, TX</p><ul><li><a href="help.html#privacy">Privacy</a></li><li><a href="help.html#terms">Terms</a></li></ul></div></footer>`;
+  }
+  // footer groups are open lists on wide screens and tap-to-open sections on phones
+  function setupFooter() {
+    const groups = $$(".ft-group");
+    if (!groups.length) return;
+    const mq = matchMedia("(max-width: 820px)");
+    const sync = () => groups.forEach((d) => { d.open = !mq.matches; d.querySelector("summary").tabIndex = mq.matches ? 0 : -1; });
+    groups.forEach((d) => d.querySelector("summary").addEventListener("click", (e) => { if (!mq.matches) e.preventDefault(); }));
+    mq.addEventListener("change", sync); sync();
+    const form = $("[data-news]");
+    if (!form) return;
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = form.querySelector("input"), err = form.querySelector(".ft-news-err");
+      if (!input.checkValidity()) { err.textContent = input.value ? "That email doesn't look right." : "Enter your email to sign up."; input.setAttribute("aria-invalid", "true"); input.focus(); return; }
+      state.prefs = { ...(state.prefs || {}), newsletter: true }; save();
+      const done = document.createElement("p"); done.className = "ft-news-done"; done.textContent = "You're on the list for new shows every Friday.";
+      form.replaceWith(done);
+      toast("You're signed up for the Friday email");
+    });
+    form.querySelector("input").addEventListener("input", (e) => { e.target.removeAttribute("aria-invalid"); form.querySelector(".ft-news-err").textContent = ""; });
   }
   function tabbar() {
     const t = (href, p, icon, label, extra = "") => `<a href="${href}"${page === p ? ' aria-current="page"' : ""}>${icon}<span>${label}</span>${extra}</a>`;
@@ -275,6 +315,7 @@
     updateBadges();
     setupTypeahead();
     setupGenresMenu();
+    setupFooter();
     wireLogos();
   }
 

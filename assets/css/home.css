@@ -664,3 +664,6 @@
   .gx-play { top: 10px; right: 10px; }
   .gx-tile .gx-eq { left: 14px; top: 14px; }
 }
+
+/* genre cards: just the name and the show count */
+.gx-tile .gx-bpm { display: none; }

@@ -625,7 +625,7 @@ HT.page((main) => {
     const lo = Math.min(...bpms), hi = Math.max(...bpms);
     el2.textContent = `${lo === hi ? lo : `${lo}–${hi}`} BPM`;
     const tile = el2.closest(".gx-tile"), g = GE[id];
-    tile.querySelector(".gx-link").setAttribute("aria-label", `${g.name}, ${countFor(id)} shows, ${lo === hi ? lo : `${lo} to ${hi}`} BPM${tile.dataset.who ? `, with ${tile.dataset.who}` : ""}${tile.dataset.next ? `, next show ${tile.dataset.next}` : ""}`);
+    tile.querySelector(".gx-link").setAttribute("aria-label", `${g.name}, ${countFor(id)} shows${tile.dataset.who ? `, with ${tile.dataset.who}` : ""}${tile.dataset.next ? `, next show ${tile.dataset.next}` : ""}`);
   });
   main.querySelector(".gx-row").addEventListener("click", (e) => {
     const b = e.target.closest("[data-gplay]"); if (!b) return;
