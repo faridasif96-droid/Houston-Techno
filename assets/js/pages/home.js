@@ -27,8 +27,8 @@ HT.page((main) => {
   });
 
   /* Sound map: x = warm (0) to dark (1), y = deep (0) to hard (1). */
-  const GPOS = { house: [0.2, 0.26], minimal: [0.5, 0.18], melodic: [0.66, 0.27], trance: [0.27, 0.7], dnb: [0.36, 0.89], industrial: [0.85, 0.82] };
-  const TPOS = { "House": [0.22, 0.3], "Deep House": [0.13, 0.2], "Dub House": [0.3, 0.13], "Minimal": [0.5, 0.22], "Melodic Techno": [0.67, 0.27], "Progressive": [0.56, 0.3], "Techno": [0.62, 0.53], "Trance": [0.28, 0.68], "Drum & Bass": [0.38, 0.9], "Jungle": [0.47, 0.93], "Liquid D&B": [0.27, 0.87], "Dark Techno": [0.8, 0.73], "EBM": [0.74, 0.86], "Industrial": [0.88, 0.86], "minimal:Techno": [0.57, 0.3] };
+  const GPOS = { house: [0.2, 0.26], minimal: [0.5, 0.18], melodic: [0.66, 0.27], trance: [0.27, 0.58], dnb: [0.36, 0.89], industrial: [0.85, 0.82] };
+  const TPOS = { "House": [0.22, 0.3], "Deep House": [0.13, 0.2], "Dub House": [0.3, 0.13], "Minimal": [0.5, 0.22], "Melodic Techno": [0.67, 0.27], "Progressive": [0.56, 0.3], "Techno": [0.62, 0.53], "Trance": [0.28, 0.56], "Drum & Bass": [0.38, 0.9], "Jungle": [0.47, 0.93], "Liquid D&B": [0.27, 0.87], "Dark Techno": [0.8, 0.73], "EBM": [0.74, 0.86], "Industrial": [0.88, 0.86], "minimal:Techno": [0.57, 0.3] };
   const hash = (str, k) => { let h = k * 7919; for (const c of str) h = (h * 31 + c.charCodeAt(0)) >>> 0; return (h % 1000) / 1000 - 0.5; };
   const clamp = (v, lo = 0.04, hi = 0.96) => Math.min(hi, Math.max(lo, v));
   const APOS = {};
@@ -37,7 +37,7 @@ HT.page((main) => {
     { name: "Warm & groovy", genre: "House", p: [0.2, 0.27] },
     { name: "Hypnotic", genre: "Minimal", p: [0.48, 0.18] },
     { name: "Cinematic", genre: "Melodic Techno", p: [0.66, 0.27] },
-    { name: "Euphoric", genre: "Trance", p: [0.27, 0.7] },
+    { name: "Euphoric", genre: "Trance", p: [0.27, 0.58] },
     { name: "Rolling", genre: "Drum & Bass", p: [0.36, 0.89] },
     { name: "Hard & dark", genre: "Industrial", p: [0.86, 0.84] },
   ];
@@ -112,18 +112,17 @@ HT.page((main) => {
       </section>
 
       <section class="section" aria-labelledby="genres-title">
-        <div class="section-head"><div><h2 class="section-title" id="genres-title">Browse by genre</h2><p class="section-sub">Six sounds, each with its own tempo, artists and nights.</p></div><a class="link-arrow" href="events.html#genres">All events by genre ${I.arrowR}</a></div>
-        <div class="gx-grid">
-          ${D.genres.map((g) => {
+        <div class="section-head"><div><h2 class="section-title" id="genres-title">Browse by genre</h2><p class="section-sub">Six sounds, busiest first. Jump into any of them.</p></div><a class="link-arrow" href="events.html#genres">All events by genre ${I.arrowR}</a></div>
+        <div class="gx-row-wrap"><div class="gx-row">
+          ${D.genres.slice().sort((x, y) => countFor(y.id) - countFor(x.id)).map((g) => {
             const names = D.artists.filter((a) => a.genre === g.id).sort((a, b) => b.followers - a.followers).slice(0, 2).map((a) => a.name);
-            return `<a class="gx-tile" href="genre.html?g=${g.id}">
+            return `<a class="gx-tile" href="genre.html?g=${g.id}" data-gid="${g.id}" data-who="${esc(names.join(" and "))}">
               <img src="${g.hero || g.thumb}" alt="" loading="lazy">
-              <span class="gx-top"><span class="gx-bpm" data-gbpm="${g.id}"></span><span class="gx-count">${countFor(g.id)} shows</span></span>
-              <span class="gx-bottom"><span class="gx-name">${g.name}</span><span class="gx-who">${esc(names.join(", "))}</span></span>
-              <span class="gx-go" aria-hidden="true">${I.arrowR}</span>
+              <h3 class="gx-name">${g.name}</h3>
+              <span class="gx-meta"><span>${countFor(g.id)} shows</span><span class="gx-bpm" data-gbpm="${g.id}"></span></span>
             </a>`;
           }).join("")}
-        </div>
+        </div></div>
       </section>
 
       <section class="section" aria-labelledby="rising-title">
@@ -604,7 +603,13 @@ HT.page((main) => {
     if (!bpms.length) bpms.push(bpmAt(GPOS[id]));
     const lo = Math.min(...bpms), hi = Math.max(...bpms);
     el2.textContent = `${lo === hi ? lo : `${lo}–${hi}`} BPM`;
+    const tile = el2.closest(".gx-tile"), g = GE[id];
+    tile.setAttribute("aria-label", `${g.name}, ${countFor(id)} shows, ${lo === hi ? lo : `${lo} to ${hi}`} BPM${tile.dataset.who ? `, with ${tile.dataset.who}` : ""}`);
   });
+  // the row scrolls on narrow screens; the fade at the edge goes once you reach the end
+  const gxRow = main.querySelector(".gx-row"), gxWrap = gxRow.parentElement;
+  const gxEdge = () => gxWrap.classList.toggle("at-end", gxRow.scrollLeft + gxRow.clientWidth >= gxRow.scrollWidth - 4);
+  gxRow.addEventListener("scroll", gxEdge, { passive: true }); new ResizeObserver(gxEdge).observe(gxRow); gxEdge();
 
   /* ---------- Coming up: agenda by season ---------- */
   const ag = main.querySelector(".ag"), agTabs = main.querySelector(".ag-tabs");
