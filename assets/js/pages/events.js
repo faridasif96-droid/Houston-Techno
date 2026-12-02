@@ -10,10 +10,15 @@ HT.page((main) => {
   const heroWhen = fmt(hero.date, { weekday: "long", month: "long", day: "numeric" });
 
   // filters live in the address bar, so Back and shared links keep them
-  const WHEN = [["all", "All dates"], ["week", "Next 7 days"], ["month", "This month"], ["quarter", "Next 3 months"]];
+  const WHEN = [["all", "All dates"], ["weekend", "This weekend"], ["week", "Next 7 days"], ["month", "This month"], ["quarter", "Next 3 months"]];
+  // this weekend runs Friday to Sunday; from Friday on, it's the one already under way
+  const wkStart = new Date(HT.today), dow = wkStart.getDay();
+  if (dow >= 1 && dow <= 4) wkStart.setDate(wkStart.getDate() + (5 - dow));
+  const wkEnd = new Date(wkStart); wkEnd.setDate(wkStart.getDate() + ((7 - wkStart.getDay()) % 7));
   const st = {
     when: WHEN.some(([k]) => k === qs("when")) ? qs("when") : "all",
     free: qs("free") === "1" || qs("when") === "free",
+    saved: qs("saved") === "1",
     genre: D.genres.some((g) => g.id === qs("genre")) ? qs("genre") : "",
     collection: D.collections.some((c) => c.id === qs("collection")) ? qs("collection") : "",
     from: qs("from") || "", to: qs("to") || "", label: qs("label") || "",
@@ -28,7 +33,7 @@ HT.page((main) => {
         <span class="badge badge-solid">Biggest show this month</span>
         <h1>${esc(heroTitle)}</h1>
         <p>${esc(heroWhen)} · ${hero.start} at ${esc(HT.venueName(hero.venue))}${D.venues[hero.venue] ? `, ${esc(D.venues[hero.venue].area)}` : ""}. ${esc((hero.about || "").split(/(?<=\.)\s/)[0])}</p>
-        <a class="btn btn-primary btn-lg" href="event.html?id=${hero.id}">${hero.price === 0 ? "Reserve a free spot" : `Get tickets · ${HT.money(hero.price)}`}</a>
+        <div class="ev-hero-actions"><a class="btn btn-primary btn-lg" href="event.html?id=${hero.id}">${hero.price === 0 ? "Reserve a free spot" : `Get tickets · ${HT.money(hero.price)}`}</a>${HT.heartBtn(hero.id, heroTitle)}</div>
       </div>
     </section>
 
@@ -46,6 +51,7 @@ HT.page((main) => {
           <select class="select ev-select" data-genre aria-label="Genre"><option value="">All genres</option>${D.genres.map((g) => `<option value="${g.id}">${g.name}</option>`).join("")}</select>
           <select class="select ev-select" data-collection aria-label="Collection"><option value="">All collections</option>${D.collections.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select>
           <button class="chip ev-free" type="button" data-free aria-pressed="false">Free only</button>
+          <button class="chip ev-saved" type="button" data-saved aria-pressed="false">${I.heartSm}Saved</button>
           <label class="sort"><span>Sort by</span><select data-sort><option value="date">Soonest</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option><option value="az">A–Z</option></select></label>
         </div>
       </div>
@@ -64,7 +70,9 @@ HT.page((main) => {
   function filtered() {
     const list = all.filter((e) => {
       const dt = HT.parseDate(e.date), d = dt.getTime();
+      if (st.when === "weekend" && (d < wkStart.getTime() || d > wkEnd.getTime())) return false;
       if (st.when === "week" && d - t0 > 7 * dayMs) return false;
+      if (st.saved && !HT.wish.has(e.id)) return false;
       if (st.when === "month" && (dt.getMonth() !== HT.today.getMonth() || dt.getFullYear() !== HT.today.getFullYear())) return false;
       if (st.when === "quarter" && d - t0 > 92 * dayMs) return false;
       if (st.free && e.price !== 0) return false;
@@ -81,6 +89,7 @@ HT.page((main) => {
     const p = new URLSearchParams();
     if (st.when !== "all") p.set("when", st.when);
     if (st.free) p.set("free", "1");
+    if (st.saved) p.set("saved", "1");
     if (st.genre) p.set("genre", st.genre);
     if (st.collection) p.set("collection", st.collection);
     if (st.from) { p.set("from", st.from); p.set("to", st.to); if (st.label) p.set("label", st.label); }
@@ -89,7 +98,7 @@ HT.page((main) => {
     const q = p.toString();
     history.replaceState(null, "", `${location.pathname}${q ? `?${q}` : ""}${location.hash}`);
   }
-  const card = (e) => eventCard(e, { venue: true, quiet: true, h: "h4" });
+  const card = (e) => eventCard(e, { venue: true, quiet: true, h: "h4", rel: true });
   const monthName = (dt) => dt.toLocaleDateString("en-US", { month: "long" });
   function groupOf(e) {
     const dt = HT.parseDate(e.date), d = dt.getTime(), ty = HT.today.getFullYear(), tm = HT.today.getMonth();
@@ -108,23 +117,38 @@ HT.page((main) => {
   let lastList = [];
   function draw() {
     const list = filtered(), n = cols();
-    const shown = Math.min(list.length, Math.ceil(st.shown / n) * n);
+    let shown = Math.min(list.length, Math.ceil(st.shown / n) * n);
+    // grouped by date, a batch never stops halfway through a month
+    if (st.sort === "date" && shown > 0) { const k = groupOf(list[shown - 1]); while (shown < list.length && groupOf(list[shown]) === k) shown++; }
     lastList = list;
     meta.textContent = `${list.length} event${list.length === 1 ? "" : "s"}${st.from && st.label ? ` · ${st.label}` : ""}`;
-    grid.innerHTML = list.length
-      ? render(list.slice(0, shown))
-      : `<div class="empty" style="grid-column:1/-1">${I.cal}<h3>Nothing matches yet</h3><p>Try a wider date range or a different genre. New events drop every week.</p><button class="btn btn-outline" type="button" data-reset>Clear all filters</button></div>`;
+    grid.innerHTML = list.length ? render(list.slice(0, shown)) : emptyState();
     grid.dataset.shown = shown;
     more.hidden = list.length <= shown;
     count.textContent = list.length ? `Showing ${shown} of ${list.length}` : "";
     main.querySelectorAll("[data-when]").forEach((b) => b.setAttribute("aria-pressed", !st.from && b.dataset.when === st.when));
     sel("free").setAttribute("aria-pressed", st.free);
+    sel("saved").setAttribute("aria-pressed", st.saved);
     sel("genre").value = st.genre; sel("collection").value = st.collection; sel("sort").value = st.sort;
     sel("genre").classList.toggle("is-set", !!st.genre); sel("collection").classList.toggle("is-set", !!st.collection);
-    const n2 = [st.genre, st.collection, st.free].filter(Boolean).length, badge = main.querySelector(".ev-filter-n");
+    const n2 = [st.genre, st.collection, st.free, st.saved].filter(Boolean).length, badge = main.querySelector(".ev-filter-n");
     badge.hidden = !n2; badge.textContent = n2;
     main.querySelector(".ev-filter-toggle").setAttribute("aria-label", n2 ? `Filters, ${n2} on` : "Filters");
     syncUrl();
+  }
+  // nothing matches: name each filter that's on, so one tap removes the one in the way
+  function emptyState() {
+    const on = [];
+    if (st.from) on.push(["range", st.label || "Selected dates"]);
+    else if (st.when !== "all") on.push(["when", WHEN.find(([k]) => k === st.when)[1]]);
+    if (st.genre) on.push(["genre", HT.GE[st.genre].name]);
+    if (st.collection) on.push(["collection", D.collections.find((c) => c.id === st.collection).name]);
+    if (st.free) on.push(["free", "Free only"]);
+    if (st.saved) on.push(["saved", "Saved"]);
+    const onlySaved = st.saved && on.length === 1;
+    return `<div class="empty ev-empty">${onlySaved ? I.heartSm : I.cal}<h3>${onlySaved ? "No saved shows yet" : "No shows match all of these"}</h3>
+      <p>${onlySaved ? "Tap the heart on any show to keep it here." : "Remove a filter to see more."}</p>
+      <div class="ev-empty-chips">${on.map(([k, l]) => `<button class="chip" type="button" data-drop="${k}" aria-label="Remove ${esc(l)}">${esc(l)} ${I.close || "×"}</button>`).join("")}${on.length > 1 ? `<button class="btn btn-outline" type="button" data-reset>Clear all filters</button>` : ""}</div></div>`;
   }
   const clearRange = () => { st.from = st.to = st.label = ""; main.querySelector("[data-range-clear]")?.remove(); };
   // after a filter change, bring the top of the results back into view if the list was scrolled past
@@ -135,9 +159,16 @@ HT.page((main) => {
     if (w) { st.when = w.dataset.when; clearRange(); changed(); return; }
     if (e.target.closest("[data-range-clear]")) { clearRange(); changed(); main.querySelector("[data-when]").focus(); return; }
     if (e.target.closest("[data-free]")) { st.free = !st.free; changed(); return; }
+    if (e.target.closest("[data-saved]")) { st.saved = !st.saved; changed(); return; }
+    const drop = e.target.closest("[data-drop]");
+    if (drop) {
+      const k = drop.dataset.drop;
+      if (k === "range") clearRange(); else if (k === "when") st.when = "all"; else if (k === "free" || k === "saved") st[k] = false; else st[k] = "";
+      changed(); (main.querySelector("[data-drop]") || main.querySelector(".event-card .card-link") || main.querySelector("[data-when]"))?.focus(); return;
+    }
     const tg = e.target.closest(".ev-filter-toggle");
     if (tg) { const open = tg.getAttribute("aria-expanded") !== "true"; tg.setAttribute("aria-expanded", open); main.querySelector(".ev-filters").dataset.open = open; return; }
-    if (e.target.closest("[data-reset]")) { Object.assign(st, { when: "all", free: false, genre: "", collection: "" }); clearRange(); changed(); main.querySelector("[data-when]").focus(); }
+    if (e.target.closest("[data-reset]")) { Object.assign(st, { when: "all", free: false, saved: false, genre: "", collection: "" }); clearRange(); changed(); main.querySelector("[data-when]").focus(); }
   });
   sel("genre").addEventListener("change", (e) => { st.genre = e.target.value; changed(); });
   sel("collection").addEventListener("change", (e) => { st.collection = e.target.value; changed(); });
@@ -153,8 +184,11 @@ HT.page((main) => {
   let lastCols = cols();
   new ResizeObserver(() => { const n = cols(); if (n !== lastCols) { lastCols = n; st.shown = Math.max(st.shown, batch()); draw(); } }).observe(grid);
 
+  // with Saved on, un-saving a show takes it off the list
+  document.addEventListener("ht:wish", () => { if (st.saved) draw(); });
+
   draw();
   const nav = performance.getEntriesByType("navigation")[0];
-  const filteredView = st.collection || st.genre || st.from || st.free || st.when !== "all";
+  const filteredView = st.collection || st.genre || st.from || st.free || st.saved || st.when !== "all";
   if ((filteredView || location.hash === "#upcoming") && !(nav && nav.type === "back_forward")) setTimeout(() => main.querySelector("#upcoming").scrollIntoView(), 60);
 });

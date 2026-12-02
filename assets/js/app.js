@@ -134,12 +134,14 @@
 
   /* ---------------- Components ---------------- */
   const heartBtn = (id, label) => `<button class="heart" type="button" data-wish="${id}" aria-pressed="${wish.has(id)}" aria-label="Save ${esc(label)} to wishlist">${I.heartSm}</button>`;
+  // "Tonight" and "Tomorrow" read faster than a date for the next two nights
+  const relDay = (iso) => { const n = Math.round((parseDate(iso) - today) / 864e5); return n === 0 ? "Tonight" : n === 1 ? "Tomorrow" : ""; };
   function eventCard(e, opts = {}) {
     const g = GE[e.genre];
     return `<article class="event-card">
       <div class="media"><img src="${e.img}" alt="" loading="lazy"><span class="badge">${esc(e.artist ? AR[e.artist].tag : g.name)}</span>${heartBtn(e.id, e.title)}</div>
       <div class="body">
-        <div class="row"><${opts.h || "h3"}><a class="card-link" href="event.html?id=${e.id}">${esc(e.title)}</a></${opts.h || "h3"}><span class="date">${fmt(e.date, { weekday: "short" })}, ${fmtShort(e.date)}</span></div>
+        <div class="row"><${opts.h || "h3"}><a class="card-link" href="event.html?id=${e.id}">${esc(e.title)}</a></${opts.h || "h3"}><span class="date">${(opts.rel && relDay(e.date)) || `${fmt(e.date, { weekday: "short" })}, ${fmtShort(e.date)}`}</span></div>
         ${opts.venue ? `<p class="desc" style="-webkit-line-clamp:1"><span class="card-time">${e.start}</span> · ${esc(e.artist ? e.subtitle + " · " : "")}${esc(venueName(e.venue))}</p>` : `<p class="desc">${esc(e.blurb)}</p>`}
         ${opts.quiet ? `<div class="foot"><span class="price">${e.price === 0 ? "Free" : money(e.price)}</span><span class="card-go" aria-hidden="true">${I.arrowR}</span></div>` : ""}
         ${opts.buy ? `<div class="foot"><span class="price">${money(e.price)}</span><a class="btn btn-primary btn-sm" href="event.html?id=${e.id}">${e.price === 0 ? "Reserve" : "Get tickets"}</a></div>` : ""}

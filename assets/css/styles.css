@@ -1043,3 +1043,17 @@ mark { background: rgba(255, 126, 126, .28); color: inherit; border-radius: 3px;
   .ev-results .event-card .price { font-size: 17px; }
   .ev-results .event-card .card-go { display: none; }
 }
+
+/* events: hero save, Saved filter, empty state */
+.ev-hero-actions { display: flex; align-items: center; gap: 12px; }
+.ev-hero-actions .heart { flex-shrink: 0; width: 52px; height: 52px; background: var(--bg-2); border: 1px solid var(--line-strong); }
+.ev-saved { gap: 8px; }
+.ev-saved svg { width: 16px; height: 16px; }
+.ev-saved svg path { fill: none; stroke: currentColor; stroke-width: 2.2; }
+.ev-saved[aria-pressed="true"] svg path { fill: currentColor; }
+.ev-empty svg path { fill: none; stroke: currentColor; }
+.ev-empty-chips { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin-top: 8px; }
+.ev-empty-chips .chip { gap: 6px; }
+@media (max-width: 820px) {
+  .ev-hero-actions .btn { flex: 1; width: auto; }
+}
