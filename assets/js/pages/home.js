@@ -50,10 +50,10 @@ HT.page((main) => {
         <div class="hh-copy">
           <h1 id="hh-title">Find your <span class="coral">sound</span> in Houston's underground</h1>
           <p class="hh-lede">Discover rising artists and genres you haven't heard yet, and see who's playing next.</p>
-          <a class="btn btn-primary hh-cta" href="events.html">Plan your next night out ${I.arrowR}</a>
+          <div class="hh-actions"><a class="btn btn-primary hh-cta" href="events.html">Plan your next night out ${I.arrowR}</a><a class="hh-alt" href="#sound">or hear the scene <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 3v10m-4-4 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
         </div>
         <aside class="upnext" aria-labelledby="un-title" aria-roledescription="carousel">
-          <div class="upnext-head"><h2 id="un-title"><span class="live-dot"></span>Up next in Houston</h2><a class="link-arrow" href="schedule.html">Full schedule ${I.arrowR}</a></div>
+          <div class="upnext-head"><h2 id="un-title"><span class="live-dot"></span>Up next in Houston</h2><a class="link-arrow" href="schedule.html">Calendar ${I.arrowR}</a></div>
           <article class="un-feature">
             <a class="unf-media" href="event.html?id=${queue[0].id}" tabindex="-1" aria-hidden="true">${queue.map((e, i) => `<img src="${e.img}" alt="" data-qimg="${i}"${i === 0 ? ' class="is-on"' : ""}>`).join("")}</a>
             <div class="unf-body" aria-live="polite"></div>
@@ -506,7 +506,6 @@ HT.page((main) => {
     stage.querySelectorAll("[data-qimg]").forEach((im) => im.classList.toggle("is-on", +im.dataset.qimg === i));
     stage.querySelector(".unf-media").href = `event.html?id=${f.id}`;
     stageBody.innerHTML = `
-      ${i === 0 ? '<span class="badge badge-solid unf-flag">Next up</span>' : ""}
       <span class="unf-meta">${fmt(f.date, { weekday: "short", month: "short", day: "numeric" })} · ${f.start} · ${esc(venueName(f.venue))}</span>
       <h3><a href="event.html?id=${f.id}">${esc(f.title)}</a></h3>
       <span class="unf-sub">${esc(tagOf(f))}${f.subtitle && f.artist ? " · " + esc(f.subtitle) : ""}</span>

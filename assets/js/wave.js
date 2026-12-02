@@ -31,7 +31,7 @@ window.HTWave = function (canvas) {
       depth: i / (count - 1), // 0 = back (top), 1 = front (bottom)
       jit: rnd() * 100,
       bumps: Array.from({ length: 6 }, () => ({
-        c: narrow ? 0.1 + rnd() * 0.8 : 0.34 + rnd() * 0.64, // peaks lean right on desktop
+        c: narrow ? 0.1 + rnd() * 0.8 : 0.4 + rnd() * 0.3, // desktop peaks rise in the gap between the headline and Up next
         s: 0.014 + rnd() * 0.06,
         a: 0.35 + rnd() * 0.65,
         sp: 0.35 + rnd() * 0.9,
