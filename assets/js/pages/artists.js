@@ -59,27 +59,31 @@ HT.page((main) => {
         </div>
         <label class="sort"><span>Sort by</span><select data-sort><option value="next">Next show</option><option value="followers">Most followed</option><option value="az">A–Z</option></select></label>
       </div>
-      <ul class="ax-list" id="roster"></ul>
+      <ul class="ax-grid" id="roster"></ul>
     </section>`;
 
   const roster = main.querySelector("#roster"), meta = main.querySelector("#all .results-meta");
   let filter = "all", sort = "next";
 
-  function row(a) {
+  function tile(a, size) {
     const e = EV[a.id], g = GE[a.genre], res = residentOf[a.id];
     // the artist's own style first; the genre filter it sits under when the two differ
     const style = a.tag === g.name ? esc(a.tag) : `${esc(a.tag)} <span class="ax-in">· ${esc(g.name)}</span>`;
     const when = e && HT.isUpcoming(e) ? `${day(e.date)} · ${esc(venueName(e.venue))}` : "No show announced";
-    return `<li class="ax-row" data-img="${a.img}">
-      <img class="ax-thumb" src="${a.img}" alt="" loading="lazy">
-      <div class="ax-main">
+    return `<li class="ax-tile${size ? ` ${size}` : ""}">
+      <img src="${a.img}" alt="" loading="lazy">
+      ${followBtn(a, "ar-follow-sm")}
+      <div class="ax-cap">
+        <span class="ax-style">${style}${res ? ` <span class="ax-res">· Resident, ${esc(res)}</span>` : ""}</span>
         <a class="ax-name" href="event.html?id=${a.id}" aria-label="${esc(a.name)}, ${esc(a.tag)}, next show ${esc(e ? `${day(e.date)} at ${venueName(e.venue)}` : "not announced")}">${esc(a.name)}</a>
-        <span class="ax-meta"><span class="ax-style">${style}</span>${res ? `<span class="ax-res">Resident · ${esc(res)}</span>` : ""}<span class="ax-f">${k(a.followers)} followers</span></span>
+        ${size ? `<p class="ax-bio">${esc(a.bio)}</p>` : ""}
+        <span class="ax-when">${when}</span>
       </div>
-      <span class="ax-when">${when}</span>
-      ${followBtn(a)}
     </li>`;
   }
+  // a mosaic: in every ten tiles one big on the left and one big on the right,
+  // only where enough tiles follow to sit beside it
+  const sizeAt = (i, n) => (n >= 5 && n - i - 1 >= 4 ? (i % 10 === 0 ? "is-big" : i % 10 === 5 ? "is-big is-right" : "") : "");
   function draw() {
     const sorters = {
       next: (a, b) => HT.sortByDate(EV[a.id], EV[b.id]),
@@ -88,7 +92,7 @@ HT.page((main) => {
     };
     const list = D.artists.filter((a) => filter === "all" || (filter === "following" ? isFollowing(a.id) : a.genre === filter)).sort(sorters[sort]);
     meta.textContent = `${list.length} artist${list.length === 1 ? "" : "s"}`;
-    roster.innerHTML = list.length ? list.map(row).join("")
+    roster.innerHTML = list.length ? list.map((a, i) => tile(a, sizeAt(i, list.length))).join("")
       : `<li class="ax-empty">${filter === "following" ? "You're not following anyone yet. Tap Follow on any artist to keep them here." : "No artists in this genre yet."}</li>`;
     main.querySelectorAll("[data-f]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.f === filter));
   }
@@ -125,33 +129,6 @@ HT.page((main) => {
     if (audio.paused) audio.play().catch(() => HT.toast("Your browser blocked the preview. Tap play again."));
     else audio.pause();
   }
-
-  // ---------- the roster: the hovered artist's photo follows the pointer ----------
-  const fine = matchMedia("(hover: hover) and (pointer: fine) and (min-width: 821px)");
-  const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  const float = document.createElement("img");
-  float.className = "ax-float"; float.alt = ""; float.setAttribute("aria-hidden", "true");
-  document.body.appendChild(float);
-  let tx = 0, ty = 0, x = 0, y = 0, raf = 0, cur = null;
-  const follow = () => {
-    const ease = calm.matches ? 1 : 0.18;
-    x += (tx - x) * ease; y += (ty - y) * ease;
-    float.style.transform = `translate3d(${x + 28}px, ${y - 120}px, 0)`;
-    raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.5 ? requestAnimationFrame(follow) : 0;
-  };
-  roster.addEventListener("pointermove", (e) => {
-    if (!fine.matches) return;
-    const r = e.target.closest(".ax-row");
-    if (r !== cur) {
-      cur = r;
-      if (r) { float.src = r.dataset.img; if (!float.classList.contains("is-on")) { x = e.clientX; y = e.clientY; } }
-      float.classList.toggle("is-on", !!r);
-    }
-    tx = e.clientX; ty = e.clientY;
-    if (!raf) raf = requestAnimationFrame(follow);
-  });
-  roster.addEventListener("pointerleave", () => { cur = null; float.classList.remove("is-on"); });
-  addEventListener("scroll", () => { if (cur) { cur = null; float.classList.remove("is-on"); } }, { passive: true });
 
   draw();
 });
