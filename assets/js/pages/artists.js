@@ -7,9 +7,7 @@ HT.page((main) => {
   const day = (iso) => fmt(iso, { weekday: "short", month: "short", day: "numeric" });
 
   // following lives with the rest of the saved state (the genre page keeps its follows there too)
-  const follows = () => HT.state().follows || [];
-  const isFollowing = (id) => follows().includes(id);
-  const followBtn = (a, cls = "") => `<button class="ar-follow ${cls}" type="button" data-follow="${a.id}" aria-pressed="${isFollowing(a.id)}" aria-label="Follow ${esc(a.name)}"><span class="on">Following</span><span class="off">Follow</span></button>`;
+  const { isFollowing, followBtn } = HT; // shared with search results
 
   // how far off the next show is, in plain words
   const until = (iso) => {
@@ -100,20 +98,11 @@ HT.page((main) => {
   main.addEventListener("click", (e) => {
     const f = e.target.closest("[data-f]");
     if (f) { filter = f.dataset.f; draw(); return; }
-    const fb = e.target.closest("[data-follow]");
-    if (fb) {
-      const id = fb.dataset.follow, s = HT.state(), on = !isFollowing(id);
-      s.follows = on ? [...follows(), id] : follows().filter((x) => x !== id);
-      HT.save();
-      main.querySelectorAll(`[data-follow="${id}"]`).forEach((b) => b.setAttribute("aria-pressed", on));
-      HT.toast(on ? `Following ${AR[id].name}` : `Unfollowed ${AR[id].name}`);
-      if (filter === "following") draw();
-      return;
-    }
     const p = e.target.closest("[data-play]");
     if (p) togglePreview(p);
   });
   main.querySelector("[data-sort]").addEventListener("change", (e) => { sort = e.target.value; draw(); });
+  document.addEventListener("ht:follow", () => { if (filter === "following") draw(); });
 
   // ---------- a preview of the featured artist's genre ----------
   let audio = null;

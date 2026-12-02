@@ -1,40 +1,43 @@
-/* Search, reworked: live results as you type, type tabs with counts, URL sync,
-   clickable/removable recent searches, typo suggestions and a useful empty state. */
+/* Search: live results as you type, ranked by how well they match; type tabs with counts;
+   a venue view with its shows; recent searches and quick picks before you type. */
 HT.page((main) => {
-  const { D, esc, I, eventCard, artistCard, genreTile, searchAll, highlight, upcomingEvents, GE } = HT;
+  const { D, esc, I, eventCard, artistCard, genreTile, searchAll, highlight, upcomingEvents, venueName } = HT;
   const s = HT.state();
+  const TABS = [["all", "All"], ["events", "Events"], ["artists", "Artists"], ["genres", "Genres"], ["venues", "Venues"]];
   let q = HT.qs("q") || "";
-  let tab = HT.qs("type") || "all";
+  let tab = TABS.some(([k]) => k === HT.qs("type")) ? HT.qs("type") : "all";
+  let venue = D.venues[HT.qs("venue")] ? HT.qs("venue") : "";
+  const showsAt = (id) => upcomingEvents().filter((e) => e.venue === id);
 
   main.innerHTML = `
-    <section class="search-hero" data-reveal>
-      <h1 class="page-title">Explore the Scene</h1>
-      <p class="page-lede" style="margin-top:0">Search for your favorite artists, venues, genres or upcoming events in Houston.</p>
+    <section class="search-hero">
+      <h1 class="page-title">Search</h1>
       <form class="big-search" role="search" id="sform">
         <span class="coral">${I.search}</span>
-        <input type="search" id="q" placeholder="Try “jungle”, “Warehouse Live” or “DJ Zane”" autocomplete="off" aria-label="Search Houston Techno" value="${esc(q)}">
+        <input type="search" id="q" placeholder="Artist, venue, genre or a night like “friday”" autocomplete="off" aria-label="Search artists, venues, genres and shows" value="${esc(q)}">
         <button type="button" class="clear-btn" aria-label="Clear search">${I.close}</button>
       </form>
       <div class="recent" id="recent"></div>
+      <p class="sr-only" id="sstatus" role="status" aria-live="polite"></p>
     </section>
     <div id="tabs-wrap"></div>
-    <section id="results" aria-live="polite"></section>`;
+    <section id="results" role="tabpanel" tabindex="-1"></section>`;
 
-  const input = main.querySelector("#q"), clear = main.querySelector(".clear-btn"), results = main.querySelector("#results"), tabsWrap = main.querySelector("#tabs-wrap"), recentEl = main.querySelector("#recent");
-  if (matchMedia("(min-width: 821px)").matches && !q) input.focus();
+  const input = main.querySelector("#q"), clear = main.querySelector(".clear-btn"), results = main.querySelector("#results"), tabsWrap = main.querySelector("#tabs-wrap"), recentEl = main.querySelector("#recent"), status = main.querySelector("#sstatus");
+  if (matchMedia("(min-width: 821px)").matches && !q && !venue) input.focus();
 
   function remember(term) {
     term = term.trim(); if (term.length < 2) return;
     const r = searchAll(term);
     if (!(r.artists.length + r.events.length + r.genres.length + r.venues.length)) return;
-    s.recent = [term, ...s.recent.filter((r) => r.toLowerCase() !== term.toLowerCase())].slice(0, 6);
+    s.recent = [term, ...s.recent.filter((x) => x.toLowerCase() !== term.toLowerCase())].slice(0, 6);
     HT.save(); drawRecent();
   }
   function drawRecent() {
-    recentEl.innerHTML = s.recent.length ? `<div class="recent-head"><span class="label">Recent searches</span><button type="button" data-clear-recent>Clear</button></div>
+    recentEl.innerHTML = s.recent.length && !q && !venue ? `<div class="recent-head"><span class="label">Recent searches</span><button type="button" data-clear-recent>Clear</button></div>
       <div class="chip-row">${s.recent.map((r) => `<span class="chip chip-light" style="padding-right:6px"><button type="button" data-term="${esc(r)}">${I.history}${esc(r)}</button><button type="button" class="rm" data-rm="${esc(r)}" aria-label="Remove ${esc(r)} from recent searches">${I.closeSm}</button></span>`).join("")}</div>` : "";
   }
-  // Tiny Levenshtein for "did you mean"
+  // a small edit-distance check for "did you mean"
   function lev(a, b) {
     const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
     for (let j = 1; j <= b.length; j++) d[0][j] = j;
@@ -48,59 +51,102 @@ HT.page((main) => {
     names.forEach((n) => { const sc = lev(t, n.toLowerCase().replace(/\s+/g, "")); if (sc < score) { score = sc; best = n; } });
     return score <= Math.max(2, Math.floor(t.length / 3)) ? best : null;
   }
+  const say = (text) => { clearTimeout(say.t); say.t = setTimeout(() => { status.textContent = text; }, 500); };
+  const card = (e) => eventCard(e, { venue: true, quiet: true, h: "h4", rel: true });
+
+  // before you type: quick ways in, no made-up "trending"
+  function startState() {
+    const byVenue = {};
+    upcomingEvents().forEach((e) => { byVenue[e.venue] = (byVenue[e.venue] || 0) + 1; });
+    const venues = Object.keys(byVenue).filter((v) => D.venues[v]).sort((a, b) => byVenue[b] - byVenue[a]).slice(0, 6);
+    const free = upcomingEvents().filter((e) => e.price === 0).length;
+    return `<div class="sx-picks">
+      <div class="sx-pick-group"><h2 class="sx-h">Quick picks</h2><div class="chip-row">
+        <a class="chip" href="events.html?when=weekend#upcoming">This weekend</a>
+        <a class="chip" href="events.html?when=week#upcoming">Next 7 days</a>
+        ${free ? `<a class="chip" href="events.html?free=1#upcoming">Free shows · ${free}</a>` : ""}
+        <a class="chip" href="schedule.html">Month by month</a></div></div>
+      <div class="sx-pick-group"><h2 class="sx-h">Genres</h2><div class="chip-row">${D.genres.map((g) => `<a class="chip" href="genre.html?g=${g.id}">${g.name}</a>`).join("")}</div></div>
+      <div class="sx-pick-group"><h2 class="sx-h">Busiest venues</h2><div class="chip-row">${venues.map((v) => `<a class="chip" href="search.html?venue=${v}">${esc(D.venues[v].name)} · ${byVenue[v]}</a>`).join("")}</div></div>
+    </div>`;
+  }
+
+  // a venue: its upcoming shows
+  function venueView() {
+    const v = D.venues[venue], list = showsAt(venue);
+    tabsWrap.innerHTML = "";
+    results.innerHTML = `<div class="sx-venue">
+      <div class="sx-venue-head"><div><span class="sx-h">Venue · ${esc(v.area)}</span><h2 class="section-title">${esc(v.name)}</h2></div>
+        <a class="link-arrow" href="search.html" data-back>All of search ${I.arrowR}</a></div>
+      ${list.length ? `<div class="event-grid">${list.map(card).join("")}</div>` : `<div class="empty"><h3>No shows announced at ${esc(v.name)} yet</h3></div>`}
+    </div>`;
+    say(`${list.length} show${list.length === 1 ? "" : "s"} at ${v.name}`);
+  }
 
   function draw() {
     clear.classList.toggle("show", !!q);
+    drawRecent();
+    if (venue) return venueView();
     const term = q.trim();
-    if (!term) {
-      tabsWrap.innerHTML = "";
-      results.innerHTML = `
-        <div class="section"><h2 class="section-title">Trending Right Now</h2><div class="genre-tiles" data-stagger>${["house", "dnb", "melodic"].map((id) => genreTile(GE[id])).join("")}</div></div>
-        <div class="section" style="margin-top:56px"><div class="section-head"><h2 class="section-title">Coming Up Next</h2><a class="link-arrow" href="schedule.html">Full schedule ${I.arrowR}</a></div><div class="event-grid" data-stagger>${upcomingEvents().slice(0, 3).map((e) => eventCard(e, { buy: true, venue: true })).join("")}</div></div>`;
-      HT.reveal(results);
-      return;
-    }
+    if (!term) { tabsWrap.innerHTML = ""; results.removeAttribute("aria-labelledby"); results.innerHTML = startState(); status.textContent = ""; return; }
     const r = searchAll(term);
     const counts = { all: r.artists.length + r.events.length + r.genres.length + r.venues.length, events: r.events.length, artists: r.artists.length, genres: r.genres.length, venues: r.venues.length };
     if (!counts[tab]) tab = "all";
-    tabsWrap.innerHTML = `<div class="tabs" role="tablist" aria-label="Result types">${[["all", "All"], ["events", "Events"], ["artists", "Artists"], ["genres", "Genres"], ["venues", "Venues"]].map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${tab === k}"${counts[k] || k === "all" ? "" : " disabled style=\"opacity:.4\""}>${l}<span class="n">${counts[k]}</span></button>`).join("")}</div>`;
+    tabsWrap.innerHTML = `<div class="tabs" role="tablist" aria-label="Result types">${TABS.map(([k, l]) => `<button type="button" role="tab" id="st-${k}" aria-controls="results" data-tab="${k}" aria-selected="${tab === k}" tabindex="${tab === k ? 0 : -1}"${counts[k] || k === "all" ? "" : " disabled"}>${l}<span class="n">${counts[k]}</span></button>`).join("")}</div>`;
+    results.setAttribute("aria-labelledby", `st-${tab}`);
+    say(counts.all ? `${counts.all} result${counts.all === 1 ? "" : "s"} for ${term}` : `No results for ${term}`);
 
     if (!counts.all) {
       const sug = suggestion(term);
       results.innerHTML = `<div class="empty">${I.search}<h3>No results for “${esc(term)}”</h3>
-        <p>${sug ? `Did you mean <button class="coral" data-term="${esc(sug)}" style="text-decoration:underline">${esc(sug)}</button>?` : "Check the spelling, or try a genre, venue or artist name."}</p>
+        <p>${sug ? `Did you mean <button class="sx-sug" type="button" data-term="${esc(sug)}">${esc(sug)}</button>?` : "Check the spelling, or try a genre, a venue, an artist or a day like “saturday”."}</p>
         <div class="chip-row" style="justify-content:center">${D.genres.map((g) => `<a class="chip chip-light" href="genre.html?g=${g.id}">${g.name}</a>`).join("")}</div></div>`;
       return;
     }
     const show = (k) => tab === "all" || tab === k;
     const lim = (arr, n) => (tab === "all" ? arr.slice(0, n) : arr);
-    const more = (k, arr, n) => (tab === "all" && arr.length > n ? `<button class="link-arrow" data-tab="${k}" style="margin-top:16px">See all ${arr.length} ${k} ${I.arrowR}</button>` : "");
-    let html = "";
-    if (show("events") && r.events.length) html += `<div class="result-group"><h3>Events</h3><div class="event-grid" data-stagger>${lim(r.events, 3).map((e) => eventCard(e, { buy: true, venue: true })).join("")}</div>${more("events", r.events, 3)}</div>`;
-    if (show("artists") && r.artists.length) html += `<div class="result-group"><h3>Artists</h3><div class="artist-grid" data-stagger>${lim(r.artists, 4).map((a) => artistCard(a)).join("")}</div>${more("artists", r.artists, 4)}</div>`;
-    if (show("genres") && r.genres.length) html += `<div class="result-group"><h3>Genres</h3><div class="genre-tiles" data-stagger>${r.genres.map(genreTile).join("")}</div></div>`;
-    if (show("venues") && r.venues.length) html += `<div class="result-group"><h3>Venues</h3><div class="result-list" data-stagger>${r.venues.map((v) => { const n = upcomingEvents().filter((e) => e.venue === v.id).length; return `<button type="button" class="result-row" data-term="${esc(v.name)}"><span class="ico">${I.venue}</span><span><strong>${highlight(v.name, term)}</strong><span>${esc(v.area)} · ${n} upcoming event${n === 1 ? "" : "s"}</span></span><span class="go">${I.chevR}</span></button>`; }).join("")}</div></div>`;
-    results.innerHTML = html;
-    results.querySelectorAll(".event-card h3 a, .artist-card h3 a").forEach((a) => (a.innerHTML = highlight(a.textContent, term)));
-    HT.reveal(results);
+    const more = (k, arr, n) => (tab === "all" && arr.length > n ? `<button type="button" class="link-arrow" data-tab="${k}">See all ${arr.length} ${k} ${I.arrowR}</button>` : "");
+    const groups = [
+      ["events", r.events, () => `<div class="event-grid">${lim(r.events, 4).map(card).join("")}</div>${more("events", r.events, 4)}`],
+      ["artists", r.artists, () => `<div class="artist-grid">${lim(r.artists, 4).map((a) => artistCard(a, { follow: true })).join("")}</div>${more("artists", r.artists, 4)}`],
+      ["genres", r.genres, () => `<div class="genre-tiles">${r.genres.map(HT.genreTile).join("")}</div>`],
+      ["venues", r.venues, () => `<div class="result-list">${r.venues.map((v) => { const n = showsAt(v.id).length; return `<a class="result-row" href="search.html?venue=${v.id}"><span class="ico">${I.venue}</span><span><strong>${highlight(v.name, term)}</strong><span>${esc(v.area)} · ${n} upcoming show${n === 1 ? "" : "s"}</span></span><span class="go">${I.chevR}</span></a>`; }).join("")}</div>`],
+    ];
+    // in All, a group whose top result is an exact name match leads (search "house" and the genre comes first);
+    // otherwise shows come first, then artists, genres and venues
+    const exact = (arr) => (arr.length && arr[0]._score >= 10 ? 1 : 0);
+    if (tab === "all") groups.sort((a, b) => exact(b[1]) - exact(a[1]));
+    results.innerHTML = groups.filter(([k, arr]) => show(k) && arr.length).map(([k, , html]) => `<div class="result-group"><h2 class="sx-h">${TABS.find(([x]) => x === k)[1]}</h2>${html()}</div>`).join("");
+    results.querySelectorAll(".event-card .card-link, .artist-card .card-link").forEach((a) => (a.innerHTML = highlight(a.textContent, term)));
   }
 
   let t;
-  const sync = () => { const p = new URLSearchParams(); if (q.trim()) p.set("q", q.trim()); if (tab !== "all") p.set("type", tab); history.replaceState(null, "", p.toString() ? `?${p}` : location.pathname); };
-  input.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { q = input.value; tab = "all"; draw(); sync(); }, 160); });
-  main.querySelector("#sform").addEventListener("submit", (e) => { e.preventDefault(); q = input.value; remember(q); draw(); sync(); input.blur(); });
-  clear.addEventListener("click", () => { input.value = q = ""; draw(); sync(); input.focus(); });
+  const sync = () => { const p = new URLSearchParams(); if (venue) p.set("venue", venue); else { if (q.trim()) p.set("q", q.trim()); if (tab !== "all") p.set("type", tab); } history.replaceState(null, "", p.toString() ? `?${p}` : location.pathname); };
+  input.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { q = input.value; venue = ""; tab = "all"; draw(); sync(); }, 160); });
+  main.querySelector("#sform").addEventListener("submit", (e) => { e.preventDefault(); q = input.value; venue = ""; remember(q); draw(); sync(); input.blur(); });
+  clear.addEventListener("click", () => { input.value = q = ""; venue = ""; draw(); sync(); input.focus(); });
   main.addEventListener("click", (e) => {
     const rm = e.target.closest("[data-rm]");
     if (rm) { s.recent = s.recent.filter((x) => x !== rm.dataset.rm); HT.save(); drawRecent(); return; }
     const term = e.target.closest("[data-term]");
-    if (term) { input.value = q = term.dataset.term; tab = "all"; remember(q); draw(); sync(); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    if (term) { input.value = q = term.dataset.term; venue = ""; tab = "all"; remember(q); draw(); sync(); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
     if (e.target.closest("[data-clear-recent]")) { s.recent = []; HT.save(); drawRecent(); return; }
+    if (e.target.closest("[data-back]")) { e.preventDefault(); venue = ""; draw(); sync(); input.focus(); return; }
+    const vlink = e.target.closest('a[href^="search.html?venue="]');
+    if (vlink) { e.preventDefault(); if (q.trim()) remember(q); venue = new URLSearchParams(vlink.search).get("venue"); draw(); sync(); window.scrollTo({ top: 0 }); results.focus({ preventScroll: true }); return; }
     const tb = e.target.closest("[data-tab]");
-    if (tb && !tb.disabled) { tab = tb.dataset.tab; draw(); sync(); }
+    if (tb && !tb.disabled) { tab = tb.dataset.tab; draw(); sync(); tabsWrap.querySelector(`[data-tab="${tab}"]`)?.focus(); }
+  });
+  // result-type tabs: arrow keys, Home and End, skipping empty ones
+  tabsWrap.addEventListener("keydown", (e) => {
+    const tabs = [...tabsWrap.querySelectorAll("[data-tab]:not([disabled])")], i = tabs.findIndex((b) => b.dataset.tab === tab);
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (to === undefined || !tabs.length) return;
+    e.preventDefault();
+    tab = tabs[(to + tabs.length) % tabs.length].dataset.tab; draw(); sync();
+    tabsWrap.querySelector(`[data-tab="${tab}"]`).focus();
   });
   results.addEventListener("click", (e) => { if (e.target.closest("a") && q.trim()) remember(q); });
   if (q) remember(q);
-  drawRecent();
   draw();
 });

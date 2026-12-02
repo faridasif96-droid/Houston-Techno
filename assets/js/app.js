@@ -126,13 +126,15 @@
     });
   }
   function highlight(text, q) {
-    const t = esc(text);
-    if (!q) return t;
-    const re = new RegExp(`(${esc(q).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "ig");
+    const t = esc(text), terms = q ? searchTerms(q).filter((w) => w.length > 1) : [];
+    if (!terms.length) return t;
+    const re = new RegExp(`(?<![a-z0-9])(${terms.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "ig");
     return t.replace(re, "<mark>$1</mark>");
   }
 
   /* ---------------- Components ---------------- */
+  const isFollowing = (id) => (state.follows || []).includes(id);
+  const followBtn = (a, cls = "") => `<button class="ar-follow ${cls}" type="button" data-follow="${a.id}" aria-pressed="${isFollowing(a.id)}" aria-label="Follow ${esc(a.name)}"><span class="on">Following</span><span class="off">Follow</span></button>`;
   const heartBtn = (id, label) => `<button class="heart" type="button" data-wish="${id}" aria-pressed="${wish.has(id)}" aria-label="Save ${esc(label)} to wishlist">${I.heartSm}</button>`;
   // "Tonight" and "Tomorrow" read faster than a date for the next two nights
   const relDay = (iso) => { const n = Math.round((parseDate(iso) - today) / 864e5); return n === 0 ? "Tonight" : n === 1 ? "Tomorrow" : ""; };
@@ -162,7 +164,7 @@
   }
   function artistCard(a, opts = {}) {
     return `<article class="artist-card">
-      <div class="media"><img src="${a.img}" alt="" loading="lazy">${heartBtn(a.id, a.name)}</div>
+      <div class="media"><img src="${a.img}" alt="" loading="lazy">${opts.follow ? followBtn(a, "ar-follow-sm") : heartBtn(a.id, a.name)}</div>
       <div class="body">${opts.isNew ? '<span class="badge badge-solid" style="align-self:flex-start">New</span>' : ""}
         <h3><a class="card-link" href="event.html?id=${a.id}">${esc(a.name)}</a></h3>
         <div class="meta"><span class="g">${esc(a.tag)}</span><span class="f">${(a.followers / 1000).toFixed(1)}k followers</span></div>
@@ -257,7 +259,7 @@
       </div>
       <nav class="ft-nav" aria-label="Footer">
         ${group("Genres", D.genres.map((g) => [`genre.html?g=${g.id}`, g.name]))}
-        ${group("Venues", venues.map((v) => [`search.html?q=${encodeURIComponent(D.venues[v].name)}`, D.venues[v].name]))}
+        ${group("Venues", venues.map((v) => [`search.html?venue=${v}`, D.venues[v].name]))}
         ${group("Help", [["help.html#tickets", "Your tickets"], ["help.html#fees", "Fees"], ["help.html#refunds", "Refunds and changes"], ["help.html#contact", "Contact us"], ["help.html#accessibility", "Accessibility"]])}
       </nav>
     </div>
@@ -323,16 +325,37 @@
   }
 
   /* Shared search used by header typeahead + search page */
+  // Search: every word must start a word somewhere ("house" doesn't match "Warehouse"),
+  // "&" and "and" are the same, genre nicknames work, and dates, weekdays and "free" match too.
+  const norm = (v) => String(v).toLowerCase().replace(/&/g, " and ").replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  const ALIASES = [[/\b(dnb|d n b|d and b|drum n bass|drum and base|drum bass)\b/g, "drum and bass"], [/\bmelodic\b(?! techno)/g, "melodic techno"]];
+  const searchTerms = (q) => { let n = norm(q); ALIASES.forEach(([re, to]) => (n = n.replace(re, to))); return n ? n.split(" ") : []; };
+  // score a set of [text, weight] fields; 0 unless every word matches somewhere
+  function scoreOf(terms, fields, name) {
+    const words = fields.map(([t, w]) => [norm(t).split(" "), w]);
+    let total = 0;
+    for (const t of terms) {
+      let best = 0;
+      for (const [ws, w] of words) if (w > best && ws.some((x) => x.startsWith(t))) best = w;
+      if (!best) return 0;
+      total += best;
+    }
+    if (name && norm(name) === terms.join(" ")) total += 10; // the exact name first
+    return total;
+  }
   function searchAll(q) {
-    q = q.trim().toLowerCase();
-    if (!q) return { events: [], artists: [], genres: [], venues: [] };
-    const has = (s) => String(s).toLowerCase().includes(q);
-    return {
-      artists: D.artists.filter((a) => has(a.name) || has(a.tag)),
-      events: upcomingEvents().filter((e) => has(e.title) || has(e.subtitle) || has(venueName(e.venue)) || has(GE[e.genre].name) || (e.artist && has(AR[e.artist].tag))),
-      genres: D.genres.filter((g) => has(g.name)),
-      venues: Object.entries(D.venues).filter(([, v]) => has(v.name) || has(v.area)).map(([id, v]) => ({ id, ...v })),
-    };
+    const terms = searchTerms(q);
+    if (!terms.length) return { events: [], artists: [], genres: [], venues: [], terms };
+    const rank = (list, fields, name, tie) => list.map((x) => [x, scoreOf(terms, fields(x), name(x))]).filter(([, sc]) => sc > 0).sort((p1, p2) => p2[1] - p1[1] || tie(p1[0], p2[0])).map(([x, sc]) => Object.assign(x, { _score: sc }));
+    const events = rank(upcomingEvents().map((e) => ({ ...e })), (e) => {
+      const v = D.venues[e.venue] || {};
+      return [[e.title, 5], [e.subtitle || "", 4], [GE[e.genre].name, 3], [e.artist ? AR[e.artist].tag : "", 3], [v.name || "", 2], [v.area || "", 1],
+        [`${fmt(e.date, { month: "long" })} ${fmt(e.date, { weekday: "long" })}`, 2], [e.price === 0 ? "free" : "", 3]];
+    }, (e) => e.title, sortByDate);
+    const artists = rank(D.artists.map((x) => ({ ...x })), (x) => [[x.name, 5], [x.tag, 3], [GE[x.genre].name, 2]], (x) => x.name, (x, y) => y.followers - x.followers);
+    const genres = rank(D.genres.map((x) => ({ ...x })), (g) => [[g.name, 5]], (g) => g.name, () => 0);
+    const venues = rank(Object.entries(D.venues).map(([id, v]) => ({ id, ...v })), (v) => [[v.name, 5], [v.area, 3]], (v) => v.name, () => 0);
+    return { events, artists, genres, venues, terms };
   }
   function setupTypeahead() {
     const input = $(".header-search input"), box = $("#typeahead");
@@ -347,7 +370,7 @@
         ...r.artists.slice(0, 3).map((a) => ({ href: `event.html?id=${a.id}`, img: a.img, t: a.name, s: `Artist · ${a.tag}` })),
         ...r.genres.slice(0, 2).map((g) => ({ href: `genre.html?g=${g.id}`, img: g.thumb, t: g.name, s: "Genre" })),
         ...r.events.filter((e) => !e.artist).slice(0, 2).map((e) => ({ href: `event.html?id=${e.id}`, img: e.img, t: e.title, s: `${fmtShort(e.date)} · ${venueName(e.venue)}` })),
-        ...r.venues.slice(0, 2).map((v) => ({ href: `search.html?q=${encodeURIComponent(v.name)}`, img: null, t: v.name, s: `Venue · ${v.area}` })),
+        ...r.venues.slice(0, 2).map((v) => ({ href: `search.html?venue=${v.id}`, img: null, t: v.name, s: `Venue · ${v.area}` })),
       ].slice(0, 6);
       box.innerHTML = (rows.length ? rows.map((x, i) => `<a role="option" id="ta-opt-${i}" aria-selected="false" href="${x.href}">${x.img ? `<img src="${x.img}" alt="">` : `<span class="ta-ico">${I.venue}</span>`}<span><span class="ta-title">${highlight(x.t, q)}</span><span class="ta-sub">${esc(x.s)}</span></span></a>`).join("") : `<div class="ta-empty" role="option" aria-disabled="true" aria-selected="false">No quick matches for “${esc(q)}”</div>`) + `<a class="ta-all" role="option" id="ta-opt-all" aria-selected="false" href="search.html?q=${encodeURIComponent(q)}">See all results ${I.arrowR}</a>`;
       box.classList.add("open"); input.setAttribute("aria-expanded", "true"); input.removeAttribute("aria-activedescendant"); idx = -1;
@@ -397,6 +420,17 @@
     document.addEventListener("click", (e) => { if (!wrap.contains(e.target)) set(false); });
   }
   document.addEventListener("click", (e) => {
+    const fb = e.target.closest("[data-follow]");
+    if (fb && AR[fb.dataset.follow]) {
+      e.preventDefault();
+      const id = fb.dataset.follow, on = !isFollowing(id);
+      state.follows = on ? [...(state.follows || []), id] : state.follows.filter((x) => x !== id);
+      save();
+      $$(`[data-follow="${id}"]`).forEach((b) => b.setAttribute("aria-pressed", on));
+      toast(on ? `Following ${AR[id].name}` : `Unfollowed ${AR[id].name}`);
+      document.dispatchEvent(new CustomEvent("ht:follow", { detail: { id, on } }));
+      return;
+    }
     const w = e.target.closest("[data-wish]");
     if (w) {
       e.preventDefault();
@@ -427,5 +461,5 @@
   }
 
   const risingArtists = (n = 4) => D.artists.filter((a) => D.rising && D.rising[a.id] && isUpcoming(EV[a.id])).sort((a, b) => D.rising[b.id].growth - D.rising[a.id].growth).slice(0, n);
-  window.HT = { risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, searchAll, reveal, page: pageInit, updateBadges };
+  window.HT = { searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, searchAll, reveal, page: pageInit, updateBadges };
 })();
