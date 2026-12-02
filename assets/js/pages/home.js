@@ -34,12 +34,12 @@ HT.page((main) => {
   const APOS = {};
   onSaleArtists.forEach((a) => { const b = TPOS[a.genre + ":" + a.tag] || TPOS[a.tag] || GPOS[a.genre]; APOS[a.id] = [clamp(b[0] + hash(a.id, 1) * 0.1), clamp(b[1] + hash(a.id, 2) * 0.1)]; });
   const presets = [
-    { name: "Warm & groovy", p: [0.2, 0.27] },
-    { name: "Hypnotic", p: [0.48, 0.18] },
-    { name: "Melodic techno", p: [0.66, 0.27] },
-    { name: "Euphoric", p: [0.27, 0.7] },
-    { name: "Drum & bass", p: [0.36, 0.89] },
-    { name: "Hard & dark", p: [0.86, 0.84] },
+    { name: "Warm & groovy", genre: "House", p: [0.2, 0.27] },
+    { name: "Hypnotic", genre: "Minimal", p: [0.48, 0.18] },
+    { name: "Cinematic", genre: "Melodic Techno", p: [0.66, 0.27] },
+    { name: "Euphoric", genre: "Trance", p: [0.27, 0.7] },
+    { name: "Rolling", genre: "Drum & Bass", p: [0.36, 0.89] },
+    { name: "Hard & dark", genre: "Industrial", p: [0.86, 0.84] },
   ];
   const pct = (v) => (v * 100).toFixed(2) + "%";
 
@@ -68,13 +68,13 @@ HT.page((main) => {
     <div class="page home-body">
       <section class="section sound" id="sound" aria-labelledby="sound-title">
         <div class="section-head"><div><h2 class="section-title" id="sound-title">What do you want to hear?</h2><p class="section-sub">Drag the dot across Houston's sound map. The artists closest to it rise to the top, and you can play what that corner of the scene sounds like.</p></div></div>
-        <div class="sm-presets" role="group" aria-label="Jump to a vibe"><span>Try</span>${presets.map((p, i) => `<button type="button" class="sm-preset" data-preset="${i}" aria-pressed="false">${p.name}</button>`).join("")}</div>
+        <div class="sm-presets-wrap"><div class="sm-presets" role="group" aria-label="Jump to a vibe"><span>Try</span>${presets.map((p, i) => `<button type="button" class="sm-preset" data-preset="${i}" aria-pressed="false"><b>${p.name}</b><small>${p.genre}</small></button>`).join("")}</div></div>
         <div class="sm">
           <div class="sm-map">
             <span class="sm-ax sm-ax-t">Hard</span><span class="sm-ax sm-ax-b">Deep</span><span class="sm-ax sm-ax-l">Warm</span><span class="sm-ax sm-ax-r">Dark</span>
             ${D.genres.map((g) => `<span class="sm-zone" data-zone="${g.id}" style="left:${pct(GPOS[g.id][0])};top:${pct(1 - GPOS[g.id][1])}"><span>${g.name}</span></span>`).join("")}
             ${onSaleArtists.map((a) => `<span class="sm-dot" data-dot="${a.id}" style="left:${pct(APOS[a.id][0])};top:${pct(1 - APOS[a.id][1])}"><em>${esc(a.name)}</em></span>`).join("")}
-            <div class="sm-puck" tabindex="0" role="slider" aria-roledescription="sound map" aria-valuemin="0" aria-valuemax="100" aria-label="Sound map position. Left and right arrows go warmer or darker, up and down go harder or deeper."><span class="sm-ring"></span></div>
+            <div class="sm-puck" tabindex="0" role="slider" aria-roledescription="sound map" aria-valuemin="115" aria-valuemax="176" aria-label="Sound map position. Left and right arrows go warmer or darker, up and down go harder or deeper, Home and End jump to the softest and hardest corners."><span class="sm-ring"></span></div>
           </div>
           <div class="sm-mini"><span class="sm-mini-read"><b data-mini-bpm>124</b> BPM · <span data-mini-like></span></span><button type="button" class="sm-mini-play" aria-pressed="false" aria-label="Play"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path class="smp-i-play" d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/><g class="smp-i-pause" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></g></svg></button></div>
           <div class="sm-panel">
@@ -83,7 +83,7 @@ HT.page((main) => {
               <div class="sm-mood"><strong data-mood></strong><span data-like></span></div>
             </div>
             <div class="sm-list-head"><span>Closest artists</span><span>How close</span></div>
-            <ol class="sm-artists" data-artists></ol>
+            <ol class="sm-artists" data-artists aria-describedby="sm-artists-hint"></ol><span class="sr-only" id="sm-artists-hint">Use the up and down arrow keys to move between artists, and the right arrow to reach the save button.</span>
             <div data-next></div>
             <div class="sm-deck">
               <div class="sm-player" role="group" aria-label="Genre player">
@@ -166,11 +166,12 @@ HT.page((main) => {
   function drawTime() {
     if (seeking) return;
     const t = sketch && topId ? sketch.timeOf(topId) : null, f = t && t.dur ? t.cur / t.dur : 0;
-    curEl.textContent = t ? fmtT(t.cur) : "0:00";
-    durEl.textContent = t ? fmtT(t.dur) : "--:--";
+    curEl.textContent = t ? fmtT(t.cur) : "";
+    durEl.textContent = t ? fmtT(t.dur) : "";
+    seekEl.closest(".smp-track").classList.toggle("is-idle", !t);
     seekEl.value = Math.round(f * 1000);
     seekEl.style.setProperty("--v", (f * 100).toFixed(2) + "%");
-    seekEl.setAttribute("aria-valuetext", `${curEl.textContent} of ${durEl.textContent}`);
+    seekEl.setAttribute("aria-valuetext", t ? `${curEl.textContent} of ${durEl.textContent}` : "Not playing");
   }
   const pos = [0.2, 0.27];
   let listKey = "", tween = 0, sketch = null;
@@ -207,7 +208,9 @@ HT.page((main) => {
 
   function matches() {
     const genres = D.genres.map((g) => ({ g, d: dist(pos, GPOS[g.id]) })).sort((a, b) => a.d - b.d);
-    const artists = onSaleArtists.map((a) => ({ a, d: dist(pos, APOS[a.id]) })).sort((a, b) => a.d - b.d).slice(0, 4);
+    const pctOf = (d) => Math.round(score(d) * 100);
+    const artists = onSaleArtists.map((a) => ({ a, d: dist(pos, APOS[a.id]) }))
+      .sort((a, b) => pctOf(b.d) - pctOf(a.d) || HT.parseDate(EV[a.a.id].date) - HT.parseDate(EV[b.a.id].date) || a.d - b.d).slice(0, 4);
     const close = upcoming.filter((e) => dist(pos, evPos(e)) < 0.17);
     const show = close[0] || upcoming.slice().sort((a, b) => dist(pos, evPos(a)) - dist(pos, evPos(b)))[0];
     return { genres, artists, show };
@@ -227,7 +230,7 @@ HT.page((main) => {
     playBtn.setAttribute("aria-label", sketch && sketch.playing ? "Pause" : `Play ${top.name}`);
     if (sketch && sketch.playing && !holdSwitch) sketch.play(top.id);
     drawTime();
-    puck.setAttribute("aria-valuenow", Math.round(pos[1] * 100));
+    puck.setAttribute("aria-valuenow", bpm);
     puck.setAttribute("aria-valuetext", `${mood}, ${bpm} BPM, sounds like ${top.name}`);
 
     const key = m.artists.map((x) => x.a.id).join() + "|" + m.genres.slice(0, 2).map((x) => x.g.id).join() + "|" + m.show.id;
@@ -238,6 +241,7 @@ HT.page((main) => {
         return `<li><a href="event.html?id=${x.a.id}"><img src="${x.a.img}" alt="" loading="lazy"><span class="sm-a-info"><strong>${esc(x.a.name)}</strong><span>${esc(x.a.tag)} · ${fmtShort(e.date).replace(" ", " ")}</span></span><span class="sm-pct" data-pct="${x.a.id}"></span></a>${HT.heartBtn(x.a.id, x.a.name)}</li>`;
       }).join("");
       const s = m.show;
+      rovingList();
       el("next").innerHTML = `<a class="sm-next" href="event.html?id=${s.id}"><img src="${s.img}" alt="" loading="lazy"><span class="sm-next-info"><span class="sm-next-label">Next matching show</span><strong>${esc(s.title)}</strong><span>${fmtShort(s.date)} · ${esc(venueName(s.venue))}</span></span><span class="sm-next-price">${s.price === 0 ? "Free" : money(s.price)}</span></a>`;
       map.querySelectorAll("[data-dot]").forEach((d) => d.classList.toggle("is-hit", m.artists.some((x) => x.a.id === d.dataset.dot)));
       map.querySelectorAll("[data-zone]").forEach((z) => z.classList.toggle("is-on", z.dataset.zone === top.id));
@@ -248,11 +252,37 @@ HT.page((main) => {
     if (announce) status.textContent = `${mood}, ${bpm} BPM. Closest artists: ${m.artists.slice(0, 3).map((x) => x.a.name).join(", ")}.`;
   }
 
+  function rovingList() {
+    const rows = [...el("artists").querySelectorAll("li")];
+    rows.forEach((li, i) => { li.querySelector("a").tabIndex = i === 0 ? 0 : -1; li.querySelector(".heart").tabIndex = -1; });
+  }
+
+  // 1. genre names sit just clear of their own artist dots instead of underneath them
+  function placeZones() {
+    const W = map.clientWidth, H = map.clientHeight, mr = map.getBoundingClientRect();
+    const dots = [...map.querySelectorAll(".sm-dot")].map((d) => { const r = d.getBoundingClientRect(); return [r.left - mr.left - 6, r.top - mr.top - 6, r.right - mr.left + 6, r.bottom - mr.top + 6]; });
+    const taken = [];
+    map.querySelectorAll(".sm-zone").forEach((z) => {
+      const lab = z.firstElementChild, w = lab.offsetWidth, h = lab.offsetHeight;
+      const cx = parseFloat(z.style.left) / 100 * W, cy = parseFloat(z.style.top) / 100 * H;
+      // quick picks drop the dot on the zone centre, so names prefer a spot just above or below it
+      const tries = [[0, -1.2], [0, 1.2], [0, -1.9], [0, 1.9], [-0.7, -1.1], [0.7, -1.1], [-0.7, 1.1], [0.7, 1.1], [0, -2.7], [0, 2.7], [0, 0]];
+      const box = ([fx, fy]) => { const x = cx + fx * w - w / 2, y = cy + fy * h * 1.15 - h / 2; return [x, y, x + w, y + h]; };
+      const bad = (r) => r[0] < 6 || r[2] > W - 6 || r[1] < 22 || r[3] > H - 22 || [...dots, ...taken].some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
+      const pick = tries.find((t) => !bad(box(t))) || [0, -1.1];
+      const r = box(pick);
+      lab.style.transform = `translate(${(r[0] - cx).toFixed(1)}px, ${(r[1] - cy).toFixed(1)}px)`;
+      taken.push(r);
+    });
+  }
+
   // Put each highlighted artist's name on whichever side of its dot is free and inside the map.
   function placeLabels(ids) {
     const W = map.clientWidth, H = map.clientHeight, px = pos[0] * W, py = (1 - pos[1]) * H;
     const mr = map.getBoundingClientRect();
-    const placed = [[px - 12, py - 12, px + 12, py + 12], ...[...map.querySelectorAll(".sm-zone > span")].map((z) => { const r = z.getBoundingClientRect(); return [r.left - mr.left - 4, r.top - mr.top - 2, r.right - mr.left + 4, r.bottom - mr.top + 2]; })];
+    const zoneBoxes = [...map.querySelectorAll(".sm-zone > span")].map((z) => { const r = z.getBoundingClientRect(); return [r.left - mr.left - 4, r.top - mr.top - 2, r.right - mr.left + 4, r.bottom - mr.top + 2]; });
+    const zoneCount = zoneBoxes.length;
+    const placed = [[px - 12, py - 12, px + 12, py + 12], ...zoneBoxes];
     const hit = (r) => r[0] < 4 || r[2] > W - 4 || r[1] < 4 || r[3] > H - 4 || placed.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
     ids.forEach((id) => {
       const dot = map.querySelector(`[data-dot="${id}"]`), em = dot.firstElementChild;
@@ -263,8 +293,12 @@ HT.page((main) => {
         t: [cx - w / 2, cy - 10 - h, cx + w / 2, cy - 10],
         b: [cx - w / 2, cy + 10, cx + w / 2, cy + 10 + h],
       };
-      const order = APOS[id][0] > 0.6 ? ["l", "r", "t", "b"] : ["r", "l", "t", "b"];
-      const k = order.find((o) => !hit(side[o]));
+      side.tr = [cx + 6, cy - 8 - h, cx + 6 + w, cy - 8]; side.tl = [cx - 6 - w, cy - 8 - h, cx - 6, cy - 8];
+      side.br = [cx + 6, cy + 8, cx + 6 + w, cy + 8 + h]; side.bl = [cx - 6 - w, cy + 8, cx - 6, cy + 8 + h];
+      const order = APOS[id][0] > 0.6 ? ["l", "r", "t", "b", "tl", "bl", "tr", "br"] : ["r", "l", "t", "b", "tr", "br", "tl", "bl"];
+      let k = order.find((o) => !hit(side[o]));
+      // last resort on roomier maps only: a name may sit over a genre name; small phone maps keep genre names clear
+      if (!k && W >= 500) k = order.find((o) => { const r = side[o]; return r[0] >= 4 && r[2] <= W - 4 && r[1] >= 4 && r[3] <= H - 4 && !placed.slice(1 + zoneCount).some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]); });
       dot.dataset.side = k || "none";
       if (k) placed.push(side[k]);
     });
@@ -312,8 +346,9 @@ HT.page((main) => {
     map.addEventListener("pointerup", end);
     map.addEventListener("pointercancel", end);
     puck.addEventListener("keydown", (ev) => {
-      const s = ev.shiftKey ? 0.12 : 0.04;
-      const d = { ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, s], ArrowDown: [0, -s] }[ev.key];
+      if (ev.key === "Home" || ev.key === "End") { ev.preventDefault(); glideTo(ev.key === "Home" ? [0.05, 0.05] : [0.95, 0.95]); return; }
+      const s = ev.shiftKey || ev.key.startsWith("Page") ? 0.12 : 0.04;
+      const d = { ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, s], ArrowDown: [0, -s], PageUp: [0, s], PageDown: [0, -s] }[ev.key];
       if (!d) return;
       ev.preventDefault(); cancelAnimationFrame(tween);
       moveTo([pos[0] + d[0], pos[1] + d[1]], true);
@@ -345,7 +380,20 @@ HT.page((main) => {
     });
     document.addEventListener("visibilitychange", () => { if (document.hidden && sketch && sketch.playing) setPlaying(false); });
     update(false);
-    new ResizeObserver(() => { listKey = ""; update(false); }).observe(map);
+    new ResizeObserver(() => { placeZones(); listKey = ""; update(false); }).observe(map);
+    placeZones();
+    el("artists").addEventListener("keydown", (e) => {
+      const li = e.target.closest("li"); if (!li) return;
+      const rows = [...el("artists").querySelectorAll("li")], i = rows.indexOf(li), onHeart = e.target.classList.contains("heart");
+      const go = (n) => { const r = rows[(n + rows.length) % rows.length]; rows.forEach((x) => (x.querySelector("a").tabIndex = -1)); r.querySelector("a").tabIndex = 0; r.querySelector("a").focus(); };
+      if (e.key === "ArrowDown") { e.preventDefault(); go(i + 1); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); go(i - 1); }
+      else if (e.key === "ArrowRight" && !onHeart) { e.preventDefault(); li.querySelector(".heart").focus(); }
+      else if (e.key === "ArrowLeft" && onHeart) { e.preventDefault(); li.querySelector("a").focus(); }
+    });
+    const pickRow = main.querySelector(".sm-presets"), pickWrap = pickRow.parentElement;
+    const edge = () => { pickWrap.classList.toggle("at-end", pickRow.scrollLeft + pickRow.clientWidth >= pickRow.scrollWidth - 4); pickWrap.classList.toggle("scrolled", pickRow.scrollLeft > 4); };
+    pickRow.addEventListener("scroll", edge, { passive: true }); edge();
   }
 
   function ensurePlayer() {
