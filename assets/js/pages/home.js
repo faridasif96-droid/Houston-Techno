@@ -469,14 +469,20 @@ HT.page((main) => {
     const tracks = {}, bins = new Uint8Array(analyser.frequencyBinCount);
     let current = "", raf = 0, avg = 0, spread = 0, lastBeat = 0, repeat = false;
     const say = (k, ...a) => api[k] && api[k](...a);
+    // Opened straight from disk (file://), the browser blocks Web Audio from reading the files and plays silence,
+    // so there each track drives its own volume instead (no beat sync, but you hear it).
+    const direct = location.protocol === "file:";
+    let mv = 0.85;
+    const applyVol = (t) => { t.el.volume = Math.max(0, Math.min(1, t.vol * mv)); };
 
     function track(id) {
       if (tracks[id]) return tracks[id];
       const url = `assets/audio/${id}.mp3`, el = new Audio(url);
       el.loop = repeat; el.preload = "auto";
-      const gain = ctx.createGain(); gain.gain.value = 0;
-      ctx.createMediaElementSource(el).connect(gain); gain.connect(master);
-      const t = { el, gain, stopAt: 0, pending: null, url, blob: null };
+      let gain = null;
+      if (direct) el.volume = 0;
+      else { gain = ctx.createGain(); gain.gain.value = 0; ctx.createMediaElementSource(el).connect(gain); gain.connect(master); }
+      const t = { el, gain, vol: 0, ramp: 0, stopAt: 0, pending: null, url, blob: null };
       el.addEventListener("waiting", () => say("onwait", true));
       el.addEventListener("playing", () => say("onwait", false));
       el.addEventListener("loadedmetadata", () => { if (t.pending != null) { const f = t.pending; t.pending = null; seekTo(t, f); } say("ontick"); });
@@ -499,6 +505,13 @@ HT.page((main) => {
       }, () => say("onwait", false));
     }
     function fade(t, to, secs) {
+      if (direct) {
+        cancelAnimationFrame(t.ramp);
+        const from = t.vol, start = performance.now();
+        const step = (now) => { const k = Math.min(1, (now - start) / (secs * 1000)); t.vol = from + (to - from) * k; applyVol(t); if (k < 1) t.ramp = requestAnimationFrame(step); };
+        t.ramp = requestAnimationFrame(step);
+        return;
+      }
       const now = ctx.currentTime;
       t.gain.gain.cancelScheduledValues(now);
       t.gain.gain.setValueAtTime(t.gain.gain.value, now);
@@ -519,6 +532,8 @@ HT.page((main) => {
       playing: false, onwait: null, ontick: null, onended: null, onblocked: null,
       setVolume(v, now) {
         const g = Math.pow(v, 1.6);
+        mv = g;
+        if (direct) { for (const k in tracks) applyVol(tracks[k]); return; }
         if (now) master.gain.value = g;
         else { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(g, ctx.currentTime, 0.04); }
       },
