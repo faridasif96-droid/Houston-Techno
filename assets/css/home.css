@@ -598,3 +598,28 @@
   .rc-row-wrap::after { content: ""; position: absolute; top: 0; bottom: 0; right: calc(var(--gutter) * -1); width: 48px; pointer-events: none; background: linear-gradient(90deg, transparent, var(--bg) 85%); transition: opacity .25s; }
   .rc-row-wrap.at-end::after { opacity: 0; }
 }
+
+/* ---------- Genre tiles: play a preview, next show ---------- */
+.gx-link { color: inherit; }
+.gx-link::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.gx-link:focus-visible { outline: none; }
+.gx-tile:has(.gx-link:focus-visible) { outline: 2px solid var(--coral); outline-offset: 3px; }
+.gx-next { font-family: var(--font-label); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: rgba(255, 255, 255, .7); }
+.gx-play { position: absolute; top: 8px; right: 8px; z-index: 2; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: var(--text); background: rgba(10, 10, 11, .55); backdrop-filter: blur(6px); border: 1px solid rgba(255, 255, 255, .18); transition: background-color .2s, color .2s, transform .2s var(--ease), border-color .2s; }
+.gx-play:hover { background: var(--coral); color: var(--bg); border-color: var(--coral); transform: scale(1.06); }
+.gx-play:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
+.gx-play .gxp-pause { display: none; }
+.gx-tile.is-playing { border-color: var(--coral); }
+.gx-tile.is-playing .gx-play { background: var(--coral); color: var(--bg); border-color: var(--coral); }
+.gx-tile.is-playing .gx-play .gxp-play { display: none; }
+.gx-tile.is-playing .gx-play .gxp-pause { display: inline; }
+/* a small equaliser beside the name while that genre plays */
+.gx-tile .gx-eq { position: absolute; left: 14px; top: 14px; z-index: 2; display: none; align-items: flex-end; gap: 3px; height: 16px; }
+.gx-tile.is-playing .gx-eq { display: flex; }
+.gx-eq i { display: block; width: 3px; height: 100%; border-radius: 2px; background: var(--coral); transform-origin: bottom; animation: gxEq .9s ease-in-out infinite; }
+.gx-eq i:nth-child(2) { animation-delay: -.3s; }
+.gx-eq i:nth-child(3) { animation-delay: -.6s; }
+@keyframes gxEq { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .gx-eq i { animation: none; transform: scaleY(.7); } }
+.gx-tile { gap: 3px; }
+@media (min-width: 1121px) { .gx-tile { aspect-ratio: 4 / 3.3; } }

@@ -116,11 +116,15 @@ HT.page((main) => {
         <div class="gx-row-wrap"><div class="gx-row">
           ${D.genres.slice().sort((x, y) => countFor(y.id) - countFor(x.id)).map((g) => {
             const names = D.artists.filter((a) => a.genre === g.id).sort((a, b) => b.followers - a.followers).slice(0, 2).map((a) => a.name);
-            return `<a class="gx-tile" href="genre.html?g=${g.id}" data-gid="${g.id}" data-who="${esc(names.join(" and "))}">
+            const nx = upcoming.find((e) => e.genre === g.id);
+            return `<div class="gx-tile" data-gid="${g.id}" data-who="${esc(names.join(" and "))}" data-next="${nx ? fmt(nx.date, { weekday: "long", month: "long", day: "numeric" }) : ""}">
               <img src="${g.hero || g.thumb}" alt="" loading="lazy">
-              <h3 class="gx-name">${g.name}</h3>
+              <span class="gx-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+              <h3 class="gx-name"><a class="gx-link" href="genre.html?g=${g.id}">${g.name}</a></h3>
               <span class="gx-meta"><span>${countFor(g.id)} shows</span><span class="gx-bpm" data-gbpm="${g.id}"></span></span>
-            </a>`;
+              ${nx ? `<span class="gx-next">Next · ${fmt(nx.date, { weekday: "short", month: "short", day: "numeric" })}</span>` : ""}
+              <button type="button" class="gx-play" data-gplay="${g.id}" aria-pressed="false" aria-label="Play a preview of ${g.name}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path class="gxp-play" d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/><g class="gxp-pause" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></g></svg></button>
+            </div>`;
           }).join("")}
         </div></div>
       </section>
@@ -229,6 +233,7 @@ HT.page((main) => {
     playBtn.setAttribute("aria-label", sketch && sketch.playing ? "Pause" : `Play ${top.name}`);
     if (sketch && sketch.playing && !holdSwitch) sketch.play(top.id);
     drawTime();
+    if (main.querySelector(".gx-tile")) syncGenreTiles();
     puck.setAttribute("aria-valuenow", bpm);
     puck.setAttribute("aria-valuetext", `${mood}, ${bpm} BPM, sounds like ${top.name}`);
 
@@ -424,6 +429,16 @@ HT.page((main) => {
     });
   }
 
+  // genre tiles show which one is playing
+  function syncGenreTiles() {
+    main.querySelectorAll(".gx-tile").forEach((t) => {
+      const on = !!(sketch && sketch.playing && topId === t.dataset.gid), b = t.querySelector(".gx-play");
+      t.classList.toggle("is-playing", on);
+      b.setAttribute("aria-pressed", on);
+      b.setAttribute("aria-label", on ? `Pause the ${GE[t.dataset.gid].name} preview` : `Play a preview of ${GE[t.dataset.gid].name}`);
+    });
+  }
+
   function setPlaying(on) {
     on ? sketch.play(matches().genres[0].g.id) : sketch.pause();
     playBtn.setAttribute("aria-pressed", on);
@@ -431,6 +446,7 @@ HT.page((main) => {
     if (!on) playBtn.classList.remove("is-loading");
     update(false);
     map.classList.toggle("is-playing", on);
+    syncGenreTiles();
   }
 
   function onBeat() {
@@ -609,7 +625,17 @@ HT.page((main) => {
     const lo = Math.min(...bpms), hi = Math.max(...bpms);
     el2.textContent = `${lo === hi ? lo : `${lo}–${hi}`} BPM`;
     const tile = el2.closest(".gx-tile"), g = GE[id];
-    tile.setAttribute("aria-label", `${g.name}, ${countFor(id)} shows, ${lo === hi ? lo : `${lo} to ${hi}`} BPM${tile.dataset.who ? `, with ${tile.dataset.who}` : ""}`);
+    tile.querySelector(".gx-link").setAttribute("aria-label", `${g.name}, ${countFor(id)} shows, ${lo === hi ? lo : `${lo} to ${hi}`} BPM${tile.dataset.who ? `, with ${tile.dataset.who}` : ""}${tile.dataset.next ? `, next show ${tile.dataset.next}` : ""}`);
+  });
+  main.querySelector(".gx-row").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-gplay]"); if (!b) return;
+    const id = b.dataset.gplay;
+    if (!ensurePlayer()) return;
+    if (sketch.playing && topId === id) { setPlaying(false); return; }
+    cancelAnimationFrame(tween);
+    moveTo(GPOS[id]); // the sound map's dot jumps to this genre so its panel and player stay in step
+    if (sketch.playing) sketch.play(id); else setPlaying(true);
+    syncGenreTiles();
   });
   // the row scrolls on narrow screens; the fade at the edge goes once you reach the end
   const gxRow = main.querySelector(".gx-row"), gxWrap = gxRow.parentElement;
