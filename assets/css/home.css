@@ -623,3 +623,22 @@
 @media (prefers-reduced-motion: reduce) { .gx-eq i { animation: none; transform: scaleY(.7); } }
 .gx-tile { gap: 3px; }
 @media (min-width: 1121px) { .gx-tile { aspect-ratio: 4 / 3.3; } }
+
+/* ---------- Coming up review fixes ---------- */
+.ag-time-inline { display: none; }
+/* 7. desktop: the price stays, the Tickets button shows on the row you're pointing at or tabbing through */
+@media (hover: hover) and (min-width: 821px) {
+  .ag-buy { opacity: 0; transform: translateX(-4px); transition: opacity .2s, transform .25s var(--ease); }
+  .ag-row:hover .ag-buy, .ag-row:focus-within .ag-buy { opacity: 1; transform: none; }
+}
+/* 6. the season tabs fade at the edge on phones */
+.ag-tabs-wrap { position: relative; }
+@media (max-width: 820px) {
+  .ag-tabs-wrap::after { content: ""; position: absolute; top: 0; bottom: 8px; right: calc(var(--gutter) * -1); width: 48px; pointer-events: none; background: linear-gradient(90deg, transparent, var(--bg) 85%); transition: opacity .25s; }
+  .ag-tabs-wrap.at-end::after { opacity: 0; }
+  /* 3. phones: start time joins the venue line, and the venue wraps instead of being cut */
+  .ag-time-inline { display: inline; color: var(--text); }
+  .ag-info span.ag-where { white-space: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .ag-link { align-items: start; }
+  .ag-price { padding-top: 4px; }
+}

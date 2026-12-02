@@ -15,7 +15,8 @@ HT.page((main) => {
   const SEASON = ["Winter", "Winter", "Spring", "Spring", "Spring", "Summer", "Summer", "Summer", "Fall", "Fall", "Fall", "Winter"];
   const monthName = (iso, len = "long") => HT.parseDate(iso).toLocaleDateString("en-US", { month: len });
   const months = [];
-  upcoming.forEach((e) => {
+  const queueIds = new Set(upcoming.slice(0, 4).map((e) => e.id)); // already in the hero's Up next
+  upcoming.filter((e) => !queueIds.has(e.id)).forEach((e) => {
     const d = HT.parseDate(e.date), mi = d.getMonth(), key = SEASON[mi] + (mi === 11 ? d.getFullYear() + 1 : d.getFullYear());
     let m = months.find((x) => x.key === key);
     if (!m) { m = { key, name: SEASON[mi], list: [] }; months.push(m); }
@@ -145,11 +146,11 @@ HT.page((main) => {
       </section>
 
       <section class="section" aria-labelledby="soon-title">
-        <div class="section-head"><div><h2 class="section-title" id="soon-title">Coming up</h2><p class="section-sub">Every show this season, grouped by month.</p></div><a class="link-arrow" href="events.html#upcoming">View all events ${I.arrowR}</a></div>
-        <div class="ag-tabs" role="tablist" aria-label="Season">
-          ${months.map((m, i) => `<button type="button" role="tab" data-m="${m.key}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}"><span>${m.name} <small>${m.range}</small></span><b>${m.list.length}</b></button>`).join("")}
-        </div>
-        <div class="ag" role="tabpanel" aria-live="polite"></div>
+        <div class="section-head"><div><h2 class="section-title" id="soon-title">Coming up</h2><p class="section-sub">Beyond the next four nights: the rest of each season, grouped by month.</p></div><a class="link-arrow" href="events.html#upcoming">View all events ${I.arrowR}</a></div>
+        <div class="ag-tabs-wrap"><div class="ag-tabs" role="tablist" aria-label="Season">
+          ${months.map((m, i) => `<button type="button" role="tab" id="ag-tab-${m.key}" aria-controls="ag-panel" data-m="${m.key}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}"><span>${m.name} <small>${m.range}</small></span><b>${m.list.length}</b></button>`).join("")}
+        </div></div>
+        <div class="ag" id="ag-panel" role="tabpanel" tabindex="-1" aria-live="polite"></div>
       </section>
     </div>`;
 
@@ -650,26 +651,32 @@ HT.page((main) => {
     mCur = key;
     const m = months.find((x) => x.key === key), shown = m.list.slice(0, 8), more = m.list.length - shown.length;
     agTabs.querySelectorAll("[data-m]").forEach((b) => { const on = b.dataset.m === key; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
+    ag.setAttribute("aria-labelledby", `ag-tab-${key}`);
     let lastMonth = "";
     const head = (e) => { const mn = monthName(e.date); if (mn === lastMonth) return ""; lastMonth = mn; return `<li class="ag-month" aria-hidden="true">${mn}</li>`; };
     ag.innerHTML = `<ol class="ag-list">${shown.map((e) => `${head(e)}<li class="ag-row">
-        <a class="ag-link" href="event.html?id=${e.id}">
+        <a class="ag-link" href="event.html?id=${e.id}" aria-label="${esc(`${fmt(e.date, { weekday: "long", month: "long", day: "numeric" })} at ${e.start}: ${e.title}, ${e.artist ? AR[e.artist].tag : GE[e.genre].name}, ${venueName(e.venue)}${D.venues[e.venue] ? `, ${D.venues[e.venue].area}` : ""}, ${e.price === 0 ? "free" : money(e.price)}`)}">
           <span class="ag-date"><b>${fmt(e.date, { day: "2-digit" })}</b>${fmt(e.date, { weekday: "short" })}</span>
           <img src="${e.img}" alt="" loading="lazy">
-          <span class="ag-info"><strong>${esc(e.title)}</strong><span>${esc(e.artist ? AR[e.artist].tag : GE[e.genre].name)} · ${esc(venueName(e.venue))}${D.venues[e.venue] ? `, ${esc(D.venues[e.venue].area)}` : ""}</span></span>
+          <span class="ag-info"><strong>${esc(e.title)}</strong><span class="ag-where"><span class="ag-time-inline">${e.start} · </span>${esc(e.artist ? AR[e.artist].tag : GE[e.genre].name)} · ${esc(venueName(e.venue))}${D.venues[e.venue] ? `, ${esc(D.venues[e.venue].area)}` : ""}</span></span>
           <span class="ag-time">${e.start}</span>
           <span class="ag-price">${e.price === 0 ? "Free" : money(e.price)}</span>
         </a>${HT.heartBtn(e.id, e.title)}<a class="btn btn-outline btn-sm ag-buy" href="event.html?id=${e.id}">Tickets</a></li>`).join("")}</ol>
-      ${more > 0 ? `<a class="ag-more" href="events.html#upcoming">See all ${m.list.length} ${m.name.toLowerCase()} shows ${I.arrowR}</a>` : ""}`;
+      ${more > 0 ? `<a class="ag-more" href="events.html?from=${m.list[0].date}&to=${m.list[m.list.length - 1].date}&label=${encodeURIComponent(`${m.name}: ${m.range}`)}#upcoming">See all ${m.list.length} ${m.name.toLowerCase()} shows ${I.arrowR}</a>` : ""}`;
     ag.classList.remove("swap"); void ag.offsetWidth; ag.classList.add("swap");
   }
   agTabs.addEventListener("click", (e) => { const b = e.target.closest("[data-m]"); if (b) drawMonth(b.dataset.m); });
   agTabs.addEventListener("keydown", (e) => {
-    if (!["ArrowRight", "ArrowLeft"].includes(e.key)) return;
     const tabs = [...agTabs.querySelectorAll("[data-m]")], i = tabs.findIndex((t) => t.dataset.m === mCur);
-    const n = tabs[(i + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    const n = tabs[(to + tabs.length) % tabs.length];
     drawMonth(n.dataset.m); n.focus();
   });
+  // the phone tab row fades at its edge until you reach the end
+  const agEdge = () => agTabs.parentElement.classList.toggle("at-end", agTabs.scrollLeft + agTabs.clientWidth >= agTabs.scrollWidth - 4);
+  agTabs.addEventListener("scroll", agEdge, { passive: true }); new ResizeObserver(agEdge).observe(agTabs); agEdge();
   if (months.length) drawMonth(months[0].key);
 
   initMap();

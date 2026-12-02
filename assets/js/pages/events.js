@@ -3,7 +3,7 @@ HT.page((main) => {
   const all = upcomingEvents();
   const hero = HT.EV.rhythmnest;
   const PAGE = 6;
-  const st = { when: qs("when") || "all", genre: qs("genre") || "", collection: qs("collection") || "", sort: "date", shown: PAGE };
+  const st = { when: qs("when") || "all", genre: qs("genre") || "", collection: qs("collection") || "", from: qs("from") || "", to: qs("to") || "", label: qs("label") || "", sort: "date", shown: PAGE };
 
   main.innerHTML = `
     <section class="hero hero-wave">
@@ -30,6 +30,7 @@ HT.page((main) => {
       <div class="section-head" data-reveal><h2 class="section-title">Upcoming Events</h2><span class="results-meta" aria-live="polite"></span></div>
       <div class="filter-bar" data-reveal>
         <div class="chip-row scroll" role="group" aria-label="Filter by date">
+          ${st.from ? `<button class="chip is-active" data-range-clear aria-pressed="true" aria-label="Showing ${esc(st.label || "selected dates")}. Remove this filter">${esc(st.label || "Selected dates")} ${I.close || "×"}</button>` : ""}
           ${[["all", "All"], ["week", "Next 7 days"], ["month", "This month"], ["quarter", "Next 3 months"], ["free", "Free"]].map(([k, l]) => `<button class="chip" data-when="${k}" aria-pressed="${st.when === k}">${l}</button>`).join("")}
           <select class="chip select" data-genre aria-label="Filter by genre" style="width:auto;padding-right:40px;height:38px">
             <option value="">All genres</option>${D.genres.map((g) => `<option value="${g.id}"${st.genre === g.id ? " selected" : ""}>${g.name}</option>`).join("")}
@@ -51,6 +52,8 @@ HT.page((main) => {
       if (st.when === "month" && (dt.getMonth() !== HT.today.getMonth() || dt.getFullYear() !== HT.today.getFullYear())) return false;
       if (st.when === "quarter" && d - t0 > 92 * dayMs) return false;
       if (st.when === "free" && e.price !== 0) return false;
+      if (st.from && e.date < st.from) return false;
+      if (st.to && e.date > st.to) return false;
       if (st.genre && e.genre !== st.genre) return false;
       if (st.collection && !D.collections.find((c) => c.id === st.collection).match(e)) return false;
       return true;
@@ -62,7 +65,7 @@ HT.page((main) => {
   function draw() {
     const list = filtered();
     const col = D.collections.find((c) => c.id === st.collection);
-    meta.textContent = `${list.length} event${list.length === 1 ? "" : "s"}${col ? ` in ${col.name}` : ""}`;
+    meta.textContent = `${list.length} event${list.length === 1 ? "" : "s"}${col ? ` in ${col.name}` : ""}${st.from && st.label ? ` · ${st.label}` : ""}`;
     grid.innerHTML = list.length
       ? list.slice(0, st.shown).map((e) => eventCard(e, { buy: true, venue: true })).join("")
       : `<div class="empty" style="grid-column:1/-1">${I.cal}<h3>Nothing matches yet</h3><p>Try a wider date range or a different genre. New events drop every week.</p><button class="btn btn-outline" data-reset>Clear filters</button></div>`;
@@ -70,11 +73,12 @@ HT.page((main) => {
     HT.reveal(grid);
     more.hidden = list.length <= st.shown;
     main.querySelectorAll("[data-col]").forEach((b) => { const on = b.dataset.col === st.collection; b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", on); });
-    main.querySelectorAll("[data-when]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.when === st.when));
+    main.querySelectorAll("[data-when]").forEach((b) => b.setAttribute("aria-pressed", !st.from && b.dataset.when === st.when));
   }
   main.addEventListener("click", (e) => {
     const w = e.target.closest("[data-when]");
-    if (w) { st.when = w.dataset.when; st.shown = PAGE; draw(); }
+    if (w) { st.when = w.dataset.when; st.from = st.to = ""; main.querySelector("[data-range-clear]")?.remove(); st.shown = PAGE; draw(); }
+    if (e.target.closest("[data-range-clear]")) { st.from = st.to = ""; e.target.closest("[data-range-clear]").remove(); st.shown = PAGE; draw(); }
     const c = e.target.closest("[data-col]");
     if (c) { st.collection = st.collection === c.dataset.col ? "" : c.dataset.col; st.shown = PAGE; draw(); main.querySelector("#upcoming").scrollIntoView({ behavior: "smooth", block: "start" }); }
     if (e.target.closest("[data-reset]")) { Object.assign(st, { when: "all", genre: "", collection: "", shown: PAGE }); main.querySelector("[data-genre]").value = ""; draw(); }
@@ -84,5 +88,5 @@ HT.page((main) => {
   more.addEventListener("click", () => { st.shown += PAGE; draw(); });
   if (window.HTWave) window.HTWave(main.querySelector(".hh-wave"));
   draw();
-  if (st.collection || st.genre || location.hash === "#upcoming") setTimeout(() => main.querySelector("#upcoming").scrollIntoView(), 60);
+  if (st.collection || st.genre || st.from || location.hash === "#upcoming") setTimeout(() => main.querySelector("#upcoming").scrollIntoView(), 60);
 });
