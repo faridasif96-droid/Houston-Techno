@@ -22,8 +22,8 @@ HT.page((main) => {
   };
 
   main.innerHTML = `
-    <section class="hero hero-wave hero-compact">
-      <div class="hero-bg" aria-hidden="true"><canvas class="hh-wave"></canvas></div>
+    <section class="ev-hero">
+      <div class="ev-hero-media" aria-hidden="true"><img src="${hero.img}" alt=""></div>
       <div class="hero-copy">
         <span class="badge badge-solid">Biggest show this month</span>
         <h1>${esc(heroTitle)}</h1>
@@ -34,32 +34,31 @@ HT.page((main) => {
 
     <section class="section" id="upcoming" aria-labelledby="upcoming-title">
       <div class="section-head"><h2 class="section-title" id="upcoming-title">Upcoming events</h2><span class="results-meta" aria-live="polite"></span></div>
-      <div class="ev-filters">
+      <div class="ev-filters" data-open="false">
+        <div class="ev-filter-top">
+        <button class="chip ev-filter-toggle" type="button" aria-expanded="false" aria-controls="ev-more-filters">Filters<span class="ev-filter-n" hidden></span></button>
         <div class="chip-row scroll" role="group" aria-label="Dates" data-dates>
           ${st.from ? `<button class="chip is-active" type="button" data-range-clear aria-label="Showing ${esc(st.label || "selected dates")}. Remove this filter">${esc(st.label || "Selected dates")} ${I.close || "×"}</button>` : ""}
           ${WHEN.map(([k, l]) => `<button class="chip" type="button" data-when="${k}" aria-pressed="false">${l}</button>`).join("")}
         </div>
-        <div class="ev-filter-row">
+        </div>
+        <div class="ev-filter-row" id="ev-more-filters">
           <select class="select ev-select" data-genre aria-label="Genre"><option value="">All genres</option>${D.genres.map((g) => `<option value="${g.id}">${g.name}</option>`).join("")}</select>
           <select class="select ev-select" data-collection aria-label="Collection"><option value="">All collections</option>${D.collections.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select>
           <button class="chip ev-free" type="button" data-free aria-pressed="false">Free only</button>
           <label class="sort"><span>Sort by</span><select data-sort><option value="date">Soonest</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option><option value="az">A–Z</option></select></label>
         </div>
       </div>
-      <div class="event-grid" id="grid"></div>
+      <div class="ev-results" id="grid"></div>
       <div class="ev-more"><p class="ev-count" id="count"></p><button class="btn btn-primary btn-lg" type="button" id="more">Show more events</button></div>
-    </section>
-
-    <section class="section" aria-labelledby="col-title">
-      <div class="section-head"><div><h2 class="section-title" id="col-title">Featured collections</h2><p class="section-sub">Hand-picked sets of nights. Pick one to filter the list above.</p></div></div>
-      <div class="collections">${D.collections.map((c) => `<button class="collection" type="button" data-col="${c.id}" aria-pressed="false"><img src="${c.img}" alt="" loading="lazy"><div><span class="badge badge-solid">${all.filter(c.match).length} events</span><span class="collection-name">${esc(c.name)}</span></div></button>`).join("")}</div>
     </section>`;
 
   const grid = main.querySelector("#grid"), more = main.querySelector("#more"), meta = main.querySelector(".results-meta"), count = main.querySelector("#count");
   const sel = (k) => main.querySelector(`[data-${k}]`);
   // a batch is two full rows, whatever the column count (one column: six cards)
-  const cols = () => { const n = getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length; return Math.max(1, n); };
-  const batch = () => (cols() > 1 ? cols() * 2 : 6);
+  const phone = matchMedia("(max-width: 820px)");
+  const cols = () => (phone.matches ? 1 : Math.max(1, Math.floor((grid.clientWidth + 24) / (280 + 24))));
+  const batch = () => (cols() > 1 ? cols() * 2 : 10);
   if (!st.shown) st.shown = batch();
 
   function filtered() {
@@ -90,16 +89,30 @@ HT.page((main) => {
     const q = p.toString();
     history.replaceState(null, "", `${location.pathname}${q ? `?${q}` : ""}${location.hash}`);
   }
-  const card = (e) => eventCard(e, { buy: true, venue: true });
+  const card = (e) => eventCard(e, { venue: true, quiet: true, h: "h4" });
+  const monthName = (dt) => dt.toLocaleDateString("en-US", { month: "long" });
+  function groupOf(e) {
+    const dt = HT.parseDate(e.date), d = dt.getTime(), ty = HT.today.getFullYear(), tm = HT.today.getMonth();
+    if (d - t0 < 7 * dayMs) return "This week";
+    if (dt.getMonth() === tm && dt.getFullYear() === ty) return `Later in ${monthName(dt)}`;
+    // a month name only, unless it would repeat this month next year
+    return dt.getFullYear() > ty && dt.getMonth() >= tm ? `${monthName(dt)} ${dt.getFullYear()}` : monthName(dt);
+  }
+  function render(items) {
+    if (st.sort !== "date") return `<div class="event-grid">${items.map(card).join("")}</div>`;
+    const groups = [];
+    items.forEach((e) => { const k = groupOf(e), g = groups[groups.length - 1]; if (g && g.k === k) g.items.push(e); else groups.push({ k, items: [e] }); });
+    const total = (k) => lastList.filter((e) => groupOf(e) === k).length;
+    return groups.map((g) => `<section class="ev-group" aria-label="${esc(g.k)}"><div class="ev-group-head"><h3>${esc(g.k)}</h3><span>${total(g.k)} show${total(g.k) === 1 ? "" : "s"}</span></div><div class="event-grid">${g.items.map(card).join("")}</div></section>`).join("");
+  }
   let lastList = [];
   function draw() {
     const list = filtered(), n = cols();
     const shown = Math.min(list.length, Math.ceil(st.shown / n) * n);
     lastList = list;
-    const col = D.collections.find((c) => c.id === st.collection);
     meta.textContent = `${list.length} event${list.length === 1 ? "" : "s"}${st.from && st.label ? ` · ${st.label}` : ""}`;
     grid.innerHTML = list.length
-      ? list.slice(0, shown).map(card).join("")
+      ? render(list.slice(0, shown))
       : `<div class="empty" style="grid-column:1/-1">${I.cal}<h3>Nothing matches yet</h3><p>Try a wider date range or a different genre. New events drop every week.</p><button class="btn btn-outline" type="button" data-reset>Clear all filters</button></div>`;
     grid.dataset.shown = shown;
     more.hidden = list.length <= shown;
@@ -108,19 +121,22 @@ HT.page((main) => {
     sel("free").setAttribute("aria-pressed", st.free);
     sel("genre").value = st.genre; sel("collection").value = st.collection; sel("sort").value = st.sort;
     sel("genre").classList.toggle("is-set", !!st.genre); sel("collection").classList.toggle("is-set", !!st.collection);
-    main.querySelectorAll("[data-col]").forEach((b) => { const on = b.dataset.col === st.collection; b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", on); b.setAttribute("aria-label", `${col && on ? "Showing" : "Show"} ${D.collections.find((c) => c.id === b.dataset.col).name}`); });
+    const n2 = [st.genre, st.collection, st.free].filter(Boolean).length, badge = main.querySelector(".ev-filter-n");
+    badge.hidden = !n2; badge.textContent = n2;
+    main.querySelector(".ev-filter-toggle").setAttribute("aria-label", n2 ? `Filters, ${n2} on` : "Filters");
     syncUrl();
   }
   const clearRange = () => { st.from = st.to = st.label = ""; main.querySelector("[data-range-clear]")?.remove(); };
-  const changed = () => { st.shown = batch(); draw(); };
+  // after a filter change, bring the top of the results back into view if the list was scrolled past
+  const changed = () => { st.shown = batch(); draw(); const up = main.querySelector("#upcoming"); if (up.getBoundingClientRect().top < 0) up.scrollIntoView({ block: "start" }); };
 
   main.addEventListener("click", (e) => {
     const w = e.target.closest("[data-when]");
     if (w) { st.when = w.dataset.when; clearRange(); changed(); return; }
     if (e.target.closest("[data-range-clear]")) { clearRange(); changed(); main.querySelector("[data-when]").focus(); return; }
     if (e.target.closest("[data-free]")) { st.free = !st.free; changed(); return; }
-    const c = e.target.closest("[data-col]");
-    if (c) { st.collection = st.collection === c.dataset.col ? "" : c.dataset.col; changed(); if (st.collection) main.querySelector("#upcoming").scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    const tg = e.target.closest(".ev-filter-toggle");
+    if (tg) { const open = tg.getAttribute("aria-expanded") !== "true"; tg.setAttribute("aria-expanded", open); main.querySelector(".ev-filters").dataset.open = open; return; }
     if (e.target.closest("[data-reset]")) { Object.assign(st, { when: "all", free: false, genre: "", collection: "" }); clearRange(); changed(); main.querySelector("[data-when]").focus(); }
   });
   sel("genre").addEventListener("change", (e) => { st.genre = e.target.value; changed(); });
@@ -130,19 +146,13 @@ HT.page((main) => {
   more.addEventListener("click", () => {
     const from = +grid.dataset.shown;
     st.shown = from + batch();
-    const to = Math.min(lastList.length, st.shown);
-    grid.insertAdjacentHTML("beforeend", lastList.slice(from, to).map(card).join(""));
-    grid.dataset.shown = to;
-    more.hidden = lastList.length <= to;
-    count.textContent = `Showing ${to} of ${lastList.length}`;
-    syncUrl();
-    grid.children[from]?.querySelector(".card-link")?.focus();
+    draw();
+    grid.querySelectorAll(".event-card")[from]?.querySelector(".card-link")?.focus();
   });
   // the batch follows the column count when the window is resized
   let lastCols = cols();
   new ResizeObserver(() => { const n = cols(); if (n !== lastCols) { lastCols = n; st.shown = Math.max(st.shown, batch()); draw(); } }).observe(grid);
 
-  if (window.HTWave) window.HTWave(main.querySelector(".hh-wave"));
   draw();
   const nav = performance.getEntriesByType("navigation")[0];
   const filteredView = st.collection || st.genre || st.from || st.free || st.when !== "all";

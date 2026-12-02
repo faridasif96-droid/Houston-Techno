@@ -139,8 +139,9 @@
     return `<article class="event-card">
       <div class="media"><img src="${e.img}" alt="" loading="lazy"><span class="badge">${esc(e.artist ? AR[e.artist].tag : g.name)}</span>${heartBtn(e.id, e.title)}</div>
       <div class="body">
-        <div class="row"><h3><a class="card-link" href="event.html?id=${e.id}">${esc(e.title)}</a></h3><span class="date">${fmt(e.date, { weekday: "short" })}, ${fmtShort(e.date)}</span></div>
+        <div class="row"><${opts.h || "h3"}><a class="card-link" href="event.html?id=${e.id}">${esc(e.title)}</a></${opts.h || "h3"}><span class="date">${fmt(e.date, { weekday: "short" })}, ${fmtShort(e.date)}</span></div>
         ${opts.venue ? `<p class="desc" style="-webkit-line-clamp:1"><span class="card-time">${e.start}</span> · ${esc(e.artist ? e.subtitle + " · " : "")}${esc(venueName(e.venue))}</p>` : `<p class="desc">${esc(e.blurb)}</p>`}
+        ${opts.quiet ? `<div class="foot"><span class="price">${e.price === 0 ? "Free" : money(e.price)}</span><span class="card-go" aria-hidden="true">${I.arrowR}</span></div>` : ""}
         ${opts.buy ? `<div class="foot"><span class="price">${money(e.price)}</span><a class="btn btn-primary btn-sm" href="event.html?id=${e.id}">${e.price === 0 ? "Reserve" : "Get tickets"}</a></div>` : ""}
       </div>
     </article>`;
