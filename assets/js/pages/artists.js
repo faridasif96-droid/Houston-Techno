@@ -1,7 +1,7 @@
 HT.page((main) => {
   const { D, AR, EV, esc, artistCard, fmtLong } = HT;
   const star = AR.sonicflux;
-  const rising = ["voidwalker", "lunarorbit", "novalink", "staticdrift"].map((id) => AR[id]);
+  const rising = HT.risingArtists(4); // the same list the home page shows
   const k = (n) => `${(n / 1000).toFixed(1)}k`;
   let filter = "all";
 
@@ -20,7 +20,7 @@ HT.page((main) => {
     </section>
 
     <section class="section">
-      <div data-reveal><h2 class="section-title">Rising Artists</h2><p class="section-sub">Discover the emerging talent shaping the future of Houston Techno.</p></div>
+      <div data-reveal><h2 class="section-title">Rising Artists</h2><p class="section-sub">The fastest-growing names in Houston right now, all with shows on sale.</p></div>
       <div class="artist-grid" data-stagger>${rising.map((a) => artistCard(a, { isNew: true })).join("")}</div>
     </section>
 

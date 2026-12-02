@@ -9,7 +9,7 @@ HT.page((main) => {
   const nextIds = new Set(next.map((e) => e.id));
   // Rising: the fastest-growing artists (30-day follower growth) with shows on sale, skipping the hero's next shows.
   const RISE = D.rising || {};
-  const rising = onSaleArtists.filter((a) => RISE[a.id] && !nextIds.has(a.id)).sort((a, b) => RISE[b.id].growth - RISE[a.id].growth).slice(0, 4);
+  const rising = HT.risingArtists(4); // shared with the Artists page
   const countFor = (g) => upcoming.filter((e) => e.genre === g).length;
   // Coming up: the calendar grouped by season (monthly lists are too thin to browse).
   const SEASON = ["Winter", "Winter", "Spring", "Spring", "Spring", "Summer", "Summer", "Summer", "Fall", "Fall", "Fall", "Winter"];
@@ -126,18 +126,18 @@ HT.page((main) => {
       </section>
 
       <section class="section" aria-labelledby="rising-title">
-        <div class="section-head"><div><h2 class="section-title" id="rising-title">Rising artists</h2><p class="section-sub">New names breaking through in Houston, all with shows on sale.</p></div><a class="link-arrow" href="artists.html#all">All artists ${I.arrowR}</a></div>
-        <ol class="rc-grid">
+        <div class="section-head"><div><h2 class="section-title" id="rising-title">Rising artists</h2><p class="section-sub">New names breaking through in Houston, ranked by how fast their following is growing.</p></div><a class="link-arrow" href="artists.html#all">All artists ${I.arrowR}</a></div>
+        <div class="rc-row-wrap"><ol class="rc-grid">
           ${rising.map((a, i) => { const e = EV[a.id]; return `<li class="rc">
             <div class="rc-media"><img src="${a.img}" alt="" loading="lazy"><span class="rc-rank">#${i + 1}</span>${HT.heartBtn(a.id, a.name)}</div>
             <div class="rc-body">
               <span class="rc-tag">${esc(a.tag)}</span>
               <h3><a class="rc-link" href="event.html?id=${a.id}">${esc(a.name)}</a></h3>
               <p class="rc-why">${esc(RISE[a.id].reasons[0][1])}</p>
-              <span class="rc-next">${fmtShort(e.date)} · ${esc(venueName(e.venue))}</span>
+              <span class="rc-next"><span>${fmtShort(e.date)} · ${esc(venueName(e.venue))}</span><b>${e.price === 0 ? "Free" : "From " + money(e.price)}</b></span>
             </div>
           </li>`; }).join("")}
-        </ol>
+        </ol></div>
       </section>
 
       <section class="section" aria-labelledby="soon-title">
@@ -597,6 +597,11 @@ HT.page((main) => {
   upnextEl.classList.add("is-settling");
   setTimeout(() => upnextEl.classList.remove("is-settling"), calm ? 0 : 3500);
   if (window.HTWave) window.HTWave(main.querySelector(".hh-wave"));
+  /* ---------- Rising artists: phone row edge fade ---------- */
+  const rcRow = main.querySelector(".rc-grid"), rcWrap = rcRow.parentElement;
+  const rcEdge = () => rcWrap.classList.toggle("at-end", rcRow.scrollLeft + rcRow.clientWidth >= rcRow.scrollWidth - 4);
+  rcRow.addEventListener("scroll", rcEdge, { passive: true }); new ResizeObserver(rcEdge).observe(rcRow); rcEdge();
+
   /* ---------- Browse by genre: tempo range per tile, from the same map positions ---------- */
   main.querySelectorAll("[data-gbpm]").forEach((el2) => {
     const id = el2.dataset.gbpm, bpms = onSaleArtists.filter((a) => a.genre === id).map((a) => bpmAt(APOS[a.id]));

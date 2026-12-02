@@ -577,3 +577,24 @@
 }
 @media (max-width: 820px) { .gx-tile { flex-basis: 168px; } .gx-name { font-size: 20px; } }
 @media (prefers-reduced-motion: reduce) { .gx-tile img, .rc-media img { transition: none; } }
+
+/* ---------- Rising artists review fixes ---------- */
+/* 7. wider photos, so every image stays sharp on high-density screens */
+.rc-media { aspect-ratio: 16 / 9; }
+/* 3. reasons get three lines before trimming */
+.rc-why { -webkit-line-clamp: 3; }
+/* 5. next show and its price on one line */
+.rc-next { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.rc-next span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc-next b { flex-shrink: 0; color: var(--coral); }
+.rc-row-wrap { position: relative; }
+/* 2 + 6. phones: a sideways row of wider cards that keeps the reason */
+@media (max-width: 820px) {
+  .rc-grid { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; width: calc(100% + 2 * var(--gutter)); margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); scroll-padding-inline: var(--gutter); gap: 12px; }
+  .rc-grid::-webkit-scrollbar { display: none; }
+  .rc { flex: 0 0 260px; scroll-snap-align: start; }
+  .rc-why { display: -webkit-box; font-size: 14px; }
+  .rc-body h3 { font-size: 22px; }
+  .rc-row-wrap::after { content: ""; position: absolute; top: 0; bottom: 0; right: calc(var(--gutter) * -1); width: 48px; pointer-events: none; background: linear-gradient(90deg, transparent, var(--bg) 85%); transition: opacity .25s; }
+  .rc-row-wrap.at-end::after { opacity: 0; }
+}
