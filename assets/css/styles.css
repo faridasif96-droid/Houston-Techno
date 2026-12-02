@@ -916,7 +916,7 @@ mark { background: rgba(255, 126, 126, .28); color: inherit; border-radius: 3px;
 @media (prefers-reduced-motion: reduce) { .nav-genres-menu { animation: none; } }
 
 /* Narrow laptops and tablets: search shrinks to an icon so the links keep their room */
-@media (max-width: 1020px) {
+@media (max-width: 1120px) {
   .header-search { display: none; }
   .header-icons .search-btn { display: inline-flex; }
   .header-left { gap: 22px; }
@@ -1355,3 +1355,4 @@ mark { background: rgba(255, 126, 126, .28); color: inherit; border-radius: 3px;
   .sc-price { grid-area: price; justify-self: end; padding-right: 10px; font-size: 16px; }
   .sc-row .sc-icon-btn { grid-area: cal; justify-self: end; }
 }
+.sc-weekend.is-midweek span:first-child { color: var(--muted); }

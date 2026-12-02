@@ -133,24 +133,28 @@ HT.page((main) => {
     inMonth.forEach((e) => (byDay[e.date] = byDay[e.date] || []).push(e));
     const friOf = (iso) => { const d = HT.parseDate(iso), w = d.getDay(); if (w !== 5 && w !== 6 && w !== 0) return ""; d.setDate(d.getDate() - ((w + 2) % 7)); return isoOf(d); };
     const short = (iso) => fmt(iso, { month: "short", day: "numeric" });
-    let lastWk = "";
+    // Monday to Thursday of a weeknight's week
+    const monOf = (iso) => { const d = HT.parseDate(iso); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return isoOf(d); };
+    const blockOf = (iso) => friOf(iso) || `mid-${monOf(iso)}`;
+    const span = (a, b) => `${short(a)}–${a.slice(5, 7) === b.slice(5, 7) ? HT.parseDate(b).getDate() : short(b)}`;
+    let lastBlock = "";
     list.innerHTML = inMonth.length ? Object.entries(byDay).map(([d, es]) => {
-      const wk = friOf(d);
+      const block = blockOf(d);
       let marker = "";
-      if (wk && wk !== lastWk) {
-        const sun = HT.parseDate(wk); sun.setDate(sun.getDate() + 2);
-        const n = inMonth.filter((e) => friOf(e.date) === wk).length;
-        const sameMonth = wk.slice(5, 7) === isoOf(sun).slice(5, 7);
-        marker = `<div class="sc-weekend"><span>Weekend · ${short(wk)}–${sameMonth ? sun.getDate() : short(isoOf(sun))}</span><span>${n} show${n === 1 ? "" : "s"}</span></div>`;
+      if (block !== lastBlock) {
+        const n = inMonth.filter((e) => blockOf(e.date) === block).length;
+        const mid = block.startsWith("mid-"), from = mid ? block.slice(4) : block, to = HT.parseDate(from);
+        to.setDate(to.getDate() + (mid ? 3 : 2));
+        marker = `<div class="sc-weekend${mid ? " is-midweek" : ""}"><span>${mid ? "Midweek" : "Weekend"} · ${span(from, isoOf(to))}</span><span>${n} show${n === 1 ? "" : "s"}</span></div>`;
       }
-      lastWk = wk || lastWk;
+      lastBlock = block;
       return `${marker}<section class="sc-night" id="day-${d}" tabindex="-1" aria-labelledby="h-${d}">
         <div class="sc-night-head"><h3 id="h-${d}">${HT.fmtDay(d)}${rel(d) ? ` <span class="sc-rel">${rel(d)}</span>` : ""}</h3>
           <button class="sc-icon-btn" type="button" data-share="${d}" aria-label="Share ${esc(HT.fmtDay(d))}">${ICON_SHARE}</button></div>
         ${es.map((e) => { const mk = mineOf(e, t, s); return `<div class="sc-row${mk ? ` is-${mk}` : ""}">
           <img src="${e.img}" alt="" loading="lazy">
           <span class="sc-time">${e.start}</span>
-          <span class="sc-info"><a class="sc-row-link" href="event.html?id=${e.id}">${esc(e.title)}</a><span>${esc(e.artist ? `${e.subtitle} · ` : "")}${esc(venueName(e.venue))} · ${esc(styleOf(e))}</span>${mk ? `<span class="sc-tag">${mk === "ticket" ? `${I.ticket}Your ticket` : `${I.heartSm}Saved`}</span>` : ""}</span>
+          <span class="sc-info"><a class="sc-row-link" href="event.html?id=${e.id}" aria-label="${esc(`${e.title}, ${e.start}, ${venueName(e.venue)}, ${styleOf(e)}, ${e.price === 0 ? "free" : money(e.price)}${mk === "ticket" ? ", you have tickets" : mk === "saved" ? ", saved" : ""}`)}">${esc(e.title)}</a><span>${esc(e.artist ? `${e.subtitle} · ` : "")}${esc(venueName(e.venue))} · ${esc(styleOf(e))}</span>${mk ? `<span class="sc-tag">${mk === "ticket" ? `${I.ticket}Your ticket` : `${I.heartSm}Saved`}</span>` : ""}</span>
           <span class="sc-price">${e.price === 0 ? "Free" : money(e.price)}</span>
           <button class="sc-icon-btn" type="button" data-remind="${e.id}" aria-label="Add ${esc(e.title)} to your calendar, with a reminder the day before">${ICON_ADD}</button>
         </div>`; }).join("")}
@@ -252,7 +256,7 @@ HT.page((main) => {
     if (i >= queue.length) { stopListen(); HT.toast("That's the month. Pick a night to go to."); return; }
     qi = i; const e = queue[i];
     audio.src = `assets/audio/${e.genre}.mp3`; audio.volume = 0.85; audio.currentTime = 0;
-    audio.play().then(() => { player.classList.remove("is-paused"); }, () => { stopListen(); HT.toast("Your browser blocked audio. Press play again."); });
+    audio.play().then(() => setPaused(false), () => { stopListen(); HT.toast("Your browser blocked audio. Press play again."); });
     now.innerHTML = `<b>${HT.fmtDay(e.date).replace(/,.*$/, "")}, ${fmt(e.date, { month: "short", day: "numeric" })}</b> · ${esc(e.title)} · ${esc(styleOf(e))} <span class="sc-player-n">${i + 1} of ${queue.length}</span>`;
     cal.querySelectorAll(".sc-day.is-playing").forEach((d) => d.classList.remove("is-playing"));
     cal.querySelector(`.sc-day[data-iso="${e.date}"]`)?.classList.add("is-playing");
@@ -264,15 +268,22 @@ HT.page((main) => {
     const step = (t) => { const k = Math.min(1, (t - t0) / 900); audio.volume = v0 * (1 - k); if (k < 1) fadeR = requestAnimationFrame(step); else playAt(qi + 1); };
     fadeR = requestAnimationFrame(step);
   }
-  function togglePause() {
+  const ICON_PAUSE = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg>';
+  const ICON_PLAY = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg>';
+  function setPaused(on) {
     const b = player.querySelector('[data-p="pause"]');
-    if (audio.paused) { audio.play(); player.classList.remove("is-paused"); b.setAttribute("aria-label", "Pause"); clipT = setTimeout(fadeToNext, Math.max(0, (CLIP - 1 - audio.currentTime) * 1000)); }
-    else { audio.pause(); clearTimeout(clipT); cancelAnimationFrame(fadeR); player.classList.add("is-paused"); b.setAttribute("aria-label", "Play"); }
+    player.classList.toggle("is-paused", on);
+    b.setAttribute("aria-label", on ? "Play" : "Pause");
+    b.innerHTML = on ? ICON_PLAY : ICON_PAUSE;
+  }
+  function togglePause() {
+    if (audio.paused) { audio.play(); setPaused(false); clipT = setTimeout(fadeToNext, Math.max(0, (CLIP - 1 - audio.currentTime) * 1000)); }
+    else { audio.pause(); clearTimeout(clipT); cancelAnimationFrame(fadeR); setPaused(true); }
   }
   function stopListen() {
     if (!listening && player.hidden) return;
     listening = false; clearTimeout(clipT); cancelAnimationFrame(fadeR); audio.pause();
-    player.hidden = true; player.classList.remove("is-paused");
+    player.hidden = true; setPaused(false);
     listenBtn.setAttribute("aria-pressed", "false"); listenBtn.querySelector("span").textContent = "Play this month";
     cal.querySelectorAll(".sc-day.is-playing").forEach((d) => d.classList.remove("is-playing"));
   }
@@ -281,7 +292,7 @@ HT.page((main) => {
   async function share(iso) {
     const url = `${location.origin}${location.pathname}?day=${iso}`;
     const es = inMonth.filter((e) => e.date === iso), text = `${HT.fmtDay(iso)}: ${es.map((e) => e.title).join(", ")} in Houston`;
-    if (navigator.share) { try { await navigator.share({ title: "Houston Techno", text, url }); } catch (err) { /* closed */ } return; }
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) { try { await navigator.share({ title: "Houston Techno", text, url }); } catch (err) { /* closed */ } return; }
     try { await navigator.clipboard.writeText(url); HT.toast("Link copied. Send it to whoever's coming."); }
     catch (err) { HT.toast(`Copy this link: ${url}`); }
   }
