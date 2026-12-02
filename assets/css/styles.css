@@ -954,8 +954,8 @@ mark { background: rgba(255, 126, 126, .28); color: inherit; border-radius: 3px;
 /* ---------- Help page ---------- */
 .help { display: grid; grid-template-columns: 220px minmax(0, 720px); gap: 56px; align-items: start; }
 .help-toc { position: sticky; top: calc(var(--header-h) + 24px); display: flex; flex-direction: column; }
-.help-toc a { display: flex; align-items: center; min-height: 40px; padding-left: 14px; border-left: 2px solid var(--line); color: var(--muted); font-size: 15px; transition: color .2s, border-color .2s; }
-.help-toc a:hover { color: var(--text); border-color: var(--coral); }
+.help-toc a { display: flex; align-items: center; min-height: 40px; color: var(--muted); font-size: 15px; transition: color .2s; }
+.help-toc a:hover { color: var(--coral); }
 .help-body section { scroll-margin-top: calc(var(--header-h) + 24px); padding-bottom: 40px; margin-bottom: 40px; border-bottom: 1px solid var(--line); }
 .help-body section:last-child { border-bottom: 0; }
 .help-body h2 { font-family: var(--font-title); font-weight: 400; font-size: 28px; margin-bottom: 14px; }
