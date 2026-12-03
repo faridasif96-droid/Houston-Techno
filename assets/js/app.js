@@ -162,8 +162,9 @@
         let left = count;
         state.orders.filter((o) => o.status === "upcoming" && o.items.some((i) => i.eventId === id)).sort((a, b) => String(b.placed || "").localeCompare(String(a.placed || ""))).forEach((o) => {
           if (!left) return;
-          o.items.filter((i) => i.eventId === id).forEach((i) => { const take = Math.min(i.qty, left); i.qty -= take; left -= take; });
-          if (o.items.every((i) => i.qty === 0)) { o.status = "cancelled"; o.items.forEach((i) => (i.qty = i.qty || 1)); } else o.items = o.items.filter((i) => i.qty > 0);
+          const was = o.items.map((i) => i.qty);
+          o.items.filter((i) => i.eventId === id).forEach((i) => { const take = Math.min(i.qty, left); i.qty -= take; left -= take; o.released = (o.released || 0) + take; });
+          if (o.items.every((i) => i.qty === 0)) { o.status = "cancelled"; o.items.forEach((i, k) => (i.qty = was[k])); delete o.released; } else o.items = o.items.filter((i) => i.qty > 0);
         });
         save();
         return before;
@@ -309,7 +310,7 @@
         <div class="row"><${opts.h || "h3"}><a class="card-link" href="event.html?id=${e.id}">${esc(e.title)}</a></${opts.h || "h3"}><span class="date">${(opts.rel && relDay(e.date)) || `${fmt(e.date, { weekday: "short" })}, ${fmtShort(e.date)}`}</span></div>
         ${opts.venue ? `<p class="desc" style="-webkit-line-clamp:1"><span class="card-time">${time(e.start)}</span> · ${esc(venueName(e.venue))}${e.artist && e.subtitle ? ` · ${esc(e.subtitle)}` : ""}</p>` : `<p class="desc">${esc(e.blurb)}</p>`}
         ${opts.quiet ? `<div class="foot">${held ? `<span class="going">You're going · ${held} ${unit}${held === 1 ? "" : "s"}</span>` : `<span class="price">${e.price === 0 ? "Free" : money(e.price)}</span>`}<span class="card-go" aria-hidden="true">${I.arrowR}</span></div>` : ""}
-        ${opts.buy && !isUpcoming(e) ? `<div class="foot"><span class="price muted">Ended</span></div>` : opts.buy ? (opts.going ? `<div class="foot"><span class="going">You're going · ${opts.going} ${unit}${opts.going === 1 ? "" : "s"}</span><a class="btn btn-outline btn-sm" href="orders.html#t-${e.id}">Your ${unit}${opts.going === 1 ? "" : "s"}<span class="sr-only"> for ${esc(e.title)}</span></a></div>` : `<div class="foot"><span class="price">${e.price === 0 ? "Free" : money(e.price)}</span><a class="btn btn-primary btn-sm" href="event.html?id=${e.id}">${e.price === 0 ? "Reserve" : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></a></div>`) : ""}
+        ${opts.buy && !isUpcoming(e) ? `<div class="foot"><span class="price muted">Ended</span></div>` : opts.buy ? (opts.going ? `<div class="foot"><span class="going">You're going · ${opts.going} ${unit}${opts.going === 1 ? "" : "s"}</span><a class="btn btn-ghost btn-sm" href="orders.html#t-${e.id}">Your ${unit}${opts.going === 1 ? "" : "s"}<span class="sr-only"> for ${esc(e.title)}</span></a></div>` : `<div class="foot"><span class="price">${e.price === 0 ? "Free" : money(e.price)}</span><a class="btn btn-primary btn-sm" href="event.html?id=${e.id}">${e.price === 0 ? "Reserve" : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></a></div>`) : ""}
       </div>
     </article>`;
   }
@@ -336,7 +337,7 @@
           <div><span class="label">Venue</span><strong>${esc(venueName(e.venue))}</strong></div>
           <div><span class="label">${e.price === 0 ? "Spots" : "Tickets"}</span><strong>${(it.tiers || [it]).map((x) => `${x.qty} × ${(it.tiers || []).length > 1 ? tierShort(e, x.tier) : seatOf(e, x.tier)}`).join(" · ")}</strong></div>
         </div>
-        <div class="barcode" role="img" aria-label="Ticket barcode for order ${esc(o.id)}">${bars}</div>
+        <div class="barcode" role="img" aria-label="${e.price === 0 ? "Reservation barcode for" : "Ticket barcode for order"} ${esc(o.id)}">${bars}</div>
         ${entryOf(e) ? `<p class="ticket-entry">${(it.tiers || [it]).reduce((s, x) => s + x.qty, 0) > 1 ? `This code admits ${(it.tiers || [it]).reduce((s, x) => s + x.qty, 0)} · ` : ""}${esc(entryOf(e))}</p>` : ""}
         <span class="ticket-id">${e.price === 0 ? "Reservation" : "Order"} ${esc(o.id)} · <a href="help.html?order=${encodeURIComponent(o.id)}#contact">Problem with this ${e.price === 0 ? "reservation" : "order"}?</a></span>
       </div>
@@ -347,7 +348,7 @@
     const held = orders.upcoming().flatMap((o) => orders.shows(o).map((x) => ({ order: o.id, show: x.e.title, date: x.e.date, start: x.e.start, venue: venueName(x.e.venue), tickets: x.tiers.map((t) => `${t.qty} × ${seatOf(x.e, t.tier)}`).join(", ") })));
     const show = (id) => (EV[id] ? `${EV[id].title}, ${EV[id].date}` : id);
     const readable = state.orders.map((o) => ({ order: o.id, placed: o.placed, status: o.status === "cancelled" ? (orders.total(o) === 0 ? "released" : "refunded") : o.status === "completed" ? "past" : o.status, total: orders.total(o), lines: o.items.map((i) => ({ show: show(i.eventId), type: EV[i.eventId] ? seatOf(EV[i.eventId], i.tier) : i.tier, qty: i.qty })) }));
-    const blob = new Blob([JSON.stringify({ exported: localISO(), tickets: held, profile: state.profile, settings: { fridayEmail: !!(state.prefs && state.prefs.newsletter), fridayEmailTo: state.prefs && state.prefs.newsletter ? (state.prefs.newsletterEmail || state.profile.email || "") : "" }, cart: state.cart.map((i) => ({ show: show(i.eventId), type: EV[i.eventId] ? seatOf(EV[i.eventId], i.tier) : i.tier, qty: i.qty })), saved: state.wishlist.map(show), follows: state.follows, recentSearches: state.recent || [], orders: readable }, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ exported: localISO(), restore: state, tickets: held, profile: state.profile, settings: { fridayEmail: !!(state.prefs && state.prefs.newsletter), fridayEmailTo: state.prefs && state.prefs.newsletter ? (state.prefs.newsletterEmail || state.profile.email || "") : "" }, cart: state.cart.map((i) => ({ show: show(i.eventId), type: EV[i.eventId] ? seatOf(EV[i.eventId], i.tier) : i.tier, qty: i.qty })), saved: state.wishlist.map(show), follows: state.follows, recentSearches: state.recent || [], orders: readable }, null, 2)], { type: "application/json" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `houston-techno-${localISO()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
   function calendarFile(evs, file) {
@@ -611,7 +612,7 @@
     if (!groups.length) return;
     const mq = matchMedia("(max-width: 820px)");
     // wide screens: open lists whose headings aren't buttons; phones: tap-to-open sections
-    const sync = () => groups.forEach((d) => { const sm = d.querySelector("summary"); d.open = !mq.matches; sm.tabIndex = mq.matches ? 0 : -1; if (mq.matches) { sm.removeAttribute("role"); sm.setAttribute("aria-label", `${sm.textContent.trim()} links`); } else { sm.setAttribute("role", "none"); sm.removeAttribute("aria-label"); } });
+    const sync = () => groups.forEach((d) => { const sm = d.querySelector("summary"); d.open = !mq.matches; sm.tabIndex = mq.matches ? 0 : -1; if (mq.matches) { sm.removeAttribute("role"); sm.setAttribute("aria-label", `${sm.textContent.trim()} links`); } else { sm.setAttribute("role", "none"); sm.removeAttribute("aria-label"); } const h = d.previousElementSibling; if (h && h.tagName === "H2") h.hidden = mq.matches; });
     groups.forEach((d) => d.querySelector("summary").addEventListener("click", (e) => { if (!mq.matches) e.preventDefault(); }));
     mq.addEventListener("change", sync); sync();
     const slot = $(".ft-news-slot");
@@ -718,22 +719,26 @@
     [/\b(this )?weekend\b/, () => { const wd = today.getDay(), a = wd === 6 ? -1 : wd === 0 ? -2 : 5 - wd; return [Math.max(0, a), a + 2]; }],
     [/\bnext week\b/, () => { const toMon = ((8 - today.getDay()) % 7) || 7; return [toMon, toMon + 6]; }],
     [/\bthis week\b/, () => [0, 6 - ((today.getDay() + 6) % 7)]],
-    [/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* (\d{1,2})\b/, (m) => {
-      const mo = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"].indexOf(m[1]);
-      let d = new Date(today.getFullYear(), mo, +m[2]); if (d < today) d = new Date(today.getFullYear() + 1, mo, +m[2]);
+    [/\b(?:(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* (\d{1,2})(?:st|nd|rd|th)?|(\d{1,2})(?:st|nd|rd|th)? (?:of )?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|(\d{1,2})\/(\d{1,2}))\b/, (m) => {
+      const MO = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+      const mo = m[1] ? MO.indexOf(m[1]) : m[4] ? MO.indexOf(m[4]) : +m[5] - 1, day = +(m[2] || m[3] || m[6]);
+      const at = (y) => { const d = new Date(y, mo, day); return d.getMonth() === mo ? d : null; };
+      let d = at(today.getFullYear()); if (!d) return null; if (d < today) d = at(today.getFullYear() + 1) || d;
       const n = Math.round((d - today) / 864e5); return [n, n];
     }],
   ];
   function searchAll(q) {
-    let range = null, rest = norm(q);
+    // dates are read before the rest is normalised, so "12/25" keeps its slash
+    let range = null, rest = String(q).toLowerCase().replace(/&/g, " and ").replace(/['’]/g, "").replace(/[^a-z0-9/]+/g, " ").trim();
     let when = "";
-    for (const [re, fn] of TIME_WORDS) { const m = rest.match(re); if (m) { range = fn(m); when = m[0]; rest = rest.replace(re, " ").trim(); break; } }
+    for (const [re, fn] of TIME_WORDS) { const m = rest.match(re); if (m) { range = fn(m); if (!range) continue; when = m[0]; rest = rest.replace(re, " ").trim(); break; } }
+    rest = norm(rest);
     let terms = searchTerms(rest);
     if (terms.every((w) => ["and", "the", "of", "a", "at"].includes(w))) terms = [];
     const inRange = (e) => { if (!range) return true; const n = Math.round((parseDate(e.date) - today) / 864e5); return n >= range[0] && n <= range[1]; };
     if (!terms.length && range) {
       const events = upcomingEvents().filter(inRange).map((e) => ({ ...e, _score: 1 }));
-      return { events, artists: [], genres: [], venues: [], terms: [], when };
+      return { events, artists: [], genres: [], venues: [], terms: [], when, range };
     }
     if (!terms.length) return { events: [], artists: [], genres: [], venues: [], terms };
     const rank = (list, fields, name, tie) => list.map((x) => { scoreOf.exact = false; const sc = scoreOf(terms, fields(x), name(x)); return [x, sc, scoreOf.exact]; }).filter(([, sc]) => sc > 0).sort((p1, p2) => p2[2] - p1[2] || p2[1] - p1[1] || tie(p1[0], p2[0])).map(([x, sc, ex]) => Object.assign(x, { _score: sc, _exact: ex }));
@@ -748,9 +753,9 @@
     const genres = rank(D.genres.map((x) => ({ ...x })), (g) => [[g.name, 5], [family(g.id), 3]], (g) => g.name, () => 0);
     const venues = rank(Object.entries(D.venues).map(([id, v]) => ({ id, ...v })), (v) => [[v.name, 5], [v.area, 3]], (v) => v.name, () => 0);
     // with a time word, only shows answer the question ("house this weekend")
-    if (range) return { events, artists: [], genres: [], venues: [], terms, when };
+    if (range) return { events, artists: [], genres: [], venues: [], terms, when, range };
     const help = HELP.map(([id, t, k]) => ({ id, t, _score: scoreOf(terms, [[t, 5], [k, 3]], t) })).filter((h) => h._score > 0).sort((a, b) => b._score - a._score);
-    return { events, artists, genres, venues, help, terms };
+    return { events, artists, genres, venues, help, terms, when, range };
   }
   // a mistyped link or name ("kinetk"): the show whose id or title is within two letters
   function closestEvent(q) {
@@ -827,7 +832,7 @@
     [...document.body.children].forEach((el) => { if (el !== drawer && !el.classList.contains("drawer-backdrop") && !el.classList.contains("toast-wrap") && el.tagName !== "SCRIPT") el.inert = open; });
     $$("[data-drawer]").forEach((b) => b.setAttribute("aria-expanded", open));
     if (open) { drawerOpener = document.activeElement; $(".drawer-close")?.focus(); }
-    else if (drawerOpener && drawerOpener.focus) { drawerOpener.focus(); drawerOpener = null; }
+    else { const back = drawerOpener && drawerOpener !== document.body && drawerOpener.isConnected ? drawerOpener : $(".m-menu"); back?.focus(); drawerOpener = null; }
   }
   // Genres menu in the header: opens on hover with a mouse, on click, and with the keyboard; Escape closes it.
   function setupGenresMenu() {

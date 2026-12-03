@@ -26,12 +26,14 @@ HT.page((main) => {
   main.innerHTML = `
     <div data-reveal><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><span aria-current="page">Help</span></nav><h1 class="page-title">Help</h1></div>
     <div class="help">
-      <div class="help-jump"><label for="help-jump">Jump to</label><span class="help-jump-row"><select class="select" id="help-jump">${parts.map(([id, t]) => `<option value="${id}">${esc(t)}</option>`).join("")}</select><button type="button" class="btn btn-ghost" id="help-go">Go</button></span></div>
+      <div class="help-jump"><label for="help-jump">Jump to</label><span class="help-jump-row"><select class="select" id="help-jump">${parts.map(([id, t]) => `<option value="${id}">${esc(t)}</option>`).join("")}</select></span></div>
       <nav class="help-toc" aria-label="On this page">${parts.map(([id, t]) => `<a href="#${id}">${esc(t)}</a>`).join("")}</nav>
       <div class="help-body">${parts.map(([id, t, body]) => `${FOLD.includes(id) ? `<div class="help-fold" id="${id}"><h2 id="${id}-h"><button type="button" class="help-fold-btn" aria-expanded="false" aria-controls="${id}-b">${esc(t)}</button></h2><div class="help-fold-body" id="${id}-b" hidden>${body}</div></div>` : `<div class="help-sec" id="${id}"><h2 id="${id}-h">${esc(t)}</h2>${body}</div>`}`).join("")}</div>
     </div>`;
   const jump = (id) => { const el = document.getElementById(id); openFold(el); el.scrollIntoView({ block: "start" }); history.replaceState(null, "", `#${id}`); el.querySelector("h2").setAttribute("tabindex", "-1"); el.querySelector("h2").focus({ preventScroll: true }); };
-  main.querySelector("#help-go").addEventListener("click", () => jump(main.querySelector("#help-jump").value));
+  let arrowAt = 0;
+  main.querySelector("#help-jump").addEventListener("keydown", (e) => { if (/^Arrow|^Page|^Home$|^End$/.test(e.key)) arrowAt = Date.now(); });
+  main.querySelector("#help-jump").addEventListener("change", (e) => { if (Date.now() - arrowAt > 150) jump(e.target.value); });
   main.querySelector("#help-jump").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); jump(e.target.value); } });
   // SA4-13: the contents list shows where you're reading
   if ("IntersectionObserver" in window) {

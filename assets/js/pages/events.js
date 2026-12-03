@@ -194,7 +194,7 @@ HT.page((main) => {
     const onlySaved = st.saved && on.length === 1;
     return `<div class="empty ev-empty">${onlySaved ? I.heartSm : I.cal}<h3>${onlySaved ? "No saved shows yet" : "No shows match all of these"}</h3>
       <p>${onlySaved ? "Tap the heart on any show to keep it here." : "Remove a filter to see more."}</p>
-      <div class="ev-empty-chips">${on.map(([k, l]) => `<button class="chip" type="button" data-drop="${k}" aria-label="Remove ${esc(l)}">${esc(l)} ${I.close || "×"}</button>`).join("")}${on.length > 1 ? `<button class="btn btn-outline" type="button" data-reset>Clear all filters</button>` : ""}</div></div>`;
+      <div class="ev-empty-chips">${on.map(([k, l]) => `<button class="chip" type="button" data-drop="${k}" aria-label="Remove ${esc(l)}">${esc(l)} ${I.close || "×"}</button>`).join("")}${on.length > 1 ? `<button class="btn btn-ghost" type="button" data-reset>Clear all filters</button>` : ""}</div></div>`;
   }
   const clearRange = () => { st.from = st.to = st.label = ""; main.querySelector("[data-range-clear]")?.remove(); };
   // after a filter change, bring the top of the results back into view if the list was scrolled past
@@ -226,15 +226,16 @@ HT.page((main) => {
     grid.querySelectorAll(".event-card")[from]?.querySelector(".card-link")?.focus();
   });
   // the batch follows the column count when the window is resized
-  // the first batch was a guess before the grid existed: now measure it
-  if (!grew && st.shown !== batch()) { st.shown = batch(); draw(); }
-  let lastCols = cols();
+  let lastCols = 0;
   new ResizeObserver(() => { const n = cols(); if (n !== lastCols) { lastCols = n; st.shown = Math.max(st.shown, batch()); draw(); } }).observe(grid);
 
   // with Saved on, un-saving a show takes it off the list
   document.addEventListener("ht:wish", () => { if (st.saved) draw(); });
 
   draw();
+  // the first batch was a guess before the grid existed: now measure it
+  lastCols = cols();
+  if (!grew && st.shown !== batch()) { st.shown = batch(); draw(); }
   const nav = performance.getEntriesByType("navigation")[0];
   function filteredView() { return !!(st.collection || st.genre || st.from || st.free || st.saved || st.when !== "all"); }
   if ((filteredView() || location.hash === "#upcoming") && !(nav && nav.type === "back_forward")) setTimeout(() => main.querySelector("#upcoming").scrollIntoView(), 60);

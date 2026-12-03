@@ -62,17 +62,17 @@ HT.page((main) => {
         <img src="${g.thumb}" alt="" loading="lazy">
         <div class="acc-f-txt"><a class="acc-f-link" href="genre.html?g=${g.id}">${esc(g.name)}</a><span>${n} upcoming show${n === 1 ? "" : "s"}</span></div>
         <button class="ar-follow acc-fbtn" type="button" data-gfollow="${g.id}" aria-pressed="true" aria-label="Follow ${esc(g.name)}"><span class="on">Following</span><span class="off">Follow</span></button></li>`; };
-      const block = (title, list, render, empty, suggest = "") => `<section class="acc-fblock" data-reveal><h2 class="acc-h2">${title} <span>${list.length}</span></h2>${list.length ? `<ul class="acc-flist">${list.map(render).join("")}</ul>` : `<p class="acc-empty">${empty}</p>${suggest}`}</section>`;
+      const block = (title, list, render, empty, suggest = "") => `<section class="acc-fblock" data-reveal><h2 class="acc-h2">${title} <span>${list.length}</span></h2>${list.length ? `<ul class="acc-flist">${list.map(render).join("")}</ul>` : `<p class="acc-empty"><span>${empty}</span></p>${suggest}`}</section>`;
       return `${head("Following")}
-        ${block("Artists", as, artist, `You don't follow any artists yet. A few to start with, or <a href="artists.html">see all artists</a>:`, `<ul class="acc-flist acc-suggest">${HT.D.artists.filter((a) => nextOf(a)).sort((a, b) => b.followers - a.followers).slice(0, 4).map(artist).join("")}</ul>`)}
-        ${block("Genres", gs, genre, "You don't follow any genres yet. Pick one to hear about its new shows:", `<ul class="acc-flist acc-suggest">${HT.D.genres.map((g) => genre(g).replace('aria-pressed="true"', 'aria-pressed="false"')).join("")}</ul>`)}`;
+        ${block("Artists", as, artist, `You don't follow any artists yet. A few to start with, or <a href="artists.html">see all artists</a>.`, `<ul class="acc-flist acc-suggest">${HT.D.artists.filter((a) => nextOf(a)).sort((a, b) => HT.sortByDate(nextOf(a), nextOf(b))).slice(0, 4).map(artist).join("")}</ul>`)}
+        ${block("Genres", gs, genre, "You don't follow any genres yet. Pick one to hear about its new shows.", `<ul class="acc-flist acc-suggest">${HT.D.genres.map((g) => genre(g).replace('aria-pressed="true"', 'aria-pressed="false"')).join("")}</ul>`)}`;
     },
     settings: () => `${head("Settings")}
       <div class="panel" data-reveal><h2>Email</h2>
         <div class="setting-row"><div><strong>Friday email</strong><p id="nl-desc">New shows every Friday${(s.prefs.newsletterEmail || s.profile.email) ? `, to ${esc(s.prefs.newsletterEmail || s.profile.email)}` : ". Add your email in Profile first"}.</p></div><button class="switch" role="switch" aria-describedby="nl-desc" data-pref="newsletter" aria-checked="${!!s.prefs.newsletter}" aria-label="Friday email"></button></div>
       </div>
       <div class="panel acc-danger" data-reveal><h2>Erase your data</h2>
-        <div class="acc-export"><p class="acc-note">Keep a copy first: your tickets, saved shows, follows and orders as a file.</p><button class="btn btn-ghost" type="button" id="export">Download my data</button></div>
+        <div class="acc-export"><p class="acc-note">Keep a copy first: your tickets, saved shows, follows and orders as a file.</p><span class="acc-export-btns"><button class="btn btn-ghost" type="button" id="export">Download my data</button><button class="btn btn-ghost" type="button" id="import">Restore from a file</button><input type="file" id="import-file" accept=".json,application/json" hidden></span></div>
         <div class="danger-row"><p class="acc-note">Everything here is saved in this browser only. Erasing removes all of it and can't be undone.</p><button class="btn btn-danger" type="button" id="del">Erase data</button></div>
       </div>`,
   };
@@ -148,7 +148,22 @@ HT.page((main) => {
   }
 
   function bindSettings() {
-    pane.querySelector("#export").addEventListener("click", () => { HT.downloadData(); HT.toast("Your data was saved as a file"); });
+    pane.querySelector("#export").addEventListener("click", () => { HT.downloadData(); HT.toast("Your data was saved as a file. Restore from a file brings it back"); });
+    const file = pane.querySelector("#import-file");
+    pane.querySelector("#import").addEventListener("click", () => file.click());
+    file.addEventListener("change", () => {
+      const f = file.files[0]; file.value = ""; if (!f) return;
+      f.text().then((txt) => {
+        let data = null; try { data = JSON.parse(txt); } catch (err) { /* not JSON */ }
+        const st = data && data.restore;
+        if (!st || typeof st !== "object" || !Array.isArray(st.orders) || !Array.isArray(st.cart)) { HT.toast("That file isn't a Houston Techno download, so nothing changed"); return; }
+        HT.confirmDialog({ title: "Restore from this file?", body: `What's saved here now is replaced with your copy from ${/^\d{4}-\d\d-\d\d/.test(data.exported || "") ? HT.fmt(data.exported.slice(0, 10), { month: "long", day: "numeric", year: "numeric" }) : "this file"}.`, ok: "Restore" }).then((yes) => {
+          if (!yes) return;
+          try { localStorage.setItem("houston-techno:v1", JSON.stringify(st)); sessionStorage.setItem("ht:restored", "1"); } catch (err) { HT.toast("This browser blocked saving, so nothing changed"); return; }
+          location.reload();
+        });
+      });
+    });
     pane.querySelector("#del").addEventListener("click", async () => {
       const held = HT.orders.upcoming().flatMap((o) => HT.orders.shows(o)).filter((x) => HT.isUpcoming(x.e));
       const n = held.reduce((t, x) => t + x.qty, 0), first = held.map((x) => x.e).sort(HT.sortByDate)[0];
@@ -190,6 +205,12 @@ HT.page((main) => {
       HT.toast(on ? `Following ${GE[id].name}` : `Unfollowed ${GE[id].name}`, on ? null : { label: "Undo", onClick: () => { s.follows = [...follows().filter((x) => x !== id), id]; HT.save(); g.setAttribute("aria-pressed", "true"); recount(); } });
     }
   });
+  pane.addEventListener("click", (e) => {
+    const b = e.target.closest(".acc-suggest [data-follow], .acc-suggest [data-gfollow]"); if (!b) return;
+    const sel = b.dataset.follow ? `[data-follow="${b.dataset.follow}"]` : `[data-gfollow="${b.dataset.gfollow}"]`;
+    setTimeout(() => { draw(); pane.querySelector(sel)?.focus(); }, 0);
+  });
+  try { if (sessionStorage.getItem("ht:restored")) { sessionStorage.removeItem("ht:restored"); setTimeout(() => HT.toast("Restored from your file"), 300); } } catch (err) { /* storage blocked */ }
   document.addEventListener("ht:change", (e) => {
     pane.querySelectorAll("[data-pref]").forEach((sw) => sw.setAttribute("aria-checked", !!s.prefs[sw.dataset.pref]));
     const nl = pane.querySelector("#nl-desc"), to = s.prefs.newsletterEmail || s.profile.email;

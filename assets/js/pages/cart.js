@@ -4,7 +4,7 @@
    - cart.html?buy=<id>&tier=ga&qty=2   "Buy now" for one show; the rest of your cart is left alone */
 HT.page((main) => {
   const { EV, esc, money, venueName, fmt, tierPrice, I, upcomingEvents, eventCard } = HT;
-  const day = (iso) => HT.relDay(iso) || fmt(iso, { weekday: "short", month: "short", day: "numeric" });
+  const day = (iso) => (HT.relDay(iso) ? `${HT.relDay(iso)}, ${fmt(iso, { month: "short", day: "numeric" })}` : fmt(iso, { weekday: "short", month: "short", day: "numeric" }));
   let shownLines = []; // exactly what the page shows; checkout places these
   const params = new URLSearchParams(location.search);
   const asked = params.get("buy"), buyId = EV[asked] && HT.isUpcoming(EV[asked]) ? asked : "";
@@ -46,7 +46,7 @@ HT.page((main) => {
       return;
     }
     const t = totalsOf(lines), free = t.total === 0, paying = step === "pay";
-    const editable = !paying && !express;
+    const editable = !paying && !express, expressQty = !!express;
     const unit = free ? "spot" : "ticket";
     const heading = paying ? (free ? "Reserve" : "Checkout") : "Cart";
     document.title = `${heading} — Houston Techno`;
@@ -64,7 +64,7 @@ HT.page((main) => {
           return `<div class="cart-item${cont ? " cont" : ""}" data-idx="${i.idx ?? ""}">
             <a class="thumb" href="event.html?id=${e.id}" tabindex="-1" aria-hidden="true"><img src="${e.img}" alt=""></a>
             <div><h3><a href="event.html?id=${e.id}"${cont ? ' tabindex="-1"' : ""}>${esc(e.title)}</a></h3><div class="sub"><span class="nowrap">${day(e.date)} · ${HT.time(e.start)}</span><span class="cart-venue"> · <span class="nowrap">${esc(venueName(e.venue))}</span></span></div><span class="tier-tag">${tag(e, i.tier)}</span>${editable && !HT.cart.room(e.id) && lines.find((x) => x.eventId === e.id) === i ? `<span class="cap-note">${HT.orders.heldFor(e.id) ? `You hold ${HT.orders.heldFor(e.id)}. ` : ""}10 is the most per show</span>` : ""}</div>
-            ${editable ? `<div class="qty"><button type="button" class="minus" data-q="-1" aria-label="One fewer ${HT.tierShort(e, i.tier)} ticket for ${esc(e.title)}" ${i.qty <= 1 ? "disabled" : ""}>−</button><output aria-live="polite">${i.qty}</output><button type="button" class="plus" data-q="1" aria-label="One more ${HT.tierShort(e, i.tier)} ticket for ${esc(e.title)}" ${!HT.cart.room(e.id) ? "disabled" : ""}>+</button></div>` : `<div class="qty-ro">× ${i.qty}</div>`}
+            ${editable ? `<div class="qty"><button type="button" class="minus" data-q="-1" aria-label="One fewer ${HT.tierShort(e, i.tier)} ticket for ${esc(e.title)}" ${i.qty <= 1 ? "disabled" : ""}>−</button><output aria-live="polite">${i.qty}</output><button type="button" class="plus" data-q="1" aria-label="One more ${HT.tierShort(e, i.tier)} ticket for ${esc(e.title)}" ${!HT.cart.room(e.id) ? "disabled" : ""}>+</button></div>` : expressQty ? `<div class="qty"><button type="button" class="minus" data-xq="-1" aria-label="One fewer ticket" ${i.qty <= 1 ? "disabled" : ""}>−</button><output aria-live="polite">${i.qty}</output><button type="button" class="plus" data-xq="1" aria-label="One more ticket" ${i.qty >= room ? "disabled" : ""}>+</button></div>` : `<div class="qty-ro">× ${i.qty}</div>`}
             <div class="line">${e.price === 0 ? "Free" : money(tierPrice(e, i.tier) * i.qty)}</div>
             ${editable ? `<button type="button" class="trash" data-rm aria-label="Remove ${HT.tierShort(e, i.tier)}, ${esc(e.title)}">${I.trash}</button>` : "<span></span>"}
           </div>`;
@@ -102,6 +102,7 @@ HT.page((main) => {
       const btn = main.querySelector("#pay");
       if (btn.disabled) return;
       btn.disabled = true; btn.textContent = "Placing your order…";
+      main.querySelectorAll('.cart-dock [type="submit"]').forEach((b) => { b.disabled = true; b.textContent = "Placing…"; b.setAttribute("aria-busy", "true"); });
       // BF5-04: no way back to an editable cart while the order is being placed
       main.querySelectorAll(".back-btn").forEach((b) => { b.setAttribute("aria-disabled", "true"); b.style.pointerEvents = "none"; });
       setTimeout(() => {
@@ -122,6 +123,15 @@ HT.page((main) => {
       return;
     }
     if (ev.target.closest("[data-cart-back]")) { ev.preventDefault(); if (history.state && history.state.step === "pay") { history.back(); return; } step = "cart"; setURL(); draw(); main.querySelector("#go-pay")?.focus(); return; }
+    const xq = ev.target.closest("[data-xq]");
+    if (xq && express && !xq.disabled) {
+      express[0].qty = Math.max(1, Math.min(room, express[0].qty + +xq.dataset.xq));
+      history.replaceState(history.state, "", `cart.html?buy=${buyId}&tier=${express[0].tier}&qty=${express[0].qty}`);
+      draw();
+      const again = main.querySelector(`[data-xq="${xq.dataset.xq}"]`), other = main.querySelector(`[data-xq="${-xq.dataset.xq}"]`);
+      (again && !again.disabled ? again : other).focus();
+      return;
+    }
     const row = ev.target.closest(".cart-item");
     const q = ev.target.closest("[data-q]");
     if (q && row) {

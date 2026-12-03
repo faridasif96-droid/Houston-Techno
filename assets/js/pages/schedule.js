@@ -78,7 +78,7 @@ HT.page((main) => {
     <section class="panel sc-export" aria-labelledby="export-title">
       <h2 id="export-title">Every show in your calendar</h2>
       <p class="muted">Every show on sale in one calendar file, in Houston time.</p>
-      <div class="chip-row"><button class="btn btn-outline btn-sm" type="button" id="ics">Download all ${all.length} shows (.ics)</button></div>
+      <div class="chip-row"><button class="btn btn-ghost btn-sm" type="button" id="ics">Download all ${all.length} shows (.ics)</button></div>
     </section>`;
 
   const chips = main.querySelector("#mchips"), cal = main.querySelector("#cal"), list = main.querySelector("#list"), panel = main.querySelector("#sc-panel"), peek = main.querySelector("#peek");
@@ -176,7 +176,7 @@ HT.page((main) => {
     const month = mLabel(m, { month: "long" });
     return `<div class="empty"><h3>${mine ? `Nothing of yours in ${month}` : `No ${genre ? `${esc(GE[genre].name)} ` : ""}shows in ${month}`}</h3>
       ${mine && !evs.length ? `<p>Save a show with the heart, or buy tickets, and it shows up here.</p>` : ""}
-      ${nm ? `<button class="btn btn-outline" type="button" data-go="${months.indexOf(nm)}">See ${mLabel(nm, { month: "long" })}</button>` : (genre || mine) ? `<button class="btn btn-outline" type="button" data-all>Show every show</button>` : ""}</div>`;
+      ${nm ? `<button class="btn btn-ghost" type="button" data-go="${months.indexOf(nm)}">See ${mLabel(nm, { month: "long" })}</button>` : (genre || mine) ? `<button class="btn btn-ghost" type="button" data-all>Show every show</button>` : ""}</div>`;
   }
 
   // ---------- calendar: jump to a night; arrow keys move between nights; a preview on hover or focus ----------
@@ -359,6 +359,7 @@ HT.page((main) => {
   function renderNext() {
     const e = nextShow();
     if (!e) { nextEl.remove(); clearInterval(tick); return; }
+    nextEl.classList.toggle("is-listed", months[mi] === e.date.slice(0, 7));
     if (e.id !== shownId) {
       shownId = e.id;
       const yours = ticketIds().has(e.id);

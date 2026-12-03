@@ -3,6 +3,8 @@ HT.page((main) => {
   const { D, GE, esc, eventRow, artistCard, upcomingEvents, I } = HT;
   const OLD = { acid: "dnb", detroit: "melodic", "drum-and-bass": "dnb", "melodic-techno": "melodic" };
   if (!GE[HT.qs("g")] && OLD[(HT.qs("g") || "").toLowerCase()]) { location.replace(`genre.html?g=${OLD[HT.qs("g").toLowerCase()]}`); return; }
+  { const raw = (HT.qs("g") || "").trim().toLowerCase(), hit = !GE[HT.qs("g")] && raw && HT.D.genres.find((x) => x.id === raw || x.name.toLowerCase() === raw || x.name.toLowerCase().replace(/[^a-z]/g, "") === raw.replace(/[^a-z]/g, ""));
+    if (hit) { location.replace(`genre.html?g=${hit.id}`); return; } }
   const g = GE[HT.qs("g")];
   // "techno" is a family, not one genre: show all of it
   if (!g && (HT.qs("g") || "").toLowerCase() === "techno") { location.replace("search.html?q=techno"); return; }
@@ -44,10 +46,11 @@ HT.page((main) => {
   const beat = BEAT[g.id];
   const beatHTML = beat ? `<figure class="gn-beat" aria-label="The ${g.name} beat: kick, snare and hats over one bar"><figcaption aria-hidden="true">One bar of ${g.name}</figcaption><div class="gn-beat-grid">${beat.map((row, r) => `<div class="gn-beat-row" data-row="${["kick", "snare", "hats"][r]}"><span class="gn-beat-l" aria-hidden="true">${["Kick", "Snare", "Hats"][r]}</span>${[...row].map((c) => `<i${c === "x" ? ' class="on"' : ""}></i>`).join("")}</div>`).join("")}</div></figure>` : "";
   // the next night's headliner lends the spotlight their colour
-  const spotSig = (x) => (x && x.artist && HT.AR[x.artist].sig ? ` style="--gh:${HT.AR[x.artist].sig.hue};--gs:${HT.AR[x.artist].sig.sat}%"` : "");
+  const spotSig = (x) => (x && x.artist && HT.AR[x.artist].sig ? ` style="--gh:${HT.AR[x.artist].sig.hue};--gs:${capSat(HT.AR[x.artist].sig.hue, HT.AR[x.artist].sig.sat)}%"` : "");
   let seen = []; try { seen = JSON.parse(sessionStorage.getItem("ht:genres-seen") || "[]"); if (!seen.includes(g.id)) seen.push(g.id); sessionStorage.setItem("ht:genres-seen", JSON.stringify(seen)); } catch (err) { /* storage blocked */ }
   const allSeen = all.every((x) => seen.includes(x.id));
-  const hueVars = (x) => (x.sig ? ` style="--gh:${x.sig.hue};--gs:${x.sig.sat}%"` : "");
+  const capSat = (hue, sat) => (HT.nearCoral(hue) ? Math.min(sat, 15) : sat);
+  const hueVars = (x) => (x.sig ? ` style="--gh:${x.sig.hue};--gs:${capSat(x.sig.hue, x.sig.sat)}%"` : "");
   const spot = events[0], rest = events.slice(1), SHOWN = rest.length > 7 ? 5 : rest.length;
   const day = (iso) => HT.fmt(iso, { weekday: "short", month: "short", day: "numeric" });
   const held = spot && HT.orders.heldFor(spot.id);
@@ -57,13 +60,13 @@ HT.page((main) => {
       <img src="${g.hero}" alt="" fetchpriority="high">
       <div class="gn-copy">
         <nav class="breadcrumb gn-crumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><a href="events.html#upcoming">Events</a><span>›</span><span aria-current="page">${g.name}</span></nav>
-        ${s ? `<p class="gn-moods"><span class="gn-mood-w">${s.moods.map((m) => `<span>${m}</span>`).join("")}</span><span class="gn-bpm">${s.bpm} BPM</span></p>` : ""}
         <h1>${g.name}</h1>
+        ${s ? `<p class="gn-moods"><span class="gn-mood-w">${s.moods.map((m) => `<span>${m}</span>`).join("")}</span><span class="gn-bpm">${s.bpm} BPM</span></p>` : ""}
         <p class="gn-blurb">${esc(g.blurb)}</p>
         ${beatHTML}
         <div class="gn-actions">
           ${HT.soundBtn(g.id)}
-          <button class="ar-follow ar-follow-lg follow-btn" type="button" aria-pressed="${following()}" aria-label="Follow ${g.name}"><span class="on">Following</span><span class="off">Follow</span></button>
+          <button class="ar-follow follow-btn" type="button" aria-pressed="${following()}" aria-label="Follow ${g.name}"><span class="on">Following</span><span class="off">Follow</span></button>
         </div>
       </div>
     </section>

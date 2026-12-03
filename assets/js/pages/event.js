@@ -23,7 +23,9 @@ HT.page((main) => {
   const score = (x) => (x.artist && AR[x.artist].sig && s ? near(AR[x.artist]) : 40);
   const sameG = upcomingEvents().filter((x) => x.genre === e.genre && x.id !== e.id).sort((x, y) => score(x) - score(y));
   const close = s ? upcomingEvents().filter((x) => x.genre !== e.genre && x.artist && AR[x.artist].sig && near(AR[x.artist]) <= 30).sort((x, y) => near(AR[x.artist]) - near(AR[y.artist])) : [];
-  const related = [...sameG.slice(0, 2), ...close, ...sameG.slice(2)].slice(0, 4);
+  const bpmOf = (x) => (x.artist && AR[x.artist].sig ? AR[x.artist].sig.bpm : HT.GE[x.genre].sig ? parseInt(HT.GE[x.genre].sig.bpm) : 128), myBpm = s ? s.bpm : bpmOf(e);
+  const nearTempo = upcomingEvents().filter((x) => x.genre !== e.genre && !close.includes(x) && Math.abs(bpmOf(x) - myBpm) <= 10).sort((x, y) => Math.abs(bpmOf(x) - myBpm) - Math.abs(bpmOf(y) - myBpm) || HT.sortByDate(x, y));
+  const related = [...sameG.slice(0, 2), ...close, ...sameG.slice(2), ...nearTempo].slice(0, 4);
   // the section always links to the show's own genre
   const relG = g;
   // the faint wave behind the page top moves at this artist's tempo, with their texture
@@ -43,7 +45,7 @@ HT.page((main) => {
     <div class="detail"${s ? ` data-look="${s.look}" data-frame="${s.tex}"` : ""}>
       <div class="photo"><img src="${e.photo || e.img}" alt="${esc(e.title)}"${a && a.focus ? ` style="object-position:${a.focus}"` : ""}>${HT.heartBtn(e.id, e.title)}</div>
       <div data-reveal>
-        <span class="badge badge-solid">${a ? (a.tag === g.name ? g.name : `${esc(a.tag)} · ${g.name}`) : `${g.name} night`}</span>
+        <a class="badge badge-solid" href="genre.html?g=${g.id}">${a ? (a.tag === g.name ? g.name : `${esc(a.tag)} · ${g.name}`) : `${g.name} night`}<span class="sr-only">: more ${g.name}</span></a>
         <h1>${esc(e.title)}</h1>
         <p class="ev-sub">${a && e.subtitle ? `${esc(e.subtitle)} · ` : ""}${when} · ${HT.time(e.start)}–${HT.time(e.end)}</p>
 
@@ -69,7 +71,7 @@ HT.page((main) => {
               <div class="qty" role="group" aria-labelledby="qty-l"><button type="button" class="minus" data-q="-1" aria-label="One fewer ticket" disabled>−</button><output aria-live="polite">1</output><button type="button" class="plus" data-q="1" aria-label="One more ticket">+</button></div></div>
           </div>
           <div class="buy-row"><div><span class="label">Total</span><div class="total" id="total"></div><div class="total-fee" id="total-fee"></div></div>
-            <div class="buy-btns"><button type="button" class="btn btn-outline" id="add">Add to cart</button><button type="button" class="btn btn-primary" id="buy">Buy now</button></div></div>
+            <div class="buy-btns"><button type="button" class="btn btn-ghost" id="add">Add to cart</button><button type="button" class="btn btn-primary" id="buy">Buy now</button></div></div>
           <p class="ev-facts">Refunds only if the show is cancelled or moved. <a href="help.html#refunds">How refunds work</a></p>`}
         </div>
 
@@ -90,6 +92,7 @@ HT.page((main) => {
   if (past || (free && held >= 10)) return;
   const out = main.querySelector(".qty output"), minus = main.querySelector('[data-q="-1"]'), plus = main.querySelector('[data-q="1"]'), total = main.querySelector("#total");
   const atLimit = () => room() === 0;
+  let touched = qty > 1 || tier === "vip"; // a choice carried in from a link counts as chosen
   const limitNote = () => {
     const box = main.querySelector(".qty-tier"), inCart = HT.cart.held(e.id);
     box.querySelector(".ev-limit")?.remove();
@@ -107,6 +110,8 @@ HT.page((main) => {
   };
   const update = () => {
     limitNote(); if (sticky) check();
+    const barPrice = sticky && sticky.querySelector("strong");
+    if (barPrice && touched) barPrice.textContent = free ? `${qty} spot${qty === 1 ? "" : "s"}` : `${tier === "vip" ? "VIP" : "GA"} × ${qty} · ${money(tierPrice(e, tier) * qty + HT.lineFee(e, qty))}`;
     const max = Math.max(1, room());
     qty = Math.min(qty, max);
     out.textContent = qty; minus.disabled = qty <= 1; plus.disabled = qty >= max;
@@ -117,6 +122,7 @@ HT.page((main) => {
     main.querySelector("#total-fee").innerHTML = `Includes ${money(fee)} booking fee · <a href="help.html#fees">What's this?</a>`;
   };
   main.addEventListener("click", (ev) => {
+    if (ev.target.closest("[data-q], [data-tier]")) touched = true;
     const q = ev.target.closest("[data-q]"); if (q) { qty = Math.max(1, Math.min(10, qty + +q.dataset.q)); update(); }
     const t = ev.target.closest("[data-tier]"); if (t) { tier = t.dataset.tier; main.querySelectorAll("[data-tier]").forEach((b) => b.setAttribute("aria-pressed", b === t)); update(); }
   });

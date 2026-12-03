@@ -94,7 +94,7 @@ HT.page((main) => {
       <span class="unf-sub">${esc(tagOf(f))}${f.subtitle && f.artist ? " · " + esc(f.subtitle) : ""}</span>
       <div class="unf-count" aria-hidden="true"><span>Starts in</span>
         <b data-u="d">00</b><i>d</i><b data-u="h">00</b><i>h</i><b data-u="m">00</b><i>m</i></div>
-      <div class="unf-actions">${HT.orders.heldFor(f.id) ? `<a class="btn btn-outline btn-sm" href="orders.html#t-${f.id}">You're going · your ${f.price === 0 ? "spots" : "tickets"}</a>` : `<a class="btn btn-outline btn-sm" href="event.html?id=${f.id}">${f.price === 0 ? "Reserve free" : "Get tickets · " + money(f.price)}</a>`}${HT.heartBtn(f.id, f.title)}</div>`;
+      <div class="unf-actions">${HT.orders.heldFor(f.id) ? `<a class="btn btn-ghost btn-sm" href="orders.html#t-${f.id}">You're going · your ${f.price === 0 ? "spots" : "tickets"}</a>` : `<a class="btn btn-ghost btn-sm" href="event.html?id=${f.id}">${f.price === 0 ? "Reserve free" : "Get tickets · " + money(f.price)}</a>`}${HT.heartBtn(f.id, f.title)}</div>`;
     const target = HT.houstonDate(f.date, f.start), units = {};
     stageBody.querySelectorAll("[data-u]").forEach((b) => (units[b.dataset.u] = b));
     const step = () => {
@@ -173,7 +173,7 @@ HT.page((main) => {
           <span class="ag-info"><strong>${esc(e.title)}</strong><span class="ag-where"><span class="ag-time-inline">${HT.time(e.start)} · </span>${esc(e.artist ? AR[e.artist].tag : GE[e.genre].name)} · ${esc(venueName(e.venue))}${D.venues[e.venue] ? `, ${esc(D.venues[e.venue].area)}` : ""}</span></span>
           <span class="ag-time">${HT.time(e.start)}</span>
           ${HT.orders.heldFor(e.id) ? `<span class="ag-price going">${HT.going(e, HT.orders.heldFor(e.id), true)}</span>` : `<span class="ag-price">${e.price === 0 ? "Free" : money(e.price)}</span>`}
-        </a>${HT.heartBtn(e.id, e.title)}${HT.orders.heldFor(e.id) ? "" : `<a class="btn btn-outline btn-sm ag-buy" href="event.html?id=${e.id}" tabindex="-1" aria-hidden="true">Tickets</a>`}</li>`).join("")}</ol>
+        </a>${HT.heartBtn(e.id, e.title)}${HT.orders.heldFor(e.id) ? "" : `<a class="btn btn-ghost btn-sm ag-buy" href="event.html?id=${e.id}" tabindex="-1" aria-hidden="true">Tickets</a>`}</li>`).join("")}</ol>
       ${more > 0 ? `<a class="ag-more" href="events.html?from=${m.list[0].date}&to=${m.list[m.list.length - 1].date}&label=${encodeURIComponent(`${m.name}: ${m.range}`)}#upcoming">See all ${m.list.length} ${m.name.toLowerCase()} shows ${I.arrowR}</a>` : ""}`;
     ag.classList.remove("swap"); void ag.offsetWidth; ag.classList.add("swap");
   }

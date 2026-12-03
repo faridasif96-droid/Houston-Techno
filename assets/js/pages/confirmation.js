@@ -33,8 +33,8 @@ HT.page((main) => {
       <div class="cf-actions">
         <a class="btn btn-primary btn-lg btn-block" href="orders.html${shows.length === 1 ? `#t-${first.id}` : ""}">${free ? `See your ${tickets === 1 ? "spot" : "spots"}` : "Go to your tickets"}</a>
         <div class="cf-sub">
-          <button type="button" class="btn btn-outline" id="cal">${I.calendar} Add to calendar</button>
-          <a class="btn btn-outline" href="${HT.mapsUrl(first)}" target="_blank" rel="noopener">${I.pin} Directions${shows.length > 1 ? " to the first show" : ""}</a>
+          <button type="button" class="btn btn-ghost" id="cal">${I.calendar} Add to calendar</button>
+          <a class="btn btn-ghost" href="${HT.mapsUrl(first)}" target="_blank" rel="noopener">${I.pin} Directions${shows.length > 1 ? " to the first show" : ""}</a>
         </div>
       </div>
       ${leftover.length ? `<div class="cf-left" id="cf-left" role="status"><p>${(() => { const n = leftover.reduce((t, x) => t + x.qty, 0); return `Your cart still has ${leftover.length === 1 ? `${n} ${HT.tierShort(leftover[0].e, leftover[0].tier)} ticket${n === 1 ? "" : "s"}` : `${n} more`} for ${shows.length === 1 ? "this show" : esc(leftover[0].e.title)}${leftover.length > 1 ? ` (${leftover.map((x) => `${x.qty} ${HT.tierShort(x.e, x.tier)}`).join(", ")})` : ""}.`; })()}</p><div class="nf-actions"><button type="button" class="btn btn-ghost btn-sm" id="cf-clear">Remove from cart</button><a class="btn btn-ghost btn-sm" href="cart.html">Keep and view cart</a></div></div>` : ""}
@@ -61,7 +61,7 @@ HT.page((main) => {
       box.innerHTML = `<p tabindex="-1">Put back in your cart.</p>`; return box.querySelector("p");
     } });
   });
-  main.querySelector("#cf-release")?.addEventListener("click", () => HT.releaseSpots(first.id, () => location.replace(`event.html?id=${first.id}`), { handoff: true }));
+  main.querySelector("#cf-release")?.addEventListener("click", () => HT.releaseSpots(first.id, () => (HT.orders.heldFor(first.id) ? location.reload() : location.replace(`event.html?id=${first.id}`)), { handoff: true }));
   const skip = () => { if (!intro || intro.classList.contains("done")) return; intro.classList.add("done"); setTimeout(() => { intro.remove(); reveal(); }, 200); document.removeEventListener("keydown", skip); };
   if (intro && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     intro.addEventListener("click", skip);

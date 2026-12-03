@@ -120,9 +120,11 @@ HT.page((main) => {
 
     if (!counts.all && r.when) {
       const rest = HT.searchTerms(term.toLowerCase().replace(r.when, "")).join(" ");
-      const later = (rest ? searchAll(rest).events : upcomingEvents())[0];
-      results.innerHTML = `<div class="empty">${I.search}<h3>Nothing ${rest ? `matching “${esc(rest)}” ` : ""}${esc(r.when)}</h3>
-        <p>${later ? `The next one is <a class="sx-sug" href="event.html?id=${later.id}">${esc(later.title)}</a>, ${HT.fmt(later.date, { weekday: "short", month: "short", day: "numeric" })}.` : "No shows are announced yet."}</p>
+      const from = HT.localISO(new Date(HT.today.getTime() + (r.range ? r.range[0] : 0) * 864e5));
+      const later = (rest ? searchAll(rest).events : upcomingEvents()).find((e) => e.date >= from);
+      const named = /^\d|[a-z]{3}/i.test(r.when) && r.range && r.range[0] === r.range[1] ? `on ${HT.fmt(from, { weekday: "short", month: "short", day: "numeric" })}` : esc(r.when);
+      results.innerHTML = `<div class="empty">${I.search}<h3>Nothing ${rest ? `matching “${esc(rest)}” ` : ""}${named}</h3>
+        <p>${later ? `The next one after is <a class="sx-sug" href="event.html?id=${later.id}">${esc(later.title)}</a>, ${HT.fmt(later.date, { weekday: "short", month: "short", day: "numeric" })}.` : "No shows are announced yet."}</p>
         <a class="btn btn-primary" href="events.html#upcoming">See every show</a></div>`;
       return;
     }

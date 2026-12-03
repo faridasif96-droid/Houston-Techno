@@ -124,7 +124,8 @@ HT.page((main) => {
     const cells = list.length + [...plan.values()].length * (phone ? 1 : 3), gap = cells % cols ? cols - (cells % cols) : 0;
     const stretch = gap === 1 && list.length > cols; // a single gap: the last tile takes two columns; otherwise the row just ends
     roster.innerHTML = list.length ? list.map((a, i) => tile(a, plan.get(i) || "", i === list.length - 1 && stretch && !plan.has(i) ? 2 : 0)).join("")
-      : `<li class="empty empty-inline">${filter === "following" ? "You're not following anyone yet. Tap Follow on any artist to keep them here." : "No artists in this genre yet."}</li>`;
+      : filter === "following" ? `<li class="empty empty-inline">You're not following anyone yet. A few playing soon:</li>${HT.D.artists.filter((a) => HT.EV[a.id] && HT.isUpcoming(HT.EV[a.id])).sort((a, b) => HT.sortByDate(HT.EV[a.id], HT.EV[b.id])).slice(0, 4).map((a) => tile(a, "", 0)).join("")}`
+      : `<li class="empty empty-inline">No artists in this genre yet.</li>`;
     main.querySelectorAll("[data-f]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.f === filter));
   }
 

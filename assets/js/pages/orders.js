@@ -31,8 +31,8 @@ HT.page((main) => {
           <h2 class="sx-h" id="tk-next-h" tabindex="-1">Your next show</h2>
           <p class="tk-when">${until(next.s.e)}</p>
           <div class="tk-next-actions">
-            <button type="button" class="btn btn-outline btn-sm" data-cal="${next.s.eventId}">${I.calendar} Add to calendar</button>
-            <a class="btn btn-outline btn-sm" href="${HT.mapsUrl(next.s.e)}" target="_blank" rel="noopener">${I.pin} Directions</a>
+            <button type="button" class="btn btn-ghost btn-sm" data-cal="${next.s.eventId}">${I.calendar} Add to calendar</button>
+            <a class="btn btn-ghost btn-sm" href="${HT.mapsUrl(next.s.e)}" target="_blank" rel="noopener">${I.pin} Directions</a>
             ${next.s.e.price === 0 ? `<button type="button" class="btn btn-ghost btn-sm" data-release="${next.s.eventId}">Release ${next.qty === 1 ? "your spot" : "your spots"}</button>` : ""}
           </div>
         </div>
@@ -72,13 +72,14 @@ HT.page((main) => {
       <div class="order-main">
         <span class="thumb media" aria-hidden="true"><img src="${e.img}" alt=""></span>
         <div class="info"><h3>${esc(e.title)}${shows.length > 1 ? ` <span class="more">and ${shows.length - 1} more show${shows.length > 2 ? "s" : ""}</span>` : ""}</h3><div class="sub2">${o.eventDate ? fmt(o.eventDate, { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : when(HT.orders.dateOf(o))} · ${esc(venueName(e.venue))}</div></div>
-        <div class="st"><span class="pill-status ${st}">${label}</span><span>${n} ${amount === 0 ? "spot" : "ticket"}${n === 1 ? "" : "s"}</span></div>
+        <div class="st"><span class="pill-status ${st}">${label}</span><span>${n} ${amount === 0 ? "spot" : "ticket"}${n === 1 ? "" : "s"}${o.released ? ` · ${o.released} released` : ""}</span></div>
         <div class="amt"><strong>${amount === 0 ? "Free" : st === "cancelled" ? `<span class="refunded">Refunded</span> ${money(amount)}` : money(amount)}</strong><button type="button" data-toggle aria-expanded="${isOpen}" aria-controls="od-${o.id}">${isOpen ? "Hide receipt" : "Receipt"}</button></div>
       </div>
       <div class="order-detail" id="od-${o.id}"${isOpen ? "" : " inert"}><div><div class="inner">
         <div><span class="label">${amount === 0 ? "Reservation" : "Order"}</span><div>${esc(o.id)}</div></div>
         <div><span class="label">Placed</span><div>${fmt(o.placed, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}</div></div>
         <div><span class="label">${amount === 0 ? "Spots" : "Tickets"}</span><div>${shows.map((x) => `${esc(x.e.title)}: ${x.tiers.map((t) => `${t.qty} × ${HT.seatOf(x.e, t.tier)}`).join(", ")}`).join("<br>")}</div></div>
+        ${st === "completed" && o.eventDate && o.eventDate !== e.date && HT.isUpcoming(e) ? `<div><span class="label">Plays again</span><div><a href="event.html?id=${e.id}">${fmt(e.date, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}</a></div></div>` : ""}
         ${amount === 0 ? "" : `<div><span class="label">${st === "cancelled" ? "Refunded" : "Paid"}</span><div>${money(amount)}<span class="muted"> · incl. ${money(HT.orders.fees(o))} booking fee</span></div></div>`}
       </div></div></div>
     </article>`;
