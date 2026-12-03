@@ -92,6 +92,17 @@
     },
   ];
 
+  // each genre's identity: three words for how it feels, its usual tempo, and the hue, tint strength and wave grain of its page
+  const gsig = {
+    house: [["Warm", "Soulful", "Rolling"], "120–128", 26, 34, 0.6],
+    dnb: [["Fast", "Heavy", "Broken"], "170–178", 150, 26, 1.8],
+    industrial: [["Cold", "Harsh", "Relentless"], "130–150", 0, 26, 2.4],
+    melodic: [["Cinematic", "Emotional", "Driving"], "120–126", 266, 28, 0.7],
+    trance: [["Euphoric", "Soaring", "Bright"], "132–140", 192, 32, 0.5],
+    minimal: [["Hypnotic", "Sparse", "Precise"], "120–128", 220, 10, 0.3],
+  };
+  genres.forEach((g) => { const x = gsig[g.id]; if (x) g.sig = { moods: x[0], bpm: x[1], hue: x[2], sat: x[3], grit: x[4] }; });
+
   // Artists — each headlines one event (artist id === event id).
   const A = (id, name, genre, tag, image, followers, bio, about, ev) => ({ id, name, genre, tag, img: img(image), followers, bio, about, ev });
   const artists = [
