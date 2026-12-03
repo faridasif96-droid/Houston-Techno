@@ -2062,3 +2062,5 @@ img[src*="a-sqenix"] { object-position: 55% 36%; }
 img[src*="a-pulsewave"] { object-position: 40% 28%; }
 /* SonicFlow photo is tall with the helmet and face 40% down: keep them in wide crops */
 img[src*="a-sonicflow"] { object-position: 50% 42%; }
+/* CyberPulse photo is tall with the face a third of the way down: keep it in wide crops */
+img[src*="a-cyberpulse"] { object-position: 46% 32%; }
