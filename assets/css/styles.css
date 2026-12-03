@@ -2285,8 +2285,8 @@ a.chip, .drawer .chip { border-radius: var(--r); }
 .detail[data-tex="dense"] .ev-name { display: inline-block; transform: skewX(-9deg); transform-origin: left bottom; }
 /* tempo: a dot that beats at the artist's BPM */
 .ev-bpm { position: absolute; left: var(--s-4); bottom: var(--s-4); display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: var(--r-sm); background: rgba(10, 10, 11, .72); backdrop-filter: blur(6px); font-family: var(--font-label); font-size: var(--fs-sm); font-weight: 700; letter-spacing: .04em; color: var(--text); }
-.ev-bpm i { width: 8px; height: 8px; border-radius: 50%; background: var(--coral); animation: beat var(--beat, .47s) ease-out infinite; }
-@keyframes beat { 0% { transform: scale(1.5); opacity: 1; } 60%, 100% { transform: scale(.8); opacity: .45; } }
+.ev-bpm i { width: 3px; height: 12px; border-radius: 1px; background: var(--coral); transform-origin: bottom; animation: beat var(--beat, .47s) ease-out infinite; }
+@keyframes beat { 0% { transform: scaleY(1); } 70%, 100% { transform: scaleY(.3); } }
 
 /* the night */
 .sig { padding-top: var(--s-8); }
@@ -2295,7 +2295,7 @@ a.chip, .drawer .chip { border-radius: var(--r); }
 .sig-night { position: relative; margin: 0; padding: 30px 0 30px; }
 .sig-night svg { display: block; width: 100%; height: clamp(96px, 12vw, 160px); fill: var(--coral); }
 .sig-mark { position: absolute; top: 30px; bottom: 30px; width: 0; border-left: 1px dashed rgba(255, 255, 255, .35); }
-.sig-mark i { position: absolute; top: -5px; left: -5px; width: 9px; height: 9px; border-radius: 50%; background: var(--text); animation: beat var(--beat, .47s) ease-out infinite; }
+.sig-mark i { position: absolute; top: -5px; left: -5px; width: 9px; height: 9px; border-radius: 50%; background: var(--text); }
 .sig-axis { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; font-family: var(--font-label); font-size: var(--fs-sm); color: var(--muted); }
 .sig-peak { position: absolute; top: 0; transform: translateX(-50%); font-family: var(--font-label); font-size: var(--fs-sm); color: var(--text); white-space: nowrap; }
 .sig-peak.is-l { transform: none; }
@@ -2308,4 +2308,4 @@ a.chip, .drawer .chip { border-radius: var(--r); }
   .sig-stats { gap: var(--s-3); }
   .sig-axis { font-size: 12px; }
 }
-@media (prefers-reduced-motion: reduce) { .ev-bpm i, .sig-mark i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ev-bpm i { animation: none; } }
