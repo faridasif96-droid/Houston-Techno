@@ -1,88 +1,155 @@
 HT.page((main) => {
-  const { esc, I } = HT;
+  const { esc, I, AR, GE, D, fmt, venueName, followBtn } = HT;
   const s = HT.state();
   const initials = () => s.profile.name.split(/\s+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "HT";
-  const tabs = [["profile", "Profile"], ["orders", "My Orders"], ["payments", "Payment Methods"], ["security", "Account & Security"], ["support", "Support"]];
+  const tabs = [["profile", "Profile"], ["following", "Following"], ["settings", "Settings"], ["help", "Help"]];
+  // older links still land in the right place
+  const OLD = { security: "settings", payments: "settings", support: "help" };
   let cur = (location.hash || "#profile").slice(1);
-  if (!tabs.some(([k]) => k === cur) || cur === "orders") cur = "profile";
-  const upcoming = () => HT.orders.all().filter((o) => o.status === "upcoming").length;
+  cur = OLD[cur] || cur;
+  if (!tabs.some(([k]) => k === cur)) cur = "profile";
+
+  const day = (iso) => fmt(iso, { weekday: "short", month: "short", day: "numeric" });
+  const evOf = (o) => HT.EV[o.items[0].eventId];
+  const nextTicket = () => HT.orders.all().filter((o) => o.status === "upcoming").map(evOf).filter(HT.isUpcoming).sort(HT.sortByDate)[0];
+  const nextSaved = () => s.wishlist.map((id) => HT.EV[id]).filter((e) => e && HT.isUpcoming(e)).sort(HT.sortByDate)[0];
+  const follows = () => s.follows || [];
+  const followedArtists = () => follows().filter((id) => AR[id]).map((id) => AR[id]);
+  const followedGenres = () => follows().filter((id) => GE[id]).map((id) => GE[id]);
 
   main.innerHTML = `<div class="account">
     <aside class="acc-side">
-      <div class="acc-user"><div class="avatar" id="av">${initials()}</div><div><strong id="un">${esc(s.profile.name)}</strong><span>Pro Member · since 2023</span></div></div>
-      <nav class="acc-nav" role="tablist" aria-label="Account sections">${tabs.map(([k, l]) => (k === "orders" ? `<a href="orders.html">${l}</a>` : `<button role="tab" data-tab="${k}" aria-selected="${cur === k}">${l}</button>`)).join("")}</nav>
+      <div class="acc-user"><div class="avatar" id="av" aria-hidden="true">${initials()}</div><div><strong id="un">${esc(s.profile.name)}</strong><span id="ue">${esc(s.profile.email)}</span></div></div>
+      <div class="acc-nav" role="tablist" aria-label="Account sections">${tabs.map(([k, l]) => `<button role="tab" id="tab-${k}" aria-controls="pane" data-tab="${k}">${l}</button>`).join("")}</div>
+      <nav class="acc-links" aria-label="Your lists"><a href="orders.html">My orders <span>${I.chevR}</span></a><a href="wishlist.html">Wishlist <span>${I.chevR}</span></a></nav>
     </aside>
-    <div class="acc-main" id="pane"></div>
+    <div class="acc-main" id="pane" role="tabpanel" tabindex="-1"></div>
   </div>`;
   const pane = main.querySelector("#pane");
-  const h = (t, sub) => `<div data-reveal><h1 class="page-title" style="font-size:clamp(30px,4vw,40px)">${t}</h1><p class="page-lede" style="font-size:16px;margin-top:8px">${sub}</p></div>`;
+  const tabBtns = [...main.querySelectorAll("[data-tab]")];
+  const head = (t, sub) => `<header class="acc-head" data-reveal><h1 class="acc-title">${t}</h1>${sub ? `<p class="acc-lede">${sub}</p>` : ""}</header>`;
 
+  const stat = (href, n, label, next) => `<a class="acc-stat" href="${href}"><span class="k">${label}</span><strong>${n}</strong><span class="nx">${next}</span><span class="go" aria-hidden="true">${I.arrowR}</span></a>`;
   const views = {
-    profile: () => `${h("Account Settings", "Manage your personal information and preferences.")}
-      <div class="acc-stats" data-reveal><a href="orders.html"><strong>${HT.orders.all().length}</strong><span>Orders</span></a><a href="orders.html?tab=upcoming"><strong>${upcoming()}</strong><span>Upcoming</span></a><a href="wishlist.html"><strong>${s.wishlist.length}</strong><span>Wishlist</span></a></div>
-      <form class="panel" id="pform" data-reveal novalidate>
-        <h2>Personal Info</h2>
-        <div class="form-grid">
-          <div class="field"><label for="f-name">Full name</label><input class="input" id="f-name" name="name" required value="${esc(s.profile.name)}" autocomplete="name"></div>
-          <div class="field"><label for="f-email">Email address</label><input class="input" id="f-email" name="email" type="email" required value="${esc(s.profile.email)}" autocomplete="email"></div>
-          <div class="field full"><label for="f-bio">Bio</label><textarea class="textarea" id="f-bio" name="bio" maxlength="200">${esc(s.profile.bio)}</textarea></div>
-        </div>
-        <p id="ferr" style="color:var(--danger);margin-top:12px;font-size:14px;min-height:21px" role="alert"></p>
-        <button class="btn btn-primary" style="margin-top:4px" id="save" disabled>Save changes</button>
-      </form>
-      <div class="panel" data-reveal><h2>Danger Zone</h2><div class="danger-row"><div><strong style="font-weight:500">Delete account</strong><p class="muted" style="font-size:14px">Once deleted, your data cannot be recovered.</p></div><button class="btn btn-danger" id="del">Delete</button></div></div>`,
-    payments: () => `${h("Payment Methods", "Cards saved for faster checkout.")}
-      <div class="panel" data-reveal><h2>Saved cards</h2>
-        <div class="pay-card"><div><span class="brand">VISA</span>•••• 6411 <span class="muted" style="margin-left:8px">Exp 08/28</span></div><span class="badge badge-solid">Default</span></div>
-        <div class="pay-card"><div><span class="brand">MC</span>•••• 2207 <span class="muted" style="margin-left:8px">Exp 01/27</span></div><button class="link-arrow" data-demo="Card set as default (demo)">Make default</button></div>
-        <button class="btn btn-outline" style="margin-top:20px" data-demo="Card entry opens at checkout in the live app">+ Add card</button>
-      </div>`,
-    security: () => `${h("Account &amp; Security", "Sign-in, alerts and privacy.")}
-      <div class="panel" data-reveal><h2>Preferences</h2>
-        ${[["notify", "Event alerts", "Get notified when followed genres and artists announce shows."], ["newsletter", "Weekly newsletter", "The week's best nights, every Thursday."], ["twofa", "Two-factor authentication", "Require a code when signing in on a new device."]].map(([k, t, d]) => `<div class="setting-row"><div><strong style="font-weight:500">${t}</strong><p>${d}</p></div><button class="switch" role="switch" data-pref="${k}" aria-checked="${!!s.prefs[k]}" aria-label="${t}"></button></div>`).join("")}
+    profile: () => {
+      const t = nextTicket(), w = nextSaved(), up = HT.orders.all().filter((o) => o.status === "upcoming").length;
+      return `${head("Profile")}
+      <div class="acc-stats" data-reveal>
+        ${stat("orders.html?tab=upcoming", up, up === 1 ? "Ticket booked" : "Tickets booked", t ? `Next: ${esc(t.title)}, ${day(t.date)}` : "Nothing booked yet")}
+        ${stat("wishlist.html", s.wishlist.length, "Saved shows", w ? `Next: ${esc(w.title)}, ${day(w.date)}` : "Tap the heart on a show to save it")}
+        ${stat("orders.html", HT.orders.all().length, "All orders", "Receipts and past nights")}
       </div>
-      <div class="panel" data-reveal><h2>Session</h2><div class="danger-row"><div><strong style="font-weight:500">Log out</strong><p class="muted" style="font-size:14px">Sign out of Houston Techno on this device.</p></div><button class="btn btn-primary" id="logout">Log out</button></div></div>`,
-    support: () => `${h("Support", "We usually reply within a few hours.")}
+      <form class="panel" id="pform" data-reveal novalidate>
+        <h2>Your details</h2>
+        <div class="form-grid">
+          <div class="field"><label for="f-name">Full name</label><input class="input" id="f-name" name="name" required value="${esc(s.profile.name)}" autocomplete="name" aria-describedby="e-name"><p class="field-err" id="e-name"></p></div>
+          <div class="field"><label for="f-email">Email address</label><input class="input" id="f-email" name="email" type="email" required value="${esc(s.profile.email)}" autocomplete="email" aria-describedby="e-email"><p class="field-err" id="e-email"></p></div>
+          <div class="field full"><label for="f-bio">Bio <span class="opt">optional</span></label><textarea class="textarea" id="f-bio" name="bio" maxlength="200" aria-describedby="bio-n">${esc(s.profile.bio)}</textarea><p class="field-count" id="bio-n" aria-live="polite"></p></div>
+        </div>
+        <button class="btn btn-primary acc-save" type="submit">Save changes</button>
+      </form>`;
+    },
+    following: () => {
+      const as = followedArtists(), gs = followedGenres();
+      const nextOf = (a) => HT.upcomingEvents().find((e) => e.artist === a.id);
+      const artist = (a) => { const e = nextOf(a); return `<li class="acc-f">
+        <img src="${a.img}" alt="" loading="lazy">
+        <div class="acc-f-txt"><a class="acc-f-link" href="event.html?id=${a.id}">${esc(a.name)}</a><span>${e ? `Next: ${day(e.date)} · ${esc(venueName(e.venue))}` : esc(a.tag)}</span></div>
+        ${followBtn(a, "acc-fbtn")}</li>`; };
+      const genre = (g) => { const n = HT.upcomingEvents().filter((e) => e.genre === g.id).length; return `<li class="acc-f">
+        <img src="${g.thumb}" alt="" loading="lazy">
+        <div class="acc-f-txt"><a class="acc-f-link" href="genre.html?g=${g.id}">${esc(g.name)}</a><span>${n} upcoming show${n === 1 ? "" : "s"}</span></div>
+        <button class="ar-follow acc-fbtn" type="button" data-gfollow="${g.id}" aria-pressed="true" aria-label="Follow ${esc(g.name)}"><span class="on">Following</span><span class="off">Follow</span></button></li>`; };
+      const block = (title, list, render, empty) => `<section class="acc-fblock" data-reveal><h2 class="acc-h2">${title} <span>${list.length}</span></h2>${list.length ? `<ul class="acc-flist">${list.map(render).join("")}</ul>` : `<p class="acc-empty">${empty}</p>`}</section>`;
+      return `${head("Following")}
+        ${block("Artists", as, artist, `You don't follow any artists yet. <a href="artists.html">Find artists</a>`)}
+        ${block("Genres", gs, genre, `You don't follow any genres yet. <a href="search.html">Browse genres</a>`)}`;
+    },
+    settings: () => `${head("Settings")}
+      <div class="panel" data-reveal><h2>Email</h2>
+        <div class="setting-row"><div><strong>Friday email</strong><p>New shows every Friday. The same sign-up as the one at the bottom of every page.</p></div><button class="switch" role="switch" data-pref="newsletter" aria-checked="${!!s.prefs.newsletter}" aria-label="Friday email"></button></div>
+      </div>
+      <div class="panel" data-reveal><h2>Payment</h2>
+        <p class="acc-note">We don't keep cards. You enter your card at checkout each time you buy tickets.</p>
+      </div>
+      <div class="panel acc-danger" data-reveal><h2>Erase your data</h2>
+        <div class="danger-row"><p class="acc-note">Everything here is saved in this browser only. Erasing removes your profile, cart, saved shows, follows and orders from this device, and can't be undone.</p><button class="btn btn-danger" type="button" id="del">Erase data</button></div>
+      </div>`,
+    help: () => `${head("Help")}
       <div class="menu-list" data-reveal>
-        ${[["Help Centre", "Ticket transfers, refunds and entry"], ["Terms & Policies", "Purchase terms and privacy"], ["About Us", "Houston Techno since 2012"], ["Contact", "support@houstontechno.example"]].map(([t, d]) => `<button data-demo="${t} opens in the live app"><span class="ico">${I.wave}</span><span style="text-align:left"><span style="display:block">${t}</span><span class="muted" style="font-size:13px;font-weight:400">${d}</span></span><span class="chev">${I.chevR}</span></button>`).join("")}
+        ${[["tickets", "Tickets and entry", "Where your tickets are and what to bring"], ["refunds", "Refunds", "Cancelled or moved shows"], ["fees", "Fees", "What the booking fee covers"], ["contact", "Contact us", "We usually reply within a few hours"], ["privacy", "Privacy and terms", "What's saved and the rules for buying"]].map(([id, t, d]) => `<a href="help.html#${id}"><span class="acc-help-txt"><span>${t}</span><span class="muted">${d}</span></span><span class="chev">${I.chevR}</span></a>`).join("")}
       </div>`,
   };
-  function draw() {
+
+  function draw(focus) {
     pane.innerHTML = views[cur]();
-    main.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === cur));
+    tabBtns.forEach((b) => { const on = b.dataset.tab === cur; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
+    pane.setAttribute("aria-labelledby", `tab-${cur}`);
     pane.classList.remove("page-enter"); void pane.offsetWidth; pane.classList.add("page-enter");
     HT.reveal(pane);
     if (cur === "profile") bindProfile();
+    if (cur === "settings") bindSettings();
     history.replaceState(null, "", `#${cur}`);
+    if (focus) main.querySelector(`#tab-${cur}`).focus();
   }
+
   function bindProfile() {
-    const f = pane.querySelector("#pform"), save = pane.querySelector("#save"), err = pane.querySelector("#ferr");
-    f.addEventListener("input", () => { save.disabled = false; err.textContent = ""; });
+    const f = pane.querySelector("#pform"), bio = f.elements.bio, count = pane.querySelector("#bio-n");
+    const showCount = () => { const n = bio.value.length; count.textContent = `${n} / 200`; count.classList.toggle("is-near", n >= 180); };
+    showCount();
+    bio.addEventListener("input", showCount);
+    const setErr = (el, msg) => {
+      el.setAttribute("aria-invalid", msg ? "true" : "false");
+      pane.querySelector(`#e-${el.name}`).textContent = msg;
+    };
+    f.addEventListener("input", (e) => { if (e.target.getAttribute("aria-invalid") === "true") setErr(e.target, ""); });
     f.addEventListener("submit", (e) => {
       e.preventDefault();
-      const name = f.elements.name.value.trim(), email = f.elements.email.value.trim();
-      if (!name) { err.textContent = "Please enter your name."; f.elements.name.focus(); return; }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = "Please enter a valid email address."; f.elements.email.focus(); return; }
-      s.profile = { name, email, bio: f.elements.bio.value.trim() };
+      const n = f.elements.name, m = f.elements.email;
+      const name = n.value.trim(), email = m.value.trim(), b = bio.value.trim();
+      const nameErr = name ? "" : "Enter your name.";
+      const emailErr = !email ? "Enter your email address." : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "" : "That email address looks incomplete, for example name@example.com.";
+      setErr(n, nameErr); setErr(m, emailErr);
+      if (nameErr || emailErr) { (nameErr ? n : m).focus(); return; }
+      if (name === s.profile.name && email === s.profile.email && b === s.profile.bio) { HT.toast("Nothing to save, your details are up to date"); return; }
+      s.profile = { name, email, bio: b };
       HT.save();
-      main.querySelector("#un").textContent = name; main.querySelector("#av").textContent = initials();
-      document.querySelectorAll(".user-name").forEach((n) => (n.textContent = name));
-      save.disabled = true;
+      main.querySelector("#un").textContent = name; main.querySelector("#ue").textContent = email; main.querySelector("#av").textContent = initials();
+      document.querySelectorAll(".user-name").forEach((x) => (x.textContent = name));
       HT.toast("Profile saved");
     });
+  }
+
+  function bindSettings() {
     pane.querySelector("#del").addEventListener("click", async () => {
-      if (await HT.confirmDialog({ title: "Delete your account?", body: "This demo resets all saved data on this device: cart, wishlist, orders and profile.", ok: "Delete", danger: true })) {
-        try { localStorage.removeItem("houston-techno:v1"); } catch (e) {}
+      if (await HT.confirmDialog({ title: "Erase everything on this device?", body: "Your profile, cart, saved shows, follows and orders will be removed from this browser. This can't be undone.", ok: "Erase data", danger: true })) {
+        try { localStorage.removeItem("houston-techno:v1"); } catch (err) {}
         location.href = "index.html";
       }
     });
   }
-  main.addEventListener("click", async (e) => {
+
+  // tabs: click, arrow keys, Home and End
+  main.querySelector(".acc-nav").addEventListener("keydown", (e) => {
+    const i = tabBtns.findIndex((b) => b.dataset.tab === cur);
+    const to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: tabBtns.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    cur = tabBtns[(to + tabBtns.length) % tabBtns.length].dataset.tab;
+    draw(true);
+  });
+  main.addEventListener("click", (e) => {
     const t = e.target.closest("[data-tab]"); if (t) { cur = t.dataset.tab; draw(); return; }
     const p = e.target.closest("[data-pref]");
-    if (p) { s.prefs[p.dataset.pref] = !s.prefs[p.dataset.pref]; HT.save(); p.setAttribute("aria-checked", s.prefs[p.dataset.pref]); return; }
-    const d = e.target.closest("[data-demo]"); if (d) { HT.toast(d.dataset.demo); return; }
-    if (e.target.closest("#logout") && (await HT.confirmDialog({ title: "Log out?", body: "You'll need to sign in again to buy tickets.", ok: "Log out" }))) HT.toast("Signed out (demo). Your data stays on this device.");
+    if (p) { s.prefs[p.dataset.pref] = !s.prefs[p.dataset.pref]; HT.save(); p.setAttribute("aria-checked", s.prefs[p.dataset.pref]); HT.toast(s.prefs.newsletter ? "You'll get the Friday email" : "Friday email turned off"); return; }
+    const g = e.target.closest("[data-gfollow]");
+    if (g) {
+      const id = g.dataset.gfollow, on = g.getAttribute("aria-pressed") !== "true";
+      s.follows = on ? [...follows(), id] : follows().filter((x) => x !== id);
+      HT.save();
+      g.setAttribute("aria-pressed", on);
+      HT.toast(on ? `Following ${GE[id].name}` : `Unfollowed ${GE[id].name}`);
+    }
   });
   draw();
 });
