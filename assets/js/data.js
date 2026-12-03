@@ -26,6 +26,34 @@
     "harmony-center": { name: "Harmony Center", area: "Galleria" },
     "east-end-lot": { name: "East End Rail Yard", area: "East End" },
   };
+  // ============================================================================================
+  // SAMPLE ENTRY RULES: placeholder values, NOT the venues' real policies.
+  // Replace each line with the venue's published rules before going live.
+  // age: minimum age · doorsBefore: minutes doors open before the start · bags: bag policy
+  // ============================================================================================
+  const entry = {
+    "toyota-center": { age: "All ages", doorsBefore: 60, bags: "Clear bags only" },
+    "house-of-blues": { age: "18+", doorsBefore: 60, bags: "Small bags only" },
+    "nrg-stadium": { age: "All ages", doorsBefore: 90, bags: "Clear bags only" },
+    "the-factory": { age: "21+", doorsBefore: 60, bags: "No backpacks" },
+    "warehouse-live": { age: "18+", doorsBefore: 60, bags: "Small bags only" },
+    "the-astorian": { age: "21+", doorsBefore: 60, bags: "Small bags only" },
+    "stereo-live": { age: "18+", doorsBefore: 60, bags: "Clear bags only" },
+    "white-oak": { age: "All ages", doorsBefore: 60, bags: "Small bags only" },
+    "numbers": { age: "18+", doorsBefore: 30, bags: "Small bags only" },
+    "scout-bar": { age: "18+", doorsBefore: 60, bags: "Small bags only" },
+    "the-silo": { age: "21+", doorsBefore: 30, bags: "No backpacks" },
+    "bauhaus": { age: "21+", doorsBefore: 30, bags: "Small bags only" },
+    "iron-horse": { age: "21+", doorsBefore: 60, bags: "No backpacks" },
+    "post-oak": { age: "21+", doorsBefore: 60, bags: "Small bags only" },
+    "miller": { age: "All ages", doorsBefore: 60, bags: "Bags checked at the gate" },
+    "smart-financial": { age: "All ages", doorsBefore: 60, bags: "Clear bags only" },
+    "skyline": { age: "21+", doorsBefore: 60, bags: "Small bags only" },
+    "jade-garden": { age: "All ages", doorsBefore: 60, bags: "Bags checked at the gate" },
+    "harmony-center": { age: "18+", doorsBefore: 60, bags: "Small bags only" },
+    "east-end-lot": { age: "21+", doorsBefore: 60, bags: "No backpacks" },
+  };
+  Object.entries(entry).forEach(([id, r]) => { if (venues[id]) venues[id].entry = r; });
   const trendingVenues = ["toyota-center", "house-of-blues", "nrg-stadium", "the-factory"];
 
   const genres = [

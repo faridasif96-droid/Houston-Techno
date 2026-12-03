@@ -31,6 +31,7 @@ HT.page((main) => {
 
         <div class="info-card">
           <div class="row"><div><span class="label">Venue</span><div class="v">${esc(venueName(e.venue))}${D_area(e)}</div></div><a class="link-arrow" style="align-self:flex-end" target="_blank" rel="noopener" href="${HT.mapsUrl(e)}">Directions ${I.arrowR}</a></div>
+          ${HT.entryOf(e) ? `<p class="ev-entry"><span class="label">Entry</span> ${esc(HT.entryOf(e))} · <a href="help.html#door">At the door</a></p>` : ""}
           ${held ? `<a class="ev-going" href="orders.html#t-${e.id}"><span>You're going · ${held} ${free ? "spot" : "ticket"}${held === 1 ? "" : "s"}</span><span class="link-arrow">Your ticket${held === 1 ? "" : "s"} ${I.arrowR}</span></a>` : ""}
           ${past ? `<div class="row"><p class="muted">This show has ended.</p></div>` : free && held ? `<p class="ev-facts">You've reserved ${held === 1 ? "a spot" : `${held} spots`}. Bringing more people? <a href="help.html#contact">Ask us</a>.</p>` : free ? `
           <div class="qty-tier">
@@ -74,7 +75,7 @@ HT.page((main) => {
     const box = main.querySelector(".qty-tier"), inCart = HT.cart.held(e.id);
     box.querySelector(".ev-limit")?.remove();
     main.querySelectorAll("#add, #buy").forEach((b) => (b.disabled = atLimit()));
-    if (!atLimit()) return;
+    if (!atLimit()) { if (inCart) box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status">${inCart} already in your cart. <a href="cart.html">View cart</a></p>`); return; }
     box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status">You have ${[held && `${held} ticket${held === 1 ? "" : "s"}`, inCart && `${inCart} in your cart`].filter(Boolean).join(" and ")}. 10 is the most per show. <a href="cart.html">View cart</a></p>`);
   };
   const update = () => {
@@ -85,7 +86,7 @@ HT.page((main) => {
     if (free) return;
     const fee = HT.lineFee(e, qty);
     total.textContent = money(tierPrice(e, tier) * qty + fee);
-    main.querySelector("#total-fee").textContent = `Includes ${money(fee)} booking fee`;
+    main.querySelector("#total-fee").innerHTML = `Includes ${money(fee)} booking fee · <a href="help.html#fees">What's this?</a>`;
   };
   main.addEventListener("click", (ev) => {
     const q = ev.target.closest("[data-q]"); if (q) { qty = Math.max(1, Math.min(10, qty + +q.dataset.q)); update(); }

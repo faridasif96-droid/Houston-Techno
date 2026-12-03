@@ -4,7 +4,7 @@ HT.page((main) => {
   const g = GE[HT.qs("g")];
   if (!g) {
     document.title = "Genre not found — Houston Techno";
-    main.innerHTML = `<div class="page"><div class="nf"><h1 class="page-title">Genre not found</h1><p>There's no genre at this link. Pick one of the six:</p>
+    main.innerHTML = `<div class="page"><div class="nf"><h1 class="page-title">Genre not found</h1><p>There's no genre at this link.${(() => { const q = (HT.qs("g") || "").replace(/[-_]+/g, " ").trim(), m = q && HT.searchAll(q).genres[0]; return m ? ` Did you mean <a class="sx-sug" href="genre.html?g=${m.id}">${m.name}</a>?` : ""; })()} Or pick one of the six:</p>
       <div class="sx-genres">${HT.D.genres.map((x) => `<a class="sx-genre" href="genre.html?g=${x.id}"><img src="${x.thumb}" alt="" loading="lazy"><span>${x.name}</span></a>`).join("")}</div></div></div>`;
     return;
   }
@@ -53,6 +53,6 @@ HT.page((main) => {
     HT.save();
     const on = following();
     fb.setAttribute("aria-pressed", on);
-    HT.toast(on ? `Following ${g.name}` : `Unfollowed ${g.name}`);
+    HT.toast(on ? `Following ${g.name}` : `Unfollowed ${g.name}`, on ? null : { label: "Undo", onClick: () => fb.click() });
   });
 });

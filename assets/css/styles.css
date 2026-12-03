@@ -1908,3 +1908,33 @@ body.drawer-open .np { visibility: hidden; }
   .m-header .logo .logo-word { font-size: 22px; }
 }
 @media (max-width: 360px) { .m-header { padding-left: 52px; } .m-header .logo .logo-word { font-size: 17px; } .m-header .logo svg { width: 26px; height: 26px; } }
+
+/* ==========================================================================
+   Path to 40, step 2: help and user control
+   ========================================================================== */
+kbd, .toast-kbd { font-family: var(--font-body); font-size: 12px; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--line-strong); color: var(--muted); white-space: nowrap; }
+.toast-kbd { margin-left: 6px; text-transform: none; }
+.ticket-entry { margin-top: 12px; font-size: 13px; color: var(--muted); }
+.ticket-id a { color: var(--coral); text-decoration: underline; text-underline-offset: 3px; text-transform: none; letter-spacing: 0; }
+.ev-entry { font-size: 14px; color: var(--muted); padding: 12px 0 4px; display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; }
+.ev-entry .label { color: var(--muted); }
+.ev-entry a, .total-fee a, .r-help { color: var(--coral); text-decoration: underline; text-underline-offset: 3px; }
+.r-help { font-size: 13px; margin-left: 4px; }
+/* checkout steps: Cart → Pay → Done */
+.co-steps { list-style: none; margin: 10px 0 0; padding: 0; display: flex; gap: 8px; align-items: center; font-family: var(--font-label); font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--dim); }
+.co-steps li + li::before { content: "→"; margin-right: 8px; color: var(--dim); }
+.co-steps li[aria-current="step"] { color: var(--coral); }
+.co-steps li.done { color: var(--muted); }
+.tk-release { justify-self: start; }
+/* profile: unsaved changes, with Discard */
+.acc-save-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 24px; }
+.acc-save-row .acc-save { margin-top: 0; }
+.acc-dirty { font-size: 14px; color: var(--muted); }
+.link-btn { color: var(--coral); text-decoration: underline; text-underline-offset: 3px; font: inherit; min-height: 32px; }
+.acc-export { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 4px 0 18px; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
+.acc-export .acc-note { margin-top: 0; }
+/* help: venues and their door rules */
+.help-venues { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px 24px; }
+.help-venues li { display: flex; flex-direction: column; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.help-venues span { font-size: 14px; color: var(--muted); }
+.typeahead .ta-head { padding: 10px 14px 4px; font-family: var(--font-label); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }

@@ -69,7 +69,10 @@ HT.page((main) => {
     </section>`;
 
   const roster = main.querySelector("#roster"), meta = main.querySelector("#all .results-meta");
-  let filter = "all", sort = "next";
+  // filter and sort live in the address bar, so Back and shared links keep them
+  const okFilter = (f) => f === "all" || f === "following" || D.genres.some((g) => g.id === f);
+  let filter = okFilter(HT.qs("filter")) ? HT.qs("filter") : "all", sort = ["next", "followers", "az"].includes(HT.qs("sort")) ? HT.qs("sort") : "next";
+  const syncURL = () => { const p = new URLSearchParams(); if (filter !== "all") p.set("filter", filter); if (sort !== "next") p.set("sort", sort); history.replaceState(null, "", (p.toString() ? `?${p}` : location.pathname) + location.hash); };
 
   function tile(a, size, span = 0) {
     const e = EV[a.id], g = GE[a.genre], res = residentOf[a.id];
@@ -121,9 +124,10 @@ HT.page((main) => {
 
   main.addEventListener("click", (e) => {
     const f = e.target.closest("[data-f]");
-    if (f) { filter = f.dataset.f; draw(); return; }
+    if (f) { filter = f.dataset.f; syncURL(); draw(); return; }
   });
-  main.querySelector("[data-sort]").addEventListener("change", (e) => { sort = e.target.value; draw(); });
+  main.querySelector("[data-sort]").value = sort;
+  main.querySelector("[data-sort]").addEventListener("change", (e) => { sort = e.target.value; syncURL(); draw(); });
   document.addEventListener("ht:follow", () => { if (filter === "following") draw(); });
   // the column count changes with the width, so the big tiles are planned again
   ["(max-width: 820px)", "(max-width: 1120px)"].forEach((q) => matchMedia(q).addEventListener("change", draw));

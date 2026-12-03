@@ -58,15 +58,15 @@ HT.page((main) => {
       <div class="order-main">
         <a class="thumb media" href="event.html?id=${e.id}" tabindex="-1" aria-hidden="true"><img src="${e.img}" alt=""></a>
         <div class="info"><h3>${esc(e.title)}</h3><div class="sub2">${when(e.date)} · ${HT.time(e.start)} · ${esc(venueName(e.venue))}</div></div>
-        <div class="st"><span>${qty} ticket${qty === 1 ? "" : "s"}</span></div>
+        <div class="st"><span>${qty} ${e.price === 0 ? "spot" : "ticket"}${qty === 1 ? "" : "s"}</span></div>
         <div class="amt"><button type="button" data-toggle aria-expanded="${isOpen}" aria-controls="od-${key}">${isOpen ? "Hide ticket" : "Show ticket"}<span class="sr-only"> for ${esc(e.title)}</span></button></div>
       </div>
-      <div class="order-detail" id="od-${key}"${isOpen ? "" : " inert"}><div><div class="inner has-tickets">${parts.map((x) => HT.ticketStub(x.o, x.s, { h: "h4" })).join("")}</div></div></div>
+      <div class="order-detail" id="od-${key}"${isOpen ? "" : " inert"}><div><div class="inner has-tickets">${parts.map((x) => HT.ticketStub(x.o, x.s, { h: "h4" })).join("")}${e.price === 0 ? `<button type="button" class="btn btn-ghost btn-sm tk-release" data-release="${e.id}">Can't make it? Release ${qty === 1 ? "your spot" : "your spots"}</button>` : ""}</div></div></div>
     </article>`;
   }
   function receipt(o) {
     const shows = HT.orders.shows(o), e = shows[0].e, n = HT.orders.tickets(o), st = o.status, isOpen = open === o.id;
-    const label = st === "completed" ? "Past" : st[0].toUpperCase() + st.slice(1), amount = HT.orders.total(o);
+    const amount = HT.orders.total(o), label = st === "completed" ? "Past" : st === "cancelled" && amount === 0 ? "Released" : st[0].toUpperCase() + st.slice(1);
     return `<article class="order${isOpen ? " open" : ""}" data-key="${o.id}">
       <div class="order-main">
         <span class="thumb media" aria-hidden="true"><img src="${e.img}" alt=""></span>
@@ -88,6 +88,23 @@ HT.page((main) => {
     if (head && !e.target.closest("a, button")) { head.querySelector("[data-toggle]")?.click(); return; }
     const t = e.target.closest("[data-tab]");
     if (t) { tab = t.dataset.tab; open = null; draw(); main.querySelector(`#tt-${tab}`).focus(); history.replaceState(null, "", tab === "upcoming" ? location.pathname : `?tab=${tab}`); return; }
+    // a free reservation can be released (and the release undone)
+    const rel = e.target.closest("[data-release]");
+    if (rel) {
+      const id = rel.dataset.release, ev = HT.EV[id];
+      HT.confirmDialog({ title: `Release your spots for ${ev.title}?`, body: "They go back to the venue so someone else can come. You can reserve again later if there's room.", ok: "Release spots", danger: true }).then((yes) => {
+        if (!yes) return;
+        const st = HT.state(), before = JSON.stringify(st.orders);
+        st.orders.forEach((o) => {
+          if (o.status !== "upcoming" || !o.items.some((i) => i.eventId === id)) return;
+          if (o.items.every((i) => i.eventId === id)) o.status = "cancelled"; // the whole order was this show: it shows under Past as released
+          else o.items = o.items.filter((i) => i.eventId !== id);
+        });
+        HT.save(); open = null; draw();
+        HT.toast(`Spots for ${ev.title} released`, { label: "Undo", onClick: () => { HT.state().orders = JSON.parse(before); HT.save(); draw(); } });
+      });
+      return;
+    }
     const c = e.target.closest("[data-cal]");
     if (c) { const ev = HT.EV[c.dataset.cal]; HT.calendarFile([ev], `${ev.id}.ics`); HT.toast(`${ev.title} saved to a calendar file, with a reminder the day before`); return; }
     const tg = e.target.closest("[data-toggle]");

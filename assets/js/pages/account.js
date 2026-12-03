@@ -47,7 +47,7 @@ HT.page((main) => {
           <div class="field"><label for="f-email">Email address</label><input class="input" id="f-email" name="email" type="email" required value="${esc(s.profile.email)}" autocomplete="email" aria-describedby="e-email"><p class="field-err" id="e-email"></p></div>
           <div class="field full"><label for="f-bio">Bio <span class="opt">optional</span></label><textarea class="textarea" id="f-bio" name="bio" maxlength="200" aria-describedby="bio-n">${esc(s.profile.bio)}</textarea><p class="field-count" id="bio-n"></p><p class="sr-only" id="bio-live" role="status"></p></div>
         </div>
-        <button class="btn btn-primary acc-save" type="submit">Save changes</button>
+        <div class="acc-save-row"><button class="btn btn-primary acc-save" type="submit">Save changes</button><p class="acc-dirty" id="acc-dirty" role="status"></p></div>
       </form>`;
     },
     following: () => {
@@ -74,6 +74,7 @@ HT.page((main) => {
         <p class="acc-note">We don't keep cards. You enter your card at checkout each time you buy tickets.</p>
       </div>
       <div class="panel acc-danger" data-reveal><h2>Erase your data</h2>
+        <div class="acc-export"><p class="acc-note">Keep a copy first: your tickets, saved shows, follows and orders as a file.</p><button class="btn btn-ghost" type="button" id="export">Download my data</button></div>
         <div class="danger-row"><p class="acc-note">Everything here is saved in this browser only. Erasing removes your profile, cart, saved shows, follows and orders from this device, and can't be undone.</p><button class="btn btn-danger" type="button" id="del">Erase data</button></div>
       </div>`,
     help: () => `${head("Help")}
@@ -97,11 +98,23 @@ HT.page((main) => {
   }
 
   let pdraft = {};
+  try { pdraft = JSON.parse(sessionStorage.getItem("ht:profile-draft") || "{}"); } catch (e) { pdraft = {}; }
+  const keepDraft = () => { try { Object.keys(pdraft).length ? sessionStorage.setItem("ht:profile-draft", JSON.stringify(pdraft)) : sessionStorage.removeItem("ht:profile-draft"); } catch (e) { /* storage blocked */ } };
+  const isDirty = () => Object.entries(pdraft).some(([k, v]) => (s.profile[k] || "") !== v);
+  window.addEventListener("beforeunload", (e) => { if (isDirty()) { e.preventDefault(); e.returnValue = ""; } });
   function bindProfile() {
     const f = pane.querySelector("#pform"), bio = f.elements.bio, count = pane.querySelector("#bio-n");
     // unsaved edits survive switching tabs
     Object.entries(pdraft).forEach(([k, v]) => { if (f.elements[k]) f.elements[k].value = v; });
-    f.addEventListener("input", (e) => { if (e.target.name) pdraft[e.target.name] = e.target.value; });
+    const dirtyLine = pane.querySelector("#acc-dirty");
+    const showDirty = () => { dirtyLine.innerHTML = isDirty() ? `Unsaved changes · <button type="button" class="link-btn" id="acc-discard">Discard</button>` : ""; };
+    f.addEventListener("input", (e) => { if (e.target.name) { pdraft[e.target.name] = e.target.value; keepDraft(); showDirty(); } });
+    if (!pane.dataset.discardBound) pane.dataset.discardBound = "1", pane.addEventListener("click", (e) => {
+      if (!e.target.closest("#acc-discard")) return;
+      pdraft = {}; keepDraft(); draw(); pane.querySelector("#f-name").focus();
+      HT.toast("Changes discarded");
+    });
+    showDirty();
     const live = pane.querySelector("#bio-live");
     const showCount = () => { const n = bio.value.length; count.textContent = `${n} / 200`; count.classList.toggle("is-near", n >= 180); live.textContent = n >= 180 ? `${200 - n} characters left` : ""; };
     showCount();
@@ -123,14 +136,18 @@ HT.page((main) => {
       s.profile = { name, email, bio: b };
       HT.save();
       main.querySelector("#un").textContent = name; main.querySelector("#ue").textContent = email; main.querySelector("#av").textContent = initials();
-      pdraft = {};
+      pdraft = {}; keepDraft(); showDirty();
       HT.toast("Profile saved");
     });
   }
 
   function bindSettings() {
+    pane.querySelector("#export").addEventListener("click", () => { HT.downloadData(); HT.toast("Your data was saved as a file"); });
     pane.querySelector("#del").addEventListener("click", async () => {
-      if (await HT.confirmDialog({ title: "Erase everything on this device?", body: "Your profile, cart, saved shows, follows and orders will be removed from this browser. This can't be undone.", ok: "Erase data", danger: true })) {
+      const held = HT.orders.upcoming().flatMap((o) => HT.orders.shows(o)).filter((x) => HT.isUpcoming(x.e));
+      const n = held.reduce((t, x) => t + x.qty, 0), first = held.map((x) => x.e).sort(HT.sortByDate)[0];
+      const stakes = n ? `You'll lose ${n} ticket${n === 1 ? "" : "s"} for ${held.length} upcoming show${held.length === 1 ? "" : "s"}${first ? `, including ${first.title} on ${HT.fmt(first.date, { month: "short", day: "numeric" })}` : ""}. ` : "";
+      if (await HT.confirmDialog({ title: "Erase everything on this device?", body: `${stakes}Your profile, cart, saved shows, follows and orders will be removed from this browser. Download your data first if you want a copy. This can't be undone.`, ok: "Erase data", danger: true })) {
         // an empty record, not a missing one: a missing record would bring the starter data back
         try { localStorage.setItem("houston-techno:v1", JSON.stringify({ cart: [], wishlist: [], orders: [], follows: [], recent: [], profile: { name: "", email: "", bio: "" }, prefs: {} })); } catch (err) {}
         try { sessionStorage.setItem("ht:erased", "1"); } catch (err) {}
@@ -151,14 +168,14 @@ HT.page((main) => {
   main.addEventListener("click", (e) => {
     const t = e.target.closest("[data-tab]"); if (t) { cur = t.dataset.tab; draw(); return; }
     const p = e.target.closest("[data-pref]");
-    if (p) { s.prefs[p.dataset.pref] = !s.prefs[p.dataset.pref]; HT.save(); p.setAttribute("aria-checked", s.prefs[p.dataset.pref]); HT.toast(s.prefs.newsletter ? "You'll get the Friday email" : "Friday email turned off"); return; }
+    if (p) { s.prefs[p.dataset.pref] = !s.prefs[p.dataset.pref]; HT.save(); p.setAttribute("aria-checked", s.prefs[p.dataset.pref]); const k = p.dataset.pref; HT.toast(s.prefs.newsletter ? "You'll get the Friday email" : "Friday email turned off", { label: "Undo", onClick: () => { s.prefs[k] = !s.prefs[k]; HT.save(); pane.querySelector(`[data-pref="${k}"]`)?.setAttribute("aria-checked", s.prefs[k]); } }); return; }
     const g = e.target.closest("[data-gfollow]");
     if (g) {
       const id = g.dataset.gfollow, on = g.getAttribute("aria-pressed") !== "true";
       s.follows = on ? [...follows(), id] : follows().filter((x) => x !== id);
       HT.save();
       g.setAttribute("aria-pressed", on);
-      HT.toast(on ? `Following ${GE[id].name}` : `Unfollowed ${GE[id].name}`);
+      HT.toast(on ? `Following ${GE[id].name}` : `Unfollowed ${GE[id].name}`, on ? null : { label: "Undo", onClick: () => { s.follows = [...follows().filter((x) => x !== id), id]; HT.save(); g.setAttribute("aria-pressed", "true"); } });
     }
   });
   draw();

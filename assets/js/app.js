@@ -144,15 +144,25 @@
     if (!wrap) { wrap = document.createElement("div"); wrap.className = "toast-wrap"; wrap.setAttribute("role", "status"); wrap.setAttribute("aria-live", "polite"); document.body.appendChild(wrap); }
     return wrap;
   }
+  let liveUndo = null; // the newest Undo still on screen
+  document.addEventListener("keydown", (e) => {
+    if (!liveUndo || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z" || e.shiftKey) return;
+    if (e.target.closest && e.target.closest("input, textarea, [contenteditable]")) return; // text fields keep their own undo
+    e.preventDefault(); liveUndo();
+  });
+  const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   function toast(msg, link) {
     const wrap = toastWrap();
     const t = document.createElement("div");
     t.className = "toast";
-    t.innerHTML = `<span class="dot"></span><span>${esc(msg)}</span>${link ? (link.onClick ? `<button type="button">${esc(link.label)}</button>` : `<a href="${link.href}">${esc(link.label)}</a>`) : ""}`;
+    const undo = link && link.onClick && link.label === "Undo";
+    t.innerHTML = `<span class="dot"></span><span>${esc(msg)}</span>${link ? (link.onClick ? `<button type="button"${undo ? ` aria-keyshortcuts="${isMac ? "Meta+Z" : "Control+Z"}"` : ""}>${esc(link.label)}${undo ? ` <kbd class="toast-kbd">${isMac ? "⌘Z" : "Ctrl+Z"}</kbd>` : ""}</button>` : `<a href="${link.href}">${esc(link.label)}</a>`) : ""}`;
     wrap.appendChild(t);
     while (wrap.children.length > 3) wrap.firstElementChild.remove();
     const out = () => { if (t.classList.contains("out")) return; t.classList.add("out"); t.addEventListener("animationend", () => t.remove(), { once: true }); };
-    if (link && link.onClick) t.querySelector("button").addEventListener("click", () => { link.onClick(); out(); });
+    const act = () => { if (liveUndo === act) liveUndo = null; link.onClick(); out(); };
+    if (link && link.onClick) t.querySelector("button").addEventListener("click", act);
+    if (undo) { liveUndo = act; t.addEventListener("animationend", () => { if (t.classList.contains("out") && liveUndo === act) liveUndo = null; }); }
     // an action (Undo) stays 10 seconds, and waits while it's hovered or focused
     const life = link && link.onClick ? 10000 : 3200;
     let timer = setTimeout(out, life);
@@ -211,6 +221,12 @@
       </div>
     </article>`;
   }
+  // "18+ · photo ID · doors 9 PM · small bags only" (venue rules in data.js are sample values until replaced)
+  const entryOf = (e) => {
+    const v = D.venues[e.venue], r = v && v.entry; if (!r) return "";
+    const [h, m] = e.start.split(":").map(Number), mins = h * 60 + m - (r.doorsBefore || 0), dh = Math.floor(((mins % 1440) + 1440) % 1440 / 60), dm = ((mins % 60) + 60) % 60;
+    return `${r.age}${r.age === "All ages" ? "" : " · photo ID"} · doors ${time(`${dh}:${String(dm).padStart(2, "0")}`)} · ${r.bags.charAt(0).toLowerCase() + r.bags.slice(1)}`;
+  };
   const seatOf = (e, tier) => (e.price === 0 ? "Free entry" : tier === "vip" ? "VIP · Lounge" : "General admission");
   const tierShort = (e, tier) => (e.price === 0 ? "Free" : tier === "vip" ? "VIP" : "GA");
   function ticketStub(o, it, opts = {}) {
@@ -229,11 +245,17 @@
           <div><span class="label">Tickets</span><strong>${(it.tiers || [it]).map((x) => `${x.qty} × ${(it.tiers || []).length > 1 ? tierShort(e, x.tier) : seatOf(e, x.tier)}`).join(" · ")}</strong></div>
         </div>
         <div class="barcode" role="img" aria-label="Ticket barcode for order ${esc(o.id)}">${bars}</div>
-        <span class="ticket-id">Order ${esc(o.id)}</span>
+        ${entryOf(e) ? `<p class="ticket-entry">${esc(entryOf(e))}</p>` : ""}
+        <span class="ticket-id">Order ${esc(o.id)} · <a href="help.html?order=${encodeURIComponent(o.id)}#contact">Problem with this order?</a></span>
       </div>
     </article>`;
   }
   const mapsUrl = (e) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venueName(e.venue) + " Houston TX")}`;
+  function downloadData() {
+    const held = orders.upcoming().flatMap((o) => orders.shows(o).map((x) => ({ order: o.id, show: x.e.title, date: x.e.date, start: x.e.start, venue: venueName(x.e.venue), tickets: x.tiers.map((t) => `${t.qty} × ${seatOf(x.e, t.tier)}`).join(", ") })));
+    const blob = new Blob([JSON.stringify({ exported: localISO(), tickets: held, profile: state.profile, wishlist: state.wishlist, follows: state.follows, orders: state.orders }, null, 2)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `houston-techno-${localISO()}.json`; a.click();
+  }
   function calendarFile(evs, file) {
     const pad2 = (n) => String(n).padStart(2, "0");
     const local = (d) => `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}T${pad2(d.getHours())}${pad2(d.getMinutes())}00`;
@@ -518,6 +540,20 @@
     if (name && norm(name) === terms.join(" ")) { total += 10; scoreOf.exact = true; } // the exact name first
     return total;
   }
+  // Help answers, so a search for "refund" or "age" lands on the answer
+  const HELP = [
+    ["tickets", "Your tickets", "ticket tickets barcode door scan print phone where"],
+    ["door", "At the door", "age id 18 21 doors door time bag bags entry rules arrive"],
+    ["transfer", "Sending a ticket to a friend", "transfer send friend give share ticket"],
+    ["lost-phone", "Lost or dead phone", "lost phone dead battery stolen ticket door"],
+    ["fees", "Fees", "fee fees booking charge price cost total"],
+    ["refunds", "Refunds and changes", "refund refunds money back cancel cancelled moved change postponed"],
+    ["contact", "Contact us", "contact email help support question problem"],
+    ["shortcuts", "Keyboard shortcuts", "keyboard shortcut shortcuts undo search slash"],
+    ["accessibility", "Accessibility", "accessibility access wheelchair step free screen reader"],
+    ["privacy", "Privacy", "privacy data saved device erase"],
+    ["terms", "Terms", "terms rules resale resell"],
+  ];
   // "tonight", "tomorrow", "this weekend", "next week" narrow shows to those dates
   const TIME_WORDS = [
     [/\btonight\b/, () => [0, 0]], [/\btomorrow\b/, () => [1, 1]],
@@ -549,7 +585,8 @@
     const venues = rank(Object.entries(D.venues).map(([id, v]) => ({ id, ...v })), (v) => [[v.name, 5], [v.area, 3]], (v) => v.name, () => 0);
     // with a time word, only shows answer the question ("house this weekend")
     if (range) return { events, artists: [], genres: [], venues: [], terms, when };
-    return { events, artists, genres, venues, terms };
+    const help = HELP.map(([id, t, k]) => ({ id, t, _score: scoreOf(terms, [[t, 5], [k, 3]], t) })).filter((h) => h._score > 0).sort((a, b) => b._score - a._score);
+    return { events, artists, genres, venues, help, terms };
   }
   function setupTypeahead() {
     const input = $(".header-search input"), box = $("#typeahead");
@@ -565,10 +602,16 @@
         ...r.genres.slice(0, 2).map((g) => ({ href: `genre.html?g=${g.id}`, img: g.thumb, t: g.name, s: "Genre" })),
         ...r.events.filter((e) => !e.artist).slice(0, 2).map((e) => ({ href: `event.html?id=${e.id}`, img: e.img, t: e.title, s: `${fmt(e.date, { weekday: "short", month: "short", day: "numeric" })} · ${venueName(e.venue)}` })),
         ...r.venues.slice(0, 2).map((v) => ({ href: `search.html?venue=${v.id}`, img: null, t: v.name, s: `Venue · ${v.area}` })),
+        ...(r.help || []).slice(0, 2).map((h) => ({ href: `help.html#${h.id}`, img: null, t: h.t, s: "Help" })),
       ].slice(0, 6);
       box.innerHTML = (rows.length ? rows.map((x, i) => `<a role="option" id="ta-opt-${i}" tabindex="-1" aria-selected="false" aria-label="${esc(`${x.t}, ${x.s}`)}" href="${x.href}">${x.img ? `<img src="${x.img}" alt="">` : `<span class="ta-ico">${I.venue}</span>`}<span><span class="ta-title">${highlight(x.t, q)}</span><span class="ta-sub">${esc(x.s)}</span></span></a>`).join("") : `<div class="ta-empty" role="presentation">No quick matches for “${esc(q)}”</div>`) + `<a class="ta-all" role="option" id="ta-opt-all" tabindex="-1" aria-selected="false" href="search.html?q=${encodeURIComponent(q)}">See all results ${I.arrowR}</a>`;
       const live = $("#ta-live"); if (live) { clearTimeout(live.t); live.t = setTimeout(() => (live.textContent = rows.length ? `${rows.length} suggestion${rows.length === 1 ? "" : "s"}, use the arrow keys` : "No quick matches"), 400); }
       box.classList.add("open"); input.setAttribute("aria-expanded", "true"); input.removeAttribute("aria-activedescendant"); idx = -1;
+    });
+    input.addEventListener("focus", () => {
+      if (input.value.trim() || !(state.recent || []).length) return;
+      box.innerHTML = `<p class="ta-head" role="presentation">Recent searches</p>` + state.recent.slice(0, 5).map((r, i) => `<a role="option" id="ta-opt-${i}" tabindex="-1" aria-selected="false" href="search.html?q=${encodeURIComponent(r)}"><span class="ta-ico">${I.history}</span><span><span class="ta-title">${esc(r)}</span></span></a>`).join("");
+      box.classList.add("open"); input.setAttribute("aria-expanded", "true"); idx = -1;
     });
     input.addEventListener("keydown", (e) => {
       if (e.key === "ArrowDown" && !box.classList.contains("open") && input.value.trim()) { input.dispatchEvent(new Event("input")); }
@@ -625,7 +668,8 @@
       state.follows = on ? [...(state.follows || []), id] : state.follows.filter((x) => x !== id);
       save();
       $$(`[data-follow="${id}"]`).forEach((b) => b.setAttribute("aria-pressed", on));
-      toast(on ? `Following ${AR[id].name}` : `Unfollowed ${AR[id].name}`);
+      const refollow = () => { state.follows = [...(state.follows || []).filter((x) => x !== id), id]; save(); $$(`[data-follow="${id}"]`).forEach((b) => b.setAttribute("aria-pressed", "true")); document.dispatchEvent(new CustomEvent("ht:follow", { detail: { id, on: true } })); };
+      toast(on ? `Following ${AR[id].name}` : `Unfollowed ${AR[id].name}`, on ? null : { label: "Undo", onClick: refollow });
       document.dispatchEvent(new CustomEvent("ht:follow", { detail: { id, on } }));
       return;
     }
@@ -666,5 +710,5 @@
   }
 
   const risingArtists = (n = 4) => D.artists.filter((a) => D.rising && D.rising[a.id] && isUpcoming(EV[a.id])).sort((a, b) => D.rising[b.id].growth - D.rising[a.id].growth).slice(0, n);
-  window.HT = { emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, ticketStub, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, searchAll, reveal, page: pageInit, updateBadges };
+  window.HT = { entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, ticketStub, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, searchAll, reveal, page: pageInit, updateBadges };
 })();

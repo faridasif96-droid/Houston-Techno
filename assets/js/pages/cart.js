@@ -50,6 +50,7 @@ HT.page((main) => {
     main.innerHTML = `<div class="cart-layout">
       <div>
         <h1 class="page-title">${heading} <span class="cart-n">${count} ${unit}${count === 1 ? "" : "s"}</span></h1>
+        <ol class="co-steps" aria-label="Checkout steps">${[express ? (free ? "Reserve" : "Buy now") : "Cart", free ? "Confirm" : "Pay", "Done"].map((l, i) => `<li${i === (paying ? 1 : 0) ? ' aria-current="step"' : ""}${i < (paying ? 1 : 0) ? ' class="done"' : ""}>${l}</li>`).join("")}</ol>
         ${express && HT.cart.count() ? `<p class="cart-aside">Only this show is in this checkout. The ${HT.cart.count()} ticket${HT.cart.count() === 1 ? "" : "s"} in <a href="cart.html">your cart</a> stay there.</p>` : ""}
         <h2 class="sr-only">${free ? "Spots" : "Tickets"} ${paying ? (free ? "you're reserving" : "you're buying") : "in your cart"}</h2>
         <div class="cart-items${editable ? "" : " is-locked"}">${lines.map((i) => {
@@ -94,7 +95,7 @@ HT.page((main) => {
   function summaryRows(t) {
     if (t.total === 0) return `<div class="t"><span>Total</span><strong>Free</strong></div>`;
     return `<div class="r"><span>Tickets</span><strong>${money(t.sub)}</strong></div>
-      ${t.fee ? `<div class="r"><span>Booking fee (${money(HT.FEE)} a ticket)</span><strong>${money(t.fee)}</strong></div>` : ""}
+      ${t.fee ? `<div class="r"><span>Booking fee (${money(HT.FEE)} a ticket) <a class="r-help" href="help.html#fees">What's this?</a></span><strong>${money(t.fee)}</strong></div>` : ""}
       <div class="t"><span>Total</span><strong>${money(t.total)}</strong></div>`;
   }
 

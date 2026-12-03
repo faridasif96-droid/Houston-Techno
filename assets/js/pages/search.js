@@ -3,7 +3,7 @@
 HT.page((main) => {
   const { D, esc, I, eventCard, artistCard, genreTile, searchAll, highlight, upcomingEvents, venueName } = HT;
   const s = HT.state();
-  const TABS = [["all", "All"], ["events", "Events"], ["artists", "Artists"], ["genres", "Genres"], ["venues", "Venues"]];
+  const TABS = [["all", "All"], ["events", "Events"], ["artists", "Artists"], ["genres", "Genres"], ["venues", "Venues"], ["help", "Help"]];
   let q = HT.qs("q") || "";
   let tab = TABS.some(([k]) => k === HT.qs("type")) ? HT.qs("type") : "all";
   let venue = D.venues[HT.qs("venue")] ? HT.qs("venue") : "";
@@ -108,7 +108,8 @@ HT.page((main) => {
     results.removeAttribute("role");
     if (!term) { tabsWrap.innerHTML = ""; results.removeAttribute("aria-labelledby"); results.innerHTML = startState(); status.textContent = ""; return; }
     const r = searchAll(term);
-    const counts = { all: r.artists.length + r.events.length + r.genres.length + r.venues.length, events: r.events.length, artists: r.artists.length, genres: r.genres.length, venues: r.venues.length };
+    r.help = r.help || [];
+    const counts = { all: r.artists.length + r.events.length + r.genres.length + r.venues.length + r.help.length, events: r.events.length, artists: r.artists.length, genres: r.genres.length, venues: r.venues.length, help: r.help.length };
     if (!counts[tab]) tab = "all";
     tabsWrap.innerHTML = `<div class="tabs" role="tablist" aria-label="Result types">${TABS.map(([k, l]) => `<button type="button" role="tab" id="st-${k}" aria-controls="results" data-tab="${k}" aria-selected="${tab === k}" tabindex="${tab === k ? 0 : -1}"${counts[k] || k === "all" ? "" : " disabled"}>${l}<span class="sr-only">, </span><span class="n">${counts[k]}</span></button>`).join("")}</div>`;
     results.setAttribute("role", "tabpanel"); results.setAttribute("aria-labelledby", `st-${tab}`);
@@ -137,10 +138,11 @@ HT.page((main) => {
       ["artists", r.artists, () => `<div class="artist-grid">${lim(r.artists, 4).map((a) => artistCard(a, { follow: true })).join("")}</div>${more("artists", r.artists, 4)}`],
       ["genres", r.genres, () => `<div class="genre-tiles">${r.genres.map(HT.genreTile).join("")}</div>`],
       ["venues", r.venues, () => `<div class="result-list">${r.venues.map((v) => { const n = showsAt(v.id).length; return `<a class="result-row" href="search.html?venue=${v.id}"><span class="ico">${I.venue}</span><span><strong>${highlight(v.name, term)}</strong><span>${esc(v.area)} · ${n} upcoming show${n === 1 ? "" : "s"}</span></span><span class="go">${I.chevR}</span></a>`; }).join("")}</div>`],
+      ["help", r.help, () => `<div class="result-list">${r.help.map((h) => `<a class="result-row" href="help.html#${h.id}"><span class="ico">${I.wave || I.search}</span><span><strong>${highlight(h.t, term)}</strong><span>Help</span></span><span class="go">${I.chevR}</span></a>`).join("")}</div>`],
     ];
     // in All, a group whose top result is an exact name match leads (search "house" and the genre comes first);
     // otherwise shows come first, then artists, genres and venues
-    const exact = (arr) => (arr.length && arr[0]._score >= 10 ? 1 : 0);
+    const exact = (arr) => (arr.length && arr[0]._exact ? 1 : 0);
     if (tab === "all") groups.sort((a, b) => exact(b[1]) - exact(a[1]));
     results.innerHTML = groups.filter(([k, arr]) => show(k) && arr.length).map(([k, , html]) => `<div class="result-group"><h2 class="sx-h">${TABS.find(([x]) => x === k)[1]}</h2>${html()}</div>`).join("");
     results.querySelectorAll(".event-card .card-link, .artist-card .card-link").forEach((a) => (a.innerHTML = highlight(a.textContent, term)));
