@@ -62,10 +62,10 @@ HT.page((main) => {
         <img src="${g.thumb}" alt="" loading="lazy">
         <div class="acc-f-txt"><a class="acc-f-link" href="genre.html?g=${g.id}">${esc(g.name)}</a><span>${n} upcoming show${n === 1 ? "" : "s"}</span></div>
         <button class="ar-follow acc-fbtn" type="button" data-gfollow="${g.id}" aria-pressed="true" aria-label="Follow ${esc(g.name)}"><span class="on">Following</span><span class="off">Follow</span></button></li>`; };
-      const block = (title, list, render, empty) => `<section class="acc-fblock" data-reveal><h2 class="acc-h2">${title} <span>${list.length}</span></h2>${list.length ? `<ul class="acc-flist">${list.map(render).join("")}</ul>` : `<p class="acc-empty">${empty}</p>`}</section>`;
+      const block = (title, list, render, empty, suggest = "") => `<section class="acc-fblock" data-reveal><h2 class="acc-h2">${title} <span>${list.length}</span></h2>${list.length ? `<ul class="acc-flist">${list.map(render).join("")}</ul>` : `<p class="acc-empty">${empty}</p>${suggest}`}</section>`;
       return `${head("Following")}
-        ${block("Artists", as, artist, `You don't follow any artists yet. <a href="artists.html">Find artists</a>`)}
-        ${block("Genres", gs, genre, `You don't follow any genres yet. <a href="genre.html?g=house">Browse genres</a>`)}`;
+        ${block("Artists", as, artist, `You don't follow any artists yet. A few to start with, or <a href="artists.html">see all artists</a>:`, `<ul class="acc-flist acc-suggest">${HT.D.artists.filter((a) => nextOf(a)).sort((a, b) => b.followers - a.followers).slice(0, 4).map(artist).join("")}</ul>`)}
+        ${block("Genres", gs, genre, "You don't follow any genres yet. Pick one to hear about its new shows:", `<ul class="acc-flist acc-suggest">${HT.D.genres.map((g) => genre(g).replace('aria-pressed="true"', 'aria-pressed="false"')).join("")}</ul>`)}`;
     },
     settings: () => `${head("Settings")}
       <div class="panel" data-reveal><h2>Email</h2>
@@ -73,7 +73,7 @@ HT.page((main) => {
       </div>
       <div class="panel acc-danger" data-reveal><h2>Erase your data</h2>
         <div class="acc-export"><p class="acc-note">Keep a copy first: your tickets, saved shows, follows and orders as a file.</p><button class="btn btn-ghost" type="button" id="export">Download my data</button></div>
-        <div class="danger-row"><p class="acc-note">Everything here is saved in this browser only. Erasing removes everything saved here on this device, and can't be undone.</p><button class="btn btn-danger" type="button" id="del">Erase data</button></div>
+        <div class="danger-row"><p class="acc-note">Everything here is saved in this browser only. Erasing removes all of it and can't be undone.</p><button class="btn btn-danger" type="button" id="del">Erase data</button></div>
       </div>`,
   };
 
@@ -118,7 +118,7 @@ HT.page((main) => {
       if (!e.target.closest("#acc-discard")) return;
       const kept = { ...pdraft };
       pdraft = {}; keepDraft(); draw(); pane.querySelector(".acc-save").focus();
-      HT.toast("Changes discarded", { label: "Undo", onClick: () => { pdraft = kept; keepDraft(); if (cur === "profile") draw(); return pane.querySelector("#f-name"); } });
+      HT.toast("Changes discarded", { label: "Undo", onClick: () => { pdraft = kept; keepDraft(); if (cur === "profile") draw(); return (Object.keys(kept).map((k) => pane.querySelector(`[name="${k}"]`)).find(Boolean)) || pane.querySelector("#f-name"); } });
     });
     showDirty();
     const live = pane.querySelector("#bio-live");
@@ -185,7 +185,9 @@ HT.page((main) => {
       s.follows = on ? [...follows(), id] : follows().filter((x) => x !== id);
       HT.save();
       g.setAttribute("aria-pressed", on);
-      HT.toast(on ? `Following ${GE[id].name}` : `Unfollowed ${GE[id].name}`, on ? null : { label: "Undo", onClick: () => { s.follows = [...follows().filter((x) => x !== id), id]; HT.save(); g.setAttribute("aria-pressed", "true"); } });
+      const recount = () => { const c = g.closest(".acc-fblock")?.querySelector(".acc-h2 span"); if (c) c.textContent = follows().filter((x) => GE[x]).length; };
+      recount();
+      HT.toast(on ? `Following ${GE[id].name}` : `Unfollowed ${GE[id].name}`, on ? null : { label: "Undo", onClick: () => { s.follows = [...follows().filter((x) => x !== id), id]; HT.save(); g.setAttribute("aria-pressed", "true"); recount(); } });
     }
   });
   document.addEventListener("ht:change", (e) => {

@@ -20,17 +20,19 @@ HT.page((main) => {
   // a headliner's show lists the nights that sound most like it (same texture, close tempo), whatever the genre
   const near = (b) => (b.genre === a.genre ? 0 : 20) + (b.sig.tex === s.tex ? 0 : 8) + (Math.abs(b.sig.bpm - s.bpm) > 10 ? 30 : Math.abs(b.sig.bpm - s.bpm));
   // only close matches count; the rest of the row is filled with nights of the same genre
-  const close = s ? upcomingEvents().filter((x) => x.artist && x.id !== e.id && AR[x.artist].sig && near(AR[x.artist]) <= 30).sort((x, y) => near(AR[x.artist]) - near(AR[y.artist])) : [];
-  const related = [...close, ...upcomingEvents().filter((x) => x.genre === e.genre && x.id !== e.id && !close.includes(x))].slice(0, 4);
-  // the section links to the genre most of its cards belong to
-  const relG = (() => { const n = {}; related.forEach((x) => (n[x.genre] = (n[x.genre] || 0) + 1)); const top = Object.keys(n).sort((x, y) => n[y] + (y === e.genre ? 0.5 : 0) - n[x] - (x === e.genre ? 0.5 : 0))[0]; return HT.GE[top] || g; })();
+  const score = (x) => (x.artist && AR[x.artist].sig && s ? near(AR[x.artist]) : 40);
+  const sameG = upcomingEvents().filter((x) => x.genre === e.genre && x.id !== e.id).sort((x, y) => score(x) - score(y));
+  const close = s ? upcomingEvents().filter((x) => x.genre !== e.genre && x.artist && AR[x.artist].sig && near(AR[x.artist]) <= 30).sort((x, y) => near(AR[x.artist]) - near(AR[y.artist])) : [];
+  const related = [...sameG.slice(0, 2), ...close, ...sameG.slice(2)].slice(0, 4);
+  // the section always links to the show's own genre
+  const relG = g;
   // the faint wave behind the page top moves at this artist's tempo, with their texture
   // the artist's hue tints the page and every surface on it (set once on the body; the stylesheet does the rest)
-  // near coral (hue within 25 degrees) the tint stays quiet, so coral buttons keep standing out
-  const nearCoral = s && Math.min(s.hue, 360 - s.hue) <= 25;
+  // near coral (HT.nearCoral) the tint stays quiet, so coral buttons keep standing out
+  const nearCoral = s && HT.nearCoral(s.hue);
   if (s) { document.body.style.setProperty("--hue", s.hue); document.body.style.setProperty("--sat", `${nearCoral ? Math.min(s.sat, 15) : s.sat}%`); document.body.classList.add("is-tinted"); document.body.classList.toggle("near-coral", nearCoral); }
   if (s) window.HT_WAVE_SIG = { fill: s ? `hsl(${s.hue} ${s.sat}% 6%)` : "", seed: [...a.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 2147483646, 7) + 1, speed: s.bpm / 128, grit: { jagged: 2.4, dense: 1.8, sparse: 0.3, smooth: 0.5, round: 0.8 }[s.tex] };
-  const when = fmt(e.date, { weekday: "short", month: "short", day: "numeric" });
+  const when = HT.relDay(e.date) ? `${HT.relDay(e.date)}, ${fmt(e.date, { month: "short", day: "numeric" })}` : fmt(e.date, { weekday: "short", month: "short", day: "numeric" });
   const held = past ? 0 : HT.orders.heldFor(e.id);
   // one limit everywhere: 10 per show, counting tickets you hold and tickets in your cart
   const room = () => Math.max(0, 10 - HT.cart.held(e.id) - held);
@@ -97,10 +99,10 @@ HT.page((main) => {
     const jump = main.querySelector("[data-jump]");
     if (jump) jump.firstChild.textContent = atLimit() ? (HT.cart.held(e.id) ? "View cart" : "Your tickets") : free ? (held ? "Add spots" : "Reserve") : "Get tickets";
     if (!atLimit()) {
-      if (held || inCart) box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status">${inCart ? `${inCart} in your cart · ` : ""}${room()} more fit${inCart ? `. <a href="cart.html">View cart</a>` : ""}</p>`);
+      if (held || inCart) box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status">${inCart ? `${inCart} in your cart · ` : ""}${room()} more fit (10 per show)${inCart ? `. <a href="cart.html">View cart</a>` : ""}</p>`);
       return;
     }
-    box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status" tabindex="-1">You have ${[held && `${held} ticket${held === 1 ? "" : "s"}`, inCart && `${inCart} in your cart`].filter(Boolean).join(" and ")}. 10 is the most per show.${inCart ? ` <a href="cart.html">View cart</a>` : ""}</p>`);
+    box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status" tabindex="-1">${inCart ? `You have ${[held && `${held} ticket${held === 1 ? "" : "s"}`, `${inCart} in your cart`].filter(Boolean).join(" and ")}. ` : ""}10 is the most per show.${inCart ? ` <a href="cart.html">View cart</a>` : ""}</p>`);
     if (!free) main.querySelector(".info-card .ev-facts")?.setAttribute("hidden", "");
   };
   const update = () => {
@@ -145,11 +147,12 @@ HT.page((main) => {
     document.body.style.setProperty("--dock", phone ? `${sticky.offsetHeight}px` : "0px");
   };
   show(false);
-  // the bar shows while the ticket choice is still below the screen (the tab bar covers the bottom ~96px),
-  // and steps aside once it is on screen or scrolled past; checked on every scroll, so a fling lands the same way
-  const choice = box.querySelector(".tiers, .ev-qty-row") || box;
+  // the bar shows until the Buy / Reserve row is fully on screen above the tab bar (where there is one),
+  // and stays away once it has been reached or scrolled past; checked on every scroll, so a fling lands the same way
+  const buyRow = main.querySelector(".buy-row"), tabbar = document.querySelector(".tabbar");
+  const covered = () => (tabbar && getComputedStyle(tabbar).display !== "none" ? tabbar.offsetHeight : 0);
   let last = null;
-  const check = () => { const on = !atLimit() && choice.getBoundingClientRect().top > innerHeight - 96; if (on !== last) { last = on; show(on); } };
+  const check = () => { const on = !atLimit() && buyRow.getBoundingClientRect().bottom > innerHeight - covered(); if (on !== last) { last = on; show(on); } };
   addEventListener("scroll", check, { passive: true }); addEventListener("resize", check); check();
   sticky.querySelector("[data-jump]").addEventListener("click", () => {
     if (atLimit()) { location.href = HT.cart.held(e.id) ? "cart.html" : `orders.html#t-${e.id}`; return; }

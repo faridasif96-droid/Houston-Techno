@@ -7,8 +7,11 @@ HT.page((main) => {
   // "techno" is a family, not one genre: show all of it
   if (!g && (HT.qs("g") || "").toLowerCase() === "techno") { location.replace("search.html?q=techno"); return; }
   if (!g) {
+    // edit distance, for one or two mistyped letters ("hause")
+    const dist = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
+    if (!HT.qs("g")) { document.title = "Genres — Houston Techno"; main.innerHTML = `<div class="page"><div class="nf"><h1 class="page-title">Pick a genre</h1><div class="sx-genres">${HT.D.genres.map((x) => `<a class="sx-genre" href="genre.html?g=${x.id}"><img src="${x.thumb}" alt="" loading="lazy"><span>${x.name}</span></a>`).join("")}</div></div></div>`; return; }
     document.title = "Genre not found — Houston Techno";
-    main.innerHTML = `<div class="page"><div class="nf"><h1 class="page-title">Genre not found</h1><p>There's no genre at this link.${(() => { const q = (HT.qs("g") || "").replace(/[-_]+/g, " ").trim(), m = q && HT.searchAll(q).genres[0]; return m ? ` Did you mean <a class="sx-sug" href="genre.html?g=${m.id}">${m.name}</a>?` : ""; })()} Or pick one of the six:</p>
+    main.innerHTML = `<div class="page"><div class="nf"><h1 class="page-title">Genre not found</h1><p>There's no genre at this link.${(() => { const q = (HT.qs("g") || "").replace(/[-_]+/g, " ").trim(), m = q && (HT.searchAll(q).genres[0] || HT.D.genres.find((x) => [x.id, x.name.toLowerCase()].some((w) => dist(w, q.toLowerCase()) <= 2))); return m ? ` Did you mean <a class="sx-sug" href="genre.html?g=${m.id}">${m.name}</a>?` : ""; })()} Or pick one of the six:</p>
       <div class="sx-genres">${HT.D.genres.map((x) => `<a class="sx-genre" href="genre.html?g=${x.id}"><img src="${x.thumb}" alt="" loading="lazy"><span>${x.name}</span></a>`).join("")}</div></div></div>`;
     return;
   }
@@ -23,8 +26,10 @@ HT.page((main) => {
   const s = g.sig, all = D.genres, at = all.indexOf(g), next = all[(at + 1) % all.length];
   // the page takes the genre's colour, and the waves behind it its tempo and grain
   if (s) {
-    document.body.style.setProperty("--hue", s.hue); document.body.style.setProperty("--sat", `${s.sat}%`); document.body.classList.add("is-tinted");
-    document.body.style.setProperty("--chroma", Math.min(s.hue, 360 - s.hue) <= 30 ? "4%" : "24%");
+    const quiet = HT.nearCoral(s.hue);
+    document.body.style.setProperty("--hue", s.hue); document.body.style.setProperty("--sat", `${quiet ? Math.min(s.sat, 15) : s.sat}%`); document.body.classList.add("is-tinted");
+    document.body.style.setProperty("--chroma", quiet ? "4%" : "24%");
+    if (quiet) document.body.style.setProperty("--glow-s", "8%");
     window.HT_WAVE_SIG = { fill: `hsl(${s.hue} ${s.sat}% 6%)`, seed: at * 977 + 11, speed: parseInt(s.bpm) / 128, grit: s.grit };
   }
   // the genre's beat as a drum machine draws it: 16 steps, kick / snare / hats ("x" plays)
@@ -82,15 +87,15 @@ HT.page((main) => {
         ${rest.length > SHOWN ? `<button type="button" class="btn btn-ghost gn-more" aria-expanded="false">Show all ${events.length} shows</button>` : ""}` : ""}
       </section>
 
-      ${roster.some((a) => !(spot && spot.artist === a.id)) ? `<section class="section" aria-labelledby="gn-roster">
-        <div data-reveal><h2 class="section-title" id="gn-roster">Playing in Houston</h2></div>
-        <div class="artist-grid" data-stagger>${roster.filter((a) => !(spot && spot.artist === a.id)).map((a) => artistCard(a, { about: true })).join("")}</div>
+      ${roster.some((a) => !events.some((x) => x.artist === a.id)) ? `<section class="section" aria-labelledby="gn-roster">
+        <div data-reveal><h2 class="section-title" id="gn-roster">More ${g.name} artists</h2></div>
+        <div class="artist-grid" data-stagger>${roster.filter((a) => !events.some((x) => x.artist === a.id)).map((a) => artistCard(a, { about: true })).join("")}</div>
       </section>` : ""}
     </div>
     <a class="gn-next" href="genre.html?g=${next.id}"${hueVars(next)}>
       <img src="${next.hero}" alt="" loading="lazy">
       <span class="gn-next-copy">
-        <span class="gn-next-k">${allSeen ? "You've been through all six · round again" : `Next genre · ${seen.length} of ${all.length} explored`}</span>
+        <span class="gn-next-k">${allSeen ? "You've been through all six · round again" : seen.length >= 2 ? `You've explored ${seen.length} of ${all.length} · next` : "Next genre"}</span>
         <span class="gn-next-name">${next.name} <span class="gn-next-arrow" aria-hidden="true">${I.arrowR}</span></span>
         ${next.sig ? `<span class="gn-next-moods">${next.sig.moods.join(" · ")}</span>` : ""}
       </span>

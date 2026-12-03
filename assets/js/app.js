@@ -81,7 +81,7 @@
   const qs = (k) => new URLSearchParams(location.search).get(k);
 
   const cart = {
-    items: () => state.cart.filter((i) => EV[i.eventId]),
+    items: () => state.cart.filter((i) => EV[i.eventId] && isUpcoming(EV[i.eventId])),
     count: () => cart.items().reduce((s, i) => s + i.qty, 0),
     // up to 10 tickets per show, across ticket types; returns how many were actually added
     held: (eventId) => state.cart.filter((i) => i.eventId === eventId).reduce((s, i) => s + i.qty, 0),
@@ -155,8 +155,19 @@
     // how many tickets you hold for a show
     heldFor(id) { return orders.all().filter((o) => o.status === "upcoming").reduce((s, o) => s + o.items.filter((i) => i.eventId === id).reduce((t, i) => t + i.qty, 0), 0); },
     // give back the spots for a free show; returns the orders as they were, for Undo
-    release(id) {
+    release(id, count = Infinity) {
       const before = JSON.stringify(state.orders);
+      if (count < orders.heldFor(id)) {
+        // some of the spots: taken from the newest reservation first
+        let left = count;
+        state.orders.filter((o) => o.status === "upcoming" && o.items.some((i) => i.eventId === id)).sort((a, b) => String(b.placed || "").localeCompare(String(a.placed || ""))).forEach((o) => {
+          if (!left) return;
+          o.items.filter((i) => i.eventId === id).forEach((i) => { const take = Math.min(i.qty, left); i.qty -= take; left -= take; });
+          if (o.items.every((i) => i.qty === 0)) { o.status = "cancelled"; o.items.forEach((i) => (i.qty = i.qty || 1)); } else o.items = o.items.filter((i) => i.qty > 0);
+        });
+        save();
+        return before;
+      }
       state.orders.forEach((o) => {
         if (o.status !== "upcoming" || !o.items.some((i) => i.eventId === id)) return;
         if (o.items.every((i) => i.eventId === id)) o.status = "cancelled"; // the whole order was this show: it shows under Past as released
@@ -224,18 +235,18 @@
     t.addEventListener("focusin", hold); t.addEventListener("focusout", () => setTimeout(go, 0));
     return t;
   }
-  function confirmDialog({ title, body, ok = "Confirm", danger = false }) {
+  function confirmDialog({ title, body, ok = "Confirm", danger = false, extra = "", read = null }) {
     return new Promise((res) => {
       const prev = document.activeElement;
       const b = document.createElement("div");
       b.className = "dialog-backdrop";
-      b.innerHTML = `<div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t" aria-describedby="dlg-b"><h2 id="dlg-t">${esc(title)}</h2><p id="dlg-b">${esc(body)}</p><div class="actions"><button type="button" class="btn btn-ghost btn-sm" data-x>Cancel</button><button type="button" class="btn ${danger ? "btn-danger" : "btn-primary"} btn-sm" data-ok>${esc(ok)}</button></div></div>`;
+      b.innerHTML = `<div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t" aria-describedby="dlg-b"><h2 id="dlg-t">${esc(title)}</h2><p id="dlg-b">${esc(body)}</p>${extra}<div class="actions"><button type="button" class="btn btn-ghost btn-sm" data-x>Cancel</button><button type="button" class="btn ${danger ? "btn-danger" : "btn-primary"} btn-sm" data-ok>${esc(ok)}</button></div></div>`;
       const others = [...document.body.children].filter((el) => el !== b && !el.inert && !el.classList.contains("toast-wrap"));
-      const done = (v) => { others.forEach((el) => (el.inert = false)); b.remove(); document.removeEventListener("keydown", onKey); prev?.focus?.(); res(v); };
+      const done = (v) => { if (v && read) v = read(b); others.forEach((el) => (el.inert = false)); b.remove(); document.removeEventListener("keydown", onKey); prev?.focus?.(); res(v); };
       const onKey = (e) => {
         if (e.key === "Escape") return done(false);
         if (e.key !== "Tab") return;
-        const f = $$("button", b), first = f[0], last = f[f.length - 1];
+        const f = $$("button, select", b), first = f[0], last = f[f.length - 1];
         if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
         else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
       };
@@ -250,9 +261,12 @@
   // release the spots for a free show: confirm, then an Undo; after() redraws the page
   function releaseSpots(id, after, opts = {}) {
     const ev = EV[id], n = orders.heldFor(id);
-    return confirmDialog({ title: `Release ${n === 1 ? "your spot" : `your ${n} spots`} for ${ev.title}?`, body: "They go back to the venue so someone else can come. You can reserve again later if there's room.", ok: n === 1 ? "Release spot" : "Release spots", danger: true }).then((yes) => {
+    // with more than one spot you choose how many go back (bringing fewer people)
+    const extra = n > 1 ? `<label class="dlg-field"><span class="label">How many</span><select class="select" id="dlg-n">${Array.from({ length: n }, (_, i) => n - i).map((k) => `<option value="${k}">${k === n ? `All ${n} spots` : `${k} spot${k === 1 ? "" : "s"}, keep ${n - k}`}</option>`).join("")}</select></label>` : "";
+    return confirmDialog({ title: `Release ${n === 1 ? "your spot" : "spots"} for ${ev.title}?`, body: "They go back to the venue so someone else can come. You can reserve again later if there's room.", ok: n === 1 ? "Release spot" : "Release", danger: true, extra, read: n > 1 ? (b) => +b.querySelector("#dlg-n").value : null }).then((yes) => {
       if (!yes) return false;
-      const before = orders.release(id), msg = `${n === 1 ? "Spot" : "Spots"} for ${ev.title} released`;
+      const k = yes === true ? n : yes;
+      const before = orders.release(id, k), msg = `${k === n ? (n === 1 ? "Spot" : "Spots") : `${k} ${k === 1 ? "spot" : "spots"}`} for ${ev.title} released`;
       // a page that reloads or moves on hands the message (and its Undo) to the next page
       if (opts.handoff) { try { sessionStorage.setItem("ht:released", JSON.stringify({ msg, before })); } catch (e) { /* storage blocked */ } after && after(); return true; }
       after && after();
@@ -282,6 +296,8 @@
     let inside = false; try { inside = document.referrer && new URL(document.referrer).origin === location.origin; } catch (err) { /* no referrer */ }
     if (inside && history.length > 1) { e.preventDefault(); history.back(); }
   });
+  // a hue close enough to coral that tinting with it would compete with the accent
+  const nearCoral = (hue) => Math.min(hue, 360 - hue) <= 30;
   const relDay = (iso) => { const n = Math.round((parseDate(iso) - today) / 864e5); return n === 0 ? "Tonight" : n === 1 ? "Tomorrow" : ""; };
   function eventCard(e, opts = {}) {
     const g = GE[e.genre];
@@ -321,8 +337,8 @@
           <div><span class="label">${e.price === 0 ? "Spots" : "Tickets"}</span><strong>${(it.tiers || [it]).map((x) => `${x.qty} × ${(it.tiers || []).length > 1 ? tierShort(e, x.tier) : seatOf(e, x.tier)}`).join(" · ")}</strong></div>
         </div>
         <div class="barcode" role="img" aria-label="Ticket barcode for order ${esc(o.id)}">${bars}</div>
-        ${entryOf(e) ? `<p class="ticket-entry">${esc(entryOf(e))}</p>` : ""}
-        <span class="ticket-id">Order ${esc(o.id)} · <a href="help.html?order=${encodeURIComponent(o.id)}#contact">Problem with this order?</a></span>
+        ${entryOf(e) ? `<p class="ticket-entry">${(it.tiers || [it]).reduce((s, x) => s + x.qty, 0) > 1 ? `This code admits ${(it.tiers || [it]).reduce((s, x) => s + x.qty, 0)} · ` : ""}${esc(entryOf(e))}</p>` : ""}
+        <span class="ticket-id">${e.price === 0 ? "Reservation" : "Order"} ${esc(o.id)} · <a href="help.html?order=${encodeURIComponent(o.id)}#contact">Problem with this ${e.price === 0 ? "reservation" : "order"}?</a></span>
       </div>
     </article>`;
   }
@@ -533,7 +549,7 @@
           <div class="nav-genres">
             <button type="button" class="nav-genres-btn" aria-expanded="false" aria-controls="nav-genres-menu"${page === "genre" && GE[qs("g")] ? ' data-current="true"' : ""}>Genres<svg class="nav-chev" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <div class="nav-genres-menu" id="nav-genres-menu" hidden>
-              ${D.genres.map((g) => { const n = upcomingEvents().filter((e) => e.genre === g.id).length; return `<a href="genre.html?g=${g.id}" aria-label="${g.name}, ${n} shows"${page === "genre" && qs("g") === g.id ? ' aria-current="page"' : ""}><span>${g.name}</span><small>${n} shows</small></a>`; }).join("")}
+              ${D.genres.map((g) => { const n = upcomingEvents().filter((e) => e.genre === g.id).length; return `<a href="genre.html?g=${g.id}" aria-label="${g.name}, ${n} show${n === 1 ? "" : "s"}"${page === "genre" && qs("g") === g.id ? ' aria-current="page"' : ""}><span>${g.name}</span><small>${n} show${n === 1 ? "" : "s"}</small></a>`; }).join("")}
               <a class="nav-genres-all" href="events.html#genres">All events by genre ${I.arrowR}</a>
             </div>
           </div>
@@ -595,7 +611,7 @@
     if (!groups.length) return;
     const mq = matchMedia("(max-width: 820px)");
     // wide screens: open lists whose headings aren't buttons; phones: tap-to-open sections
-    const sync = () => groups.forEach((d) => { const sm = d.querySelector("summary"); d.open = !mq.matches; sm.tabIndex = mq.matches ? 0 : -1; mq.matches ? sm.removeAttribute("role") : sm.setAttribute("role", "none"); });
+    const sync = () => groups.forEach((d) => { const sm = d.querySelector("summary"); d.open = !mq.matches; sm.tabIndex = mq.matches ? 0 : -1; if (mq.matches) { sm.removeAttribute("role"); sm.setAttribute("aria-label", `${sm.textContent.trim()} links`); } else { sm.setAttribute("role", "none"); sm.removeAttribute("aria-label"); } });
     groups.forEach((d) => d.querySelector("summary").addEventListener("click", (e) => { if (!mq.matches) e.preventDefault(); }));
     mq.addEventListener("change", sync); sync();
     const slot = $(".ft-news-slot");
@@ -675,7 +691,7 @@
     let total = 0;
     for (const t of terms) {
       let best = 0;
-      for (const [ws, w] of words) if (w > best && ws.some((x) => x.startsWith(t))) best = w;
+      for (const [ws, w] of words) if (w > best && ws.some((x) => x.startsWith(t) && !(x === "houston" && t.length < 6))) best = w;
       if (!best) return 0;
       total += best;
     }
@@ -702,11 +718,16 @@
     [/\b(this )?weekend\b/, () => { const wd = today.getDay(), a = wd === 6 ? -1 : wd === 0 ? -2 : 5 - wd; return [Math.max(0, a), a + 2]; }],
     [/\bnext week\b/, () => { const toMon = ((8 - today.getDay()) % 7) || 7; return [toMon, toMon + 6]; }],
     [/\bthis week\b/, () => [0, 6 - ((today.getDay() + 6) % 7)]],
+    [/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* (\d{1,2})\b/, (m) => {
+      const mo = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"].indexOf(m[1]);
+      let d = new Date(today.getFullYear(), mo, +m[2]); if (d < today) d = new Date(today.getFullYear() + 1, mo, +m[2]);
+      const n = Math.round((d - today) / 864e5); return [n, n];
+    }],
   ];
   function searchAll(q) {
     let range = null, rest = norm(q);
     let when = "";
-    for (const [re, fn] of TIME_WORDS) { const m = rest.match(re); if (m) { range = fn(); when = m[0]; rest = rest.replace(re, " ").trim(); break; } }
+    for (const [re, fn] of TIME_WORDS) { const m = rest.match(re); if (m) { range = fn(m); when = m[0]; rest = rest.replace(re, " ").trim(); break; } }
     let terms = searchTerms(rest);
     if (terms.every((w) => ["and", "the", "of", "a", "at"].includes(w))) terms = [];
     const inRange = (e) => { if (!range) return true; const n = Math.round((parseDate(e.date) - today) / 864e5); return n >= range[0] && n <= range[1]; };
@@ -750,9 +771,9 @@
       if (!q) return close();
       const r = searchAll(q);
       const rows = [
-        ...r.artists.slice(0, 3).map((a) => { const was = (a.aka || []).find((n) => norm(n).replace(/ /g, "") === norm(q).replace(/ /g, "")); return { href: `event.html?id=${a.id}`, img: a.img, t: a.name, s: was ? `Artist · formerly ${was}` : `Artist · ${a.tag}` }; }),
+        ...r.artists.slice(0, 4).map((a) => { const was = (a.aka || []).find((n) => norm(n).replace(/ /g, "") === norm(q).replace(/ /g, "")); return { href: `event.html?id=${a.id}`, img: a.img, t: a.name, s: was ? `Artist · formerly ${was}` : `Artist · ${a.tag}` }; }),
         ...r.genres.slice(0, 2).map((g) => ({ href: `genre.html?g=${g.id}`, img: g.thumb, t: g.name, s: "Genre" })),
-        ...r.events.filter((e) => !r.artists.slice(0, 3).some((a) => a.id === e.id)).slice(0, r.when || !r.artists.length ? 4 : 2).map((e) => ({ href: `event.html?id=${e.id}`, img: e.img, t: e.title, s: `${fmt(e.date, { weekday: "short", month: "short", day: "numeric" })} · ${venueName(e.venue)}` })),
+        ...r.events.filter((e) => !r.artists.slice(0, 4).some((a) => a.id === e.id)).slice(0, r.when || !r.artists.length ? 4 : 2).map((e) => ({ href: `event.html?id=${e.id}`, img: e.img, t: e.title, s: `${fmt(e.date, { weekday: "short", month: "short", day: "numeric" })} · ${venueName(e.venue)}` })),
         ...r.venues.slice(0, 2).map((v) => ({ href: `search.html?venue=${v.id}`, img: null, ico: I.venue, t: v.name, s: `Venue · ${v.area}` })),
         ...(r.help || []).slice(0, 2).map((h) => ({ href: `help.html#${h.id}`, img: null, ico: I.wave, t: h.t, s: "Help" })),
       ];
@@ -819,7 +840,12 @@
     wrap.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") { clearTimeout(openT); t = setTimeout(() => set(false), 160); } });
     wrap.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && !menu.hidden) { set(false); btn.focus(); }
-      if (e.key === "ArrowDown" && document.activeElement === btn) { e.preventDefault(); set(true); menu.querySelector("a").focus(); }
+      if (e.key === "ArrowDown" && document.activeElement === btn) { e.preventDefault(); set(true); menu.querySelector("a").focus(); return; }
+      const links = [...menu.querySelectorAll("a")], i = links.indexOf(document.activeElement);
+      if (i < 0 || !["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+      e.preventDefault();
+      const j = e.key === "Home" ? 0 : e.key === "End" ? links.length - 1 : e.key === "ArrowDown" ? (i + 1) % links.length : (i - 1 + links.length) % links.length;
+      links[j].focus();
     });
     wrap.addEventListener("focusout", (e) => { if (!wrap.contains(e.relatedTarget)) set(false); });
     document.addEventListener("click", (e) => { if (!wrap.contains(e.target)) set(false); });
@@ -898,5 +924,5 @@
   }
 
   const risingArtists = (n = 4) => D.artists.filter((a) => D.rising && D.rising[a.id] && isUpcoming(EV[a.id])).sort((a, b) => D.rising[b.id].growth - D.rising[a.id].growth).slice(0, n);
-  window.HT = { srcset: HT_srcset, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, ticketStub, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, searchAll, reveal, page: pageInit, updateBadges };
+  window.HT = { srcset: HT_srcset, relDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, ticketStub, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, searchAll, reveal, page: pageInit, updateBadges };
 })();

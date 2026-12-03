@@ -67,6 +67,7 @@ HT.page((main) => {
   const phone = matchMedia("(max-width: 820px)");
   const cols = () => { const g = grid.querySelector(".event-grid"); const n = g ? getComputedStyle(g).gridTemplateColumns.split(" ").filter(Boolean).length : 0; return n || (phone.matches ? 1 : Math.max(1, Math.floor((grid.clientWidth + 24) / (280 + 24)))); };
   const batch = () => (cols() > 1 ? cols() * 2 : 10);
+  let grew = st.shown > 0; // only "Show more" (or a shared link that had it) puts n in the address
   if (!st.shown) st.shown = batch();
 
   function filtered() {
@@ -97,7 +98,7 @@ HT.page((main) => {
     if (st.collection) p.set("collection", st.collection);
     if (st.from) { p.set("from", st.from); p.set("to", st.to); if (st.label) p.set("label", st.label); }
     if (st.sort !== "date") p.set("sort", st.sort);
-    if (st.shown > batch()) p.set("n", st.shown);
+    if (grew && st.shown > batch()) p.set("n", st.shown);
     const q = p.toString();
     history.replaceState(null, "", `${location.pathname}${q ? `?${q}` : ""}${location.hash}`);
   }
@@ -197,7 +198,7 @@ HT.page((main) => {
   }
   const clearRange = () => { st.from = st.to = st.label = ""; main.querySelector("[data-range-clear]")?.remove(); };
   // after a filter change, bring the top of the results back into view if the list was scrolled past
-  const changed = () => { st.shown = batch(); draw(); const up = main.querySelector("#upcoming"); if (up.getBoundingClientRect().top < 0) up.scrollIntoView({ block: "start" }); };
+  const changed = () => { grew = false; st.shown = batch(); draw(); const up = main.querySelector("#upcoming"); if (up.getBoundingClientRect().top < 0) up.scrollIntoView({ block: "start" }); };
 
   main.addEventListener("click", (e) => {
     const w = e.target.closest("[data-when]");
@@ -220,11 +221,13 @@ HT.page((main) => {
   // show more: add the next two rows without redrawing the ones already there, and move focus to the first new card
   more.addEventListener("click", () => {
     const from = +grid.dataset.shown;
-    st.shown = from + batch();
+    grew = true; st.shown = from + batch();
     draw();
     grid.querySelectorAll(".event-card")[from]?.querySelector(".card-link")?.focus();
   });
   // the batch follows the column count when the window is resized
+  // the first batch was a guess before the grid existed: now measure it
+  if (!grew && st.shown !== batch()) { st.shown = batch(); draw(); }
   let lastCols = cols();
   new ResizeObserver(() => { const n = cols(); if (n !== lastCols) { lastCols = n; st.shown = Math.max(st.shown, batch()); draw(); } }).observe(grid);
 

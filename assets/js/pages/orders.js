@@ -76,7 +76,7 @@ HT.page((main) => {
         <div class="amt"><strong>${amount === 0 ? "Free" : st === "cancelled" ? `<span class="refunded">Refunded</span> ${money(amount)}` : money(amount)}</strong><button type="button" data-toggle aria-expanded="${isOpen}" aria-controls="od-${o.id}">${isOpen ? "Hide receipt" : "Receipt"}</button></div>
       </div>
       <div class="order-detail" id="od-${o.id}"${isOpen ? "" : " inert"}><div><div class="inner">
-        <div><span class="label">Order</span><div>${esc(o.id)}</div></div>
+        <div><span class="label">${amount === 0 ? "Reservation" : "Order"}</span><div>${esc(o.id)}</div></div>
         <div><span class="label">Placed</span><div>${fmt(o.placed, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}</div></div>
         <div><span class="label">${amount === 0 ? "Spots" : "Tickets"}</span><div>${shows.map((x) => `${esc(x.e.title)}: ${x.tiers.map((t) => `${t.qty} × ${HT.seatOf(x.e, t.tier)}`).join(", ")}`).join("<br>")}</div></div>
         ${amount === 0 ? "" : `<div><span class="label">${st === "cancelled" ? "Refunded" : "Paid"}</span><div>${money(amount)}<span class="muted"> · incl. ${money(HT.orders.fees(o))} booking fee</span></div></div>`}
