@@ -2056,3 +2056,5 @@ img[src*="e-reduction."] { object-position: 72% 74%; }
 /* Synth photo is portrait with the face right of centre: keep the face in wide crops */
 img[src*="a-synth"] { object-position: 62% 40%; }
 img[src*="e-reduction-card"] { object-position: 60% 78%; }
+/* Sqenix photo is tall with the face a third of the way down: keep the face in wide crops */
+img[src*="a-sqenix"] { object-position: 55% 36%; }
