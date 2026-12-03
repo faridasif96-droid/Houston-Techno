@@ -1792,9 +1792,9 @@ kbd, .toast-kbd { font-family: var(--font-body); font-size: var(--fs-xs); paddin
 .empty-inline { grid-column: 1 / -1; }
 .cart-empty::before, .tk-none::before, .empty-inline::before { content: ""; flex: 0 0 auto; width: 56px; height: 28px; opacity: .55; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 28'%3E%3Cg fill='%23FF7E7E'%3E%3Crect x='0' y='12' width='3' height='4' rx='1.5'/%3E%3Crect x='6' y='8' width='3' height='12' rx='1.5'/%3E%3Crect x='12' y='3' width='3' height='22' rx='1.5'/%3E%3Crect x='18' y='9' width='3' height='10' rx='1.5'/%3E%3Crect x='24' y='0' width='3' height='28' rx='1.5'/%3E%3Crect x='30' y='6' width='3' height='16' rx='1.5'/%3E%3Crect x='36' y='10' width='3' height='8' rx='1.5'/%3E%3Crect x='42' y='4' width='3' height='20' rx='1.5'/%3E%3Crect x='48' y='11' width='3' height='6' rx='1.5'/%3E%3Crect x='54' y='13' width='2' height='2' rx='1'/%3E%3C/g%3E%3C/svg%3E") no-repeat center / contain; }
 /* a warning is a notice, not an empty state */
-.sx-bad { display: block; padding: 12px 16px; border: 1px solid rgba(255, 126, 126, .4); border-left: 3px solid var(--coral); border-radius: var(--r); background: rgba(255, 126, 126, .06); color: var(--text); }
+.sx-bad { display: block; padding: 12px 16px; border: 1px solid rgba(255, 126, 126, .4); border-radius: var(--r); background: rgba(255, 126, 126, .06); color: var(--text); }
 .sx-bad::before { content: none; }
-.help-note { margin-bottom: 12px; padding: 12px 16px; border-left: 3px solid var(--coral); background: rgba(255, 126, 126, .06); border-radius: var(--r); }
+.help-note { margin-bottom: 12px; padding: 12px 16px; border: 1px solid rgba(255, 126, 126, .4); background: rgba(255, 126, 126, .06); border-radius: var(--r); }
 /* two card radii: cards and tiles at --r, hero panels at --r-lg */
 .tier, .sc-row, .ticket, .artist-card, .sm-next, .sm-preset, .unf-media, .gx-tile, .event-row, .order { border-radius: var(--r); }
 .sc-row-link::after { border-radius: var(--r); }
