@@ -4,7 +4,7 @@
 (function () {
   // artist and event photos are JPEG (artists from the design file); everything else is WebP
   // photos carry a version so browsers fetch a replaced photo instead of showing a cached old one (bump when photos change)
-  const PHOTO_V = "20261204a";
+  const PHOTO_V = "20261204b";
   const img = (n) => (/^(a|e)-/.test(n) ? `assets/img/${n}.jpg?v=${PHOTO_V}` : `assets/img/${n}.webp`);
 
   const venues = {
@@ -298,7 +298,7 @@
   ];
 
   // artists whose image is cover art rather than a photo of the performer, or too small for a big frame
-  const coverArt = ["novalink", "lunarorbit", "v1b3", "voidwalker"], smallPhoto = ["electrowave", "hwoev", "kinetik", "retropulse", "echowave", "sonicflux"];
+  const coverArt = [], smallPhoto = ["electrowave", "hwoev", "kinetik", "retropulse", "echowave", "sonicflux"];
   artists.forEach((a) => { a.cover = coverArt.includes(a.id); a.smallPhoto = smallPhoto.includes(a.id) || a.cover; });
   window.HT_DATA = { venues, trendingVenues, genres, artists, events, collections, rising, seedWishlist, seedOrders, img };
 })();
