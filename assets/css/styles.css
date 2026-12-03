@@ -1412,7 +1412,6 @@ mark { background: rgba(255, 126, 126, .28); color: inherit; border-radius: 3px;
 .sc-key { display: none; }
 .page.page .sc-head, .page .sc-month-head { max-width: none; }
 /* sound map: fewer controls (play, previous, next, volume) */
-.smp-shuffle, .smp-repeat, .smp-track { display: none !important; }
 /* tablets: two columns of cards between phone and laptop widths */
 @media (min-width: 600px) and (max-width: 820px) {
   .event-grid, .ev-results .event-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
@@ -1437,8 +1436,6 @@ mark { background: rgba(255, 126, 126, .28); color: inherit; border-radius: 3px;
   .sc-key i, .sc-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--coral); display: inline-block; }
   .sc-key i.ticket, .sc-dots i.ticket { background: var(--text); }
   .sc-key i.saved, .sc-dots i.saved { background: transparent; box-shadow: inset 0 0 0 1.5px var(--text); }
-  .sm-ax-l, .sm-ax-r { display: none; }
-  .sm-read { display: none; }
   .nf .sx-genres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 599px) {
@@ -1463,7 +1460,6 @@ b, strong { font-weight: 700; }
 .recent .chip button::after { content: ""; position: absolute; inset: -6px 0; }
 .breadcrumb a { display: inline-flex; align-items: center; min-height: 32px; }
 /* play controls: coral is the one fill; white circles are gone */
-.smp-play, .sm-mini-play { background: var(--coral); color: var(--bg); }
 .sc-listen { border-color: var(--line-strong); }
 .sc-listen[aria-pressed="true"] { border-color: var(--coral); }
 /* grids: one gap */
@@ -1547,7 +1543,6 @@ b, strong { font-weight: 700; }
 /* sound map: the map stretches to the panel on laptops */
 @media (min-width: 821px) {
   .sm { align-items: stretch; }
-  .sm-map { height: auto; min-height: 100%; }
 }
 /* menu: the close button never shrinks into the logo */
 .drawer-close { flex-shrink: 0; }
@@ -1588,8 +1583,6 @@ b, strong { font-weight: 700; }
   .ar-hero-actions > * { grid-column: 1 / -1; } /* two buttons, each a full row */
   .ar-hero-actions .ar-follow { width: 100%; justify-content: center; }
   /* sound map on phones: one readout, three artists */
-  .sm-mini { display: none !important; }
-  .sm-artists li:nth-child(n+4) { display: none; }
 }
 /* ==========================================================================
    Fourth review fixes (step 1: bugs and smaller fixes)
@@ -1858,8 +1851,6 @@ kbd, .toast-kbd { font-family: var(--font-body); font-size: var(--fs-xs); paddin
   .ax-tile::before { background: linear-gradient(180deg, transparent 10%, rgba(10, 10, 11, .55) 32%, rgba(10, 10, 11, .92) 100%); }
 }
 /* the hero's Hear button: the genre is spoken, not printed, on small phones */
-@media (max-width: 400px) {
-}
 /* Events on phones: shows on the first screen */
 @media (max-width: 600px) {
   .ev-hero-media { height: 132px; }
@@ -1932,7 +1923,6 @@ kbd, .toast-kbd { font-family: var(--font-body); font-size: var(--fs-xs); paddin
 }
 
 /* toggles are pills; account tabs and sound presets on the scale */
-.sm-preset { border-radius: var(--r-pill); min-height: 44px; }
 .acc-nav button { border-radius: var(--r); }
 /* account starts where every page starts */
 .acc-side, .acc-main { padding-top: var(--page-top); }
@@ -2021,7 +2011,7 @@ kbd, .toast-kbd { font-family: var(--font-body); font-size: var(--fs-xs); paddin
 .top-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .top-row .breadcrumb { margin-bottom: 0; min-width: 0; }
 .top-row-end { justify-content: flex-end; }
-.page > .top-row { margin-bottom: calc(16px - var(--section-gap)); }
+.page > .top-row { margin-bottom: calc(24px - var(--section-gap)); }
 .back-btn { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px 0 10px; border: 1px solid var(--line-strong); border-radius: var(--r); color: var(--text); font-weight: 500; font-size: var(--fs-sm); white-space: nowrap; margin-left: auto; transition: border-color var(--dur-2), background-color var(--dur-2); }
 .back-btn:hover { border-color: var(--text); background: rgba(255, 255, 255, .04); }
 .back-btn svg { width: 18px; height: 18px; }
@@ -2064,7 +2054,7 @@ img[src*="e-reduction-card"] { object-position: 60% 78%; }
 .back-btn { gap: 6px; padding: 0 16px 0 10px; }
 .back-btn svg { width: 18px; height: 18px; }
 /* the phone photo no longer slides under the Back row */
-@media (max-width: 820px) { .top-row + .detail .photo { margin-top: 8px; } }
+@media (max-width: 820px) { .top-row ~ .detail .photo { margin-top: 8px; } }
 
 /* phones: the cart's bar replaces the tab bar while it shows */
 @media (max-width: 820px) {
@@ -2280,9 +2270,9 @@ a.chip, .drawer .chip { border-radius: var(--r); }
 .detail[data-frame="jagged"] .photo { border-radius: 0; box-shadow: 20px 20px 0 hsl(var(--hue) calc(var(--sat) + 10%) 30%); }
 .detail[data-frame="jagged"] .photo::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .3) 0 1px, transparent 1px 3px); }
 /* smooth (trance, melodic, progressive): soft corners and a halo in the artist's colour */
-.detail[data-frame="smooth"] .photo { border-radius: 40px; box-shadow: 0 0 120px 16px hsl(var(--hue) calc(var(--sat) + 40%) 50% / .55); }
+.detail[data-frame="smooth"] .photo { border-radius: 40px; box-shadow: 0 0 120px 16px hsl(var(--hue) calc(var(--sat) + 10%) 28% / .6); }
 /* sparse (minimal, dark techno): a quiet mat around the photo */
-.detail[data-frame="sparse"] .photo { border-radius: 0; padding: 18px 18px 56px; background: hsl(var(--hue) var(--sat) 74%); }
+.detail[data-frame="sparse"] .photo { border-radius: 0; padding: 18px 18px 56px; background: hsl(var(--hue) var(--sat) 22%); box-shadow: inset 0 0 0 1px hsl(var(--hue) var(--sat) 34%); }
 .detail[data-frame="sparse"] .photo img { border-radius: 0; }
 .detail[data-frame="sparse"] .photo .heart { top: 34px; right: 34px; }
 /* dense (drum & bass, jungle): two corners cut away, like a flyer */
@@ -2298,7 +2288,6 @@ a.chip, .drawer .chip { border-radius: var(--r); }
   .detail[data-frame="round"] .photo .heart { top: 20px; bottom: auto; }
   .detail[data-frame="sparse"] .photo { padding: 12px 12px 36px; }
   .detail[data-frame="sparse"] .photo .heart { top: 24px; right: 24px; }
-  .detail[data-frame="dense"] .photo, .detail[data-frame="sparse"] .photo { animation: none; }
 }
 
 /* tinted artist pages: the page, its cards and the bars over it share the artist's hue */
@@ -2440,3 +2429,7 @@ body[data-page="genre"] main > .page { padding-bottom: 80px; }
 /* the spotlight takes the headliner's colour */
 .gn-spot[style*="--gh"] { background: linear-gradient(135deg, hsl(var(--gh) var(--gs) 12%), hsl(var(--gh) var(--gs) 7%) 60%); border-color: hsl(var(--gh) var(--gs) 20%); }
 .gn-copy > :nth-child(6) { animation-delay: 350ms; }
+
+/* tinted pages: the bars and toasts over the page share its hue */
+body.is-tinted .tabbar, body.is-tinted .ev-sticky, body.is-tinted .cart-dock { background: color-mix(in srgb, var(--bg) 96%, transparent); }
+body.is-tinted .toast { background: var(--surface-3); }
