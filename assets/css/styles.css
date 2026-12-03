@@ -2066,3 +2066,5 @@ img[src*="a-sonicflow"] { object-position: 50% 42%; }
 img[src*="a-cyberpulse"] { object-position: 46% 32%; }
 /* RhythmNest photo is tall with the face just past halfway down: keep the face and keys in wide crops */
 img[src*="a-rhythmnest"] { object-position: 40% 56%; }
+/* DJ Zane photo is tall with the face 40% down: keep the face and decks in wide crops */
+img[src*="a-djzane"] { object-position: 55% 42%; }
