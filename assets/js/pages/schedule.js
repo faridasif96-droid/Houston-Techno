@@ -253,6 +253,7 @@ HT.page((main) => {
   // (the previews are genre tracks, not each show's own music, so each sound plays once, with how many shows it has)
   const CLIP = 15;
   const audio = new Audio(); audio.preload = "none";
+  document.addEventListener("ht:volume", () => { audio.volume = HT.volume.level(); }); // the shared volume slider
   const player = main.querySelector("#player"), now = main.querySelector("#now"), listenBtn = main.querySelector("#listen");
   let listening = false, qi = 0, queue = [], clipT = 0, fadeR = 0;
   function startListen() {
@@ -268,7 +269,7 @@ HT.page((main) => {
     clearTimeout(clipT); cancelAnimationFrame(fadeR);
     if (i >= queue.length) { stopListen(); HT.toast("That's every sound this month. Pick a night to go to."); return; }
     qi = i; const { e, n } = queue[i], g = HT.GE[e.genre];
-    audio.src = `assets/audio/${e.genre}.mp3`; audio.volume = 0.85; audio.currentTime = 0;
+    audio.src = `assets/audio/${e.genre}.mp3`; audio.volume = HT.volume.level(); audio.currentTime = 0;
     audio.play().then(() => setPaused(false), () => { stopListen(); HT.toast("Your browser blocked audio. Press play again."); });
     now.innerHTML = `<b>${esc(g.name)}</b> · ${n} show${n === 1 ? "" : "s"} this month, first ${fmt(e.date, { weekday: "short", month: "short", day: "numeric" })} <span class="sc-player-n">${i + 1} of ${queue.length}</span>`;
     cal.querySelectorAll(".sc-day.is-playing").forEach((d) => d.classList.remove("is-playing"));

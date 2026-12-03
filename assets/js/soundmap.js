@@ -96,8 +96,7 @@
   const pos = [0.2, 0.27];
   let listKey = "", tween = 0, sketch = null;
   const range = root.querySelector(".sm-range"), muteBtn = root.querySelector(".sm-mute"), volVal = root.querySelector(".sm-vol-val");
-  let volume = 0.9, muted = false;
-  try { const v = parseFloat(localStorage.getItem("ht-volume")); if (v >= 0 && v <= 1) volume = v; muted = localStorage.getItem("ht-muted") === "1"; } catch (e) { /* storage blocked */ }
+  let volume = HT.volume.value(), muted = HT.volume.muted();
   function applyVolume() {
     const v = muted ? 0 : volume, pctV = Math.round(volume * 100);
     range.value = pctV;
@@ -109,11 +108,14 @@
     muteBtn.classList.toggle("is-quiet", !muted && volume < 0.45);
     muteBtn.classList.toggle("is-off", muted || volume === 0);
     if (sketch) sketch.setVolume(v);
-    try { localStorage.setItem("ht-volume", String(volume)); localStorage.setItem("ht-muted", muted ? "1" : "0"); } catch (e) { /* storage blocked */ }
+    if (HT.volume.value() !== volume) HT.volume.set(volume);
+    if (HT.volume.muted() !== muted && volume > 0) HT.volume.toggleMute();
   }
   range.addEventListener("input", () => { volume = range.value / 100; muted = volume === 0 ? muted : false; applyVolume(); });
   muteBtn.addEventListener("click", () => { if (volume === 0) { volume = 0.5; muted = false; } else muted = !muted; applyVolume(); });
   applyVolume();
+  // the Now playing pill's slider moves this one too
+  document.addEventListener("ht:volume", () => { if (HT.volume.value() === volume && HT.volume.muted() === muted) return; volume = HT.volume.value(); muted = HT.volume.muted(); applyVolume(); });
 
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const score = (d) => Math.max(0, Math.min(1, 1 - d / 0.62));

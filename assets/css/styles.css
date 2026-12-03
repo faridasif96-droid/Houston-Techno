@@ -2006,3 +2006,25 @@ kbd, .toast-kbd { font-family: var(--font-body); font-size: var(--fs-xs); paddin
   .event-grid .event-card .foot { flex-wrap: wrap; gap: 8px; }
   .event-grid .event-card .going { text-transform: none; letter-spacing: 0; font-family: var(--font-body); font-weight: 700; font-size: var(--fs-sm); color: var(--coral); }
 }
+/* Now playing: a volume row under play and close */
+.np { flex-wrap: wrap; row-gap: 6px; border-radius: var(--r-lg); padding: 8px 8px 6px 16px; max-width: 360px; }
+.np-vol { flex-basis: 100%; display: flex; align-items: center; gap: 8px; padding-right: 6px; }
+.np-mute { flex-shrink: 0; width: 36px; height: 36px; margin-left: -8px; display: grid; place-items: center; border-radius: 50%; color: var(--text); }
+.np-mute:hover { background: rgba(255, 255, 255, .07); }
+.np-mute .np-mx { display: none; }
+.np-mute.is-quiet .np-w2 { display: none; }
+.np-mute.is-off { color: var(--muted); }
+.np-mute.is-off .np-w1, .np-mute.is-off .np-w2 { display: none; }
+.np-mute.is-off .np-mx { display: block; }
+.np-range { --v: 50%; flex: 1; min-width: 0; height: 28px; margin: 0; background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none; touch-action: pan-y; }
+.np-range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--coral) var(--v), rgba(255, 255, 255, .16) var(--v)); }
+.np-range::-moz-range-track { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .16); }
+.np-range::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--coral); }
+.np-range::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--text); border: 0; box-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
+.np-range::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--text); border: 0; }
+.np-range:focus-visible { outline: none; }
+.np-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--coral); }
+.np-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--coral); }
+.np-vol-val { flex-shrink: 0; min-width: 5ch; text-align: right; font-size: var(--fs-xs); font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+@media (max-width: 820px) { .np { max-width: none; } }
+.np-txt { flex: 1; }

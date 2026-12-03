@@ -336,6 +336,17 @@
   /* ---------- Sound: one genre preview at a time, anywhere on the site ----------
      Any button with data-sound="<genre id>" plays that genre's preview. While something plays, a small
      "Now playing" pill sits at the bottom of the screen so it can be paused from anywhere. Nothing autoplays. */
+  // one volume for every player (genre sounds, the schedule, the sound map), remembered on this device
+  const volume = (() => {
+    let v = 0.5, m = false; // a comfortable start: half volume
+    try { const x = parseFloat(localStorage.getItem("ht-volume")); if (x >= 0 && x <= 1) v = x; m = localStorage.getItem("ht-muted") === "1"; } catch (e) { /* storage blocked */ }
+    const keep = () => { try { localStorage.setItem("ht-volume", String(v)); localStorage.setItem("ht-muted", m ? "1" : "0"); } catch (e) { /* storage blocked */ } document.dispatchEvent(new CustomEvent("ht:volume")); };
+    return {
+      value: () => v, muted: () => m, level: () => (m ? 0 : v),
+      set(x) { v = Math.max(0, Math.min(1, x)); if (v > 0) m = false; keep(); },
+      toggleMute() { if (v === 0) { v = 0.5; m = false; } else m = !m; keep(); },
+    };
+  })();
   const sound = (() => {
     let audio = null, cur = "", pill = null, opener = null;
     const playing = () => !!(audio && !audio.paused);
@@ -364,16 +375,21 @@
       pill.innerHTML = `<span class="np-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
         <span class="np-txt" aria-live="polite"><span class="np-k">Now playing</span><span class="np-name"></span></span>
         <button type="button" class="np-btn" data-np-toggle><svg class="np-i-pause" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg><svg class="np-i-play" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg></button>
-        <button type="button" class="np-btn np-x" data-np-stop aria-label="Stop and close">${I.closeSm}</button>`;
+        <button type="button" class="np-btn np-x" data-np-stop aria-label="Stop and close">${I.closeSm}</button>
+        <div class="np-vol"><button type="button" class="np-mute" data-np-mute aria-pressed="false" aria-label="Mute"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="np-w1" d="M16 9.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="np-w2" d="M18.5 7a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="np-mx" d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><input type="range" class="np-range" min="0" max="100" step="1" aria-label="Volume"><span class="np-vol-val" aria-hidden="true"></span></div>`;
       document.body.appendChild(pill);
       pill.querySelector("[data-np-toggle]").addEventListener("click", () => toggle(cur));
       pill.querySelector("[data-np-stop]").addEventListener("click", stop);
+      const range = pill.querySelector(".np-range");
+      range.addEventListener("input", () => volume.set(range.value / 100));
+      pill.querySelector("[data-np-mute]").addEventListener("click", () => volume.toggleMute());
+      showVolume();
       void pill.offsetWidth; pill.classList.add("is-in");
     }
     function toggle(id) {
       if (!GE[id]) return;
       if (!audio) {
-        audio = new Audio(); audio.volume = 0.8;
+        audio = new Audio(); audio.volume = volume.level();
         ["play", "pause", "ended"].forEach((ev) => audio.addEventListener(ev, sync));
       }
       if (cur === id && playing()) { audio.pause(); return; }
@@ -383,6 +399,18 @@
       audio.play().catch(() => toast("Your browser blocked the audio. Press play again to listen."));
       sync();
     }
+    // the pill's slider shows the shared volume; the audio follows it
+    function showVolume() {
+      if (audio) audio.volume = volume.level();
+      if (!pill) return;
+      const pct = Math.round(volume.value() * 100), off = volume.muted() || pct === 0, range = pill.querySelector(".np-range"), mute = pill.querySelector("[data-np-mute]");
+      range.value = pct; range.style.setProperty("--v", (volume.muted() ? 0 : pct) + "%");
+      range.setAttribute("aria-valuetext", volume.muted() ? "Muted" : `${pct} percent`);
+      pill.querySelector(".np-vol-val").textContent = volume.muted() ? "Muted" : `${pct}%`;
+      mute.setAttribute("aria-pressed", volume.muted()); mute.setAttribute("aria-label", volume.muted() ? "Unmute" : "Mute");
+      mute.classList.toggle("is-off", off); mute.classList.toggle("is-quiet", !off && pct < 45);
+    }
+    document.addEventListener("ht:volume", showVolume);
     function stop(e) {
       const hadFocus = pill && pill.contains(document.activeElement);
       if (audio) audio.pause();
@@ -777,5 +805,5 @@
   }
 
   const risingArtists = (n = 4) => D.artists.filter((a) => D.rising && D.rising[a.id] && isUpcoming(EV[a.id])).sort((a, b) => D.rising[b.id].growth - D.rising[a.id].growth).slice(0, n);
-  window.HT = { entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, ticketStub, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, searchAll, reveal, page: pageInit, updateBadges };
+  window.HT = { entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, ticketStub, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, searchAll, reveal, page: pageInit, updateBadges };
 })();
