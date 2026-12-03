@@ -149,10 +149,10 @@ HT.page((main) => {
     if (st.sort !== "date") return `<div class="event-grid">${items.map(card).join("")}</div>`;
     const groups = [];
     items.forEach((e) => { const k = groupOf(e), g = groups[groups.length - 1]; if (g && g.k === k) g.items.push(e); else groups.push({ k, items: [e] }); });
-    const total = (k) => lastList.filter((e) => groupOf(e) === k).length;
-    return groups.map((g) => `<section class="ev-group" aria-label="${esc(g.k)}"><div class="ev-group-head"><h3>${esc(g.k)}</h3><span>${total(g.k)} show${total(g.k) === 1 ? "" : "s"}</span></div><div class="event-grid">${g.items.map(card).join("")}</div></section>`).join("");
+    const total = (k) => lastList.filter((e) => groupOf(e) === k).length + (k === heroGroup ? 1 : 0);
+    return groups.map((g) => `<section class="ev-group" aria-label="${esc(g.k)}"><div class="ev-group-head"><h3>${esc(g.k)}</h3><span>${total(g.k)} show${total(g.k) === 1 ? "" : "s"}${g.k === heroGroup ? " · 1 above" : ""}</span></div><div class="event-grid">${g.items.map(card).join("")}</div></section>`).join("");
   }
-  let lastList = [];
+  let lastList = [], heroGroup = "";
   function draw() {
     const list = filtered(), n = cols();
     planGroups(list);
@@ -160,7 +160,9 @@ HT.page((main) => {
     // grouped by date, a batch never stops halfway through a month
     if (st.sort === "date" && shown > 0) { const k = groupOf(list[shown - 1]); while (shown < list.length && groupOf(list[shown]) === k) shown++; }
     lastList = list;
-    meta.textContent = `${list.length} event${list.length === 1 ? "" : "s"}${st.from && st.label ? ` · ${st.label}` : ""}`;
+    const heroOut = !filteredView() && HT.isUpcoming(hero) && HT.parseDate(hero.date).getTime() - t0 < 31 * dayMs ? 1 : 0;
+    heroGroup = heroOut ? rawGroup(hero) : "";
+    meta.textContent = `${list.length + heroOut} event${list.length + heroOut === 1 ? "" : "s"}${st.from && st.label ? ` · ${st.label}` : ""}`;
     grid.innerHTML = list.length ? render(list.slice(0, shown)) : emptyState();
     grid.dataset.shown = shown;
     more.hidden = list.length <= shown;

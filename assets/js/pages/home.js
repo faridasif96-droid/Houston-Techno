@@ -34,11 +34,11 @@ HT.page((main) => {
         <aside class="upnext" aria-labelledby="un-title" aria-roledescription="carousel">
           <div class="upnext-head"><h2 id="un-title"><span class="live-dot"></span>Up next in Houston</h2><button type="button" class="un-pause" aria-pressed="false" aria-label="Pause the show rotation"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect class="p1" x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect class="p2" x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><path class="pl" d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg></button><a class="link-arrow" href="schedule.html">Calendar ${I.arrowR}</a></div>
           <article class="un-feature">
-            <a class="unf-media" href="event.html?id=${queue[0].id}" tabindex="-1" aria-hidden="true">${queue.map((e, i) => `<img src="${e.img}" alt="" data-qimg="${i}"${i === 0 ? ' class="is-on"' : ""}>`).join("")}</a>
+            <a class="unf-media" href="event.html?id=${queue[0].id}" tabindex="-1" aria-hidden="true">${queue.map((e, i) => `<img ${i === 0 ? `src="${e.img}"` : `data-src="${e.img}"`} alt="" data-qimg="${i}"${i === 0 ? ' class="is-on"' : ""}${HT.AR[e.id] && HT.AR[e.id].focus ? ` style="object-position:${HT.AR[e.id].focus}"` : ""}>`).join("")}</a>
             <div class="unf-body" id="un-panel" role="tabpanel"></div>
           </article>
           <ol class="un-queue" role="tablist" aria-label="Next four shows">
-            ${queue.map((e, i) => `<li><button type="button" role="tab" aria-controls="un-panel" data-q="${i}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" aria-label="${esc(e.title)}, ${fmtShort(e.date)}"><span class="unq-bar"><i></i></span><span class="unq-date">${fmt(e.date, { weekday: "short" })} ${fmt(e.date, { day: "numeric" })}</span><span class="unq-name">${esc(e.title)}</span></button></li>`).join("")}
+            ${queue.map((e, i) => `<li><button type="button" role="tab" aria-controls="un-panel" data-q="${i}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" aria-label="${esc(e.title)}, ${fmtShort(e.date)}"><span class="unq-bar"><i></i></span><span class="unq-date">${fmt(e.date, { weekday: "short" })} ${fmt(e.date, { day: "numeric" })}</span><span class="unq-name" title="${esc(e.title)}">${esc(e.title)}</span></button></li>`).join("")}
           </ol>
         </aside>
       </div>
@@ -86,7 +86,7 @@ HT.page((main) => {
     clearInterval(tick);
     const f = queue[i];
     queueEl.querySelectorAll("[data-q]").forEach((b) => { const q = +b.dataset.q, on = q === i; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; b.classList.toggle("is-done", q < i); });
-    stage.querySelectorAll("[data-qimg]").forEach((im) => im.classList.toggle("is-on", +im.dataset.qimg === i));
+    stage.querySelectorAll("[data-qimg]").forEach((im) => { const on = +im.dataset.qimg === i; if ((on || +im.dataset.qimg === i + 1) && im.dataset.src) { if (/assets\/img\/(a-|e-reduction)/.test(im.dataset.src)) { im.sizes = `${Math.ceil(stage.getBoundingClientRect().width || 400)}px`; im.srcset = HT.srcset(im.dataset.src); } im.src = im.dataset.src; delete im.dataset.src; } im.classList.toggle("is-on", on); });
     stage.querySelector(".unf-media").href = `event.html?id=${f.id}`;
     stageBody.innerHTML = `
       <span class="unf-meta">${fmt(f.date, { weekday: "short", month: "short", day: "numeric" })} · ${HT.time(f.start)} · ${esc(venueName(f.venue))}</span>
@@ -128,7 +128,7 @@ HT.page((main) => {
   });
   if (calm) upnextEl.classList.add("is-manual");
   const pauseBtn = upnextEl.querySelector(".un-pause");
-  const syncPause = () => { const p = upnextEl.classList.contains("is-manual"); pauseBtn.setAttribute("aria-pressed", p); pauseBtn.setAttribute("aria-label", p ? "Play the show rotation" : "Pause the show rotation"); };
+  const syncPause = () => { const p = upnextEl.classList.contains("is-manual"); pauseBtn.setAttribute("aria-pressed", p); pauseBtn.setAttribute("aria-label", "Pause the show rotation"); };
   pauseBtn.addEventListener("click", () => { upnextEl.classList.toggle("is-manual"); syncPause(); if (!upnextEl.classList.contains("is-manual")) showQueued(qCur); });
   new MutationObserver(syncPause).observe(upnextEl, { attributes: true, attributeFilter: ["class"] }); syncPause();
   new IntersectionObserver(([en]) => upnextEl.classList.toggle("is-away", !en.isIntersecting), { threshold: 0.25 }).observe(upnextEl);

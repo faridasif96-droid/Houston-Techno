@@ -365,9 +365,8 @@ HT.page((main) => {
       nextEl.innerHTML = `
         <div class="sc-next-media" aria-hidden="true"><img src="${e.img}" alt=""></div>
         <div class="sc-next-copy">
-          <span class="sc-next-label" id="next-label"></span>
           <h2><a href="event.html?id=${e.id}">${esc(name(e))}</a></h2>
-          <p>${dayName(e.date)} · ${HT.time(e.start)} · ${esc(venueName(e.venue))}</p>
+          <p><span class="sc-next-label" id="next-label"></span> · ${dayName(e.date)} · ${HT.time(e.start)} · ${esc(venueName(e.venue))}</p>
           <a class="btn btn-primary btn-sm" href="event.html?id=${e.id}">${yours ? "View your tickets" : e.price === 0 ? "Reserve" : `Tickets · ${money(e.price)}`}</a>
         </div>
         <div class="sc-cd" aria-hidden="true">${["Days", "Hrs", "Min", "Sec"].map((l) => `<div><strong>00</strong><span>${l}</span></div>`).join("")}</div>`;

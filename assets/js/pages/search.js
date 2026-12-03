@@ -51,7 +51,7 @@ HT.page((main) => {
   }
   function suggestion(term) {
     const t = term.toLowerCase().replace(/\s+/g, "");
-    const names = [...new Set([...D.artists.map((a) => a.name), ...D.artists.map((a) => a.tag), ...D.genres.map((g) => g.name), ...Object.values(D.venues).map((v) => v.name)])];
+    const names = [...new Set([...D.artists.map((a) => a.name), ...D.artists.flatMap((a) => a.aka || []), ...D.artists.map((a) => a.tag), ...D.genres.map((g) => g.name), ...Object.values(D.venues).map((v) => v.name)])];
     let best = null, score = Infinity;
     names.forEach((n) => { const sc = lev(t, n.toLowerCase().replace(/\s+/g, "")); if (sc < score) { score = sc; best = n; } });
     return score <= Math.max(2, Math.floor(t.length / 3)) ? best : null;
@@ -147,7 +147,8 @@ HT.page((main) => {
     // otherwise shows come first, then artists, genres and venues
     const exact = (arr) => (arr.length && arr[0]._exact ? 1 : 0);
     if (tab === "all") groups.sort((a, b) => exact(b[1]) - exact(a[1]));
-    results.innerHTML = groups.filter(([k, arr]) => show(k) && arr.length).map(([k, , html]) => `<div class="result-group"><h2 class="sx-h">${TABS.find(([x]) => x === k)[1]}</h2>${html()}</div>`).join("");
+    const was = r.artists.find((a) => (a.aka || []).some((n) => HT.searchTerms(n).join(" ") === HT.searchTerms(term).join(" ")));
+    results.innerHTML = (was ? `<p class="sx-renamed" role="status">${esc(was.aka[0])} is now <a href="event.html?id=${was.slug}">${esc(was.name)}</a>.</p>` : "") + groups.filter(([k, arr]) => show(k) && arr.length).map(([k, , html]) => `<div class="result-group"><h2 class="sx-h">${TABS.find(([x]) => x === k)[1]}</h2>${html()}</div>`).join("");
     results.querySelectorAll(".event-card .card-link, .artist-card .card-link").forEach((a) => (a.innerHTML = highlight(a.textContent, term)));
   }
 

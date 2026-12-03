@@ -1,6 +1,6 @@
 /* Home — discovery hero and sections (no sidebar). Loaded only by index.html. */
 .home-hero { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; min-height: min(920px, calc(100vh - var(--header-h))); padding: 64px var(--gutter) 96px; }
-.hh-bg { position: absolute; inset: 0; z-index: -3; background: radial-gradient(60% 70% at 75% 55%, rgba(255, 77, 109, .16), transparent 70%), var(--bg); }
+.hh-bg { position: absolute; inset: 0; z-index: -3; background: radial-gradient(60% 70% at 75% 55%, rgba(255, 126, 126, .16), transparent 70%), var(--bg); }
 .hh-wave { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .home-hero::before { content: ""; position: absolute; inset: 0; z-index: -2; background: linear-gradient(90deg, rgba(10, 10, 11, .94) 0%, rgba(10, 10, 11, .74) 40%, rgba(10, 10, 11, 0) 66%), linear-gradient(0deg, var(--bg) 0%, rgba(10, 10, 11, 0) 22%); }
 .hh-inner { width: 100%; max-width: var(--max); margin-inline: auto; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(340px, .8fr); gap: 64px; align-items: center; }
@@ -11,7 +11,7 @@
 .hh-copy > :nth-child(4) { animation-delay: 210ms; }
 .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--coral); flex-shrink: 0; }
 .home-hero h1 { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-d1); line-height: .92; letter-spacing: -.015em; max-width: 12ch; }
-.hh-lede { font-size: var(--fs-lg); line-height: 1.55; color: #D2D2DA; max-width: 560px; text-wrap: pretty; }
+.hh-lede { font-size: var(--fs-lg); line-height: 1.55; color: var(--text-soft); max-width: 560px; text-wrap: pretty; }
 .hh-cta { margin-top: 8px; gap: 10px; height: 56px; padding: 0 26px; font-size: var(--fs-md); }
 .hh-cta svg { width: 16px; height: 16px; transition: transform var(--dur-2) var(--ease); }
 .hh-cta:hover svg { transform: translateX(3px); }
@@ -32,7 +32,7 @@
 .sm-preset[aria-pressed="true"] { background: var(--coral); border-color: var(--coral); color: var(--bg); }
 .sm { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(340px, 1fr); gap: 24px; align-items: stretch; }
 .sm-map { position: relative; min-height: 520px; border-radius: var(--r-lg); border: 1px solid var(--line-strong); overflow: hidden; cursor: crosshair; touch-action: pan-y; user-select: none; -webkit-user-select: none; background: radial-gradient(45% 50% at 18% 75%, rgba(255, 126, 126, .14), transparent 70%),
-    radial-gradient(40% 45% at 85% 18%, rgba(255, 77, 109, .16), transparent 70%),
+    radial-gradient(40% 45% at 85% 18%, rgba(255, 126, 126, .16), transparent 70%),
     radial-gradient(40% 40% at 50% 60%, rgba(255, 126, 126, .05), transparent 70%),
     linear-gradient(rgba(255, 255, 255, .045) 1px, transparent 1px) 0 0 / 10% 10%,
     linear-gradient(90deg, rgba(255, 255, 255, .045) 1px, transparent 1px) 0 0 / 10% 10%,
@@ -87,7 +87,7 @@
 .sm-a-info span { font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sm-pct { font-family: var(--font-num); font-size: var(--fs-lg); color: var(--coral); font-variant-numeric: tabular-nums; min-width: 4ch; text-align: right; }
 .sm-artists .heart { flex-shrink: 0; background: transparent; }
-.sm-next { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 10px; border-radius: var(--r); border: 1px solid rgba(255, 126, 126, .35); background: linear-gradient(120deg, rgba(255, 126, 126, .12), rgba(255, 77, 109, .03)); transition: border-color var(--dur-2), transform var(--dur-2) var(--ease); }
+.sm-next { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 10px; border-radius: var(--r); border: 1px solid rgba(255, 126, 126, .35); background: linear-gradient(120deg, rgba(255, 126, 126, .12), rgba(255, 126, 126, .03)); transition: border-color var(--dur-2), transform var(--dur-2) var(--ease); }
 .sm-next:hover { border-color: var(--coral); transform: translateY(-2px); }
 .sm-next img { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; }
 .sm-next-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -138,7 +138,7 @@
 .unf-meta { font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 500; color: var(--coral); }
 .unf-body h3 { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-3xl); line-height: 1; }
 .unf-body h3 a:hover { color: var(--coral); }
-.unf-sub { font-size: var(--fs-sm); color: #D2D2DA; }
+.unf-sub { font-size: var(--fs-sm); color: var(--text-soft); }
 .unf-count { display: flex; align-items: baseline; gap: 3px; margin-top: 10px; font-variant-numeric: tabular-nums; }
 .unf-count span { white-space: nowrap; font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 500; color: var(--muted); margin-right: 8px; }
 .unf-count b { font-family: var(--font-num); font-weight: 400; font-size: var(--fs-2xl); line-height: 1; }
@@ -382,7 +382,7 @@
 /* ---------- Hero review fixes ---------- */
 /* 1. a deeper shade behind Up next so the wave never runs through its text */
 .upnext::before { z-index: -1; background: rgba(10, 10, 11, .9); inset: -32px -40px -40px; }
-.un-queue button { color: #B8B8C2; }
+.un-queue button { color: var(--text-soft); }
 /* 3. desktop: the hero stops short of the fold so the sound map's heading peeks in below */
 @media (min-width: 1121px) {
   .home-hero { min-height: min(780px, calc(100vh - var(--header-h) - 150px)); padding-bottom: 72px; }
@@ -467,7 +467,7 @@
 .gx-tile:hover { border-color: rgba(255, 126, 126, .55); transform: translateY(-2px); }
 .gx-tile:hover img { transform: scale(1.05); }
 .gx-tile:focus-visible { outline: 2px solid var(--coral); outline-offset: 3px; }
-.gx-meta { display: flex; gap: 2px 8px; font-size: var(--fs-xs); color: #D2D2DA; }
+.gx-meta { display: flex; gap: 2px 8px; font-size: var(--fs-xs); color: var(--text-soft); }
 /* narrower screens: the row scrolls sideways with snap, and a fade shows there is more */
 @media (max-width: 1120px) {
   .gx-row { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; width: calc(100% + 2 * var(--gutter)); margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); scroll-padding-inline: var(--gutter); }

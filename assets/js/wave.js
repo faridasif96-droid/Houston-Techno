@@ -41,7 +41,7 @@ window.HTWave = function (canvas, opts = {}) {
     }));
   }
 
-  const COLORS = quiet ? ["255,126,126", "255,126,126", "255,126,126"] : ["255,77,109", "255,104,118", "255,138,128"]; // rose → coral, back to front (the quiet band: coral only)
+  const COLORS = quiet ? ["255,126,126", "255,126,126", "255,126,126"] : ["255,126,126", "255,126,126", "255,150,150"]; // coral, back to front (the quiet band: coral only)
 
   let lastDraw = 0;
   function frame(now) {

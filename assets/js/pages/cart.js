@@ -24,7 +24,8 @@ HT.page((main) => {
   const askedQty = Math.floor(+params.get("qty")) || 1;
   const express = buyId ? [{ eventId: buyId, tier: params.get("tier") === "vip" ? "vip" : "ga", qty: Math.max(1, Math.min(room, Math.floor(+params.get("qty")) || 1)) }] : null;
   let step = express || params.get("step") === "pay" ? "pay" : "cart";
-  const setURL = () => { if (express) return; history.replaceState(null, "", step === "pay" ? "?step=pay" : location.pathname); };
+  const setURL = (push) => { if (express) return; const url = step === "pay" ? "?step=pay" : location.pathname; if (push && step === "pay") history.pushState({ step }, "", url); else history.replaceState({ step }, "", url); };
+  window.addEventListener("popstate", () => { if (express) return; const want = new URLSearchParams(location.search).get("step") === "pay" ? "pay" : "cart"; if (want === step) return; step = want; draw(); (main.querySelector(step === "pay" ? "#pay" : "#go-pay") || main.querySelector("h1"))?.focus(); });
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const linesNow = () => (express || HT.state().cart.map((it, idx) => ({ ...it, idx }))).filter((i) => EV[i.eventId]).sort((a, b) => HT.sortByDate(EV[a.eventId], EV[b.eventId]));
@@ -53,7 +54,7 @@ HT.page((main) => {
       <div>
         <h1 class="page-title">${heading} <span class="cart-n">${count} ${unit}${count === 1 ? "" : "s"}</span></h1>
         <ol class="co-steps" aria-label="Checkout steps">${[express ? (free ? "Reserve" : "Buy now") : "Cart", free ? "Confirm" : "Pay", "Done"].map((l, i) => `<li${i === (paying ? 1 : 0) ? ' aria-current="step"' : ""}${i < (paying ? 1 : 0) ? ' class="done"' : ""}>${l}</li>`).join("")}</ol>
-        ${express && askedQty > express[0].qty ? `<p class="cart-aside">${express[0].qty} more ${express[0].qty === 1 ? "fits" : "fit"} for this show (10 per show${[HT.orders.heldFor(buyId) && `you hold ${HT.orders.heldFor(buyId)}`, HT.cart.held(buyId) && `${HT.cart.held(buyId)} in your cart`].filter(Boolean).map((x) => `, ${x}`).join("")}).</p>` : ""}
+        ${express && askedQty > express[0].qty && !HT.orders.heldFor(buyId) && !HT.cart.held(buyId) ? `<p class="cart-aside">10 is the most per show, so this is set to 10.</p>` : express && askedQty > express[0].qty ? `<p class="cart-aside">${express[0].qty} more ${express[0].qty === 1 ? "fits" : "fit"} for this show (10 per show${[HT.orders.heldFor(buyId) && `you hold ${HT.orders.heldFor(buyId)}`, HT.cart.held(buyId) && `${HT.cart.held(buyId)} in your cart`].filter(Boolean).map((x) => `, ${x}`).join("")}).</p>` : ""}
         ${express && HT.cart.count() ? `<p class="cart-aside">Only this show is in this checkout. The ${HT.cart.count()} ticket${HT.cart.count() === 1 ? "" : "s"} in <a href="cart.html">your cart</a> stay there.</p>` : ""}
         <h2 class="sr-only">${free ? "Spots" : "Tickets"} ${paying ? (free ? "you're reserving" : "you're buying") : "in your cart"}</h2>
         <div class="cart-items${editable ? "" : " is-locked"}">${lines.map((i, n) => {
@@ -113,12 +114,12 @@ HT.page((main) => {
 
   main.addEventListener("click", (ev) => {
     if (ev.target.closest("[data-go-pay]")) {
-      step = "pay"; setURL(); draw();
+      step = "pay"; setURL(true); draw();
       main.querySelector("#summary").scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
       main.querySelector("#pay")?.focus({ preventScroll: true });
       return;
     }
-    if (ev.target.closest("[data-cart-back]")) { ev.preventDefault(); step = "cart"; setURL(); draw(); main.querySelector("#go-pay")?.focus(); return; }
+    if (ev.target.closest("[data-cart-back]")) { ev.preventDefault(); if (history.state && history.state.step === "pay") { history.back(); return; } step = "cart"; setURL(); draw(); main.querySelector("#go-pay")?.focus(); return; }
     const row = ev.target.closest(".cart-item");
     const q = ev.target.closest("[data-q]");
     if (q && row) {

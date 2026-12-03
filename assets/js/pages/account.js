@@ -76,7 +76,7 @@ HT.page((main) => {
       </div>`,
     help: () => `${head("Help")}
       <div class="menu-list" data-reveal>
-        ${[["tickets", "Tickets and entry", "Where your tickets are and what to bring"], ["refunds", "Refunds", "Cancelled or moved shows"], ["fees", "Fees", "What the booking fee covers"], ["contact", "Contact us", "We usually reply within a few hours"], ["privacy", "Privacy and terms", "What's saved and the rules for buying"]].map(([id, t, d]) => `<a href="help.html#${id}"><span class="acc-help-txt"><span>${t}</span><span class="muted">${d}</span></span><span class="chev">${I.chevR}</span></a>`).join("")}
+        ${[["tickets", "Tickets and entry", "Where your tickets are and what to bring"], ["refunds", "Refunds", "Cancelled or moved shows"], ["fees", "Fees", "The booking fee per ticket"], ["contact", "Contact us", "Write to us from Help"], ["privacy", "Privacy and terms", "What's saved and the rules for buying"]].map(([id, t, d]) => `<a href="help.html#${id}"><span class="acc-help-txt"><span>${t}</span><span class="muted">${d}</span></span><span class="chev">${I.chevR}</span></a>`).join("")}
       </div>`,
   };
 

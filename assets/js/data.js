@@ -4,7 +4,7 @@
 (function () {
   // artist and event photos are JPEG (artists from the design file); everything else is WebP
   // photos carry a version so browsers fetch a replaced photo instead of showing a cached old one (bump when photos change)
-  const PHOTO_V = "20261203d";
+  const PHOTO_V = "20261203e";
   const img = (n) => (/^(a|e)-/.test(n) ? `assets/img/${n}.jpg?v=${PHOTO_V}` : `assets/img/${n}.webp`);
 
   const venues = {
@@ -63,67 +63,31 @@
     {
       id: "house", name: "House", thumb: img("g-house-thumb"), hero: img("g-house-hero"), mobile: img("m-house"), pill: img("pill-house"),
       blurb: "Born in Chicago warehouses and raised in Houston clubs. Four-to-the-floor kicks, soulful chords and rolling basslines: the warm heartbeat of the dance floor.",
-      top: [
-        { name: "Deepchord", role: "Atmos / Dub", img: img("h-deepchord") },
-        { name: "Fluxion", role: "Minimal Dub", img: img("h-fluxion") },
-        { name: "Moritz von Oswald", role: "The Master", img: img("h-moritz") },
-        { name: "Rod Modell", role: "Field Recording / Dub", img: img("h-rodmodell") },
-      ],
       related: ["minimal", "melodic", "trance"],
     },
     {
       id: "dnb", name: "Drum & Bass", thumb: img("g-acid-thumb"), hero: img("g-acid-hero"), mobile: img("m-acid"), pill: img("ac-3"),
       blurb: "Born from UK jungle and built for big sound systems. Chopped breakbeats at 174 BPM, rolling sub-bass and MCs riding the drop: the fastest, heaviest floor in the city.",
-      top: [
-        { name: "Goldie", role: "Jungle Pioneer", img: img("ac-1") },
-        { name: "Calibre", role: "Liquid Soul", img: img("ac-2") },
-        { name: "Boston 168", role: "Analog Explorers", img: img("ac-3") },
-        { name: "Andy C", role: "Rollers King", img: img("ac-4") },
-      ],
       related: ["industrial", "house", "melodic"],
     },
     {
       id: "industrial", name: "Industrial", thumb: img("g-industrial-thumb"), hero: img("g-industrial-hero"), mobile: img("m-industrial"), pill: img("a-darkmatter"),
       blurb: "Cold, mechanical, and uncompromising. Industrial techno fuses harsh rhythmic noise with heavy four-to-the-floor beats for an abrasive, powerful experience.",
-      top: [
-        { name: "Perc", role: "The Architect", img: img("in-1") },
-        { name: "Paula Temple", role: "Noise Queen", img: img("in-2") },
-        { name: "Ancient Methods", role: "Pitch Black", img: img("in-3") },
-        { name: "I Hate Models", role: "Melodic Industrial", img: img("in-4") },
-      ],
       related: ["dnb", "melodic", "minimal"],
     },
     {
       id: "melodic", name: "Melodic Techno", thumb: img("g-detroit-thumb"), hero: img("g-detroit-hero"), mobile: img("m-detroit"), pill: img("pill-detroit"),
       blurb: "Techno with its heart on its sleeve. Soaring synth leads, cinematic builds and emotional breakdowns over a steady, driving pulse: the sound filling the biggest rooms in the world right now.",
-      top: [
-        { name: "Tale Of Us", role: "Afterlife Founders", img: img("de-1") },
-        { name: "Stephan Bodzin", role: "Live Synth Master", img: img("de-2") },
-        { name: "Anyma", role: "Visual Futurist", img: img("de-3") },
-        { name: "Mind Against", role: "Cinematic Duo", img: img("de-4") },
-      ],
       related: ["trance", "minimal", "house"],
     },
     {
       id: "trance", name: "Trance", thumb: img("tr-4"), hero: img("g-trance-tex"), mobile: img("tr-2"), pill: img("tr-3"),
       blurb: "Ethereal, uplifting, and profoundly melodic. Trance is where long builds, shimmering synths and euphoric breakdowns lift the whole room.",
-      top: [
-        { name: "Liam Rivers", role: "The Enchanter", img: img("tr-1") },
-        { name: "Marco Vega", role: "Pioneer", img: img("tr-2") },
-        { name: "Ethan Carter", role: "Groovy Techno", img: img("tr-3") },
-        { name: "Victor Lane", role: "Subtle Trance", img: img("tr-4") },
-      ],
       related: ["dnb", "house", "minimal"],
     },
     {
-      id: "minimal", name: "Minimal", thumb: img("m-minimal"), hero: img("a-qausar"), mobile: img("m-minimal"), pill: img("pill-ambient"),
+      id: "minimal", name: "Minimal", thumb: img("m-minimal"), hero: img("e-minimal-hero"), heroArtist: "qausar", mobile: img("m-minimal"), pill: img("pill-ambient"),
       blurb: "Less is more. Stripped-back grooves, hypnotic repetition and micro-detail that rewards close listening on a dark floor at 3 a.m.",
-      top: [
-        { name: "Sqenix", role: "Micro-House", img: img("a-sqenix") },
-        { name: "Qausar", role: "Hypnotic", img: img("a-qausar") },
-        { name: "DJ Zane", role: "Deep Minimal", img: img("a-djzane") },
-        { name: "HWoev", role: "Dub Minimal", img: img("a-hwoev") },
-      ],
       related: ["house", "melodic", "trance"],
     },
   ];
@@ -298,7 +262,12 @@
   ];
 
   // artists whose image is cover art rather than a photo of the performer, or too small for a big frame
-  const coverArt = [], smallPhoto = ["electrowave", "hwoev", "sonicflux"];
+  const coverArt = [], smallPhoto = ["electrowave", "hwoev", "sonicflux", "staticdrift"];
   artists.forEach((a) => { a.cover = coverArt.includes(a.id); a.smallPhoto = smallPhoto.includes(a.id) || a.cover; });
+  // renamed artists keep their old names for search and old links; slug is the name as it reads in a link
+  const formerly = { echowave: "EchoWave", pulsewave: "PulseWave", electrowave: "ElectroWave", beatwave: "BeatWave", sonicflux: "SonicFlux", retropulse: "RetroPulse", v1b3: "V1B3" };
+  // where each photo's subject sits, so every crop keeps the face in frame
+  const focus = { "synth": "62% 40%", "sqenix": "55% 36%", "pulsewave": "40% 28%", "sonicflow": "50% 42%", "cyberpulse": "46% 32%", "rhythmnest": "40% 56%", "djzane": "55% 42%", "beatwave": "60% 36%", "darkmatter": "42% 32%", "staticdrift": "50% 35%", "qausar": "52% 36%", "echowave": "40% 35%", "hwoev": "55% 40%", "retropulse": "72% 35%", "voidwalker": "50% 52%", "v1b3": "55% 28%", "novalink": "50% 38%", "lunarorbit": "40% 47%", "ac1d": "70% 30%" }; // keyed by photo file (a-<file>.jpg)
+  artists.forEach((a) => { a.aka = formerly[a.id] ? [formerly[a.id]] : []; a.slug = a.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); a.focus = focus[(a.img.match(/a-([a-z0-9]+)/) || [])[1]] || ""; });
   window.HT_DATA = { venues, trendingVenues, genres, artists, events, collections, rising, seedWishlist, seedOrders, img };
 })();

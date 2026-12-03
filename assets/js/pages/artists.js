@@ -78,7 +78,7 @@ HT.page((main) => {
     const e = EV[a.id], g = GE[a.genre], up = e && HT.isUpcoming(e), going = up && HT.orders.heldFor(a.id);
     // the artist's own style first; the genre filter it sits under when the two differ
     const style = a.tag === g.name ? esc(a.tag) : `${esc(a.tag)} <span class="ax-in">· ${esc(g.name)}</span>`;
-    const when = up ? `${going ? "You're going · " : ""}${day(e.date)} · ${esc(venueName(e.venue))}` : "No show announced";
+    const when = up ? `${going ? "Going · " : ""}${day(e.date)}<span class="ax-venue"> · ${esc(venueName(e.venue))}</span>` : "No show announced";
     return `<li class="ax-tile${size ? ` ${size}` : ""}"${span ? ` style="grid-column: span ${span}"` : ""}>
       <img src="${a.img}" alt="" loading="lazy">
       ${followBtn(a, "ar-follow-sm")}
@@ -117,8 +117,9 @@ HT.page((main) => {
     const plan = bigPlan(list.length);
     // big tiles go to artists with a full photo (cover art and small images stay in normal tiles)
     [...plan.entries()].forEach(([i, cls]) => {
-      if (!list[i] || !list[i].smallPhoto) return;
-      let j = i + 1; while (j < list.length && (list[j].smallPhoto || plan.has(j))) j++;
+      const small = (x) => x.smallPhoto || x.id === star.id;
+      if (!list[i] || !small(list[i])) return;
+      let j = i + 1; while (j < list.length && (small(list[j]) || plan.has(j))) j++;
       plan.delete(i); if (j < list.length) plan.set(j, cls);
     });
     const cols = parseInt(getComputedStyle(roster).getPropertyValue("--cols")) || 4, phone = cols === 2;

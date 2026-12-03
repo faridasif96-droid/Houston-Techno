@@ -27,9 +27,9 @@ HT.page((main) => {
     <div class="confirm-card">
       <div class="check">${I.check}</div>
       <h1 tabindex="-1">${title}</h1>
-      <p class="cf-lede">${head}. <span class="nowrap">Order ${esc(order.id)}</span>${free ? "" : ` · ${money(HT.orders.total(order))} total`}.</p>
+      <p class="cf-lede">${head}. <span class="nowrap">Order ${esc(order.id)}</span>${free ? "" : ` · ${money(HT.orders.total(order))} total, incl. ${money(HT.orders.fees(order))} booking fee`}.</p>
       <div class="cf-actions">
-        <a class="btn btn-primary btn-lg btn-block" href="orders.html">${free ? `See your ${tickets === 1 ? "spot" : "spots"}` : "Go to your tickets"}</a>
+        <a class="btn btn-primary btn-lg btn-block" href="orders.html${shows.length === 1 ? `#t-${first.id}` : ""}">${free ? `See your ${tickets === 1 ? "spot" : "spots"}` : "Go to your tickets"}</a>
         <div class="cf-sub">
           <button type="button" class="btn btn-outline" id="cal">${I.calendar} Add to calendar</button>
           <a class="btn btn-outline" href="${HT.mapsUrl(first)}" target="_blank" rel="noopener">${I.pin} Directions${shows.length > 1 ? " to the first show" : ""}</a>

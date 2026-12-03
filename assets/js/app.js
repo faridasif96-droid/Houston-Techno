@@ -45,6 +45,11 @@
   /* ---------------- Lookups + formatting ---------------- */
   const byId = (list) => Object.fromEntries(list.map((x) => [x.id, x]));
   const EV = byId(D.events), AR = byId(D.artists), GE = byId(D.genres);
+  // photos come in 480, 800 and 1100px wide
+  const HT_srcset = (src) => `${src.replace(/\.jpg/, "-sm.jpg")} 480w, ${src.replace(/\.jpg/, "-md.jpg")} 800w, ${src} 1100w`;
+  // each artist photo's crop focus, by photo file
+  const FOCUS = {}; D.artists.forEach((a) => { const k = (a.img.match(/a-([a-z0-9]+)/) || [])[1]; if (k && a.focus) FOCUS[k] = a.focus; });
+  const findEvent = (id) => { if (!id) return null; const k = String(id).toLowerCase(); if (EV[k]) return EV[k]; const a = D.artists.find((x) => x.slug === k || (x.aka || []).some((n) => n.toLowerCase() === k)); return a ? EV[a.id] : null; };
   const parseDate = (iso, t = "00:00") => new Date(`${iso}T${t}:00`);
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const isUpcoming = (e) => parseDate(e.date) >= today;
@@ -122,7 +127,7 @@
       if (!items.length || (capped && opts.strict)) return null;
       const total = items.reduce((s, i) => { const e = EV[i.eventId]; return s + tierPrice(e, i.tier) * i.qty + lineFee(e, i.qty); }, 0);
       const id = "HT-" + Math.floor(10000 + Math.random() * 89999);
-      state.orders.unshift({ id, items: JSON.parse(JSON.stringify(items.map(({ eventId, qty, tier }) => ({ eventId, qty, tier })))), status: "upcoming", placed: localISO(), total });
+      state.orders.unshift({ id, items: JSON.parse(JSON.stringify(items.map(({ eventId, qty, tier }) => ({ eventId, qty, tier })))), status: "upcoming", placed: localISO(), total: Math.round(total * 100) / 100 });
       if (fromCart) {
         if (!lines) state.cart = [];
         else items.forEach((l) => { const i = state.cart.findIndex((c) => c.eventId === l.eventId && c.tier === l.tier); if (i > -1) state.cart.splice(i, 1); });
@@ -155,7 +160,8 @@
       save();
       return before;
     },
-    total(o) { return o.total ?? o.items.reduce((s, i) => { const e = EV[i.eventId]; return s + tierPrice(e, i.tier) * i.qty + lineFee(e, i.qty); }, 0); },
+    total(o) { return Math.round((o.total ?? o.items.reduce((s, i) => { const e = EV[i.eventId]; return s + tierPrice(e, i.tier) * i.qty + lineFee(e, i.qty); }, 0)) * 100) / 100; },
+    fees(o) { return o.items.reduce((s, i) => s + (EV[i.eventId] ? lineFee(EV[i.eventId], i.qty) : 0), 0); },
   };
 
   /* ---------------- UI helpers ---------------- */
@@ -172,7 +178,7 @@
     if (e.target.closest && e.target.closest("input, textarea, [contenteditable]")) return; // text fields keep their own undo
     e.preventDefault(); liveUndo();
   });
-  // F6 jumps to the newest message that has an action (Undo), from anywhere
+  // F6 moves between the newest message with an action (Undo) and the player, from anywhere
   document.addEventListener("keydown", (e) => {
     if (e.key !== "F6") return;
     const stops = [$$(".toast:not(.out) button").pop(), $(".np.is-in [data-np-toggle]")].filter(Boolean); if (!stops.length) return;
@@ -182,7 +188,8 @@
   // "/" jumps to the search box on any page (the Search page handles its own)
   document.addEventListener("keydown", (e) => {
     if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]"))) return;
-    const box = $(".header-search input"); if (!box || !box.offsetParent) return;
+    const box = $(".header-search input");
+    if (!box || !box.offsetParent) { if (document.body.dataset.page === "search" || $(".big-search input")) { e.preventDefault(); $(".big-search input")?.focus(); return; } e.preventDefault(); location.href = "search.html"; return; }
     e.preventDefault(); box.focus();
   });
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -206,9 +213,10 @@
     // an action (Undo) stays 10 seconds, and waits while it's hovered or focused
     const life = link && link.onClick ? 10000 : 3200;
     let timer = setTimeout(out, life);
-    const hold = () => clearTimeout(timer), go = () => { clearTimeout(timer); timer = setTimeout(out, 2500); };
+    const hold = () => clearTimeout(timer), go = () => { clearTimeout(timer); if (t.contains(document.activeElement) || t.matches(":hover")) return; timer = setTimeout(out, 2500); };
+    t.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); out(); $("#main")?.focus({ preventScroll: true }); } });
     t.addEventListener("mouseenter", hold); t.addEventListener("mouseleave", go);
-    t.addEventListener("focusin", hold); t.addEventListener("focusout", go);
+    t.addEventListener("focusin", hold); t.addEventListener("focusout", () => setTimeout(go, 0));
     return t;
   }
   function confirmDialog({ title, body, ok = "Confirm", danger = false }) {
@@ -279,7 +287,7 @@
         <div class="row"><${opts.h || "h3"}><a class="card-link" href="event.html?id=${e.id}">${esc(e.title)}</a></${opts.h || "h3"}><span class="date">${(opts.rel && relDay(e.date)) || `${fmt(e.date, { weekday: "short" })}, ${fmtShort(e.date)}`}</span></div>
         ${opts.venue ? `<p class="desc" style="-webkit-line-clamp:1"><span class="card-time">${time(e.start)}</span> · ${esc(venueName(e.venue))}${e.artist && e.subtitle ? ` · ${esc(e.subtitle)}` : ""}</p>` : `<p class="desc">${esc(e.blurb)}</p>`}
         ${opts.quiet ? `<div class="foot">${held ? `<span class="going">You're going · ${held} ${unit}${held === 1 ? "" : "s"}</span>` : `<span class="price">${e.price === 0 ? "Free" : money(e.price)}</span>`}<span class="card-go" aria-hidden="true">${I.arrowR}</span></div>` : ""}
-        ${opts.buy ? (opts.going ? `<div class="foot"><span class="going">You're going · ${opts.going} ${unit}${opts.going === 1 ? "" : "s"}</span><a class="btn btn-outline btn-sm" href="orders.html#t-${e.id}">Your ${unit}${opts.going === 1 ? "" : "s"}<span class="sr-only"> for ${esc(e.title)}</span></a></div>` : `<div class="foot"><span class="price">${e.price === 0 ? "Free" : money(e.price)}</span><a class="btn btn-primary btn-sm" href="event.html?id=${e.id}">${e.price === 0 ? "Reserve" : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></a></div>`) : ""}
+        ${opts.buy && !isUpcoming(e) ? `<div class="foot"><span class="price muted">Ended</span></div>` : opts.buy ? (opts.going ? `<div class="foot"><span class="going">You're going · ${opts.going} ${unit}${opts.going === 1 ? "" : "s"}</span><a class="btn btn-outline btn-sm" href="orders.html#t-${e.id}">Your ${unit}${opts.going === 1 ? "" : "s"}<span class="sr-only"> for ${esc(e.title)}</span></a></div>` : `<div class="foot"><span class="price">${e.price === 0 ? "Free" : money(e.price)}</span><a class="btn btn-primary btn-sm" href="event.html?id=${e.id}">${e.price === 0 ? "Reserve" : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></a></div>`) : ""}
       </div>
     </article>`;
   }
@@ -289,7 +297,7 @@
     const [h, m] = e.start.split(":").map(Number), mins = h * 60 + m - (r.doorsBefore || 0), dh = Math.floor(((mins % 1440) + 1440) % 1440 / 60), dm = ((mins % 60) + 60) % 60;
     return `${r.age}${r.age === "All ages" ? "" : " · photo ID"} · doors ${time(`${dh}:${String(dm).padStart(2, "0")}`)} · ${r.bags.charAt(0).toLowerCase() + r.bags.slice(1)}`;
   };
-  const seatOf = (e, tier) => (e.price === 0 ? "Free entry" : tier === "vip" ? "VIP · Lounge" : "General admission");
+  const seatOf = (e, tier) => (e.price === 0 ? "Free entry" : tier === "vip" ? "VIP" : "General admission");
   const tierShort = (e, tier) => (e.price === 0 ? "Free" : tier === "vip" ? "VIP" : "GA");
   function ticketStub(o, it, opts = {}) {
     const e = EV[it.eventId];
@@ -444,7 +452,7 @@
       if (audio) audio.volume = volume.level();
       if (!pill) return;
       const pct = Math.round(volume.value() * 100), off = volume.muted() || pct === 0, range = pill.querySelector(".np-range"), mute = pill.querySelector("[data-np-mute]");
-      range.value = pct; range.style.setProperty("--v", (volume.muted() ? 0 : pct) + "%");
+      range.value = volume.muted() ? 0 : pct; range.style.setProperty("--v", (volume.muted() ? 0 : pct) + "%");
       range.setAttribute("aria-valuetext", volume.muted() ? "Muted" : `${pct} percent`);
       pill.querySelector(".np-vol-val").textContent = volume.muted() ? "Muted" : `${pct}%`;
       mute.setAttribute("aria-pressed", off); mute.setAttribute("aria-label", "Mute");
@@ -474,7 +482,7 @@
   function eventRow(e, opts = {}) {
     const h = opts.h || "h3";
     return `<div class="event-row">
-      <div class="when"><div class="m">${fmt(e.date, { month: "short" })}</div><div class="d">${fmt(e.date, { day: "2-digit" })}</div><div class="w">${fmt(e.date, { weekday: "short" })}</div></div>
+      <div class="when"><div class="m">${fmt(e.date, { month: "short" })}</div><div class="d">${fmt(e.date, { day: "2-digit" })}</div><div class="w">${fmt(e.date, { weekday: "short" })}</div>${parseDate(e.date).getFullYear() !== today.getFullYear() ? `<div class="y">’${String(parseDate(e.date).getFullYear()).slice(2)}</div>` : ""}</div>
       <img class="er-img" src="${e.img}" alt="" loading="lazy">
       <div class="er-info"><${h}><a class="er-link" href="event.html?id=${e.id}">${esc(e.title)}</a></${h}><div class="venue">${time(e.start)} · ${esc(venueName(e.venue))}</div></div>
       ${(() => { const n = orders.heldFor(e.id); return n ? `<div class="price going">${going(e, n, true)}</div>` : `<div class="price">${e.price === 0 ? "Free" : money(e.price)}</div>`; })()}
@@ -637,6 +645,7 @@
   function mountChrome() {
     const main = $("#main");
     document.body.insertAdjacentHTML("afterbegin", `<a class="skip-link" href="#main">Skip to content</a>${header()}`);
+    $(".skip-link").addEventListener("click", (e) => { e.preventDefault(); const m = $("#main"); if (!m) return; if (!m.hasAttribute("tabindex")) m.tabIndex = -1; m.focus({ preventScroll: true }); m.scrollIntoView(); });
     if (document.body.dataset.footer !== "false") document.body.insertAdjacentHTML("beforeend", footer());
     document.body.insertAdjacentHTML("beforeend", tabbar() + drawer());
     toastWrap();
@@ -705,16 +714,25 @@
     const family = (gid) => (["minimal", "industrial", "melodic"].includes(gid) ? "techno" : "");
     const events = rank(upcomingEvents().map((e) => ({ ...e })), (e) => {
       const v = D.venues[e.venue] || {};
-      return [[e.title, 5], [e.subtitle || "", 4], [GE[e.genre].name, 3], [e.artist ? AR[e.artist].tag : "", 3], [family(e.genre), 2], [v.name || "", 2], [v.area || "", 1],
+      return [[e.title, 5], [e.artist ? (AR[e.artist].aka || []).join(" ") : "", 4], [e.subtitle || "", 4], [GE[e.genre].name, 3], [e.artist ? AR[e.artist].tag : "", 3], [family(e.genre), 2], [v.name || "", 2], [v.area || "", 1],
         [`${fmt(e.date, { month: "long" })} ${fmt(e.date, { weekday: "long" })}`, 2], [e.price === 0 ? "free" : "", 3]];
     }, (e) => e.title, sortByDate).filter(inRange).sort((x, y) => y._exact - x._exact || sortByDate(x, y));
-    const artists = rank(D.artists.map((x) => ({ ...x })), (x) => [[x.name, 5], [x.tag, 3], [GE[x.genre].name, 2], [family(x.genre), 2]], (x) => x.name, (x, y) => y.followers - x.followers);
+    const artists = rank(D.artists.map((x) => ({ ...x })), (x) => [[x.name, 5], [(x.aka || []).join(" "), 4], [x.tag, 3], [GE[x.genre].name, 2], [family(x.genre), 2]], (x) => x.name, (x, y) => y.followers - x.followers);
     const genres = rank(D.genres.map((x) => ({ ...x })), (g) => [[g.name, 5], [family(g.id), 3]], (g) => g.name, () => 0);
     const venues = rank(Object.entries(D.venues).map(([id, v]) => ({ id, ...v })), (v) => [[v.name, 5], [v.area, 3]], (v) => v.name, () => 0);
     // with a time word, only shows answer the question ("house this weekend")
     if (range) return { events, artists: [], genres: [], venues: [], terms, when };
     const help = HELP.map(([id, t, k]) => ({ id, t, _score: scoreOf(terms, [[t, 5], [k, 3]], t) })).filter((h) => h._score > 0).sort((a, b) => b._score - a._score);
     return { events, artists, genres, venues, help, terms };
+  }
+  // a mistyped link or name ("kinetk"): the show whose id or title is within two letters
+  function closestEvent(q) {
+    const a = norm(q).replace(/ /g, ""); if (a.length < 3) return null;
+    const dist = (x, y) => { const d = Array.from({ length: x.length + 1 }, (_, i) => [i]); for (let j = 1; j <= y.length; j++) d[0][j] = j;
+      for (let i = 1; i <= x.length; i++) for (let j = 1; j <= y.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1)); return d[x.length][y.length]; };
+    let best = null, bd = 3;
+    upcomingEvents().forEach((e) => [e.id, e.title, ...(e.artist && AR[e.artist].aka ? AR[e.artist].aka : [])].forEach((t) => { const k = dist(a, norm(t).replace(/ /g, "")); if (k < bd) { bd = k; best = e; } }));
+    return best;
   }
   function setupTypeahead() {
     const input = $(".header-search input"), box = $("#typeahead");
@@ -741,8 +759,10 @@
     });
     input.addEventListener("focus", () => {
       if (input.value.trim() || !(state.recent || []).length) return;
-      box.innerHTML = `<p class="ta-head" role="presentation">Recent searches</p>` + state.recent.slice(0, 5).map((r, i) => `<a role="option" id="ta-opt-${i}" tabindex="-1" aria-selected="false" href="search.html?q=${encodeURIComponent(r)}"><span class="ta-ico">${I.history}</span><span><span class="ta-title">${esc(r)}</span></span></a>`).join("");
+      const recent = state.recent.slice(0, 5);
+      box.innerHTML = `<p class="ta-head" role="presentation">Recent searches</p>` + recent.map((r, i) => `<a role="option" id="ta-opt-${i}" tabindex="-1" aria-selected="false" href="search.html?q=${encodeURIComponent(r)}"><span class="ta-ico">${I.history}</span><span><span class="ta-title">${esc(r)}</span></span></a>`).join("") + `<a class="ta-all ta-clear" role="option" id="ta-opt-clear" tabindex="-1" aria-selected="false" href="#" data-clear-recent>Clear recent searches</a>`;
       box.classList.add("open"); input.setAttribute("aria-expanded", "true"); idx = -1;
+      const live = $("#ta-live"); if (live) { clearTimeout(live.t); live.t = setTimeout(() => (live.textContent = `${recent.length} recent search${recent.length === 1 ? "" : "es"}, use the arrow keys`), 300); }
     });
     input.addEventListener("keydown", (e) => {
       if (e.key === "ArrowDown" && !box.classList.contains("open") && input.value.trim()) { input.dispatchEvent(new Event("input")); }
@@ -753,10 +773,12 @@
         idx = (idx + (e.key === "ArrowDown" ? 1 : -1) + opts.length) % opts.length;
         opts.forEach((o, i) => { o.classList.toggle("is-focus", i === idx); o.setAttribute("aria-selected", i === idx); });
         input.setAttribute("aria-activedescendant", opts[idx].id);
-      } else if (e.key === "Enter" && idx >= 0) { e.preventDefault(); location.href = opts[idx].href; }
+      } else if (e.key === "Enter" && idx >= 0) { e.preventDefault(); if (opts[idx].hasAttribute("data-clear-recent")) opts[idx].click(); else location.href = opts[idx].href; }
+      else if (e.key === "Home" || e.key === "End") { if (!box.classList.contains("open")) return; e.preventDefault(); idx = e.key === "Home" ? 0 : opts.length - 1; opts.forEach((o, i) => { o.classList.toggle("is-focus", i === idx); o.setAttribute("aria-selected", i === idx); }); input.setAttribute("aria-activedescendant", opts[idx].id); }
       else if (e.key === "Escape") close();
     });
     document.addEventListener("click", (e) => { if (!e.target.closest(".header-search")) close(); });
+    box.addEventListener("click", (e) => { if (!e.target.closest("[data-clear-recent]")) return; e.preventDefault(); state.recent = []; save(); close(); input.focus(); const live = $("#ta-live"); if (live) live.textContent = "Recent searches cleared"; });
     box.setAttribute("aria-label", "Suggestions");
     $(".header-search").addEventListener("focusout", (e) => { if (!e.currentTarget.contains(e.relatedTarget)) close(); });
     $(".header-search form").addEventListener("submit", (e) => { if (!input.value.trim()) { e.preventDefault(); return; } try { sessionStorage.setItem("ht:typed", input.value.trim()); } catch (err) { /* storage blocked */ } });
@@ -839,8 +861,9 @@
       // photos: frames under ~500px get the 480px version
       const thumbs = (root) => $$('img[src*="assets/img/a-"], img[src*="assets/img/e-reduction"]', root).forEach((img) => {
         if (img.srcset || !/\.jpg/.test(img.getAttribute("src"))) return;
-        const src = img.getAttribute("src"), sm = src.replace(/\.jpg/, "-sm.jpg");
-        img.srcset = `${sm} 480w, ${src} 1100w`;
+        const src = img.getAttribute("src");
+        img.srcset = HT_srcset(src);
+        const f = FOCUS[(src.match(/a-([a-z0-9]+)/) || [])[1]]; if (f && !img.style.objectPosition) img.style.objectPosition = f;
         const w = img.getBoundingClientRect().width || img.parentElement.getBoundingClientRect().width || 400;
         img.sizes = `${Math.max(1, Math.ceil(w))}px`;
       });
@@ -863,5 +886,5 @@
   }
 
   const risingArtists = (n = 4) => D.artists.filter((a) => D.rising && D.rising[a.id] && isUpcoming(EV[a.id])).sort((a, b) => D.rising[b.id].growth - D.rising[a.id].growth).slice(0, n);
-  window.HT = { entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, ticketStub, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, searchAll, reveal, page: pageInit, updateBadges };
+  window.HT = { srcset: HT_srcset, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, ticketStub, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, searchAll, reveal, page: pageInit, updateBadges };
 })();

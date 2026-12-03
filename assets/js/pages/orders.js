@@ -2,7 +2,7 @@
    one row each by date (Upcoming), and your orders as receipts (Past, All). orders.html#t-<show id> opens that ticket. */
 HT.page((main) => {
   const { esc, fmt, venueName, money, I } = HT;
-  const TABS = [["upcoming", "Upcoming"], ["past", "Past"], ["all", "All orders"]];
+  const TABS = [["upcoming", "Upcoming"], ["past", "Past & released"], ["all", "All orders"]];
   let tab = TABS.some(([k]) => k === HT.qs("tab")) ? HT.qs("tab") : "upcoming";
   let open = location.hash.startsWith("#t-") ? location.hash.slice(3) : null; // a show id (upcoming) or an order id (receipts)
   const when = (iso) => fmt(iso, { weekday: "short", month: "short", day: "numeric" });
@@ -28,7 +28,7 @@ HT.page((main) => {
       <h1 class="page-title">Tickets</h1>
       ${next ? `<section class="tk-next" aria-labelledby="tk-next-h">
         <div class="tk-next-copy">
-          <h2 class="sx-h" id="tk-next-h">Your next show</h2>
+          <h2 class="sx-h" id="tk-next-h" tabindex="-1">Your next show</h2>
           <p class="tk-when">${until(next.s.e)}</p>
           <div class="tk-next-actions">
             <button type="button" class="btn btn-outline btn-sm" data-cal="${next.s.eventId}">${I.calendar} Add to calendar</button>
@@ -78,8 +78,8 @@ HT.page((main) => {
       <div class="order-detail" id="od-${o.id}"${isOpen ? "" : " inert"}><div><div class="inner">
         <div><span class="label">Order</span><div>${esc(o.id)}</div></div>
         <div><span class="label">Placed</span><div>${fmt(o.placed, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}</div></div>
-        <div><span class="label">${amount === 0 ? "Spots" : "Tickets"}</span><div>${shows.map((x) => `${x.qty} × ${esc(x.e.title)}`).join(", ")}</div></div>
-        ${amount === 0 ? "" : `<div><span class="label">${st === "cancelled" ? "Refunded" : "Paid"}</span><div>${money(amount)}</div></div>`}
+        <div><span class="label">${amount === 0 ? "Spots" : "Tickets"}</span><div>${shows.map((x) => `${esc(x.e.title)}: ${x.tiers.map((t) => `${t.qty} × ${HT.seatOf(x.e, t.tier)}`).join(", ")}`).join("<br>")}</div></div>
+        ${amount === 0 ? "" : `<div><span class="label">${st === "cancelled" ? "Refunded" : "Paid"}</span><div>${money(amount)}<span class="muted"> · incl. ${money(HT.orders.fees(o))} booking fee</span></div></div>`}
       </div></div></div>
     </article>`;
   }
@@ -123,7 +123,7 @@ HT.page((main) => {
     if (HT.EV[open]) tab = "upcoming"; else { const o = HT.orders.all().find((x) => x.id === open); tab = o && o.status === "upcoming" ? "all" : "past"; }
     draw();
     const el = main.querySelector(".order.open") || main.querySelector(".tk-next");
-    if (el) { el.scrollIntoView({ block: "start" }); el.querySelector("[data-toggle]")?.focus({ preventScroll: true }); }
+    if (el) { el.scrollIntoView({ block: "start" }); (el.querySelector("[data-toggle]") || el.querySelector("h2"))?.focus({ preventScroll: true }); }
   };
   window.addEventListener("hashchange", openFromHash);
   if (open) requestAnimationFrame(openFromHash);

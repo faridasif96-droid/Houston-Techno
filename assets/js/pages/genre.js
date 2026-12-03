@@ -1,6 +1,8 @@
 /* Genre: one photo hero (name, follow, a preview of the sound), then the shows, then who plays it here. */
 HT.page((main) => {
   const { D, GE, esc, eventRow, artistCard, upcomingEvents, I } = HT;
+  const OLD = { acid: "dnb", detroit: "melodic", "drum-and-bass": "dnb", "melodic-techno": "melodic" };
+  if (!GE[HT.qs("g")] && OLD[(HT.qs("g") || "").toLowerCase()]) { location.replace(`genre.html?g=${OLD[HT.qs("g").toLowerCase()]}`); return; }
   const g = GE[HT.qs("g")];
   // "techno" is a family, not one genre: show all of it
   if (!g && (HT.qs("g") || "").toLowerCase() === "techno") { location.replace("search.html?q=techno"); return; }
@@ -23,6 +25,7 @@ HT.page((main) => {
     <section class="gn-hero">
       <img src="${g.hero}" alt="" fetchpriority="high">
       <div class="gn-copy">
+        <nav class="breadcrumb gn-crumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><a href="events.html#upcoming">Events</a><span>›</span><span aria-current="page">${g.name}</span></nav>
         <h1>${g.name}</h1>
         <p>${esc(g.blurb)} <span class="gn-count">${events.length} show${events.length === 1 ? "" : "s"} coming up.</span></p>
         <div class="gn-actions">
@@ -39,7 +42,7 @@ HT.page((main) => {
 
       ${roster.length ? `<section class="section" aria-labelledby="gn-roster">
         <div data-reveal><h2 class="section-title" id="gn-roster">Playing in Houston</h2></div>
-        <div class="artist-grid" data-stagger>${roster.map((a) => artistCard(a)).join("")}</div>
+        <div class="artist-grid" data-stagger>${roster.filter((a) => !(g.heroArtist === a.id && events.some((e) => e.id === a.id))).map((a) => artistCard(a)).join("")}</div>
       </section>` : ""}
 
       <section class="section" aria-labelledby="gn-related">
@@ -55,6 +58,6 @@ HT.page((main) => {
     HT.save();
     const on = following();
     fb.setAttribute("aria-pressed", on);
-    HT.toast(on ? `Following ${g.name}` : `Unfollowed ${g.name}`, on ? null : { label: "Undo", onClick: () => fb.click() });
+    HT.toast(on ? `Following ${g.name}` : `Unfollowed ${g.name}`, on ? null : { label: "Undo", onClick: () => { fb.click(); return fb; } });
   });
 });

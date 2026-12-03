@@ -2,15 +2,17 @@
    a free show is reserved in one tap. The lead and the about text come after the ticket box. */
 HT.page((main) => {
   const { EV, AR, GE, esc, money, fmt, venueName, eventCard, upcomingEvents, I, tierPrice } = HT;
-  const e = EV[HT.qs("id")];
+  const e = HT.findEvent(HT.qs("id"));
   if (!e) {
     document.title = "Show not found — Houston Techno";
-    const asked = (HT.qs("id") || "").replace(/[-_]+/g, " ").trim(), guess = asked ? HT.searchAll(asked).events[0] || HT.searchAll(asked.split(" ")[0]).events[0] : null;
+    const asked = (HT.qs("id") || "").replace(/[-_]+/g, " ").trim(), guess = asked ? HT.searchAll(asked).events[0] || HT.searchAll(asked.split(" ")[0]).events[0] || HT.closestEvent(asked) : null;
     main.innerHTML = `<div class="nf"><h1 class="page-title">Show not found</h1><p>This link may be out of date, or the show has been taken down.${guess ? ` Did you mean <a class="sx-sug" href="event.html?id=${guess.id}">${esc(guess.title)}</a>?` : ""}</p>
       <div class="nf-actions"><a class="btn btn-primary" href="events.html">See all shows</a><a class="btn btn-ghost" href="schedule.html">Open the calendar</a></div></div>`;
     return;
   }
   const a = e.artist ? AR[e.artist] : null, g = GE[e.genre];
+  // the address bar shows the artist's current name ("?id=kessler"); old links still work
+  if (a && a.slug && a.slug !== a.id && HT.qs("id") !== a.slug) { const u = new URL(location.href); u.searchParams.set("id", a.slug); history.replaceState(history.state, "", u); }
   document.title = `${e.title} — Houston Techno`;
   const free = e.price === 0, past = !HT.isUpcoming(e);
   let tier = HT.qs("tier") === "vip" ? "vip" : "ga", qty = Math.max(1, Math.min(10, Math.floor(+HT.qs("qty")) || 1));
@@ -23,7 +25,7 @@ HT.page((main) => {
   main.innerHTML = `
     <div class="top-row">${HT.backBtn(`genre.html?g=${g.id}`)}<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><a href="genre.html?g=${g.id}">${g.name}</a><span>›</span><span aria-current="page">${esc(e.title)}</span></nav></div>
     <div class="detail">
-      <div class="photo"><img src="${e.photo || e.img}" alt="${esc(e.title)}">${HT.heartBtn(e.id, e.title)}</div>
+      <div class="photo"><img src="${e.photo || e.img}" alt="${esc(e.title)}"${a && a.focus ? ` style="object-position:${a.focus}"` : ""}>${HT.heartBtn(e.id, e.title)}</div>
       <div data-reveal>
         <span class="badge badge-solid">${a ? (a.tag === g.name ? g.name : `${esc(a.tag)} · ${g.name}`) : `${g.name} night`}</span>
         <h1>${esc(e.title)}</h1>
@@ -33,14 +35,14 @@ HT.page((main) => {
           <div class="row"><div><span class="label">Venue</span><div class="v">${esc(venueName(e.venue))}${D_area(e)}</div></div><a class="link-arrow" style="align-self:flex-end" target="_blank" rel="noopener" href="${HT.mapsUrl(e)}">Directions ${I.arrowR}</a></div>
           ${HT.entryOf(e) ? `<p class="ev-entry"><span class="label">Entry</span> ${esc(HT.entryOf(e))} · <a href="help.html#door">At the door</a></p>` : ""}
           ${held ? `<a class="ev-going" href="orders.html#t-${e.id}"><span>You're going · ${held} ${free ? "spot" : "ticket"}${held === 1 ? "" : "s"}</span><span class="link-arrow">${free ? `See your spot${held === 1 ? "" : "s"}` : `Your ticket${held === 1 ? "" : "s"}`} ${I.arrowR}</span></a>` : ""}
-          ${past ? `<div class="row"><p class="muted">This show has ended.</p></div>` : free && held ? `<p class="ev-facts">Bringing more people? <a href="help.html#contact">Ask us</a>.</p><button type="button" class="btn btn-ghost btn-sm" id="release">Can't make it? Release ${held === 1 ? "your spot" : "your spots"}</button>` : free ? `
+          ${past ? `<div class="row"><p class="muted">This show has ended.</p></div>` : free && held >= 10 ? `<p class="ev-facts">10 spots is the most per show.</p><button type="button" class="btn btn-ghost btn-sm" id="release">Can't make it? Release your spots</button>` : free ? `
           <div class="qty-tier">
-            <span class="label">Free entry · reserve a spot</span>
+            <span class="label">${held ? "Bringing more people? Add spots" : "Free entry · reserve a spot"}</span>
             <div class="ev-qty-row"><span class="label" id="qty-l">Spots</span>
               <div class="qty" role="group" aria-labelledby="qty-l"><button type="button" class="minus" data-q="-1" aria-label="One fewer spot" disabled>−</button><output aria-live="polite">1</output><button type="button" class="plus" data-q="1" aria-label="One more spot">+</button></div></div>
           </div>
-          <div class="buy-row"><span id="total" hidden></span><button type="button" class="btn btn-primary btn-block" id="reserve">Reserve</button></div>
-          <p class="ev-facts">Spots go straight to Tickets. Reserving means you agree to the <a href="help.html#terms">venue's entry rules</a>.</p>` : `
+          <div class="buy-row"><span id="total" hidden></span><button type="button" class="btn btn-primary btn-block" id="reserve">Reserve 1 spot</button></div>
+          ${held ? `<button type="button" class="btn btn-ghost btn-sm ev-release" id="release">Can't make it? Release ${held === 1 ? "your spot" : "your spots"}</button>` : `<p class="ev-facts">Spots go straight to Tickets. Reserving means you agree to the <a href="help.html#terms">venue's entry rules</a>.</p>`}` : `
           <div class="qty-tier">
             <span class="label">Ticket type</span>
             <div class="tiers" role="group" aria-label="Ticket type">
@@ -69,9 +71,9 @@ HT.page((main) => {
   function D_area(ev) { const v = HT.D.venues[ev.venue]; return v && v.area ? `, ${esc(v.area)}` : ", Houston"; }
 
   main.querySelector("#release")?.addEventListener("click", () => HT.releaseSpots(e.id, () => location.reload(), { handoff: true }));
-  if (past || (free && held)) return;
+  if (past || (free && held >= 10)) return;
   const out = main.querySelector(".qty output"), minus = main.querySelector('[data-q="-1"]'), plus = main.querySelector('[data-q="1"]'), total = main.querySelector("#total");
-  const atLimit = () => !free && room() === 0;
+  const atLimit = () => room() === 0;
   const limitNote = () => {
     const box = main.querySelector(".qty-tier"), inCart = HT.cart.held(e.id);
     box.querySelector(".ev-limit")?.remove();
@@ -80,15 +82,19 @@ HT.page((main) => {
     box.classList.toggle("at-limit", atLimit()); main.querySelector(".buy-row").classList.toggle("at-limit", atLimit());
     const jump = main.querySelector("[data-jump]");
     if (jump) jump.firstChild.textContent = atLimit() ? (HT.cart.held(e.id) ? "View cart" : "Your tickets") : free ? "Reserve" : "Get tickets";
-    if (!atLimit()) { if (inCart) box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status">${inCart} already in your cart. <a href="cart.html">View cart</a></p>`); return; }
+    if (!atLimit()) {
+      if (free && held) box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status">You have ${held} spot${held === 1 ? "" : "s"} · ${room()} more fit</p>`);
+      else if (held || inCart) box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status">${[held && `You hold ${held}`, inCart && `${inCart} in your cart`].filter(Boolean).join(" · ")} · ${room()} more fit. ${inCart ? `<a href="cart.html">View cart</a>` : ""}</p>`);
+      return;
+    }
     box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status" tabindex="-1">You have ${[held && `${held} ticket${held === 1 ? "" : "s"}`, inCart && `${inCart} in your cart`].filter(Boolean).join(" and ")}. 10 is the most per show. <a href="cart.html">View cart</a></p>`);
   };
   const update = () => {
     limitNote();
-    const max = free ? 10 : Math.max(1, room());
+    const max = Math.max(1, room());
     qty = Math.min(qty, max);
     out.textContent = qty; minus.disabled = qty <= 1; plus.disabled = qty >= max;
-    if (free) return;
+    if (free) { main.querySelector("#reserve").textContent = `Reserve ${qty}${held ? " more" : ""} spot${qty === 1 ? "" : "s"}`; return; }
     const fee = HT.lineFee(e, qty);
     total.textContent = money(tierPrice(e, tier) * qty + fee);
     main.querySelector("#total-fee").innerHTML = `Includes ${money(fee)} booking fee · <a href="help.html#fees">What's this?</a>`;
@@ -124,7 +130,8 @@ HT.page((main) => {
     document.body.style.setProperty("--dock", phone ? `${sticky.offsetHeight}px` : "0px");
   };
   show(false);
-  new IntersectionObserver(([en]) => show(!en.isIntersecting && en.boundingClientRect.top > 0), { threshold: 0 }).observe(box);
+  // the tab bar (about 64px plus the safe area) covers the bottom of the screen, so anything under it counts as off screen
+  new IntersectionObserver(([en]) => show(!en.isIntersecting && en.boundingClientRect.top > 0), { threshold: 0, rootMargin: "0px 0px -96px 0px" }).observe(box);
   sticky.querySelector("[data-jump]").addEventListener("click", () => {
     if (atLimit()) { location.href = HT.cart.held(e.id) ? "cart.html" : `orders.html#t-${e.id}`; return; }
     box.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });

@@ -18,7 +18,7 @@ HT.page((main) => {
         <div><button class="btn btn-primary" type="submit">Write the email</button></div>
         <div class="help-sent-wrap" role="status"></div>
       </form>`],
-    ["shortcuts", "Keyboard shortcuts", `<ul><li><kbd>/</kbd> jumps to the search box.</li><li><kbd>Esc</kbd> clears the search box, and closes menus and dialogs.</li><li><kbd>F6</kbd> jumps to the newest message with an Undo.</li><li><kbd>Ctrl</kbd> + <kbd>Z</kbd> (or <kbd>⌘</kbd> + <kbd>Z</kbd> on a Mac) undoes the last removal while its message is on screen.</li><li>Arrow keys move between tabs, calendar days and search suggestions.</li></ul>`],
+    ["shortcuts", "Keyboard shortcuts", `<ul><li><kbd>/</kbd> jumps to the search box.</li><li><kbd>Esc</kbd> clears the search box, and closes menus and dialogs.</li><li><kbd>F6</kbd> moves between the newest Undo and the player.</li><li><kbd>Ctrl</kbd> + <kbd>Z</kbd> (or <kbd>⌘</kbd> + <kbd>Z</kbd> on a Mac) undoes the last removal while its message is on screen.</li><li>Arrow keys move between tabs, calendar days and search suggestions.</li></ul>`],
     ["accessibility", "Accessibility", `<p>We want every page here to work with a keyboard, a screen reader and on any screen size. For a venue's step-free access, seating or quiet areas, <a href="#contact">ask us</a> and we'll find out. If something on this site doesn't work for you, <a href="#contact">tell us</a> and we'll fix it.</p>`],
     ["privacy", "Privacy", `<p>Your cart, wishlist, orders and profile are kept in this browser on this device. They aren't sent anywhere else, and clearing your browser data removes them.</p><p>If you sign up for the Friday email, your address is kept with the rest of your data in this browser and used only for that email. This preview doesn't send email.</p>`],
     ["terms", "Terms", `<p>Tickets are for personal use and can't be resold above face value. Venues set their own entry rules, including age limits and bag policies, and can refuse entry. By buying a ticket you agree to the venue's rules for that night.</p>`],
@@ -26,7 +26,7 @@ HT.page((main) => {
   main.innerHTML = `
     <div data-reveal><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><span aria-current="page">Help</span></nav><h1 class="page-title">Help</h1></div>
     <div class="help">
-      <label class="help-jump"><span>Jump to</span><span class="help-jump-row"><select class="select" id="help-jump">${parts.map(([id, t]) => `<option value="${id}">${esc(t)}</option>`).join("")}</select><button type="button" class="btn btn-ghost" id="help-go">Go</button></span></label>
+      <div class="help-jump"><label for="help-jump">Jump to</label><span class="help-jump-row"><select class="select" id="help-jump">${parts.map(([id, t]) => `<option value="${id}">${esc(t)}</option>`).join("")}</select><button type="button" class="btn btn-ghost" id="help-go">Go</button></span></div>
       <nav class="help-toc" aria-label="On this page">${parts.map(([id, t]) => `<a href="#${id}">${esc(t)}</a>`).join("")}</nav>
       <div class="help-body">${parts.map(([id, t, body]) => `${FOLD.includes(id) ? `<div class="help-fold" id="${id}"><h2 id="${id}-h"><button type="button" class="help-fold-btn" aria-expanded="false" aria-controls="${id}-b">${esc(t)}</button></h2><div class="help-fold-body" id="${id}-b" hidden>${body}</div></div>` : `<div class="help-sec" id="${id}"><h2 id="${id}-h">${esc(t)}</h2>${body}</div>`}`).join("")}</div>
     </div>`;
@@ -40,6 +40,12 @@ HT.page((main) => {
     main.querySelectorAll(".help-body > [id]").forEach((sec) => io.observe(sec));
   }
   if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t) openFold(t); }
+  window.addEventListener("hashchange", () => { const id = location.hash.slice(1), t = id && document.getElementById(id); if (t && t.closest(".help-body")) jump(id); });
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest('a[href*="#"]'); if (!a || a.pathname !== location.pathname || !a.hash) return;
+    const t = document.getElementById(a.hash.slice(1)); if (!t || !t.closest(".help-body")) return;
+    e.preventDefault(); jump(a.hash.slice(1));
+  });
   main.addEventListener("click", (e) => { const b = e.target.closest(".help-fold-btn"); if (!b) return; const open = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", open); main.querySelector(`#${b.getAttribute("aria-controls")}`).hidden = !open; });
   const f = main.querySelector("[data-contact]");
   const orderId = HT.qs("order"), order = orderId && HT.orders.all().find((o) => o.id === orderId);
