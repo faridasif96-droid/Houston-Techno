@@ -178,7 +178,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 .side-venues { display: flex; flex-direction: column; gap: 12px; }
 .side-venues a { font-size: var(--fs-sm); color: var(--muted); transition: color var(--dur-2); width: max-content; }
 .side-venues a:hover { color: var(--text); }
-.content { flex: 1; min-width: 0; padding: 40px var(--gutter) 80px; display: flex; flex-direction: column; gap: 64px; }
+.content { flex: 1; min-width: 0; padding: 40px var(--gutter) 96px; display: flex; flex-direction: column; gap: 64px; }
 .page { padding: 48px var(--gutter) 96px; max-width: var(--max); margin-inline: auto; display: flex; flex-direction: column; gap: 64px; }
 .section { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
 .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
@@ -1585,7 +1585,7 @@ b, strong { font-weight: 700; }
   /* artists: meta lines at 14px; hero buttons side by side */
   .ax-when { font-size: var(--fs-sm); }
   .ar-hero-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .ar-hero-actions > :first-child { grid-column: 1 / -1; }
+  .ar-hero-actions > * { grid-column: 1 / -1; } /* two buttons, each a full row */
   .ar-hero-actions .ar-follow { width: 100%; justify-content: center; }
   /* sound map on phones: one readout, three artists */
   .sm-mini { display: none !important; }
@@ -2078,7 +2078,7 @@ img[src*="e-reduction-card"] { object-position: 60% 78%; }
 
 /* header icons share one optical size; the bag a touch larger so it reads at the same weight */
 .header-icons .icon-btn svg { height: 28px; width: auto; }
-.header-icons .icon-btn[href="cart.html"] svg { height: 31px; }
+.header-icons .icon-btn[href="cart.html"] svg { height: 38px; } /* its drawing fills less of its box, so it is drawn larger to match the others */
 /* the page you're on shows in the header icons too */
 .icon-btn[aria-current="page"], .m-btn[aria-current="page"] { color: var(--coral); }
 .drawer .chip[aria-current="page"] { border-color: var(--coral); color: var(--coral); }
@@ -2318,3 +2318,9 @@ body.is-tinted .site-header, body.is-tinted .m-header { background: color-mix(in
 @keyframes frameMat { from { padding: 0; } }
 @keyframes frameCut { from { clip-path: polygon(0 0, 100% 0, 100% 100%, 100% 100%, 0 100%, 0 0); } }
 @keyframes frameArch { from { border-radius: var(--r-lg); } }
+
+/* show page, photo and tickets side by side: the name, its badge and the date line start where the
+   text inside the ticket box starts (the box's padding plus its border), so the column reads as one edge */
+@media (min-width: 961px) {
+  .detail > div:last-child > .badge, .detail h1, .detail .ev-sub { margin-left: calc(var(--s-6) + 1px); }
+}
