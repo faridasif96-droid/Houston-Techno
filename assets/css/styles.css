@@ -2153,7 +2153,7 @@ img[src*="a-hwoev"] { object-position: 55% 40%; }
 img[src*="a-retropulse"] { object-position: 50% 38%; }
 img[src*="a-voidwalker"] { object-position: 50% 52%; }
 .back-btn { height: 44px; min-height: 44px; }
-/* V1B3, NovaLink and LunarOrbit photos: keep the performer in wide crops */
+/* R-15 (v1b3), NovaLink and LunarOrbit photos: keep the performer in wide crops */
 img[src*="a-v1b3"] { object-position: 55% 28%; }
 img[src*="a-novalink"] { object-position: 50% 38%; }
 img[src*="a-lunarorbit"] { object-position: 40% 47%; }
