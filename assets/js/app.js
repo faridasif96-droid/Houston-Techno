@@ -386,17 +386,6 @@
       <a class="m-btn m-wish" href="wishlist.html" aria-label="Wishlist">${I.heart}<span class="count-badge wish-count"></span></a>
     </header>`;
   }
-  function sidebar() {
-    const cat = qs("g");
-    return `<aside class="sidebar" aria-label="Browse">
-      <div class="side-group"><div class="label">Categories</div><nav class="side-cats">
-        <a href="events.html"${page === "home" ? ' aria-current="page"' : ""}>Browse All</a>
-        ${D.genres.map((g) => `<a href="genre.html?g=${g.id}"${cat === g.id ? ' aria-current="page"' : ""}>${g.name}</a>`).join("")}
-      </nav></div>
-      <div class="side-group"><div class="label">Location</div><div class="side-loc">${I.pin}<span>Houston, TX</span></div></div>
-      <div class="side-group"><div class="label">Trending Venues</div><nav class="side-venues">${D.trendingVenues.map((v) => `<a href="search.html?q=${encodeURIComponent(D.venues[v].name)}">${D.venues[v].name}</a>`).join("")}</nav></div>
-    </aside>`;
-  }
   function footer() {
     // links that aren't already in the header, tab bar or menu: every genre, the busiest venues, and help
     const cur = (href) => (page === "genre" && href === `genre.html?g=${qs("g")}` ? ' aria-current="page"' : "");
@@ -479,13 +468,6 @@
   function mountChrome() {
     const main = $("#main");
     document.body.insertAdjacentHTML("afterbegin", `<a class="skip-link" href="#main">Skip to content</a>${header()}`);
-    if (document.body.dataset.sidebar === "true") {
-      const shell = document.createElement("div");
-      shell.className = "shell";
-      main.parentNode.insertBefore(shell, main);
-      shell.insertAdjacentHTML("afterbegin", sidebar());
-      shell.appendChild(main);
-    }
     if (document.body.dataset.footer !== "false") document.body.insertAdjacentHTML("beforeend", footer());
     document.body.insertAdjacentHTML("beforeend", tabbar() + drawer());
     toastWrap();
