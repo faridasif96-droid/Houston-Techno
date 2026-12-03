@@ -27,7 +27,7 @@ window.HTWave = function (canvas, opts = {}) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const narrow = w < 820;
     const count = quiet ? (narrow ? 10 : 16) : narrow ? 30 : 46;
-    seed = 7;
+    seed = opts.seed || 7; // a show page passes the artist's own seed, so each artist's wave has its own shape
     lines = Array.from({ length: count }, (_, i) => ({
       depth: i / (count - 1), // 0 = back (top), 1 = front (bottom)
       jit: rnd() * 100,
@@ -47,7 +47,7 @@ window.HTWave = function (canvas, opts = {}) {
   function frame(now) {
     if (quiet && now - lastDraw < 50) { if (!still && visible) raf = requestAnimationFrame(frame); return; } // about 20 fps is plenty for a faint band
     lastDraw = now;
-    const t = ((now - t0) / 1000) * (quiet ? 0.45 : 1);
+    const t = ((now - t0) / 1000) * (quiet ? 0.45 : 1) * (opts.speed || 1);
     ptr.k += ((ptr.x > -999 ? 1 : 0) - ptr.k) * 0.06; // ease the pointer swell in and out
     ctx.clearRect(0, 0, w, h);
     const top = h * 0.16, bottom = h * 1.04, step = Math.max(3, Math.round(w / 320));
@@ -65,7 +65,7 @@ window.HTWave = function (canvas, opts = {}) {
           const d = (u - b.c) / b.s;
           y += b.a * Math.exp(-d * d) * (0.55 + 0.45 * Math.sin(t * b.sp + b.ph));
         }
-        y += 0.06 * Math.sin(u * 140 + L.jit + t * 3.1) * Math.min(1, y * 2); // fine signal texture on the peaks
+        y += 0.06 * (opts.grit || 1) * Math.sin(u * 140 + L.jit + t * 3.1) * Math.min(1, y * 2); // fine signal texture on the peaks
         if (ptr.k > 0.01) {
           const dx = (x - ptr.x) / 160, dy = (y0 - ptr.y) / 220;
           y += 0.9 * ptr.k * Math.exp(-dx * dx - dy * dy);

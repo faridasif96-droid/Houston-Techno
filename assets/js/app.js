@@ -873,7 +873,7 @@
       if (window.HTWave && page !== "home" && !$(".page-wave")) {
         const band = document.createElement("div"); band.className = "page-wave"; band.setAttribute("aria-hidden", "true");
         band.innerHTML = "<canvas></canvas>"; document.body.prepend(band);
-        window.HTWave(band.firstChild, { quiet: true });
+        window.HTWave(band.firstChild, { quiet: true, ...(window.HT_WAVE_SIG || {}) });
       }
       try {
         const rel = JSON.parse(sessionStorage.getItem("ht:released") || "null");

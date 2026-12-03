@@ -269,5 +269,32 @@
   // where each photo's subject sits, so every crop keeps the face in frame
   const focus = { "synth": "62% 40%", "sqenix": "55% 36%", "pulsewave": "40% 28%", "sonicflow": "50% 42%", "cyberpulse": "46% 32%", "rhythmnest": "40% 56%", "djzane": "55% 42%", "beatwave": "60% 36%", "darkmatter": "42% 32%", "staticdrift": "50% 35%", "qausar": "52% 36%", "echowave": "40% 35%", "hwoev": "55% 40%", "retropulse": "72% 35%", "voidwalker": "50% 52%", "v1b3": "55% 28%", "novalink": "50% 38%", "lunarorbit": "40% 47%", "ac1d": "70% 30%" }; // keyed by photo file (a-<file>.jpg)
   artists.forEach((a) => { a.aka = formerly[a.id] ? [formerly[a.id]] : []; a.slug = a.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); a.focus = focus[(a.img.match(/a-([a-z0-9]+)/) || [])[1]] || ""; });
+  // each headliner's signature on their show page: tempo, the shape of the night (build: slow climb, late peak ·
+  // steady: one hypnotic level · waves: peaks and drops · spike: hard from the start · sunrise: rises to the close),
+  // the texture of the sound (jagged · smooth · dense · sparse · round), the photo's tone and one line
+  const sig = {
+    cyberpulse: [134, "waves", "jagged", "cold", "Three players. One light show."],
+    sonicflow: [130, "build", "smooth", "glow", "Three hours, no hard landings."],
+    echowave: [122, "waves", "round", "warm", "Live keys over deep grooves."],
+    djzane: [126, "steady", "sparse", "night", "Seven hours. One long groove."],
+    rhythmnest: [124, "build", "smooth", "glow", "Twelve hours, afternoon to close."],
+    darkmatter: [140, "spike", "jagged", "cold", "No openers. One room."],
+    sonicflux: [135, "build", "jagged", "cold", "Builds slow. Peaks late."],
+    voidwalker: [128, "build", "sparse", "night", "A pitch-black room and a laser rig."],
+    lunarorbit: [120, "sunrise", "round", "warm", "Deep house, all the way to close."],
+    novalink: [128, "waves", "jagged", "cold", "Live modular. Body music."],
+    staticdrift: [174, "spike", "dense", "cold", "Three decks. High voltage."],
+    v1b3: [170, "spike", "dense", "glow", "Jungle breaks under strobes."],
+    pulsewave: [124, "waves", "round", "warm", "Piano stabs at peak time."],
+    hwoev: [118, "steady", "round", "night", "Built for the sound system."],
+    kinetik: [172, "waves", "dense", "warm", "Soul over rolling breaks."],
+    sqenix: [124, "steady", "sparse", "mono", "Eyes closed. Every detail."],
+    qausar: [126, "steady", "sparse", "mono", "Hypnotic. Slowly changing."],
+    synth: [132, "build", "jagged", "cold", "A full analogue live set."],
+    retropulse: [124, "waves", "jagged", "night", "80s body music, rebuilt."],
+    electrowave: [122, "build", "smooth", "glow", "Slow-burning arpeggios."],
+    beatwave: [124, "sunrise", "smooth", "warm", "Sunset to close."],
+  };
+  artists.forEach((a) => { const s = sig[a.id]; if (s) a.sig = { bpm: s[0], arc: s[1], tex: s[2], look: s[3], line: s[4] }; });
   window.HT_DATA = { venues, trendingVenues, genres, artists, events, collections, rising, seedWishlist, seedOrders, img };
 })();

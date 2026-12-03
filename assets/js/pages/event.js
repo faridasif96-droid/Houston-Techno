@@ -16,7 +16,14 @@ HT.page((main) => {
   document.title = `${e.title} — Houston Techno`;
   const free = e.price === 0, past = !HT.isUpcoming(e);
   let tier = HT.qs("tier") === "vip" ? "vip" : "ga", qty = Math.max(1, Math.min(10, Math.floor(+HT.qs("qty")) || 1));
-  const related = upcomingEvents().filter((x) => x.genre === e.genre && x.id !== e.id).slice(0, 4);
+  const s = a && a.sig;
+  // a headliner's show lists the nights that sound most like it (same texture, close tempo), whatever the genre
+  const near = (b) => (b.sig.tex === s.tex ? 0 : 25) + Math.abs(b.sig.bpm - s.bpm) + (b.genre === a.genre ? 0 : 8);
+  const related = s
+    ? upcomingEvents().filter((x) => x.artist && x.id !== e.id && AR[x.artist].sig).sort((x, y) => near(AR[x.artist]) - near(AR[y.artist])).slice(0, 4)
+    : upcomingEvents().filter((x) => x.genre === e.genre && x.id !== e.id).slice(0, 4);
+  // the faint wave behind the page top moves at this artist's tempo, with their texture
+  if (s) window.HT_WAVE_SIG = { seed: [...a.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 2147483646, 7) + 1, speed: s.bpm / 128, grit: { jagged: 2.4, dense: 1.8, sparse: 0.3, smooth: 0.5, round: 0.8 }[s.tex] };
   const when = fmt(e.date, { weekday: "short", month: "short", day: "numeric" });
   const held = past ? 0 : HT.orders.heldFor(e.id);
   // one limit everywhere: 10 per show, counting tickets you hold and tickets in your cart
@@ -24,11 +31,11 @@ HT.page((main) => {
 
   main.innerHTML = `
     <div class="top-row">${HT.backBtn(`genre.html?g=${g.id}`)}<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><a href="genre.html?g=${g.id}">${g.name}</a><span>›</span><span aria-current="page">${esc(e.title)}</span></nav></div>
-    <div class="detail">
-      <div class="photo"><img src="${e.photo || e.img}" alt="${esc(e.title)}"${a && a.focus ? ` style="object-position:${a.focus}"` : ""}>${HT.heartBtn(e.id, e.title)}</div>
+    <div class="detail"${s ? ` data-tex="${s.tex}" data-look="${s.look}" style="--beat:${(60 / s.bpm).toFixed(3)}s"` : ""}>
+      <div class="photo"><img src="${e.photo || e.img}" alt="${esc(e.title)}"${a && a.focus ? ` style="object-position:${a.focus}"` : ""}>${HT.heartBtn(e.id, e.title)}${s ? `<span class="ev-bpm" aria-hidden="true"><i></i>${s.bpm} BPM</span>` : ""}</div>
       <div data-reveal>
         <span class="badge badge-solid">${a ? (a.tag === g.name ? g.name : `${esc(a.tag)} · ${g.name}`) : `${g.name} night`}</span>
-        <h1>${esc(e.title)}</h1>
+        <h1>${s ? `<span class="ev-name">${esc(e.title)}</span>` : esc(e.title)}</h1>
         <p class="ev-sub">${a && e.subtitle ? `${esc(e.subtitle)} · ` : ""}${when} · ${HT.time(e.start)}–${HT.time(e.end)}</p>
 
         <div class="info-card">
@@ -64,9 +71,55 @@ HT.page((main) => {
       </div>
     </div>
     ${past ? "" : `<div class="ev-sticky"><div><strong>${free ? "Free" : `From ${money(tierPrice(e, "ga"))}`}</strong><span>${when} · ${HT.time(e.start)}</span></div><button type="button" class="btn btn-primary" data-jump>${free ? (held ? "You're going" : "Reserve") : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></button></div>`}
-    ${related.length ? `<section class="section"><div class="section-head" data-reveal><h2 class="section-title">More ${g.name}</h2><a class="link-arrow" href="genre.html?g=${g.id}">${g.name} page ${I.arrowR}</a></div><div class="event-grid ev-related" data-stagger>${related.map((x) => eventCard(x, { buy: true, venue: true })).join("")}</div></section>` : ""}`;
+    ${s ? signature() : ""}
+    ${related.length ? `<section class="section"><div class="section-head" data-reveal><h2 class="section-title">${s ? `If you like ${esc(a.name)}` : `More ${g.name}`}</h2><a class="link-arrow" href="genre.html?g=${g.id}">${g.name} page ${I.arrowR}</a></div><div class="event-grid ev-related" data-stagger>${related.map((x) => eventCard(x, { buy: true, venue: true })).join("")}</div></section>` : ""}`;
   // "More <genre>" shows the genre it's about on each card
-  main.querySelectorAll(".section .event-card .badge").forEach((b) => (b.textContent = g.name));
+  if (!s) main.querySelectorAll(".section .event-card .badge").forEach((b) => (b.textContent = g.name));
+
+  // the night as a waveform: its height follows the shape of the set, its grain follows the sound
+  function signature() {
+    const mins = (t) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+    let dur = mins(e.end) - mins(e.start); if (dur <= 0) dur += 1440;
+    const env = {
+      build: (x) => (x < 0.78 ? 0.2 + 0.8 * Math.pow(x / 0.78, 1.8) : 1 - (x - 0.78) * 1.3),
+      steady: (x) => 0.6 + 0.05 * Math.sin(x * 22),
+      waves: (x) => 0.36 + 0.6 * Math.pow(Math.sin(Math.PI * (x * 3.1 + 0.15)), 2) * (0.7 + 0.3 * x),
+      spike: (x) => (x < 0.1 ? 0.45 + 5.2 * x : 0.97 - 0.12 * x),
+      sunrise: (x) => 0.22 + 0.78 * Math.pow(x, 1.5),
+    }[s.arc];
+    let seed = [...a.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 2147483646, 11) + 1;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const n = { dense: 132, sparse: 60, jagged: 96, smooth: 90, round: 72 }[s.tex];
+    const grain = (i) => ({
+      jagged: () => (rnd() < 0.18 ? 1 : 0.45 + 0.4 * rnd()),
+      smooth: () => 0.72 + 0.28 * Math.sin(i * 0.33 + seed % 7),
+      dense: () => 0.45 + 0.55 * rnd(),
+      sparse: () => (i % 3 === 0 ? 0.55 + 0.45 * rnd() : 0.1 + 0.14 * rnd()),
+      round: () => 0.62 + 0.38 * Math.abs(Math.sin(i * 0.24)),
+    }[s.tex])();
+    const step = 10, bw = s.tex === "dense" ? 4 : s.tex === "sparse" ? 6 : 6, rx = s.tex === "round" || s.tex === "smooth" ? bw / 2 : s.tex === "jagged" ? 0 : 1;
+    let peak = 0, top = 0;
+    const bars = Array.from({ length: n }, (_, i) => {
+      const x = (i + 0.5) / n, v = Math.max(0.04, Math.min(1, env(x)));
+      if (v > top) { top = v; peak = x; }
+      const h = Math.max(2, v * grain(i) * 92);
+      return `<rect x="${i * step + (step - bw) / 2}" y="${(50 - h / 2).toFixed(1)}" width="${bw}" height="${h.toFixed(1)}" rx="${rx}" opacity="${(0.28 + 0.72 * v).toFixed(2)}"/>`;
+    }).join("");
+    const clock = (m) => { m = Math.round(m / 30) * 30 % 1440; return HT.time(`${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`); };
+    const steady = s.arc === "steady", at = steady ? 0.5 : peak, peakAt = clock(mins(e.start) + at * dur);
+    const hours = dur / 60, set = `${Number.isInteger(hours) ? hours : Math.floor(hours) + "½"} hours`;
+    const say = { build: `starts low and peaks around ${peakAt}`, steady: "holds one level all night", waves: `rises and drops through the night, highest around ${peakAt}`, spike: "goes hard from the first track", sunrise: "keeps rising until the close" }[s.arc];
+    return `<section class="section sig" aria-labelledby="sig-h">
+      <div class="sig-head"><h2 class="sig-line" id="sig-h">${esc(s.line)}</h2>${HT.soundBtn(g.id)}</div>
+      <figure class="sig-night" role="img" aria-label="The night ${say}, ${HT.time(e.start)} to ${HT.time(e.end)}.">
+        <span class="sig-peak${at < 0.25 ? " is-l" : at > 0.75 ? " is-r" : ""}" style="left:${(at * 100).toFixed(1)}%" aria-hidden="true">${steady ? "Even all night" : s.arc === "spike" ? "Hard from the start" : s.arc === "sunrise" ? "Rises to the close" : `Peak around ${peakAt}`}</span>
+        <svg viewBox="0 0 ${n * step} 100" preserveAspectRatio="none" aria-hidden="true">${bars}</svg>
+        ${steady ? "" : `<span class="sig-mark" style="left:${(at * 100).toFixed(1)}%" aria-hidden="true"><i></i></span>`}
+        <div class="sig-axis" aria-hidden="true"><span>${HT.time(e.start)}</span><span>${HT.time(e.end)}</span></div>
+      </figure>
+      <dl class="sig-stats"><div><dt>Tempo</dt><dd>${s.bpm} BPM</dd></div><div><dt>Set</dt><dd>${set}</dd></div><div><dt>Sound</dt><dd>${esc(a.tag)}</dd></div></dl>
+    </section>`;
+  }
 
   function D_area(ev) { const v = HT.D.venues[ev.venue]; return v && v.area ? `, ${esc(v.area)}` : ", Houston"; }
 

@@ -2269,3 +2269,43 @@ a.chip, .drawer .chip { border-radius: var(--r); }
 /* Schedule: "Next show" reads as part of the line under the name, not a label above it */
 .sc-next-copy p .sc-next-label { display: inline; font: inherit; text-transform: none; letter-spacing: 0; color: var(--coral); font-weight: 600; }
 .sc-next.is-live .sc-next-copy p .sc-next-label { display: inline-flex; padding: 0 8px; color: var(--bg); }
+
+/* ==========================================================================
+   Artist signatures on show pages: each headliner's tempo, sound and night
+   ========================================================================== */
+/* the photo takes the artist's tone */
+.detail[data-look="cold"] .photo img { filter: grayscale(.4) contrast(1.12) brightness(.94); }
+.detail[data-look="warm"] .photo img { filter: saturate(1.12) sepia(.14) brightness(1.02); }
+.detail[data-look="glow"] .photo img { filter: saturate(1.2) brightness(1.06) contrast(1.04); }
+.detail[data-look="mono"] .photo img { filter: grayscale(1) contrast(1.1); }
+.detail[data-look="night"] .photo img { filter: brightness(.84) contrast(1.14) saturate(.78); }
+/* the name is set in the sound's own voice */
+.detail[data-tex="jagged"] h1 { text-transform: uppercase; letter-spacing: -.01em; }
+.detail[data-tex="sparse"] h1 { text-transform: lowercase; letter-spacing: .06em; }
+.detail[data-tex="dense"] .ev-name { display: inline-block; transform: skewX(-9deg); transform-origin: left bottom; }
+/* tempo: a dot that beats at the artist's BPM */
+.ev-bpm { position: absolute; left: var(--s-4); bottom: var(--s-4); display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: var(--r-sm); background: rgba(10, 10, 11, .72); backdrop-filter: blur(6px); font-family: var(--font-label); font-size: var(--fs-sm); font-weight: 700; letter-spacing: .04em; color: var(--text); }
+.ev-bpm i { width: 8px; height: 8px; border-radius: 50%; background: var(--coral); animation: beat var(--beat, .47s) ease-out infinite; }
+@keyframes beat { 0% { transform: scale(1.5); opacity: 1; } 60%, 100% { transform: scale(.8); opacity: .45; } }
+
+/* the night */
+.sig { padding-top: var(--s-8); }
+.sig-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-4); flex-wrap: wrap; margin-bottom: var(--s-5); }
+.sig-line { font-family: var(--font-display); font-weight: 400; font-size: clamp(32px, 4.4vw, 60px); line-height: 1.02; max-width: 18ch; margin: 0; text-wrap: balance; }
+.sig-night { position: relative; margin: 0; padding: 30px 0 30px; }
+.sig-night svg { display: block; width: 100%; height: clamp(96px, 12vw, 160px); fill: var(--coral); }
+.sig-mark { position: absolute; top: 30px; bottom: 30px; width: 0; border-left: 1px dashed rgba(255, 255, 255, .35); }
+.sig-mark i { position: absolute; top: -5px; left: -5px; width: 9px; height: 9px; border-radius: 50%; background: var(--text); animation: beat var(--beat, .47s) ease-out infinite; }
+.sig-axis { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; font-family: var(--font-label); font-size: var(--fs-sm); color: var(--muted); }
+.sig-peak { position: absolute; top: 0; transform: translateX(-50%); font-family: var(--font-label); font-size: var(--fs-sm); color: var(--text); white-space: nowrap; }
+.sig-peak.is-l { transform: none; }
+.sig-peak.is-r { transform: translateX(-100%); }
+.sig-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-4); margin: var(--s-6) 0 0; padding-top: var(--s-5); border-top: 1px solid var(--line); }
+.sig-stats div { min-width: 0; }
+.sig-stats dt { font-family: var(--font-label); font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: .02em; color: var(--muted); margin-bottom: 4px; }
+.sig-stats dd { margin: 0; font-family: var(--font-display); font-size: clamp(20px, 2.2vw, 28px); line-height: 1.15; }
+@media (max-width: 600px) {
+  .sig-stats { gap: var(--s-3); }
+  .sig-axis { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .ev-bpm i, .sig-mark i { animation: none; } }
