@@ -55,8 +55,10 @@ HT.page((main) => {
           <p class="ev-facts">Refunds only if the show is cancelled or moved. <a href="help.html#refunds">How refunds work</a></p>`}
         </div>
 
-        <p class="lead">${esc(a ? a.bio : e.blurb)}</p>
-        <div class="about"><span class="label">About the show</span><p>${esc(e.about)}</p></div>
+        <div class="info-card ev-more">
+          <p class="lead">${esc(a ? a.bio : e.blurb)}</p>
+          <div class="about"><span class="label">About the show</span><p>${esc(e.about)}</p></div>
+        </div>
       </div>
     </div>
     ${past ? "" : `<div class="ev-sticky"><div><strong>${free ? "Free" : `From ${money(tierPrice(e, "ga"))}`}</strong><span>${when} · ${HT.time(e.start)}</span></div><button type="button" class="btn btn-primary" data-jump>${free ? (held ? "You're going" : "Reserve") : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></button></div>`}

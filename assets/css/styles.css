@@ -2157,3 +2157,24 @@ img[src*="a-voidwalker"] { object-position: 50% 52%; }
 img[src*="a-v1b3"] { object-position: 55% 28%; }
 img[src*="a-novalink"] { object-position: 50% 38%; }
 img[src*="a-lunarorbit"] { object-position: 40% 47%; }
+/* Event page: one spacing scale, equal card padding, text aligned with the card's text */
+.detail > div:last-child .badge { margin-bottom: 0; }
+.detail h1 { margin: 12px 0 6px; }
+.detail .ev-sub { margin: 0; }
+.detail .info-card { margin-top: 28px; padding: 4px 32px 28px; }
+.detail .info-card + .info-card { margin-top: 16px; }
+.detail .ev-facts { margin-top: 20px; padding-top: 16px; }
+.detail .ev-more { padding-top: 24px; display: flex; flex-direction: column; align-items: stretch; gap: 20px; }
+.detail .ev-more .lead, .detail .ev-more .about { margin: 0; }
+.detail .ev-more .about .label { display: block; margin-bottom: 8px; }
+/* venue and directions share a row */
+.detail .info-card > .row:first-child { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+@media (max-width: 820px) {
+  .detail { gap: 20px; }
+  .detail .info-card { margin-top: 20px; padding: 0 20px 22px; }
+  .detail .info-card > .row:first-child { padding-block: 20px 16px; }
+  .detail .ev-more { padding-top: 20px; gap: 16px; }
+}
+.detail .info-card > .row:first-child { flex-wrap: nowrap; }
+.detail .info-card > .row:first-child > div { min-width: 0; }
+.detail .info-card > .row:first-child > .link-arrow { flex-shrink: 0; white-space: nowrap; }
