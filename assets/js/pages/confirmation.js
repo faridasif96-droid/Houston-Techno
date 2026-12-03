@@ -27,7 +27,7 @@ HT.page((main) => {
     <div class="confirm-card">
       <div class="check">${I.check}</div>
       <h1 tabindex="-1">${title}</h1>
-      <p class="cf-lede">${head}. <span class="nowrap">Order ${esc(order.id)}</span>${free ? "" : ` · ${money(HT.orders.total(order))} paid`}.</p>
+      <p class="cf-lede">${head}. <span class="nowrap">Order ${esc(order.id)}</span>${free ? "" : ` · ${money(HT.orders.total(order))} total`}.</p>
       <div class="cf-actions">
         <a class="btn btn-primary btn-lg btn-block" href="orders.html">${free ? `See your ${tickets === 1 ? "spot" : "spots"}` : "Go to your tickets"}</a>
         <div class="cf-sub">
@@ -35,8 +35,8 @@ HT.page((main) => {
           <a class="btn btn-outline" href="${HT.mapsUrl(first)}" target="_blank" rel="noopener">${I.pin} Directions${shows.length > 1 ? " to the first show" : ""}</a>
         </div>
       </div>
-      ${leftover.length ? `<div class="cf-left" id="cf-left" role="status"><p>${(() => { const n = leftover.reduce((t, x) => t + x.qty, 0); return `Your cart still has ${n} more for ${shows.length === 1 ? "this show" : esc(leftover[0].e.title)}${leftover.length > 1 ? ` (${leftover.map((x) => `${x.qty} ${HT.tierShort(x.e, x.tier)}`).join(", ")})` : ""}.`; })()}</p><div class="nf-actions"><button type="button" class="btn btn-ghost btn-sm" id="cf-clear">Remove from cart</button><a class="btn btn-ghost btn-sm" href="cart.html">Keep and view cart</a></div></div>` : ""}
-      <h2 class="sr-only">Your tickets</h2>
+      ${leftover.length ? `<div class="cf-left" id="cf-left" role="status"><p>${(() => { const n = leftover.reduce((t, x) => t + x.qty, 0); return `Your cart still has ${leftover.length === 1 ? `${n} ${HT.tierShort(leftover[0].e, leftover[0].tier)} ticket${n === 1 ? "" : "s"}` : `${n} more`} for ${shows.length === 1 ? "this show" : esc(leftover[0].e.title)}${leftover.length > 1 ? ` (${leftover.map((x) => `${x.qty} ${HT.tierShort(x.e, x.tier)}`).join(", ")})` : ""}.`; })()}</p><div class="nf-actions"><button type="button" class="btn btn-ghost btn-sm" id="cf-clear">Remove from cart</button><a class="btn btn-ghost btn-sm" href="cart.html">Keep and view cart</a></div></div>` : ""}
+      <h2 class="sr-only">Your ${free ? "spots" : "tickets"}</h2>
       <div class="cf-tickets">${shows.map((it) => HT.ticketStub(order, it, { h: "h3" })).join("")}</div>
       <p class="cf-note">Your ${free ? (tickets === 1 ? "spot is" : "spots are") : "tickets are"} saved on this device under Tickets. Show the barcode at the door.${free && isNew && shows.length === 1 ? ` <button type="button" class="link-btn" id="cf-release">Changed your mind? Release</button>` : ""}</p>
     </div>

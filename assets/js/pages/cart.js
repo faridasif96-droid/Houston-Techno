@@ -24,7 +24,6 @@ HT.page((main) => {
   const askedQty = Math.floor(+params.get("qty")) || 1;
   const express = buyId ? [{ eventId: buyId, tier: params.get("tier") === "vip" ? "vip" : "ga", qty: Math.max(1, Math.min(room, Math.floor(+params.get("qty")) || 1)) }] : null;
   let step = express || params.get("step") === "pay" ? "pay" : "cart";
-  let draft = {}; // what's typed at checkout survives a redraw
   const setURL = () => { if (express) return; history.replaceState(null, "", step === "pay" ? "?step=pay" : location.pathname); };
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -38,7 +37,7 @@ HT.page((main) => {
     if (!lines.length) {
       step = "cart"; setURL();
       const picks = upcomingEvents().filter((e) => e.artist).slice(0, 4);
-      main.innerHTML = `<div class="top-row top-row-end">${HT.backBtn("events.html")}</div><h1 class="page-title">Cart</h1>
+      main.innerHTML = `<h1 class="page-title">Cart</h1>
         <div class="cart-empty"><p>Your cart is empty. Tickets you add will show up here.</p><a class="btn btn-primary" href="events.html">Browse events</a></div>
         <section class="section"><h2 class="section-title">Coming up soon</h2><div class="event-grid" data-stagger>${picks.map((e) => eventCard(e, { buy: true, venue: true })).join("")}</div></section>`;
       return;
@@ -49,25 +48,24 @@ HT.page((main) => {
     const heading = paying ? (free ? "Reserve" : "Checkout") : "Cart";
     document.title = `${heading} — Houston Techno`;
     if (express) document.querySelectorAll('a[href="cart.html"][aria-current]').forEach((a) => a.removeAttribute("aria-current"));
-    const back = paying ? (express ? HT.backBtn(`event.html?id=${buyId}`, "Back to the show", "data-local") : HT.backBtn("cart.html", "Back to cart", "data-local data-cart-back")) : HT.backBtn("events.html");
+    const back = paying ? (express ? HT.backBtn(`event.html?id=${buyId}&tier=${express[0].tier}&qty=${express[0].qty}`, "Back to the show", "data-local") : HT.backBtn("cart.html", "Back to cart", "data-local data-cart-back")) : HT.backBtn("events.html");
     main.innerHTML = `<div class="top-row top-row-end">${back}</div><div class="cart-layout">
       <div>
         <h1 class="page-title">${heading} <span class="cart-n">${count} ${unit}${count === 1 ? "" : "s"}</span></h1>
         <ol class="co-steps" aria-label="Checkout steps">${[express ? (free ? "Reserve" : "Buy now") : "Cart", free ? "Confirm" : "Pay", "Done"].map((l, i) => `<li${i === (paying ? 1 : 0) ? ' aria-current="step"' : ""}${i < (paying ? 1 : 0) ? ' class="done"' : ""}>${l}</li>`).join("")}</ol>
-        ${express && askedQty > express[0].qty ? `<p class="cart-aside">You asked for ${askedQty}; ${express[0].qty} ${express[0].qty === 1 ? "is" : "are"} the most left for this show (10 per show).</p>` : ""}
+        ${express && askedQty > express[0].qty ? `<p class="cart-aside">${express[0].qty} more ${express[0].qty === 1 ? "fits" : "fit"} for this show (10 per show${[HT.orders.heldFor(buyId) && `you hold ${HT.orders.heldFor(buyId)}`, HT.cart.held(buyId) && `${HT.cart.held(buyId)} in your cart`].filter(Boolean).map((x) => `, ${x}`).join("")}).</p>` : ""}
         ${express && HT.cart.count() ? `<p class="cart-aside">Only this show is in this checkout. The ${HT.cart.count()} ticket${HT.cart.count() === 1 ? "" : "s"} in <a href="cart.html">your cart</a> stay there.</p>` : ""}
         <h2 class="sr-only">${free ? "Spots" : "Tickets"} ${paying ? (free ? "you're reserving" : "you're buying") : "in your cart"}</h2>
         <div class="cart-items${editable ? "" : " is-locked"}">${lines.map((i, n) => {
           const e = EV[i.eventId], cont = n > 0 && lines[n - 1].eventId === i.eventId;
           return `<div class="cart-item${cont ? " cont" : ""}" data-idx="${i.idx ?? ""}">
             <a class="thumb" href="event.html?id=${e.id}" tabindex="-1" aria-hidden="true"><img src="${e.img}" alt=""></a>
-            <div><h3><a href="event.html?id=${e.id}"${cont ? ' tabindex="-1"' : ""}>${esc(e.title)}</a></h3><div class="sub">${day(e.date)} · ${HT.time(e.start)} · ${esc(venueName(e.venue))}</div><span class="tier-tag">${tag(e, i.tier)}</span>${editable && !HT.cart.room(e.id) && lines.find((x) => x.eventId === e.id) === i ? `<span class="cap-note">${HT.orders.heldFor(e.id) ? `You hold ${HT.orders.heldFor(e.id)}. ` : ""}10 is the most per show</span>` : ""}</div>
+            <div><h3><a href="event.html?id=${e.id}"${cont ? ' tabindex="-1"' : ""}>${esc(e.title)}</a></h3><div class="sub">${day(e.date)} · <span class="nowrap">${HT.time(e.start)}</span> · <span class="cart-venue">${esc(venueName(e.venue))}</span></div><span class="tier-tag">${tag(e, i.tier)}</span>${editable && !HT.cart.room(e.id) && lines.find((x) => x.eventId === e.id) === i ? `<span class="cap-note">${HT.orders.heldFor(e.id) ? `You hold ${HT.orders.heldFor(e.id)}. ` : ""}10 is the most per show</span>` : ""}</div>
             ${editable ? `<div class="qty"><button type="button" class="minus" data-q="-1" aria-label="One fewer ${HT.tierShort(e, i.tier)} ticket for ${esc(e.title)}" ${i.qty <= 1 ? "disabled" : ""}>−</button><output aria-live="polite">${i.qty}</output><button type="button" class="plus" data-q="1" aria-label="One more ${HT.tierShort(e, i.tier)} ticket for ${esc(e.title)}" ${!HT.cart.room(e.id) ? "disabled" : ""}>+</button></div>` : `<div class="qty-ro">× ${i.qty}</div>`}
             <div class="line">${e.price === 0 ? "Free" : money(tierPrice(e, i.tier) * i.qty)}</div>
             ${editable ? `<button type="button" class="trash" data-rm aria-label="Remove ${HT.tierShort(e, i.tier)}, ${esc(e.title)}">${I.trash}</button>` : "<span></span>"}
           </div>`;
         }).join("")}</div>
-        ${editable ? `<a class="link-arrow cart-back" href="events.html">← Keep browsing</a>` : ""}
       </div>
       ${!paying ? `<div class="cart-dock"><div><strong>${money(t.total)}</strong><span>${count} ${unit}${count === 1 ? "" : "s"}</span></div><button type="button" class="btn btn-primary" data-go-pay>${free ? "Reserve" : "Checkout"}</button></div>` : ""}
       <section class="summary" id="summary" aria-labelledby="sum-h">
@@ -76,13 +74,12 @@ HT.page((main) => {
         ${summaryRows(t)}
         <button type="button" class="btn btn-primary btn-lg btn-block" id="go-pay" data-go-pay>${free ? "Continue to reserve" : "Continue to checkout"}</button>
         ${free ? "" : `<p class="sum-note">Refunds if a show is cancelled or moved. <a href="help.html#refunds">How refunds work</a></p>`}` : `
-        <h2 id="sum-h">${free ? (count === 1 ? "Reserve your spot" : "Reserve your spots") : "Checkout"}</h2>
+        <h2 id="sum-h">${free ? (count === 1 ? "Your spot" : "Your spots") : "Order summary"}</h2>
         <form class="co-form" id="co" novalidate>
-          ${free ? "" : `<p class="co-demo">This is a demo, so there's nothing to fill in. Your tickets are saved on this device.</p>`}
           <p class="co-note">By ${free ? "reserving" : "buying"} you agree to the <a href="help.html#terms" target="_blank" rel="noopener">venue's entry rules<span class="sr-only"> (opens in a new tab)</span></a>.${free ? "" : " Refunds only if a show is cancelled or moved."}</p>
           <div class="co-sum">${summaryRows(t)}</div>
           <button class="btn btn-primary btn-lg btn-block" id="pay">${free ? `Reserve ${count} spot${count === 1 ? "" : "s"}` : `Place order · ${money(t.total)}`}</button>
-          ${free ? "" : `<p class="sum-note">Demo checkout: no card is charged.</p>`}
+          ${free ? "" : `<p class="sum-note">Demo: no card is charged.</p>`}
         </form>`}
       </section>
     </div>`;
@@ -95,49 +92,20 @@ HT.page((main) => {
       <div class="t"><span>Total</span><strong>${money(t.total)}</strong></div>`;
   }
 
-  // the standard check for mistyped card numbers
-  const luhn = (n) => { let s = 0; [...n].reverse().forEach((c, i) => { let d = +c; if (i % 2) { d *= 2; if (d > 9) d -= 9; } s += d; }); return s % 10 === 0; };
   function bindPay() {
     const f = main.querySelector("#co");
-    const digits = (v) => v.replace(/\D/g, "");
-    Object.entries(draft).forEach(([k, v]) => { if (f.elements[k]) f.elements[k].type === "checkbox" ? (f.elements[k].checked = v) : (f.elements[k].value = v); });
-    const num = f.elements.num, exp = f.elements.exp, cvc = f.elements.cvc;
-    if (num) num.addEventListener("input", () => { num.value = digits(num.value).slice(0, 19).replace(/(\d{4})(?=\d)/g, "$1 "); });
-    if (exp) exp.addEventListener("input", () => { const d = digits(exp.value).slice(0, 4); exp.value = d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d; });
-    if (cvc) cvc.addEventListener("input", () => { cvc.value = digits(cvc.value).slice(0, 4); });
-    const set = (name, msg) => { const el = f.elements[name]; el.setAttribute("aria-invalid", msg ? "true" : "false"); main.querySelector(`#e-${name}`).textContent = msg; return !msg; };
-    f.addEventListener("focusout", (e) => {
-      const el = e.target, v = el.value ? el.value.trim() : "";
-      if (!el.name || !v || el.type === "checkbox") return;
-      const msg = el.name === "num" ? (digits(v).length < 13 ? "Enter the full card number." : !luhn(digits(v)) ? "That card number has a typo. Check the digits." : "")
-        : el.name === "exp" ? (!/^\d{2}\/\d{2}$/.test(v) ? "Write the expiry as MM/YY, for example 08/28." : !(+v.slice(0, 2) >= 1 && +v.slice(0, 2) <= 12) ? "The month should be 01 to 12." : "")
-        : el.name === "cvc" ? (/^\d{3,4}$/.test(v) ? "" : "Enter the 3 or 4 digit code on the back.") : "";
-      if (msg) set(el.name, msg);
-    });
-    f.addEventListener("input", (e) => { draft[e.target.name] = e.target.type === "checkbox" ? e.target.checked : e.target.value; if (e.target.getAttribute("aria-invalid") === "true") set(e.target.name, ""); });
-    f.addEventListener("change", (e) => { if (e.target.name === "agree") { draft.agree = e.target.checked; if (e.target.checked) set("agree", ""); } });
     f.addEventListener("submit", (e) => {
       e.preventDefault();
-      const v = (n) => (f.elements[n] ? f.elements[n].value.trim() : "");
-      const checks = [];
-      if (num) {
-        const [mm, yy] = v("exp").split("/").map(Number), shape = /^\d{2}\/\d{2}$/.test(v("exp")) && mm >= 1 && mm <= 12;
-        const cardDigits = digits(v("num"));
-        checks.push(["cname", v("cname") ? "" : "Enter the name on the card."],
-          ["num", cardDigits.length < 13 ? "Enter the full card number." : !luhn(cardDigits) ? "That card number has a typo. Check the digits." : ""],
-          ["exp", !v("exp") ? "Enter the expiry date, MM/YY." : !/^\d{2}\/\d{2}$/.test(v("exp")) ? "Write the expiry as MM/YY, for example 08/28." : !shape ? "The month should be 01 to 12." : new Date(2000 + yy, mm) <= HT.today ? "That card has expired." : ""],
-          ["cvc", /^\d{3,4}$/.test(v("cvc")) ? "" : "Enter the 3 or 4 digit code on the back."]);
-      }
-      if (f.elements.agree) checks.push(["agree", f.elements.agree.checked ? "" : "Tick the box to agree to the venue's rules."]);
-      const bad = checks.filter(([n, m]) => !set(n, m));
-      if (bad.length) { f.elements[bad[0][0]].focus(); return; }
       const btn = main.querySelector("#pay");
+      if (btn.disabled) return;
       btn.disabled = true; btn.textContent = "Placing your order…";
-      main.querySelector("#back")?.setAttribute("disabled", "");
+      // BF5-04: no way back to an editable cart while the order is being placed
+      main.querySelectorAll(".back-btn").forEach((b) => { b.setAttribute("aria-disabled", "true"); b.style.pointerEvents = "none"; });
       setTimeout(() => {
         const id = HT.orders.place(express || shownLines, { fromCart: !express, strict: true });
         if (id) { location.href = `confirmation.html?order=${id}`; return; }
-        // something went past 10 per show since the page was drawn: show the real cart, charge nothing
+        // BF5-11: a buy-now that no longer fits goes back through the limit check; the cart redraws with what's real
+        if (express) { const left = Math.max(0, 10 - HT.orders.heldFor(buyId) - HT.cart.held(buyId)); location.replace(`cart.html?buy=${buyId}&tier=${express[0].tier}&qty=${left || 1}`); return; }
         draw(); HT.toast("Nothing was charged. Some tickets went past 10 per show, so check your cart and try again.");
       }, 600);
     });
@@ -151,7 +119,6 @@ HT.page((main) => {
       return;
     }
     if (ev.target.closest("[data-cart-back]")) { ev.preventDefault(); step = "cart"; setURL(); draw(); main.querySelector("#go-pay")?.focus(); return; }
-    if (ev.target.closest("#back")) { step = "cart"; setURL(); draw(); main.querySelector("#go-pay")?.focus(); return; }
     const row = ev.target.closest(".cart-item");
     const q = ev.target.closest("[data-q]");
     if (q && row) {
@@ -215,5 +182,5 @@ HT.page((main) => {
   const drawAll = draw;
   draw = () => { drawAll(); watchDock(); };
   draw();
-  if (express) main.querySelector("#pay")?.focus({ preventScroll: true });
+  if (express) { const h = main.querySelector("h1"); h.tabIndex = -1; h.focus({ preventScroll: true }); }
 });

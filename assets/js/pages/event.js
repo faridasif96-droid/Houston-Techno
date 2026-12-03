@@ -21,7 +21,7 @@ HT.page((main) => {
   const room = () => Math.max(0, 10 - HT.cart.held(e.id) - held);
 
   main.innerHTML = `
-    <div class="top-row"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><a href="genre.html?g=${g.id}">${g.name}</a><span>›</span><span aria-current="page">${esc(e.title)}</span></nav>${HT.backBtn(`genre.html?g=${g.id}`)}</div>
+    <div class="top-row">${HT.backBtn(`genre.html?g=${g.id}`)}<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><a href="genre.html?g=${g.id}">${g.name}</a><span>›</span><span aria-current="page">${esc(e.title)}</span></nav></div>
     <div class="detail">
       <div class="photo"><img src="${e.photo || e.img}" alt="${esc(e.title)}">${HT.heartBtn(e.id, e.title)}</div>
       <div data-reveal>

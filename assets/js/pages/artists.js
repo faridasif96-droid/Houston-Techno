@@ -5,7 +5,8 @@ HT.page((main) => {
   const upNext = new Set(HT.upcomingEvents().slice(0, 4).map((e) => e.artist).filter(Boolean));
   const soonest = D.artists.filter((a) => EV[a.id] && HT.isUpcoming(EV[a.id]) && !upNext.has(a.id)).sort((a, b) => HT.sortByDate(EV[a.id], EV[b.id]));
   const inMonth = soonest.filter((a) => (HT.parseDate(EV[a.id].date) - HT.today) / 864e5 <= 31).sort((a, b) => b.followers - a.followers);
-  const star = inMonth[0] || soonest[0] || AR.sonicflux, starEv = EV[star.id];
+  const big = (a) => !a.smallPhoto;
+  const star = inMonth.find(big) || soonest.find(big) || inMonth[0] || soonest[0] || AR.sonicflux, starEv = EV[star.id];
   const rising = HT.risingArtists(4);
   const k = (n) => `${(n / 1000).toFixed(1)}k`;
   const day = (iso) => fmt(iso, { weekday: "short", month: "short", day: "numeric" });
@@ -94,7 +95,7 @@ HT.page((main) => {
   // How many big tiles fill the grid with no ragged last row: a big tile takes 4 cells (2 on phones, where it
   // spans the row), so pick the count closest to one per five tiles that makes the cells a multiple of the columns.
   function bigPlan(n) {
-    const cols = parseInt(getComputedStyle(roster).getPropertyValue("--cols")) || 4, phone = cols === 2, extra = phone ? 1 : 3;
+    const cols = parseInt(getComputedStyle(roster).getPropertyValue("--cols")) || 4, phone = matchMedia("(max-width: 820px)").matches, extra = phone ? cols - 1 : 3;
     // on phones a big tile is one full row, so one is enough to even out an odd count
     const want = Math.floor(n / 5), max = phone ? Math.max(1, Math.floor(n / 2)) : Math.floor(n / 4), fits = (b) => (n + extra * b) % cols === 0;
     let best = -1;
@@ -114,6 +115,12 @@ HT.page((main) => {
     const list = D.artists.filter((a) => filter === "all" || (filter === "following" ? isFollowing(a.id) : a.genre === filter)).sort(sorters[sort]);
     meta.textContent = `${list.length} artist${list.length === 1 ? "" : "s"}`;
     const plan = bigPlan(list.length);
+    // big tiles go to artists with a full photo (cover art and small images stay in normal tiles)
+    [...plan.entries()].forEach(([i, cls]) => {
+      if (!list[i] || !list[i].smallPhoto) return;
+      let j = i + 1; while (j < list.length && (list[j].smallPhoto || plan.has(j))) j++;
+      plan.delete(i); if (j < list.length) plan.set(j, cls);
+    });
     const cols = parseInt(getComputedStyle(roster).getPropertyValue("--cols")) || 4, phone = cols === 2;
     const cells = list.length + [...plan.values()].length * (phone ? 1 : 3), gap = cells % cols ? cols - (cells % cols) : 0;
     const stretch = gap === 1 && list.length > cols; // a single gap: the last tile takes two columns; otherwise the row just ends

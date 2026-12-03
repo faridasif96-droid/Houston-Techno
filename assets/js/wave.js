@@ -41,9 +41,12 @@ window.HTWave = function (canvas, opts = {}) {
     }));
   }
 
-  const COLORS = ["255,77,109", "255,104,118", "255,138,128"]; // rose → coral, back to front
+  const COLORS = quiet ? ["255,126,126", "255,126,126", "255,126,126"] : ["255,77,109", "255,104,118", "255,138,128"]; // rose → coral, back to front (the quiet band: coral only)
 
+  let lastDraw = 0;
   function frame(now) {
+    if (quiet && now - lastDraw < 50) { if (!still && visible) raf = requestAnimationFrame(frame); return; } // about 20 fps is plenty for a faint band
+    lastDraw = now;
     const t = ((now - t0) / 1000) * (quiet ? 0.45 : 1);
     ptr.k += ((ptr.x > -999 ? 1 : 0) - ptr.k) * 0.06; // ease the pointer swell in and out
     ctx.clearRect(0, 0, w, h);

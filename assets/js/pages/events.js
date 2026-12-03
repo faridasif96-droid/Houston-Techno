@@ -31,10 +31,10 @@ HT.page((main) => {
     <section class="ev-hero">
       <div class="ev-hero-media" aria-hidden="true"><img src="${hero.img}" alt=""></div>
       <div class="hero-copy">
-        <span class="badge badge-solid">${soon.length ? "Big show in the next month" : "Coming up"}</span>
+        <span class="badge badge-solid">${soon.length && hero.artist ? "Big show in the next month" : "Coming up"}</span>
         <h2 class="ev-hero-h">${esc(heroTitle)}</h2>
         <p>${esc(heroWhen)} · ${HT.time(hero.start)} at ${esc(HT.venueName(hero.venue))}${D.venues[hero.venue] ? `, ${esc(D.venues[hero.venue].area)}` : ""}. ${esc((hero.about || "").split(/(?<=\.)\s/)[0])}</p>
-        <div class="ev-hero-actions"><a class="btn btn-primary btn-lg" href="event.html?id=${hero.id}">${hero.price === 0 ? "Reserve a free spot" : `Get tickets · ${HT.money(hero.price)}`}</a>${HT.heartBtn(hero.id, heroTitle)}</div>
+        <div class="ev-hero-actions"><a class="btn btn-primary btn-lg" href="event.html?id=${hero.id}">${hero.price === 0 ? "Reserve a free spot" : `<span class="ev-cta-long">Get tickets · </span>${HT.money(hero.price)}<span class="ev-cta-short"> · Tickets</span>`}</a>${HT.heartBtn(hero.id, heroTitle)}</div>
       </div>
     </section>
 
@@ -69,6 +69,7 @@ HT.page((main) => {
 
   function filtered() {
     const list = all.filter((e) => {
+      if (!filteredView() && e.id === hero.id && HT.parseDate(e.date).getTime() - t0 < 31 * dayMs) return false; // already the hero above
       const dt = HT.parseDate(e.date), d = dt.getTime();
       if (st.when === "weekend" && (d < wkStart.getTime() || d > wkEnd.getTime())) return false;
       if (st.when === "week" && d - t0 >= 7 * dayMs) return false;
@@ -226,6 +227,6 @@ HT.page((main) => {
 
   draw();
   const nav = performance.getEntriesByType("navigation")[0];
-  const filteredView = st.collection || st.genre || st.from || st.free || st.saved || st.when !== "all";
-  if ((filteredView || location.hash === "#upcoming") && !(nav && nav.type === "back_forward")) setTimeout(() => main.querySelector("#upcoming").scrollIntoView(), 60);
+  function filteredView() { return !!(st.collection || st.genre || st.from || st.free || st.saved || st.when !== "all"); }
+  if ((filteredView() || location.hash === "#upcoming") && !(nav && nav.type === "back_forward")) setTimeout(() => main.querySelector("#upcoming").scrollIntoView(), 60);
 });

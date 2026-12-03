@@ -49,7 +49,8 @@
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const isUpcoming = (e) => parseDate(e.date) >= today;
   // a date with a day in it gets its year when it isn't this year ("Jun 15, 2027"), so next year never reads as past
-  const fmt = (iso, o) => { const d = parseDate(iso), far = Math.abs(d - today) > 300 * 864e5; return d.toLocaleDateString("en-US", o && o.day && o.month && !o.year && d.getFullYear() !== today.getFullYear() && far ? { ...o, year: "numeric" } : o); };
+  // a date with a day in it says its year whenever it isn't this year ("Thu, Jul 22, 2027")
+  const fmt = (iso, o) => { const d = parseDate(iso); return d.toLocaleDateString("en-US", o && o.day && o.month && !o.year && d.getFullYear() !== today.getFullYear() ? { ...o, year: "numeric" } : o); };
   // times read the American way: "22:00" -> "10 PM", "21:30" -> "9:30 PM"
   const time = (t) => { if (!t) return ""; const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "AM" : "PM"}`; };
   const fmtShort = (iso) => fmt(iso, { month: "short", day: "numeric" });
@@ -174,8 +175,9 @@
   // F6 jumps to the newest message that has an action (Undo), from anywhere
   document.addEventListener("keydown", (e) => {
     if (e.key !== "F6") return;
-    const b = $$(".toast:not(.out) button").pop(); if (!b) return;
-    e.preventDefault(); b.focus();
+    const stops = [$$(".toast:not(.out) button").pop(), $(".np.is-in [data-np-toggle]")].filter(Boolean); if (!stops.length) return;
+    const i = stops.findIndex((x) => x === document.activeElement);
+    e.preventDefault(); stops[(i + 1) % stops.length].focus();
   });
   // "/" jumps to the search box on any page (the Search page handles its own)
   document.addEventListener("keydown", (e) => {
@@ -192,7 +194,7 @@
     t.innerHTML = `<span class="dot"></span><span>${esc(msg)}</span>${link ? (link.onClick ? `<button type="button"${undo ? ` aria-keyshortcuts="${isMac ? "Meta+Z" : "Control+Z"}"` : ""}>${esc(link.label)}${undo ? ` <kbd class="toast-kbd" aria-hidden="true">${isMac ? "⌘Z" : "Ctrl+Z"}</kbd>` : ""}</button>` : `<a href="${link.href}">${esc(link.label)}</a>`) : ""}`;
     wrap.appendChild(t);
     while (wrap.children.length > 3) { const old = wrap.firstElementChild; if (liveUndo && liveUndo.toast === old) liveUndo = null; old.remove(); }
-    const out = () => { if (t.classList.contains("out")) return; t.classList.add("out"); t.addEventListener("animationend", () => t.remove(), { once: true }); };
+    const out = () => { if (t.classList.contains("out")) return; t.classList.add("out"); t.addEventListener("animationend", () => t.remove(), { once: true }); setTimeout(() => t.remove(), 600); };
     const act = () => {
       if (liveUndo === act) liveUndo = null;
       const had = t.contains(document.activeElement), back = link.onClick(); out();
@@ -260,7 +262,7 @@
   // "Tonight" and "Tomorrow" read faster than a date for the next two nights
   const going = (e, n, short) => (short ? `Going · ${n}` : `You're going · ${n} ${e.price === 0 ? "spot" : "ticket"}${n === 1 ? "" : "s"}`);
   // a Back button: goes back if you came from this site, otherwise to a sensible page
-  const backBtn = (fallback, label = "Back", attrs = "") => `<a class="back-btn" href="${fallback}" data-back-btn ${attrs}>${I.chevL}<span>${label}</span></a>`;
+  const backBtn = (fallback, label = "Back", attrs = "") => `<a class="btn btn-ghost btn-sm back-btn" href="${fallback}" data-back-btn ${attrs}>${I.chevL}<span>${label}</span></a>`;
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-back-btn]"); if (!b || b.hasAttribute("data-local")) return;
     let inside = false; try { inside = document.referrer && new URL(document.referrer).origin === location.origin; } catch (err) { /* no referrer */ }
@@ -314,9 +316,9 @@
   function downloadData() {
     const held = orders.upcoming().flatMap((o) => orders.shows(o).map((x) => ({ order: o.id, show: x.e.title, date: x.e.date, start: x.e.start, venue: venueName(x.e.venue), tickets: x.tiers.map((t) => `${t.qty} × ${seatOf(x.e, t.tier)}`).join(", ") })));
     const show = (id) => (EV[id] ? `${EV[id].title}, ${EV[id].date}` : id);
-    const readable = state.orders.map((o) => ({ order: o.id, placed: o.placed, status: o.status, total: orders.total(o), lines: o.items.map((i) => ({ show: show(i.eventId), type: EV[i.eventId] ? seatOf(EV[i.eventId], i.tier) : i.tier, qty: i.qty })) }));
-    const blob = new Blob([JSON.stringify({ exported: localISO(), tickets: held, profile: state.profile, settings: { fridayEmail: !!(state.prefs && state.prefs.newsletter), fridayEmailTo: (state.prefs && state.prefs.newsletterEmail) || state.profile.email || "" }, cart: state.cart.map((i) => ({ show: show(i.eventId), type: EV[i.eventId] ? seatOf(EV[i.eventId], i.tier) : i.tier, qty: i.qty })), saved: state.wishlist.map(show), follows: state.follows, recentSearches: state.recent || [], orders: readable }, null, 2)], { type: "application/json" });
-    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `houston-techno-${localISO()}.json`; a.click();
+    const readable = state.orders.map((o) => ({ order: o.id, placed: o.placed, status: o.status === "cancelled" ? (orders.total(o) === 0 ? "released" : "refunded") : o.status === "completed" ? "past" : o.status, total: orders.total(o), lines: o.items.map((i) => ({ show: show(i.eventId), type: EV[i.eventId] ? seatOf(EV[i.eventId], i.tier) : i.tier, qty: i.qty })) }));
+    const blob = new Blob([JSON.stringify({ exported: localISO(), tickets: held, profile: state.profile, settings: { fridayEmail: !!(state.prefs && state.prefs.newsletter), fridayEmailTo: state.prefs && state.prefs.newsletter ? (state.prefs.newsletterEmail || state.profile.email || "") : "" }, cart: state.cart.map((i) => ({ show: show(i.eventId), type: EV[i.eventId] ? seatOf(EV[i.eventId], i.tier) : i.tier, qty: i.qty })), saved: state.wishlist.map(show), follows: state.follows, recentSearches: state.recent || [], orders: readable }, null, 2)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `houston-techno-${localISO()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
   function calendarFile(evs, file) {
     const pad2 = (n) => String(n).padStart(2, "0");
@@ -345,13 +347,18 @@
      "Now playing" pill sits at the bottom of the screen so it can be paused from anywhere. Nothing autoplays. */
   // one volume for every player (genre sounds, the schedule, the sound map), remembered on this device
   const volume = (() => {
-    let v = 0.5, m = false; // a comfortable start: half volume
+    let v = 0.5, m = false, last = 0.5; // a comfortable start: half volume
     try { const x = parseFloat(localStorage.getItem("ht-volume")); if (x >= 0 && x <= 1) v = x; m = localStorage.getItem("ht-muted") === "1"; } catch (e) { /* storage blocked */ }
     const keep = () => { try { localStorage.setItem("ht-volume", String(v)); localStorage.setItem("ht-muted", m ? "1" : "0"); } catch (e) { /* storage blocked */ } document.dispatchEvent(new CustomEvent("ht:volume")); };
+    window.addEventListener("storage", (e) => {
+      if (e.key !== "ht-volume" && e.key !== "ht-muted") return;
+      try { const x = parseFloat(localStorage.getItem("ht-volume")); if (x >= 0 && x <= 1) v = x; m = localStorage.getItem("ht-muted") === "1"; } catch (err) { /* storage blocked */ }
+      document.dispatchEvent(new CustomEvent("ht:volume"));
+    });
     return {
       value: () => v, muted: () => m, level: () => (m ? 0 : v),
-      set(x) { v = Math.max(0, Math.min(1, x)); if (v > 0) m = false; keep(); },
-      toggleMute() { if (v === 0) { v = 0.5; m = false; } else m = !m; keep(); },
+      set(x) { v = Math.max(0, Math.min(1, x)); if (v > 0) { m = false; last = v; } keep(); },
+      toggleMute() { if (v === 0 || (m && v === 0)) { v = last || 0.5; m = false; } else m = !m; keep(); },
     };
   })();
   const sound = (() => {
@@ -393,6 +400,8 @@
       showVolume();
       scope();
       void pill.offsetWidth; pill.classList.add("is-in");
+      const setH = () => pill && document.body.style.setProperty("--np-h", `${pill.offsetHeight}px`);
+      setH(); if ("ResizeObserver" in window) new ResizeObserver(setH).observe(pill);
     }
     function toggle(id) {
       if (!GE[id]) return;
@@ -424,10 +433,11 @@
         analyser.getByteTimeDomainData(buf);
         c.clearRect(0, 0, cv.width, cv.height); c.beginPath();
         for (let i = 0; i < buf.length; i += 4) { const x = (i / (buf.length - 1)) * cv.width, y = (buf[i] / 255) * cv.height; i ? c.lineTo(x, y) : c.moveTo(x, y); }
-        c.strokeStyle = "#FF7E7E"; c.lineWidth = 2; c.stroke();
-        scopeRaf = requestAnimationFrame(draw);
+        c.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--coral").trim() || "#FF7E7E"; c.lineWidth = 2; c.stroke();
+        if (!audio.paused) scopeRaf = requestAnimationFrame(draw);
       };
       draw();
+      if (!audio.scopeBound) { audio.scopeBound = true; audio.addEventListener("play", () => { cancelAnimationFrame(scopeRaf); scope(); }); }
     }
     // the pill's slider shows the shared volume; the audio follows it
     function showVolume() {
@@ -437,7 +447,7 @@
       range.value = pct; range.style.setProperty("--v", (volume.muted() ? 0 : pct) + "%");
       range.setAttribute("aria-valuetext", volume.muted() ? "Muted" : `${pct} percent`);
       pill.querySelector(".np-vol-val").textContent = volume.muted() ? "Muted" : `${pct}%`;
-      mute.setAttribute("aria-pressed", volume.muted()); mute.setAttribute("aria-label", volume.muted() ? "Unmute" : "Mute");
+      mute.setAttribute("aria-pressed", off); mute.setAttribute("aria-label", "Mute");
       mute.classList.toggle("is-off", off); mute.classList.toggle("is-quiet", !off && pct < 45);
     }
     document.addEventListener("ht:volume", showVolume);
@@ -604,7 +614,7 @@
     <aside class="drawer" id="site-drawer" role="dialog" aria-modal="true" aria-label="Menu">
       <div class="drawer-top"><a class="logo" href="index.html" aria-label="Houston Techno home">${logoInner()}</a><button class="drawer-close" data-drawer-close aria-label="Close menu">${I.close}</button></div>
       <nav class="drawer-nav" aria-label="Site"><a class="in-tabbar" href="index.html"${navCur("home")}>Home</a><a class="in-tabbar" href="events.html"${navCur("events")}>Events</a><a href="artists.html"${navCur("artists")}>Artists</a><a href="schedule.html"${navCur("schedule")}>Schedule</a><a class="in-tabbar" href="search.html"${navCur("search")}>Search</a><a href="wishlist.html"${navCur("wishlist")}>Wishlist</a><a class="in-tabbar" href="orders.html"${(["orders", "confirmation"].includes(page) ? ' aria-current="page"' : "")}>Tickets</a><a href="cart.html"${navCur("cart")}>Cart<span class="count-badge cart-count"></span></a><a href="help.html"${navCur("help")}>Help</a></nav>
-      <div class="side-group"><div class="label">Genres</div><div class="chip-row">${D.genres.map((g) => `<a class="chip chip-light" href="genre.html?g=${g.id}">${g.name}</a>`).join("")}</div></div>
+      <div class="side-group"><div class="label">Genres</div><div class="chip-row">${D.genres.map((g) => `<a class="chip chip-light" href="genre.html?g=${g.id}"${page === "genre" && qs("g") === g.id ? ' aria-current="page"' : ""}>${g.name}</a>`).join("")}</div></div>
       <div class="side-group"><div class="label">Busiest venues</div><nav class="side-venues" aria-label="Busiest venues">${busiestVenues().map((v) => `<a href="search.html?venue=${v}">${D.venues[v].name}</a>`).join("")}</nav></div>
     </aside>`;
   }
@@ -663,7 +673,7 @@
     ["door", "At the door", "age id 18 21 doors door time bag bags entry rules arrive"],
     ["transfer", "Sending a ticket to a friend", "transfer send friend give share ticket"],
     ["lost-phone", "Lost or dead phone", "lost phone dead battery stolen ticket door"],
-    ["fees", "Fees", "fee fees booking charge price cost total"],
+    ["fees", "Fees", "fee fees booking charge price cost total vip lounge tier ticket types general admission ga"],
     ["refunds", "Refunds and changes", "refund refunds money back cancel cancelled moved change postponed"],
     ["contact", "Contact us", "contact email help support question problem"],
     ["shortcuts", "Keyboard shortcuts", "keyboard shortcut shortcuts undo search slash"],
@@ -749,7 +759,7 @@
     document.addEventListener("click", (e) => { if (!e.target.closest(".header-search")) close(); });
     box.setAttribute("aria-label", "Suggestions");
     $(".header-search").addEventListener("focusout", (e) => { if (!e.currentTarget.contains(e.relatedTarget)) close(); });
-    $(".header-search form").addEventListener("submit", (e) => { if (!input.value.trim()) e.preventDefault(); });
+    $(".header-search form").addEventListener("submit", (e) => { if (!input.value.trim()) { e.preventDefault(); return; } try { sessionStorage.setItem("ht:typed", input.value.trim()); } catch (err) { /* storage blocked */ } });
   }
 
   /* Global delegated interactions */
@@ -789,7 +799,7 @@
       state.follows = on ? [...(state.follows || []), id] : state.follows.filter((x) => x !== id);
       save();
       $$(`[data-follow="${id}"]`).forEach((b) => b.setAttribute("aria-pressed", on));
-      const refollow = () => { state.follows = [...(state.follows || []).filter((x) => x !== id), id]; save(); $$(`[data-follow="${id}"]`).forEach((b) => b.setAttribute("aria-pressed", "true")); document.dispatchEvent(new CustomEvent("ht:follow", { detail: { id, on: true } })); };
+      const refollow = () => { state.follows = [...(state.follows || []).filter((x) => x !== id), id]; save(); $$(`[data-follow="${id}"]`).forEach((b) => b.setAttribute("aria-pressed", "true")); document.dispatchEvent(new CustomEvent("ht:follow", { detail: { id, on: true } })); setTimeout(() => toast(`Following ${AR[id].name} again`), 50); return document.contains(fb) ? fb : $(`[data-follow="${id}"]`); };
       toast(on ? `Following ${AR[id].name}` : `Unfollowed ${AR[id].name}`, on ? null : { label: "Undo", onClick: refollow });
       document.dispatchEvent(new CustomEvent("ht:follow", { detail: { id, on } }));
       return;
@@ -797,9 +807,10 @@
     const w = e.target.closest("[data-wish]");
     if (w) {
       e.preventDefault();
+      const prevList = [...state.wishlist];
       const id = w.dataset.wish, on = wish.toggle(id), name = EV[id]?.title || id;
       $$(`[data-wish="${id}"]`).forEach((b) => { b.setAttribute("aria-pressed", on); b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); });
-      const undo = () => { wish.toggle(id); $$(`[data-wish="${id}"]`).forEach((b) => b.setAttribute("aria-pressed", "true")); document.dispatchEvent(new CustomEvent("ht:wish", { detail: { id, on: true } })); };
+      const undo = () => { if (!wish.has(id)) { state.wishlist = prevList.includes(id) ? prevList.filter((x) => state.wishlist.includes(x) || x === id) : [...state.wishlist, id]; save(); bump(".wish-count"); } $$(`[data-wish="${id}"]`).forEach((b) => b.setAttribute("aria-pressed", "true")); document.dispatchEvent(new CustomEvent("ht:wish", { detail: { id, on: true } })); setTimeout(() => toast(`${name} saved again`), 50); return document.contains(w) ? w : $(`[data-wish="${id}"]`); };
       toast(on ? `${name} saved to your wishlist` : `${name} removed from wishlist`, on ? { href: "wishlist.html", label: "View" } : { label: "Undo", onClick: undo });
       document.dispatchEvent(new CustomEvent("ht:wish", { detail: { id, on } }));
       return;
@@ -825,6 +836,16 @@
     const go = () => {
       mountChrome();
       render($("#main"));
+      // photos: frames under ~500px get the 480px version
+      const thumbs = (root) => $$('img[src*="assets/img/a-"], img[src*="assets/img/e-reduction"]', root).forEach((img) => {
+        if (img.srcset || !/\.jpg/.test(img.getAttribute("src"))) return;
+        const src = img.getAttribute("src"), sm = src.replace(/\.jpg/, "-sm.jpg");
+        img.srcset = `${sm} 480w, ${src} 1100w`;
+        const w = img.getBoundingClientRect().width || img.parentElement.getBoundingClientRect().width || 400;
+        img.sizes = `${Math.max(1, Math.ceil(w))}px`;
+      });
+      thumbs(document);
+      new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => n.nodeType === 1 && thumbs(n.tagName === "IMG" ? n.parentElement : n)))).observe(document.body, { childList: true, subtree: true });
       // the site's sound waves, faint, behind the top of every page (home has the full terrain)
       if (window.HTWave && page !== "home" && !$(".page-wave")) {
         const band = document.createElement("div"); band.className = "page-wave"; band.setAttribute("aria-hidden", "true");
@@ -833,7 +854,8 @@
       }
       try {
         const rel = JSON.parse(sessionStorage.getItem("ht:released") || "null");
-        if (rel) { sessionStorage.removeItem("ht:released"); toast(rel.msg, { label: "Undo", onClick: () => { state.orders = JSON.parse(rel.before); save(); location.reload(); } }); }
+        if (rel) { sessionStorage.removeItem("ht:released"); toast(rel.msg, { label: "Undo", onClick: () => { state.orders = JSON.parse(rel.before); save(); try { sessionStorage.setItem("ht:restored", "1"); } catch (e) { /* storage blocked */ } location.reload(); } }); }
+        if (sessionStorage.getItem("ht:restored")) { sessionStorage.removeItem("ht:restored"); toast("Your spots are back"); }
       } catch (e) { /* storage blocked */ }
       try { if (sessionStorage.getItem("ht:erased")) { sessionStorage.removeItem("ht:erased"); toast("Everything saved on this device was erased"); } } catch (e) { /* storage blocked */ }
     };

@@ -60,7 +60,7 @@ HT.page((main) => {
         <a class="thumb media" href="event.html?id=${e.id}" tabindex="-1" aria-hidden="true"><img src="${e.img}" alt=""></a>
         <div class="info"><h3>${esc(e.title)}</h3><div class="sub2">${when(e.date)} · ${HT.time(e.start)} · ${esc(venueName(e.venue))}</div></div>
         <div class="st"><span>${qty} ${e.price === 0 ? "spot" : "ticket"}${qty === 1 ? "" : "s"}</span></div>
-        <div class="amt"><button type="button" data-toggle aria-expanded="${isOpen}" aria-controls="od-${key}">${isOpen ? "Hide ticket" : "Show ticket"}<span class="sr-only"> for ${esc(e.title)}</span></button></div>
+        <div class="amt"><button type="button" data-toggle aria-expanded="${isOpen}" aria-controls="od-${key}">${e.price === 0 ? (isOpen ? "Hide spots" : "Show spots") : isOpen ? "Hide ticket" : "Show ticket"}<span class="sr-only"> for ${esc(e.title)}</span></button></div>
       </div>
       <div class="order-detail" id="od-${key}"${isOpen ? "" : " inert"}><div><div class="inner has-tickets">${parts.map((x) => HT.ticketStub(x.o, x.s, { h: "h4" })).join("")}${e.price === 0 ? `<button type="button" class="btn btn-ghost btn-sm tk-release" data-release="${e.id}">Can't make it? Release ${qty === 1 ? "your spot" : "your spots"}</button>` : ""}</div></div></div>
     </article>`;
@@ -77,7 +77,7 @@ HT.page((main) => {
       </div>
       <div class="order-detail" id="od-${o.id}"${isOpen ? "" : " inert"}><div><div class="inner">
         <div><span class="label">Order</span><div>${esc(o.id)}</div></div>
-        <div><span class="label">Placed</span><div>${when(o.placed)}</div></div>
+        <div><span class="label">Placed</span><div>${fmt(o.placed, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}</div></div>
         <div><span class="label">${amount === 0 ? "Spots" : "Tickets"}</span><div>${shows.map((x) => `${x.qty} × ${esc(x.e.title)}`).join(", ")}</div></div>
         ${amount === 0 ? "" : `<div><span class="label">${st === "cancelled" ? "Refunded" : "Paid"}</span><div>${money(amount)}</div></div>`}
       </div></div></div>

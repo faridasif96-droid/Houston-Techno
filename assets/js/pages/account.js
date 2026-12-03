@@ -9,7 +9,7 @@ HT.page((main) => {
   cur = OLD[cur] || cur;
   if (!tabs.some(([k]) => k === cur)) cur = "profile";
 
-  const day = (iso) => fmt(iso, { weekday: "short", month: "short", day: "numeric" });
+  const day = (iso) => fmt(iso, matchMedia("(max-width: 360px)").matches ? { month: "short", day: "numeric" } : { weekday: "short", month: "short", day: "numeric" });
   // every show in every upcoming order counts, not just the first one in each order
   const heldShows = () => HT.orders.upcoming().flatMap((o) => HT.orders.shows(o)).filter((x) => HT.isUpcoming(x.e));
   const nextTicket = () => (heldShows()[0] ? heldShows().map((x) => x.e).sort(HT.sortByDate)[0] : null);
@@ -157,8 +157,9 @@ HT.page((main) => {
       const n = held.reduce((t, x) => t + x.qty, 0), first = held.map((x) => x.e).sort(HT.sortByDate)[0];
       const stakes = n ? `You'll lose ${n} ticket${n === 1 ? "" : "s"} for ${held.length} upcoming show${held.length === 1 ? "" : "s"}${first ? `, including ${first.title} on ${HT.fmt(first.date, { month: "short", day: "numeric" })}` : ""}. ` : "";
       const inCart = HT.cart.count(), cartLine = inCart ? `${n ? "Also " : "You'll lose "}${inCart} ticket${inCart === 1 ? "" : "s"} in your cart. ` : "";
-      if (await HT.confirmDialog({ title: "Erase everything on this device?", body: `${stakes}${cartLine}Your profile, cart, saved shows, follows and orders will be removed from this browser. Download your data first if you want a copy. This can't be undone.`, ok: "Erase data", danger: true })) {
+      if (await HT.confirmDialog({ title: "Erase everything on this device?", body: `${stakes}${cartLine}Your profile, saved shows, follows and orders go too. This can't be undone.`, ok: "Erase data", danger: true })) {
         // an empty record, not a missing one: a missing record would bring the starter data back
+        try { localStorage.removeItem("ht-volume"); localStorage.removeItem("ht-muted"); } catch (err) {}
         try { localStorage.setItem("houston-techno:v1", JSON.stringify({ cart: [], wishlist: [], orders: [], follows: [], recent: [], profile: { name: "", email: "", bio: "" }, prefs: {} })); } catch (err) {}
         try { sessionStorage.setItem("ht:erased", "1"); sessionStorage.removeItem("ht:profile-draft"); } catch (err) {}
         erasing = true; pdraft = {};
@@ -192,6 +193,8 @@ HT.page((main) => {
   });
   document.addEventListener("ht:change", (e) => {
     pane.querySelectorAll("[data-pref]").forEach((sw) => sw.setAttribute("aria-checked", !!s.prefs[sw.dataset.pref]));
+    const nl = pane.querySelector("#nl-desc"), to = s.prefs.newsletterEmail || s.profile.email;
+    if (nl) nl.textContent = `New shows every Friday${to ? `, to ${to}` : ". Add your email in Profile first"}.`;
     if (!e.detail || !e.detail.remote || isDirty() || pane.contains(document.activeElement)) return;
     main.querySelector("#un").textContent = s.profile.name; main.querySelector("#ue").textContent = s.profile.email; main.querySelector("#av").textContent = initials();
     draw();

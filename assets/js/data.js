@@ -4,7 +4,7 @@
 (function () {
   // artist and event photos are JPEG (artists from the design file); everything else is WebP
   // photos carry a version so browsers fetch a replaced photo instead of showing a cached old one (bump when photos change)
-  const PHOTO_V = "20261203h";
+  const PHOTO_V = "20261204a";
   const img = (n) => (/^(a|e)-/.test(n) ? `assets/img/${n}.jpg?v=${PHOTO_V}` : `assets/img/${n}.webp`);
 
   const venues = {
@@ -116,7 +116,7 @@
       related: ["dnb", "house", "minimal"],
     },
     {
-      id: "minimal", name: "Minimal", thumb: img("m-minimal"), hero: img("m-minimal"), mobile: img("m-minimal"), pill: img("pill-ambient"),
+      id: "minimal", name: "Minimal", thumb: img("m-minimal"), hero: img("a-qausar"), mobile: img("m-minimal"), pill: img("pill-ambient"),
       blurb: "Less is more. Stripped-back grooves, hypnotic repetition and micro-detail that rewards close listening on a dark floor at 3 a.m.",
       top: [
         { name: "Sqenix", role: "Micro-House", img: img("a-sqenix") },
@@ -297,5 +297,8 @@
     { id: "HT-98590", items: [{ eventId: "kinetik", qty: 1, tier: "ga" }], status: "cancelled", placed: "2026-02-10", eventDate: "2026-03-14" },
   ];
 
+  // artists whose image is cover art rather than a photo of the performer, or too small for a big frame
+  const coverArt = ["novalink", "lunarorbit", "v1b3", "voidwalker"], smallPhoto = ["electrowave", "hwoev", "kinetik", "retropulse", "echowave", "sonicflux"];
+  artists.forEach((a) => { a.cover = coverArt.includes(a.id); a.smallPhoto = smallPhoto.includes(a.id) || a.cover; });
   window.HT_DATA = { venues, trendingVenues, genres, artists, events, collections, rising, seedWishlist, seedOrders, img };
 })();

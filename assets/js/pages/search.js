@@ -183,7 +183,7 @@ HT.page((main) => {
   input.addEventListener("keydown", (e) => { if (e.key === "Escape" && input.value) { e.preventDefault(); input.value = q = ""; venue = ""; draw(); sync(); } });
   results.addEventListener("click", (e) => { if (e.target.closest("a") && q.trim()) remember(q); });
   const nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
-  const ownSearch = document.referrer && new URL(document.referrer).origin === location.origin && (!nav || nav.type === "navigate");
+  let ownSearch = false; try { ownSearch = sessionStorage.getItem("ht:typed") === q && (!nav || nav.type === "navigate"); sessionStorage.removeItem("ht:typed"); } catch (e) { /* storage blocked */ }
   if (q && ownSearch) remember(q);
   if (badVenue) history.replaceState(null, "", location.pathname); // the bad link doesn't stay in the address bar
   draw();

@@ -1,5 +1,6 @@
 HT.page((main) => {
   const { FEE, money, esc } = HT;
+  const openFold = (el) => { const b = el.querySelector(".help-fold-btn"); if (!b) return; b.setAttribute("aria-expanded", "true"); el.querySelector(".help-fold-body").hidden = false; };
   const FOLD = ["shortcuts", "privacy", "terms"]; // rarely needed: folded until asked for
   const parts = [
     ["tickets", "Your tickets", `<p>Every ticket you buy is saved under <a href="orders.html">Tickets</a>, with your next show at the top. Open it on your phone at the door and staff will scan the barcode. There's nothing to print.</p><p>Buying for friends? Everyone can enter on the same order, so arrive together.</p>`],
@@ -25,18 +26,21 @@ HT.page((main) => {
   main.innerHTML = `
     <div data-reveal><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><span aria-current="page">Help</span></nav><h1 class="page-title">Help</h1></div>
     <div class="help">
-      <label class="help-jump"><span>Jump to</span><select class="select" id="help-jump">${parts.map(([id, t]) => `<option value="${id}">${esc(t)}</option>`).join("")}</select></label>
+      <label class="help-jump"><span>Jump to</span><span class="help-jump-row"><select class="select" id="help-jump">${parts.map(([id, t]) => `<option value="${id}">${esc(t)}</option>`).join("")}</select><button type="button" class="btn btn-ghost" id="help-go">Go</button></span></label>
       <nav class="help-toc" aria-label="On this page">${parts.map(([id, t]) => `<a href="#${id}">${esc(t)}</a>`).join("")}</nav>
-      <div class="help-body">${parts.map(([id, t, body]) => `${FOLD.includes(id) ? `<details class="help-fold" id="${id}"><summary><h2 id="${id}-h">${esc(t)}</h2></summary>${body}</details>` : `<div class="help-sec" id="${id}"><h2 id="${id}-h">${esc(t)}</h2>${body}</div>`}`).join("")}</div>
+      <div class="help-body">${parts.map(([id, t, body]) => `${FOLD.includes(id) ? `<div class="help-fold" id="${id}"><h2 id="${id}-h"><button type="button" class="help-fold-btn" aria-expanded="false" aria-controls="${id}-b">${esc(t)}</button></h2><div class="help-fold-body" id="${id}-b" hidden>${body}</div></div>` : `<div class="help-sec" id="${id}"><h2 id="${id}-h">${esc(t)}</h2>${body}</div>`}`).join("")}</div>
     </div>`;
-  main.querySelector("#help-jump").addEventListener("change", (e) => { const el = document.getElementById(e.target.value); if (el.tagName === "DETAILS") el.open = true; el.scrollIntoView({ block: "start" }); history.replaceState(null, "", `#${e.target.value}`); el.querySelector("h2").setAttribute("tabindex", "-1"); el.querySelector("h2").focus({ preventScroll: true }); });
+  const jump = (id) => { const el = document.getElementById(id); openFold(el); el.scrollIntoView({ block: "start" }); history.replaceState(null, "", `#${id}`); el.querySelector("h2").setAttribute("tabindex", "-1"); el.querySelector("h2").focus({ preventScroll: true }); };
+  main.querySelector("#help-go").addEventListener("click", () => jump(main.querySelector("#help-jump").value));
+  main.querySelector("#help-jump").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); jump(e.target.value); } });
   // SA4-13: the contents list shows where you're reading
   if ("IntersectionObserver" in window) {
     const links = new Map([...main.querySelectorAll(".help-toc a")].map((a) => [a.hash.slice(1), a]));
     const io = new IntersectionObserver((ens) => ens.forEach((en) => { if (!en.isIntersecting) return; links.forEach((a) => a.removeAttribute("aria-current")); links.get(en.target.id)?.setAttribute("aria-current", "true"); const sel = main.querySelector("#help-jump"); if (sel) sel.value = en.target.id; }), { rootMargin: "-20% 0px -70% 0px" });
     main.querySelectorAll(".help-body > [id]").forEach((sec) => io.observe(sec));
   }
-  if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t && t.tagName === "DETAILS") t.open = true; }
+  if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t) openFold(t); }
+  main.addEventListener("click", (e) => { const b = e.target.closest(".help-fold-btn"); if (!b) return; const open = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", open); main.querySelector(`#${b.getAttribute("aria-controls")}`).hidden = !open; });
   const f = main.querySelector("[data-contact]");
   const orderId = HT.qs("order"), order = orderId && HT.orders.all().find((o) => o.id === orderId);
   const count = () => { main.querySelector("#c-msg-n").textContent = `${f.elements.msg.value.length} / 1500`; };
