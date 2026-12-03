@@ -61,7 +61,7 @@ HT.page((main) => {
         <div class="st"><span>${qty} ticket${qty === 1 ? "" : "s"}</span></div>
         <div class="amt"><button type="button" data-toggle aria-expanded="${isOpen}" aria-controls="od-${key}">${isOpen ? "Hide ticket" : "Show ticket"}<span class="sr-only"> for ${esc(e.title)}</span></button></div>
       </div>
-      <div class="order-detail" id="od-${key}"><div><div class="inner has-tickets">${parts.map((x) => HT.ticketStub(x.o, x.s, { h: "h4" })).join("")}</div></div></div>
+      <div class="order-detail" id="od-${key}"${isOpen ? "" : " inert"}><div><div class="inner has-tickets">${parts.map((x) => HT.ticketStub(x.o, x.s, { h: "h4" })).join("")}</div></div></div>
     </article>`;
   }
   function receipt(o) {
@@ -74,7 +74,7 @@ HT.page((main) => {
         <div class="st"><span class="pill-status ${st}">${label}</span><span>${n} ticket${n === 1 ? "" : "s"}</span></div>
         <div class="amt"><strong>${amount === 0 ? "Free" : st === "cancelled" ? `<span class="refunded">Refunded</span> ${money(amount)}` : money(amount)}</strong><button type="button" data-toggle aria-expanded="${isOpen}" aria-controls="od-${o.id}">${isOpen ? "Hide receipt" : "Receipt"}</button></div>
       </div>
-      <div class="order-detail" id="od-${o.id}"><div><div class="inner">
+      <div class="order-detail" id="od-${o.id}"${isOpen ? "" : " inert"}><div><div class="inner">
         <div><span class="label">Order</span><div>${esc(o.id)}</div></div>
         <div><span class="label">Placed</span><div>${when(o.placed)}</div></div>
         <div><span class="label">Tickets</span><div>${shows.map((x) => `${x.qty} × ${esc(x.e.title)}`).join(", ")}</div></div>
@@ -94,6 +94,7 @@ HT.page((main) => {
     if (tg) {
       const key = tg.closest(".order").dataset.key;
       open = open === key ? null : key;
+      if (!open && location.hash.startsWith("#t-")) history.replaceState(null, "", location.pathname + location.search);
       draw();
       main.querySelector(`.order[data-key="${key}"] [data-toggle]`).focus();
     }

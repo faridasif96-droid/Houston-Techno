@@ -5,6 +5,7 @@
 HT.page((main) => {
   const { EV, esc, money, venueName, fmt, tierPrice, I, upcomingEvents, eventCard } = HT;
   const day = (iso) => fmt(iso, { weekday: "short", month: "short", day: "numeric" });
+  let shownLines = []; // exactly what the page shows; checkout places these
   const params = new URLSearchParams(location.search);
   const asked = params.get("buy"), buyId = EV[asked] && HT.isUpcoming(EV[asked]) ? asked : "";
   if (asked && !buyId) {
@@ -12,7 +13,14 @@ HT.page((main) => {
     main.innerHTML = `<div class="nf"><h1 class="page-title">This show isn't on sale</h1><p>The link may be old, or the show has already happened.</p><div class="nf-actions"><a class="btn btn-primary" href="events.html">See what's on</a>${HT.cart.count() ? `<a class="btn btn-ghost" href="cart.html">Go to your cart</a>` : ""}</div></div>`;
     return;
   }
-  const express = buyId ? [{ eventId: buyId, tier: params.get("tier") === "vip" ? "vip" : "ga", qty: Math.max(1, Math.min(10, +params.get("qty") || 1)) }] : null;
+  const express = buyId ? [{ eventId: buyId, tier: params.get("tier") === "vip" ? "vip" : "ga", qty: Math.max(1, Math.min(10, Math.floor(+params.get("qty")) || 1)) }] : null;
+  // a free show you've already reserved: say so instead of reserving again
+  if (express && EV[buyId].price === 0 && HT.orders.heldFor(buyId)) {
+    const n = HT.orders.heldFor(buyId);
+    document.title = "Already reserved — Houston Techno";
+    main.innerHTML = `<div class="nf"><h1 class="page-title">You've already reserved ${n === 1 ? "a spot" : `${n} spots`}</h1><p>${esc(EV[buyId].title)}, ${day(EV[buyId].date)}. Your ${n === 1 ? "spot is" : "spots are"} in Tickets.</p><div class="nf-actions"><a class="btn btn-primary" href="orders.html#t-${buyId}">See your ${n === 1 ? "spot" : "spots"}</a><a class="btn btn-ghost" href="event.html?id=${buyId}">Back to the show</a></div></div>`;
+    return;
+  }
   let step = express || params.get("step") === "pay" ? "pay" : "cart";
   let draft = {}; // what's typed at checkout survives a redraw
   const setURL = () => { if (express) return; history.replaceState(null, "", step === "pay" ? "?step=pay" : location.pathname); };
@@ -24,6 +32,7 @@ HT.page((main) => {
 
   function draw() {
     const lines = linesNow(), count = lines.reduce((s, i) => s + i.qty, 0);
+    shownLines = lines.map(({ eventId, tier, qty }) => ({ eventId, tier, qty }));
     if (!lines.length) {
       step = "cart"; setURL();
       const picks = upcomingEvents().filter((e) => e.artist).slice(0, 4);
@@ -42,15 +51,15 @@ HT.page((main) => {
       <div>
         <h1 class="page-title">${heading} <span class="cart-n">${count} ${unit}${count === 1 ? "" : "s"}</span></h1>
         ${express && HT.cart.count() ? `<p class="cart-aside">Only this show is in this checkout. The ${HT.cart.count()} ticket${HT.cart.count() === 1 ? "" : "s"} in <a href="cart.html">your cart</a> stay there.</p>` : ""}
-        <h2 class="sr-only">Tickets ${paying ? "you're buying" : "in your cart"}</h2>
+        <h2 class="sr-only">${free ? "Spots" : "Tickets"} ${paying ? (free ? "you're reserving" : "you're buying") : "in your cart"}</h2>
         <div class="cart-items${editable ? "" : " is-locked"}">${lines.map((i) => {
           const e = EV[i.eventId];
           return `<div class="cart-item" data-idx="${i.idx ?? ""}">
             <a class="thumb" href="event.html?id=${e.id}" tabindex="-1" aria-hidden="true"><img src="${e.img}" alt=""></a>
-            <div><h3><a href="event.html?id=${e.id}">${esc(e.title)}</a></h3><div class="sub">${day(e.date)} · ${HT.time(e.start)} · ${esc(venueName(e.venue))}</div><span class="tier-tag">${tag(e, i.tier)}</span>${editable && HT.cart.held(e.id) >= 10 ? `<span class="cap-note">10 is the most per show</span>` : ""}</div>
-            ${editable ? `<div class="qty"><button type="button" class="minus" data-q="-1" aria-label="One fewer ${esc(e.title)} ticket" ${i.qty <= 1 ? "disabled" : ""}>−</button><output aria-live="polite">${i.qty}</output><button type="button" class="plus" data-q="1" aria-label="One more ${esc(e.title)} ticket" ${HT.cart.held(e.id) >= 10 ? "disabled" : ""}>+</button></div>` : `<div class="qty-ro">× ${i.qty}</div>`}
+            <div><h3><a href="event.html?id=${e.id}">${esc(e.title)}</a></h3><div class="sub">${day(e.date)} · ${HT.time(e.start)} · ${esc(venueName(e.venue))}</div><span class="tier-tag">${tag(e, i.tier)}</span>${editable && HT.cart.held(e.id) >= 10 && lines.find((x) => x.eventId === e.id) === i ? `<span class="cap-note">10 is the most per show</span>` : ""}</div>
+            ${editable ? `<div class="qty"><button type="button" class="minus" data-q="-1" aria-label="One fewer ${HT.tierShort(e, i.tier)} ticket for ${esc(e.title)}" ${i.qty <= 1 ? "disabled" : ""}>−</button><output aria-live="polite">${i.qty}</output><button type="button" class="plus" data-q="1" aria-label="One more ${HT.tierShort(e, i.tier)} ticket for ${esc(e.title)}" ${HT.cart.held(e.id) >= 10 ? "disabled" : ""}>+</button></div>` : `<div class="qty-ro">× ${i.qty}</div>`}
             <div class="line">${e.price === 0 ? "Free" : money(tierPrice(e, i.tier) * i.qty)}</div>
-            ${editable ? `<button type="button" class="trash" data-rm aria-label="Remove ${esc(e.title)}">${I.trash}</button>` : "<span></span>"}
+            ${editable ? `<button type="button" class="trash" data-rm aria-label="Remove ${HT.tierShort(e, i.tier)}, ${esc(e.title)}">${I.trash}</button>` : "<span></span>"}
           </div>`;
         }).join("")}</div>
         ${editable ? `<a class="link-arrow cart-back" href="events.html">← Keep browsing</a>` : ""}
@@ -63,7 +72,7 @@ HT.page((main) => {
         <button type="button" class="btn btn-primary btn-lg btn-block" id="go-pay" data-go-pay>${free ? "Continue to reserve" : "Continue to checkout"}</button>
         ${free ? "" : `<p class="sum-note">Refunds if a show is cancelled or moved. <a href="help.html#refunds">How refunds work</a></p>`}` : `
         ${express ? `<a class="link-arrow co-back" href="event.html?id=${buyId}">← Back to the show</a>` : `<button type="button" class="link-arrow co-back" id="back">← Edit cart</button>`}
-        <h2 id="sum-h">${free ? "Reserve your spot" : "Checkout"}</h2>
+        <h2 id="sum-h">${free ? (count === 1 ? "Reserve your spot" : "Reserve your spots") : "Checkout"}</h2>
         <form class="co-form" id="co" novalidate>
           ${free ? "" : `
           <div class="field"><label for="co-name">Name on card</label><input class="input" id="co-name" name="cname" autocomplete="cc-name" required aria-describedby="e-cname"><p class="field-err" id="e-cname"></p></div>
@@ -72,8 +81,8 @@ HT.page((main) => {
             <div class="field"><label for="co-exp">Expiry</label><input class="input" id="co-exp" name="exp" inputmode="numeric" autocomplete="cc-exp" maxlength="5" required placeholder="MM/YY" aria-describedby="e-exp"><p class="field-err" id="e-exp"></p></div>
             <div class="field"><label for="co-cvc">Security code</label><input class="input" id="co-cvc" name="cvc" inputmode="numeric" autocomplete="cc-csc" maxlength="4" required placeholder="123" aria-describedby="e-cvc"><p class="field-err" id="e-cvc"></p></div>
           </div>`}
-          <label class="co-agree"><input type="checkbox" name="agree" required aria-describedby="e-agree"> <span>I agree to the <a href="help.html#terms" target="_blank" rel="noopener">venue's entry rules<span class="sr-only"> (opens in a new tab)</span></a>${free ? "" : ". Refunds only if a show is cancelled or moved"}.</span></label>
-          <p class="field-err" id="e-agree"></p>
+          ${free ? `<p class="co-note">By reserving you agree to the <a href="help.html#terms" target="_blank" rel="noopener">venue's entry rules<span class="sr-only"> (opens in a new tab)</span></a>.</p>` : `<label class="co-agree"><input type="checkbox" name="agree" required aria-describedby="e-agree"> <span>I agree to the <a href="help.html#terms" target="_blank" rel="noopener">venue's entry rules<span class="sr-only"> (opens in a new tab)</span></a>${free ? "" : ". Refunds only if a show is cancelled or moved"}.</span></label>
+          <p class="field-err" id="e-agree"></p>`}
           <div class="co-sum">${summaryRows(t)}</div>
           <button class="btn btn-primary btn-lg btn-block" id="pay">${free ? `Reserve ${count} spot${count === 1 ? "" : "s"}` : `Pay ${money(t.total)}`}</button>
           ${free ? "" : `<p class="sum-note">This preview doesn't charge your card.</p>`}
@@ -83,6 +92,7 @@ HT.page((main) => {
     if (paying) bindPay();
   }
   function summaryRows(t) {
+    if (t.total === 0) return `<div class="t"><span>Total</span><strong>Free</strong></div>`;
     return `<div class="r"><span>Tickets</span><strong>${money(t.sub)}</strong></div>
       ${t.fee ? `<div class="r"><span>Booking fee (${money(HT.FEE)} a ticket)</span><strong>${money(t.fee)}</strong></div>` : ""}
       <div class="t"><span>Total</span><strong>${money(t.total)}</strong></div>`;
@@ -99,6 +109,14 @@ HT.page((main) => {
     if (exp) exp.addEventListener("input", () => { const d = digits(exp.value).slice(0, 4); exp.value = d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d; });
     if (cvc) cvc.addEventListener("input", () => { cvc.value = digits(cvc.value).slice(0, 4); });
     const set = (name, msg) => { const el = f.elements[name]; el.setAttribute("aria-invalid", msg ? "true" : "false"); main.querySelector(`#e-${name}`).textContent = msg; return !msg; };
+    f.addEventListener("focusout", (e) => {
+      const el = e.target, v = el.value ? el.value.trim() : "";
+      if (!el.name || !v || el.type === "checkbox") return;
+      const msg = el.name === "num" ? (digits(v).length < 13 ? "Enter the full card number." : !luhn(digits(v)) ? "That card number has a typo. Check the digits." : "")
+        : el.name === "exp" ? (!/^\d{2}\/\d{2}$/.test(v) ? "Write the expiry as MM/YY, for example 08/28." : "")
+        : el.name === "cvc" ? (/^\d{3,4}$/.test(v) ? "" : "Enter the 3 or 4 digit code on the back.") : "";
+      if (msg) set(el.name, msg);
+    });
     f.addEventListener("input", (e) => { draft[e.target.name] = e.target.type === "checkbox" ? e.target.checked : e.target.value; if (e.target.getAttribute("aria-invalid") === "true") set(e.target.name, ""); });
     f.addEventListener("change", (e) => { if (e.target.name === "agree") { draft.agree = e.target.checked; if (e.target.checked) set("agree", ""); } });
     f.addEventListener("submit", (e) => {
@@ -110,16 +128,16 @@ HT.page((main) => {
         const cardDigits = digits(v("num"));
         checks.push(["cname", v("cname") ? "" : "Enter the name on the card."],
           ["num", cardDigits.length < 13 ? "Enter the full card number." : !luhn(cardDigits) ? "That card number has a typo. Check the digits." : ""],
-          ["exp", !v("exp") ? "Enter the expiry date, MM/YY." : !shape ? "Write the expiry as MM/YY, for example 08/28." : new Date(2000 + yy, mm) <= new Date() ? "That card has expired." : ""],
+          ["exp", !v("exp") ? "Enter the expiry date, MM/YY." : !shape ? "Write the expiry as MM/YY, for example 08/28." : new Date(2000 + yy, mm) <= HT.today ? "That card has expired." : ""],
           ["cvc", /^\d{3,4}$/.test(v("cvc")) ? "" : "Enter the 3 or 4 digit code on the back."]);
       }
-      checks.push(["agree", f.elements.agree.checked ? "" : "Tick the box to agree to the venue's rules."]);
+      if (f.elements.agree) checks.push(["agree", f.elements.agree.checked ? "" : "Tick the box to agree to the venue's rules."]);
       const bad = checks.filter(([n, m]) => !set(n, m));
       if (bad.length) { f.elements[bad[0][0]].focus(); return; }
       const btn = main.querySelector("#pay");
       btn.disabled = true; btn.textContent = "Placing your order…";
       main.querySelector("#back")?.setAttribute("disabled", "");
-      setTimeout(() => { const id = HT.orders.place(express || undefined); location.href = `confirmation.html?order=${id}`; }, 600);
+      setTimeout(() => { const id = HT.orders.place(express || shownLines, { fromCart: !express }); location.href = `confirmation.html?order=${id}`; }, 600);
     });
   }
 
@@ -163,5 +181,20 @@ HT.page((main) => {
       }, 250);
     }
   });
+  // another tab changed the cart: show what will really be bought
+  document.addEventListener("ht:change", (e) => {
+    if (!e.detail || !e.detail.remote || express) return;
+    draw();
+    HT.toast("Your cart changed in another tab. This page now shows it.");
+  });
+  // phones: the bottom bar hides while the summary's own button is on screen
+  const watchDock = () => {
+    const dock = main.querySelector(".cart-dock"), btn = main.querySelector("#go-pay");
+    if (!dock || !btn || !("IntersectionObserver" in window)) return;
+    new IntersectionObserver(([en]) => dock.classList.toggle("is-hidden", en.isIntersecting)).observe(btn);
+    document.body.style.setProperty("--dock", `${dock.offsetHeight}px`);
+  };
+  const drawAll = draw;
+  draw = () => { drawAll(); watchDock(); };
   draw();
 });

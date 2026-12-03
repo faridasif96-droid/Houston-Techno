@@ -102,7 +102,7 @@ HT.page((main) => {
   function draw() {
     clear.classList.toggle("show", !!q);
     drawRecent();
-    if (venue) return venueView();
+    if (venue) { results.removeAttribute("role"); results.removeAttribute("aria-labelledby"); return venueView(); }
     const term = q.trim();
     document.title = term ? `“${term}” — Search — Houston Techno` : "Search — Houston Techno";
     results.removeAttribute("role");
@@ -110,7 +110,7 @@ HT.page((main) => {
     const r = searchAll(term);
     const counts = { all: r.artists.length + r.events.length + r.genres.length + r.venues.length, events: r.events.length, artists: r.artists.length, genres: r.genres.length, venues: r.venues.length };
     if (!counts[tab]) tab = "all";
-    tabsWrap.innerHTML = `<div class="tabs" role="tablist" aria-label="Result types">${TABS.map(([k, l]) => `<button type="button" role="tab" id="st-${k}" aria-controls="results" data-tab="${k}" aria-selected="${tab === k}" tabindex="${tab === k ? 0 : -1}"${counts[k] || k === "all" ? "" : " disabled"}>${l}<span class="n">${counts[k]}</span></button>`).join("")}</div>`;
+    tabsWrap.innerHTML = `<div class="tabs" role="tablist" aria-label="Result types">${TABS.map(([k, l]) => `<button type="button" role="tab" id="st-${k}" aria-controls="results" data-tab="${k}" aria-selected="${tab === k}" tabindex="${tab === k ? 0 : -1}"${counts[k] || k === "all" ? "" : " disabled"}>${l}<span class="sr-only">, </span><span class="n">${counts[k]}</span></button>`).join("")}</div>`;
     results.setAttribute("role", "tabpanel"); results.setAttribute("aria-labelledby", `st-${tab}`);
     say(counts.all ? `${counts.all} result${counts.all === 1 ? "" : "s"} for ${term}` : `No results for ${term}`);
 

@@ -8,7 +8,7 @@ HT.page((main) => {
       <form class="help-form" data-contact novalidate>
         <div class="field"><label for="c-name">Name</label><input class="input" id="c-name" name="name" autocomplete="name" required aria-describedby="e-c-name"><p class="field-err" id="e-c-name"></p></div>
         <div class="field"><label for="c-email">Your email</label><input class="input" id="c-email" name="email" type="email" autocomplete="email" required aria-describedby="e-c-email"><p class="field-err" id="e-c-email"></p></div>
-        <div class="field"><label for="c-msg">Message</label><textarea class="textarea" id="c-msg" name="msg" required aria-describedby="e-c-msg"></textarea><p class="field-err" id="e-c-msg"></p></div>
+        <div class="field"><label for="c-msg">Message</label><textarea class="textarea" id="c-msg" name="msg" required maxlength="1500" aria-describedby="e-c-msg c-msg-n"></textarea><p class="field-count" id="c-msg-n">0 / 1500</p><p class="field-err" id="e-c-msg"></p></div>
         <div><button class="btn btn-primary" type="submit">Write the email</button></div>
         <div class="help-sent-wrap" role="status"></div>
       </form>`],
@@ -23,6 +23,7 @@ HT.page((main) => {
       <div class="help-body">${parts.map(([id, t, body]) => `<section id="${id}" aria-labelledby="${id}-h"><h2 id="${id}-h">${esc(t)}</h2>${body}</section>`).join("")}</div>
     </div>`;
   const f = main.querySelector("[data-contact]");
+  f.elements.msg.addEventListener("input", (e) => { main.querySelector("#c-msg-n").textContent = `${e.target.value.length} / 1500`; });
   // each problem shows under its own field; a valid message opens in the visitor's email app
   const set = (el, msg) => { el.setAttribute("aria-invalid", msg ? "true" : "false"); main.querySelector(`#e-${el.id}`).textContent = msg; return !msg; };
   f.addEventListener("input", (e) => { if (e.target.getAttribute("aria-invalid") === "true") set(e.target, ""); });
@@ -30,7 +31,7 @@ HT.page((main) => {
     e.preventDefault();
     const n = f.elements.name, m = f.elements.email, t = f.elements.msg;
     const ok = [set(n, n.value.trim() ? "" : "Enter your name."),
-      set(m, !m.value.trim() ? "Enter your email so we can reply." : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.value.trim()) ? "" : "That email address looks incomplete, for example name@example.com."),
+      set(m, HT.emailError(m.value)),
       set(t, t.value.trim() ? "" : "Write a message.")];
     const firstBad = [n, m, t][ok.indexOf(false)];
     if (firstBad) { firstBad.focus(); return; }

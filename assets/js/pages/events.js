@@ -63,7 +63,7 @@ HT.page((main) => {
   const sel = (k) => main.querySelector(`[data-${k}]`);
   // a batch is two full rows, whatever the column count (one column: six cards)
   const phone = matchMedia("(max-width: 820px)");
-  const cols = () => (phone.matches ? 1 : Math.max(1, Math.floor((grid.clientWidth + 24) / (280 + 24))));
+  const cols = () => { const g = grid.querySelector(".event-grid"); const n = g ? getComputedStyle(g).gridTemplateColumns.split(" ").filter(Boolean).length : 0; return n || (phone.matches ? 1 : Math.max(1, Math.floor((grid.clientWidth + 24) / (280 + 24)))); };
   const batch = () => (cols() > 1 ? cols() * 2 : 10);
   if (!st.shown) st.shown = batch();
 
@@ -105,7 +105,12 @@ HT.page((main) => {
     gmap = new Map();
     const runs = [];
     list.forEach((e) => { const k = rawGroup(e), r = runs[runs.length - 1]; if (r && r.k === k) r.items.push(e); else runs.push({ k, items: [e] }); });
-    const fixed = (k) => k === "This week" || k.startsWith("Later in");
+    // a thin "This week" joins the rest of the month ("This month")
+    if (runs[0] && runs[0].k === "This week" && runs[0].items.length < 3 && runs[1] && runs[1].k.startsWith("Later in")) {
+      runs.splice(0, 2, { k: "This month", items: [...runs[0].items, ...runs[1].items] });
+    }
+    const fixed = (k) => k === "This week" || k === "This month" || k.startsWith("Later in");
+    let lastLabel = null;
     let bucket = [];
     const flush = () => {
       if (!bucket.length) return;
@@ -113,13 +118,21 @@ HT.page((main) => {
       const yr = (k) => (k.match(/\d{4}$/) || [""])[0], strip = (k) => k.replace(/ \d{4}$/, "");
       const label = bucket.length === 1 ? first : `${strip(first)} – ${strip(last)}${yr(last) ? ` ${yr(last)}` : ""}`;
       bucket.forEach((r) => r.items.forEach((e) => gmap.set(e.id, label)));
+      lastLabel = { label, first, items: bucket.flatMap((r) => r.items) };
       bucket = [];
     };
     runs.forEach((r) => {
-      if (fixed(r.k)) { flush(); r.items.forEach((e) => gmap.set(e.id, r.k)); return; }
+      if (fixed(r.k)) { flush(); lastLabel = null; r.items.forEach((e) => gmap.set(e.id, r.k)); return; }
       bucket.push(r);
       if (bucket.reduce((n, x) => n + x.items.length, 0) >= 3) flush();
     });
+    // a short last group folds into the one before it ("August – October 2027")
+    if (bucket.length && bucket.reduce((n, x) => n + x.items.length, 0) < 3 && lastLabel) {
+      const yr = (k) => (k.match(/\d{4}$/) || [""])[0], strip = (k) => k.replace(/ \d{4}$/, "");
+      const last = bucket[bucket.length - 1].k, label = `${strip(lastLabel.first)} – ${strip(last)}${yr(last) ? ` ${yr(last)}` : ""}`;
+      [...lastLabel.items, ...bucket.flatMap((r) => r.items)].forEach((e) => gmap.set(e.id, label));
+      bucket = [];
+    }
     flush();
   }
   const groupOf = (e) => gmap.get(e.id) || rawGroup(e);

@@ -7,7 +7,7 @@ HT.page((main) => {
   const inMonth = soonest.filter((a) => (HT.parseDate(EV[a.id].date) - HT.today) / 864e5 <= 31).sort((a, b) => b.followers - a.followers);
   const star = inMonth[0] || soonest[0] || AR.sonicflux, starEv = EV[star.id];
   const rising = HT.risingArtists(4); // the same list the home page shows
-  const residentOf = Object.fromEntries(D.residents.map((r) => [r.artist, r.venue]));
+  const residentOf = Object.fromEntries(D.residents.filter((r) => EV[r.artist] && venueName(EV[r.artist].venue) === r.venue).map((r) => [r.artist, r.venue]));
   const k = (n) => `${(n / 1000).toFixed(1)}k`;
   const day = (iso) => fmt(iso, { weekday: "short", month: "short", day: "numeric" });
 
@@ -71,12 +71,12 @@ HT.page((main) => {
   const roster = main.querySelector("#roster"), meta = main.querySelector("#all .results-meta");
   let filter = "all", sort = "next";
 
-  function tile(a, size) {
+  function tile(a, size, span = 0) {
     const e = EV[a.id], g = GE[a.genre], res = residentOf[a.id];
     // the artist's own style first; the genre filter it sits under when the two differ
     const style = a.tag === g.name ? esc(a.tag) : `${esc(a.tag)} <span class="ax-in">· ${esc(g.name)}</span>`;
     const when = e && HT.isUpcoming(e) ? `${day(e.date)} · ${esc(venueName(e.venue))}` : "No show announced";
-    return `<li class="ax-tile${size ? ` ${size}` : ""}">
+    return `<li class="ax-tile${size ? ` ${size}` : ""}"${span ? ` style="grid-column: span ${span}"` : ""}>
       <img src="${a.img}" alt="" loading="lazy">
       ${followBtn(a, "ar-follow-sm")}
       <div class="ax-cap">
@@ -112,7 +112,9 @@ HT.page((main) => {
     const list = D.artists.filter((a) => filter === "all" || (filter === "following" ? isFollowing(a.id) : a.genre === filter)).sort(sorters[sort]);
     meta.textContent = `${list.length} artist${list.length === 1 ? "" : "s"}`;
     const plan = bigPlan(list.length);
-    roster.innerHTML = list.length ? list.map((a, i) => tile(a, plan.get(i) || "")).join("")
+    const cols = parseInt(getComputedStyle(roster).getPropertyValue("--cols")) || 4, phone = cols === 2;
+    const cells = list.length + [...plan.values()].length * (phone ? 1 : 3), gap = cells % cols ? cols - (cells % cols) : 0;
+    roster.innerHTML = list.length ? list.map((a, i) => tile(a, plan.get(i) || "", i === list.length - 1 && gap && !plan.has(i) ? gap + 1 : 0)).join("")
       : `<li class="ax-empty">${filter === "following" ? "You're not following anyone yet. Tap Follow on any artist to keep them here." : "No artists in this genre yet."}</li>`;
     main.querySelectorAll("[data-f]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.f === filter));
   }

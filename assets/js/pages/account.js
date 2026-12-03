@@ -21,8 +21,8 @@ HT.page((main) => {
   main.innerHTML = `<div class="account">
     <aside class="acc-side">
       <div class="acc-user"><div class="avatar" id="av" aria-hidden="true">${initials()}</div><div><strong id="un">${esc(s.profile.name) || "Your account"}</strong><span id="ue">${esc(s.profile.email) || "Add your details below"}</span></div></div>
+      <div class="acc-nav" role="tablist" aria-orientation="vertical" aria-label="Account sections">${tabs.map(([k, l]) => `<button role="tab" id="tab-${k}" aria-controls="pane" data-tab="${k}">${l}</button>`).join("")}</div>
       <nav class="acc-links" aria-label="Your lists"><a href="orders.html">Tickets <span>${I.chevR}</span></a><a href="wishlist.html">Wishlist <span>${I.chevR}</span></a></nav>
-      <div class="acc-nav" role="tablist" aria-label="Account sections">${tabs.map(([k, l]) => `<button role="tab" id="tab-${k}" aria-controls="pane" data-tab="${k}">${l}</button>`).join("")}</div>
     </aside>
     <div class="acc-main" id="pane" role="tabpanel" tabindex="-1"></div>
   </div>`;
@@ -45,7 +45,7 @@ HT.page((main) => {
         <div class="form-grid">
           <div class="field"><label for="f-name">Full name</label><input class="input" id="f-name" name="name" required value="${esc(s.profile.name)}" autocomplete="name" aria-describedby="e-name"><p class="field-err" id="e-name"></p></div>
           <div class="field"><label for="f-email">Email address</label><input class="input" id="f-email" name="email" type="email" required value="${esc(s.profile.email)}" autocomplete="email" aria-describedby="e-email"><p class="field-err" id="e-email"></p></div>
-          <div class="field full"><label for="f-bio">Bio <span class="opt">optional</span></label><textarea class="textarea" id="f-bio" name="bio" maxlength="200" aria-describedby="bio-n">${esc(s.profile.bio)}</textarea><p class="field-count" id="bio-n" aria-live="polite"></p></div>
+          <div class="field full"><label for="f-bio">Bio <span class="opt">optional</span></label><textarea class="textarea" id="f-bio" name="bio" maxlength="200" aria-describedby="bio-n">${esc(s.profile.bio)}</textarea><p class="field-count" id="bio-n"></p><p class="sr-only" id="bio-live" role="status"></p></div>
         </div>
         <button class="btn btn-primary acc-save" type="submit">Save changes</button>
       </form>`;
@@ -68,7 +68,7 @@ HT.page((main) => {
     },
     settings: () => `${head("Settings")}
       <div class="panel" data-reveal><h2>Email</h2>
-        <div class="setting-row"><div><strong>Friday email</strong><p>New shows every Friday. The same sign-up as the one at the bottom of every page.</p></div><button class="switch" role="switch" data-pref="newsletter" aria-checked="${!!s.prefs.newsletter}" aria-label="Friday email"></button></div>
+        <div class="setting-row"><div><strong>Friday email</strong><p id="nl-desc">New shows every Friday. The same sign-up as the one at the bottom of every page.</p></div><button class="switch" role="switch" aria-describedby="nl-desc" data-pref="newsletter" aria-checked="${!!s.prefs.newsletter}" aria-label="Friday email"></button></div>
       </div>
       <div class="panel" data-reveal><h2>Payment</h2>
         <p class="acc-note">We don't keep cards. You enter your card at checkout each time you buy tickets.</p>
@@ -91,6 +91,7 @@ HT.page((main) => {
     if (cur === "profile") bindProfile();
     if (cur === "settings") bindSettings();
     history.replaceState(null, "", `#${cur}`);
+    main.querySelector(".acc-nav").setAttribute("aria-orientation", matchMedia("(max-width: 820px)").matches ? "horizontal" : "vertical");
     document.title = `${tabs.find(([k]) => k === cur)[1]} — Account — Houston Techno`;
     if (focus) main.querySelector(`#tab-${cur}`).focus();
   }
@@ -101,7 +102,8 @@ HT.page((main) => {
     // unsaved edits survive switching tabs
     Object.entries(pdraft).forEach(([k, v]) => { if (f.elements[k]) f.elements[k].value = v; });
     f.addEventListener("input", (e) => { if (e.target.name) pdraft[e.target.name] = e.target.value; });
-    const showCount = () => { const n = bio.value.length; count.textContent = `${n} / 200`; count.classList.toggle("is-near", n >= 180); };
+    const live = pane.querySelector("#bio-live");
+    const showCount = () => { const n = bio.value.length; count.textContent = `${n} / 200`; count.classList.toggle("is-near", n >= 180); live.textContent = n >= 180 ? `${200 - n} characters left` : ""; };
     showCount();
     bio.addEventListener("input", showCount);
     const setErr = (el, msg) => {
@@ -114,7 +116,7 @@ HT.page((main) => {
       const n = f.elements.name, m = f.elements.email;
       const name = n.value.trim(), email = m.value.trim(), b = bio.value.trim();
       const nameErr = name ? "" : "Enter your name.";
-      const emailErr = !email ? "Enter your email address." : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "" : "That email address looks incomplete, for example name@example.com.";
+      const emailErr = HT.emailError(email);
       setErr(n, nameErr); setErr(m, emailErr);
       if (nameErr || emailErr) { (nameErr ? n : m).focus(); return; }
       if (name === s.profile.name && email === s.profile.email && b === s.profile.bio) { HT.toast("Nothing to save, your details are up to date"); return; }
@@ -131,6 +133,7 @@ HT.page((main) => {
       if (await HT.confirmDialog({ title: "Erase everything on this device?", body: "Your profile, cart, saved shows, follows and orders will be removed from this browser. This can't be undone.", ok: "Erase data", danger: true })) {
         // an empty record, not a missing one: a missing record would bring the starter data back
         try { localStorage.setItem("houston-techno:v1", JSON.stringify({ cart: [], wishlist: [], orders: [], follows: [], recent: [], profile: { name: "", email: "", bio: "" }, prefs: {} })); } catch (err) {}
+        try { sessionStorage.setItem("ht:erased", "1"); } catch (err) {}
         location.href = "index.html";
       }
     });

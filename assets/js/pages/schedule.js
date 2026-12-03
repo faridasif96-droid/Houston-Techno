@@ -20,6 +20,7 @@ HT.page((main) => {
   // your nights: shows you hold tickets for, and shows you saved
   const ticketIds = () => new Set(HT.orders.all().filter((o) => o.status === "upcoming").flatMap((o) => o.items.map((i) => i.eventId)));
   const savedIds = () => new Set(HT.state().wishlist);
+  const dayName = (iso) => HT.parseDate(iso).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
   const mineOf = (e, t = ticketIds(), s = savedIds()) => (t.has(e.id) ? "ticket" : s.has(e.id) ? "saved" : "");
 
   let genre = D.genres.some((g) => g.id === HT.qs("genre")) ? HT.qs("genre") : "";
@@ -61,7 +62,7 @@ HT.page((main) => {
         <span class="sc-player-now" id="now" aria-live="polite"></span>
         <div class="sc-player-ctl">
           <button class="round-btn" type="button" data-p="pause" aria-label="Pause"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg></button>
-          <button class="round-btn" type="button" data-p="next" aria-label="Next show">${I.chevR}</button>
+          <button class="round-btn" type="button" data-p="next" aria-label="Next sound">${I.chevR}</button>
           <button class="round-btn" type="button" data-p="stop" aria-label="Stop">${I.closeSm || I.close}</button>
         </div>
       </div>
@@ -121,8 +122,8 @@ HT.page((main) => {
         ${on.length ? `<img class="sc-day-img" src="${on[0].img}" alt="" loading="lazy">` : ""}
         <span class="sc-dn" aria-hidden="true">${d.getDate()}</span>
         ${hasT ? `<span class="sc-mark" aria-hidden="true">${I.ticket}</span>` : hasS ? `<span class="sc-mark" aria-hidden="true">${I.heartSm}</span>` : ""}
-        ${on.length ? `<a class="sc-day-link" href="#day-${iso}" data-day="${iso}" tabindex="${firstLink ? 0 : -1}" aria-label="${esc(`${HT.fmtDay(iso)}: ${said}`)}"></a>
-        <span class="sc-evs" aria-hidden="true"><span class="sc-ev"><b>${on[0].start}</b> ${esc(on[0].title)}${on.length > 1 ? ` <em>+${on.length - 1}</em>` : ""}</span></span>
+        ${on.length ? `<a class="sc-day-link" href="#day-${iso}" data-day="${iso}" tabindex="${firstLink ? 0 : -1}" aria-label="${esc(`${dayName(iso)}: ${said}`)}"></a>
+        <span class="sc-evs" aria-hidden="true"><span class="sc-ev"><b>${HT.time(on[0].start)}</b> ${esc(on[0].title)}${on.length > 1 ? ` <em>+${on.length - 1}</em>` : ""}</span></span>
         <span class="sc-dots" aria-hidden="true">${on.map((e) => `<i class="${mineOf(e, t, s) ? `is-${mineOf(e, t, s)}` : ""}"></i>`).join("")}</span>` : ""}
       </div>`;
       if (on.length) firstLink = false;
@@ -136,7 +137,7 @@ HT.page((main) => {
     const byDay = {};
     inMonth.forEach((e) => (byDay[e.date] = byDay[e.date] || []).push(e));
     const friOf = (iso) => { const d = HT.parseDate(iso), w = d.getDay(); if (w !== 5 && w !== 6 && w !== 0) return ""; d.setDate(d.getDate() - ((w + 2) % 7)); return isoOf(d); };
-    const short = (iso) => fmt(iso, { month: "short", day: "numeric" });
+    const short = (iso) => HT.parseDate(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
     // Monday to Thursday of a weeknight's week
     const monOf = (iso) => { const d = HT.parseDate(iso); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return isoOf(d); };
     const blockOf = (iso) => friOf(iso) || `mid-${monOf(iso)}`;
@@ -147,14 +148,15 @@ HT.page((main) => {
       let marker = "";
       if (block !== lastBlock) {
         const n = inMonth.filter((e) => blockOf(e.date) === block).length;
+        const nights = new Set(inMonth.filter((e) => blockOf(e.date) === block).map((e) => e.date)).size;
         const mid = block.startsWith("mid-"), from = mid ? block.slice(4) : block, to = HT.parseDate(from);
         to.setDate(to.getDate() + (mid ? 3 : 2));
-        marker = `<div class="sc-weekend${mid ? " is-midweek" : ""}"><span>${mid ? "Midweek" : "Weekend"} · ${span(from, isoOf(to))}</span><span>${n} show${n === 1 ? "" : "s"}</span></div>`;
+        if (nights > 1) marker = `<div class="sc-weekend${mid ? " is-midweek" : ""}"><span>${mid ? "Midweek" : "Weekend"} · ${span(from, isoOf(to))}</span><span>${n} show${n === 1 ? "" : "s"}</span></div>`;
       }
       lastBlock = block;
       return `${marker}<section class="sc-night" id="day-${d}" tabindex="-1" aria-labelledby="h-${d}">
-        <div class="sc-night-head"><h3 id="h-${d}">${HT.fmtDay(d)}${rel(d) ? ` <span class="sc-rel">${rel(d)}</span>` : ""}</h3>
-          <button class="sc-icon-btn" type="button" data-share="${d}" aria-label="Share ${esc(HT.fmtDay(d))}">${ICON_SHARE}</button></div>
+        <div class="sc-night-head"><h3 id="h-${d}">${dayName(d)}${rel(d) ? ` <span class="sc-rel">${rel(d)}</span>` : ""}</h3>
+          <button class="sc-icon-btn" type="button" data-share="${d}" aria-label="Share ${esc(dayName(d))}">${ICON_SHARE}</button></div>
         ${es.map((e) => { const mk = mineOf(e, t, s); return `<div class="sc-row${mk ? ` is-${mk}` : ""}">
           <img src="${e.img}" alt="" loading="lazy">
           <span class="sc-time">${HT.time(e.start)}</span>
@@ -207,7 +209,7 @@ HT.page((main) => {
   function showPeek(a) {
     if (!fine.matches) return;
     const iso = a.dataset.day, es = inMonth.filter((e) => e.date === iso), t = ticketIds(), s = savedIds();
-    peek.innerHTML = `<span class="sc-peek-day">${HT.fmtDay(iso)}</span>${es.map((e) => `<div class="sc-peek-row"><img src="${e.img}" alt=""><div><strong>${esc(e.title)}</strong><span>${HT.time(e.start)} · ${esc(venueName(e.venue))}</span><span>${e.price === 0 ? "Free" : money(e.price)}${mineOf(e, t, s) === "ticket" ? " · You have tickets" : mineOf(e, t, s) === "saved" ? " · Saved" : ""}</span></div></div>`).join("")}`;
+    peek.innerHTML = `<span class="sc-peek-day">${dayName(iso)}</span>${es.map((e) => `<div class="sc-peek-row"><img src="${e.img}" alt=""><div><strong>${esc(e.title)}</strong><span>${HT.time(e.start)} · ${esc(venueName(e.venue))}</span><span>${e.price === 0 ? "Free" : money(e.price)}${mineOf(e, t, s) === "ticket" ? " · You have tickets" : mineOf(e, t, s) === "saved" ? " · Saved" : ""}</span></div></div>`).join("")}`;
     const cell = a.parentElement, wrap = cal.parentElement.getBoundingClientRect(), r = cell.getBoundingClientRect();
     peek.classList.add("is-on");
     const pw = peek.offsetWidth, ph = peek.offsetHeight;
@@ -218,6 +220,7 @@ HT.page((main) => {
     peek.style.top = `${above >= 0 ? above : r.bottom - wrap.top + 8}px`;
   }
   function hidePeek() { peek.classList.remove("is-on"); }
+  fine.addEventListener("change", hidePeek);
   cal.addEventListener("mouseover", (e) => { const a = e.target.closest(".sc-day")?.querySelector(".sc-day-link"); if (a) showPeek(a); else hidePeek(); });
   cal.addEventListener("mouseleave", hidePeek);
   cal.addEventListener("focusin", (e) => { const a = e.target.closest(".sc-day-link"); if (a) showPeek(a); });
@@ -256,8 +259,9 @@ HT.page((main) => {
     inMonth.forEach((e) => { if (!by.has(e.genre)) by.set(e.genre, { e, n: 0 }); by.get(e.genre).n++; });
     queue = [...by.values()]; if (!queue.length) return;
     document.dispatchEvent(new CustomEvent("ht:audio", { detail: "schedule" }));
-    listening = true; listenBtn.setAttribute("aria-pressed", "true"); listenBtn.querySelector("span").textContent = "Stop listening";
+    listening = true; listenBtn.setAttribute("aria-pressed", "true");
     player.hidden = false; playAt(0);
+    document.documentElement.style.setProperty("--player-h", `${player.offsetHeight + 8}px`); // jump targets land below the player
   }
   function playAt(i) {
     clearTimeout(clipT); cancelAnimationFrame(fadeR);
@@ -293,7 +297,8 @@ HT.page((main) => {
     const hadFocus = player.contains(document.activeElement);
     listening = false; clearTimeout(clipT); cancelAnimationFrame(fadeR); audio.pause();
     player.hidden = true; setPaused(false);
-    listenBtn.setAttribute("aria-pressed", "false"); listenBtn.querySelector("span").textContent = "Hear this month's sounds";
+    document.documentElement.style.setProperty("--player-h", "0px");
+    listenBtn.setAttribute("aria-pressed", "false");
     cal.querySelectorAll(".sc-day.is-playing").forEach((d) => d.classList.remove("is-playing"));
     if (hadFocus) listenBtn.focus({ preventScroll: true }); // focus never drops to the page when the player closes
   }
@@ -304,7 +309,7 @@ HT.page((main) => {
   // ---------- share a night; per-show calendar files ----------
   async function share(iso) {
     const url = `${location.origin}${location.pathname}?day=${iso}`;
-    const es = inMonth.filter((e) => e.date === iso), text = `${HT.fmtDay(iso)}: ${es.map((e) => e.title).join(", ")} in Houston`;
+    const es = inMonth.filter((e) => e.date === iso), text = `${dayName(iso)}: ${es.map((e) => e.title).join(", ")} in Houston`;
     if (navigator.share && matchMedia("(pointer: coarse)").matches) { try { await navigator.share({ title: "Houston Techno", text, url }); } catch (err) { /* closed */ } return; }
     try { await navigator.clipboard.writeText(url); HT.toast("Link copied. Send it to whoever's coming."); }
     catch (err) { HT.toast(`Copy this link: ${url}`); }
@@ -360,11 +365,11 @@ HT.page((main) => {
         <div class="sc-next-copy">
           <span class="sc-next-label" id="next-label"></span>
           <h2><a href="event.html?id=${e.id}">${esc(name(e))}</a></h2>
-          <p>${HT.fmtDay(e.date)} · ${HT.time(e.start)} · ${esc(venueName(e.venue))}</p>
+          <p>${dayName(e.date)} · ${HT.time(e.start)} · ${esc(venueName(e.venue))}</p>
           <a class="btn btn-primary btn-sm" href="event.html?id=${e.id}">${yours ? "View your tickets" : e.price === 0 ? "Reserve" : `Tickets · ${money(e.price)}`}</a>
         </div>
         <div class="sc-cd" aria-hidden="true">${["Days", "Hrs", "Min", "Sec"].map((l) => `<div><strong>00</strong><span>${l}</span></div>`).join("")}</div>`;
-      if (yours) nextEl.querySelector(".btn").href = "orders.html";
+      if (yours) nextEl.querySelector(".btn").href = `orders.html#t-${e.id}`;
     }
     const n = new Date(), live = hStart(e) <= n;
     nextEl.classList.toggle("is-live", live);
@@ -372,7 +377,7 @@ HT.page((main) => {
     const sec = live ? 0 : Math.max(0, Math.floor((hStart(e) - n) / 1000));
     const v = [Math.floor(sec / 86400), Math.floor((sec % 86400) / 3600), Math.floor((sec % 3600) / 60), sec % 60].map(pad);
     nextEl.querySelectorAll(".sc-cd strong").forEach((el, i) => { if (el.textContent !== v[i]) el.textContent = v[i]; });
-    nextEl.setAttribute("aria-label", live ? `On now: ${e.title}` : `Next show: ${e.title}, ${HT.fmtDay(e.date)} at ${HT.time(e.start)}`);
+    nextEl.setAttribute("aria-label", live ? `On now: ${e.title}` : `Next show: ${e.title}, ${dayName(e.date)} at ${HT.time(e.start)}`);
   }
   renderNext(); tick = setInterval(renderNext, 1000);
 });

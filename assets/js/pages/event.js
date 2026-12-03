@@ -5,7 +5,8 @@ HT.page((main) => {
   const e = EV[HT.qs("id")];
   if (!e) {
     document.title = "Show not found — Houston Techno";
-    main.innerHTML = `<div class="nf"><h1 class="page-title">Show not found</h1><p>This link may be out of date, or the show has been taken down.</p>
+    const asked = (HT.qs("id") || "").replace(/[-_]+/g, " ").trim(), guess = asked ? HT.searchAll(asked).events[0] || HT.searchAll(asked.split(" ")[0]).events[0] : null;
+    main.innerHTML = `<div class="nf"><h1 class="page-title">Show not found</h1><p>This link may be out of date, or the show has been taken down.${guess ? ` Did you mean <a class="sx-sug" href="event.html?id=${guess.id}">${esc(guess.title)}</a>?` : ""}</p>
       <div class="nf-actions"><a class="btn btn-primary" href="events.html">See all shows</a><a class="btn btn-ghost" href="schedule.html">Open the calendar</a></div></div>`;
     return;
   }
@@ -16,7 +17,8 @@ HT.page((main) => {
   const related = upcomingEvents().filter((x) => x.genre === e.genre && x.id !== e.id).slice(0, 4);
   const when = fmt(e.date, { weekday: "short", month: "short", day: "numeric" });
   const held = past ? 0 : HT.orders.heldFor(e.id);
-  const room = () => Math.max(0, 10 - HT.cart.held(e.id)); // the per-show limit counts what's already in the cart
+  // one limit everywhere: 10 per show, counting tickets you hold and tickets in your cart
+  const room = () => Math.max(0, 10 - HT.cart.held(e.id) - held);
 
   main.innerHTML = `
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><a href="genre.html?g=${g.id}">${g.name}</a><span>›</span><span aria-current="page">${esc(e.title)}</span></nav>
@@ -38,7 +40,7 @@ HT.page((main) => {
           </div>
           <div class="buy-row"><div><span class="label">Total</span><div class="total" id="total">Free</div></div>
             <button type="button" class="btn btn-primary" id="reserve">Reserve</button></div>
-          <p class="ev-facts">Reserving adds the spot straight to your Tickets. By reserving you agree to the <a href="help.html#terms">venue's entry rules</a>.</p>` : `
+          <p class="ev-facts">Reserving adds your spots straight to Tickets. By reserving you agree to the <a href="help.html#terms">venue's entry rules</a>.</p>` : `
           <div class="qty-tier">
             <span class="label">Ticket type</span>
             <div class="tiers" role="group" aria-label="Ticket type">
@@ -67,7 +69,16 @@ HT.page((main) => {
 
   if (past || (free && held)) return;
   const out = main.querySelector(".qty output"), minus = main.querySelector('[data-q="-1"]'), plus = main.querySelector('[data-q="1"]'), total = main.querySelector("#total");
+  const atLimit = () => !free && room() === 0;
+  const limitNote = () => {
+    const box = main.querySelector(".qty-tier"), inCart = HT.cart.held(e.id);
+    box.querySelector(".ev-limit")?.remove();
+    main.querySelectorAll("#add, #buy").forEach((b) => (b.disabled = atLimit()));
+    if (!atLimit()) return;
+    box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status">You have ${[held && `${held} ticket${held === 1 ? "" : "s"}`, inCart && `${inCart} in your cart`].filter(Boolean).join(" and ")}. 10 is the most per show. <a href="cart.html">View cart</a></p>`);
+  };
   const update = () => {
+    limitNote();
     const max = free ? 10 : Math.max(1, room());
     qty = Math.min(qty, max);
     out.textContent = qty; minus.disabled = qty <= 1; plus.disabled = qty >= max;
@@ -101,7 +112,7 @@ HT.page((main) => {
   const sticky = main.querySelector(".ev-sticky"), box = main.querySelector(".qty-tier");
   const show = (on) => {
     sticky.classList.toggle("is-on", on); sticky.inert = !on;
-    const phone = on && matchMedia("(max-width: 820px)").matches;
+    const phone = on && matchMedia("(max-width: 1120px)").matches;
     document.body.classList.toggle("has-sticky", phone);
     document.body.style.setProperty("--dock", phone ? `${sticky.offsetHeight}px` : "0px");
   };

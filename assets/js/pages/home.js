@@ -1,12 +1,9 @@
 /* Home: a discovery page. A simple hero with a rotating Up next spotlight,
-   a genre grid with previews and a seasonal agenda. (Rising artists and the sound map live on the Artists page.) (The sound map lives on the Artists page.) */
+   a genre grid with previews and a seasonal agenda. Rising artists and the sound map live on the Artists page. */
 HT.page((main) => {
   const { D, AR, GE, EV, esc, upcomingEvents, fmtShort, fmt, venueName, money, I } = HT;
   const upcoming = upcomingEvents();
-  const next = upcoming.slice(0, 5);
   const queue = upcoming.slice(0, 4);
-  const nextIds = new Set(next.map((e) => e.id));
-  // Rising: the fastest-growing artists (30-day follower growth) with shows on sale, skipping the hero's next shows.
   const countFor = (g) => upcoming.filter((e) => e.genre === g).length;
   // Coming up: the calendar grouped by season (monthly lists are too thin to browse).
   const SEASON = ["Winter", "Winter", "Spring", "Spring", "Spring", "Summer", "Summer", "Summer", "Fall", "Fall", "Fall", "Winter"];
@@ -69,7 +66,7 @@ HT.page((main) => {
       <section class="section" aria-labelledby="soon-title">
         <div class="section-head"><div><h2 class="section-title" id="soon-title">Coming up</h2><p class="section-sub">Beyond the next four nights: the rest of each season, grouped by month.</p></div><a class="link-arrow" href="events.html#upcoming">View all events ${I.arrowR}</a></div>
         <div class="ag-tabs-wrap"><div class="ag-tabs" role="tablist" aria-label="Season">
-          ${months.map((m, i) => `<button type="button" role="tab" id="ag-tab-${m.key}" aria-controls="ag-panel" data-m="${m.key}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}"><span>${m.name} <small>${m.range}</small></span><b>${m.list.length}</b></button>`).join("")}
+          ${months.map((m, i) => `<button type="button" role="tab" id="ag-tab-${m.key}" aria-controls="ag-panel" data-m="${m.key}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}"><span>${m.name} <small>${m.range}</small></span><span class="sr-only">, </span><b>${m.list.length}</b></button>`).join("")}
         </div></div>
         <div class="ag" id="ag-panel" role="tabpanel" tabindex="-1"></div>
       </section>
@@ -97,7 +94,7 @@ HT.page((main) => {
       <span class="unf-sub">${esc(tagOf(f))}${f.subtitle && f.artist ? " · " + esc(f.subtitle) : ""}</span>
       <div class="unf-count" aria-hidden="true"><span>Starts in</span>
         <b data-u="d">00</b><i>d</i><b data-u="h">00</b><i>h</i><b data-u="m">00</b><i>m</i></div>
-      <div class="unf-actions"><a class="btn btn-outline btn-sm" href="event.html?id=${f.id}">${f.price === 0 ? "Reserve free" : "Get tickets · " + money(f.price)}</a>${HT.heartBtn(f.id, f.title)}</div>`;
+      <div class="unf-actions">${HT.orders.heldFor(f.id) ? `<a class="btn btn-outline btn-sm" href="orders.html#t-${f.id}">You're going · your ${f.price === 0 ? "spots" : "tickets"}</a>` : `<a class="btn btn-outline btn-sm" href="event.html?id=${f.id}">${f.price === 0 ? "Reserve free" : "Get tickets · " + money(f.price)}</a>`}${HT.heartBtn(f.id, f.title)}</div>`;
     const target = HT.houstonDate(f.date, f.start), units = {};
     stageBody.querySelectorAll("[data-u]").forEach((b) => (units[b.dataset.u] = b));
     const step = () => {
