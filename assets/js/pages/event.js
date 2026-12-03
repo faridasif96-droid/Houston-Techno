@@ -32,7 +32,8 @@ HT.page((main) => {
 
   main.innerHTML = `
     <div class="top-row">${HT.backBtn(`genre.html?g=${g.id}`)}<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><a href="genre.html?g=${g.id}">${g.name}</a><span>›</span><span aria-current="page">${esc(e.title)}</span></nav></div>
-    <div class="detail"${s ? ` data-look="${s.look}"` : ""}>
+    ${s ? `<div class="ev-backdrop" aria-hidden="true" style="--bd:url('${new URL((e.photo || e.img).replace(".jpg", "-sm.jpg"), location.href).href}')"></div>` : ""}
+    <div class="detail"${s ? ` data-look="${s.look}" data-frame="${s.tex}" style="--hue:${s.hue};--sat:${s.sat}%"` : ""}>
       <div class="photo"><img src="${e.photo || e.img}" alt="${esc(e.title)}"${a && a.focus ? ` style="object-position:${a.focus}"` : ""}>${HT.heartBtn(e.id, e.title)}</div>
       <div data-reveal>
         <span class="badge badge-solid">${a ? (a.tag === g.name ? g.name : `${esc(a.tag)} · ${g.name}`) : `${g.name} night`}</span>
@@ -72,21 +73,9 @@ HT.page((main) => {
       </div>
     </div>
     ${past ? "" : `<div class="ev-sticky"><div><strong>${free ? "Free" : `From ${money(tierPrice(e, "ga"))}`}</strong><span>${when} · ${HT.time(e.start)}</span></div><button type="button" class="btn btn-primary" data-jump>${free ? (held ? "You're going" : "Reserve") : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></button></div>`}
-    ${s ? signature() : ""}
     ${related.length ? `<section class="section"><div class="section-head" data-reveal><h2 class="section-title">${s ? `If you like ${esc(a.name)}` : `More ${g.name}`}</h2><a class="link-arrow" href="genre.html?g=${g.id}">${g.name} page ${I.arrowR}</a></div><div class="event-grid ev-related" data-stagger>${related.map((x) => eventCard(x, { buy: true, venue: true })).join("")}</div></section>` : ""}`;
   // "More <genre>" shows the genre it's about on each card
   if (!s) main.querySelectorAll(".section .event-card .badge").forEach((b) => (b.textContent = g.name));
-
-  // the artist's own line, with the length of the set, their style and how many people follow them
-  function signature() {
-    const mins = (t) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
-    let dur = mins(e.end) - mins(e.start); if (dur <= 0) dur += 1440;
-    const hours = dur / 60, set = `${Number.isInteger(hours) ? hours : Math.floor(hours) + "½"} hours`;
-    return `<section class="section sig" aria-labelledby="sig-h">
-      <h2 class="sig-line" id="sig-h">${esc(s.line)}</h2>
-      <dl class="sig-stats"><div><dt>Set</dt><dd>${set}</dd></div><div><dt>Style</dt><dd>${esc(a.tag)}</dd></div><div><dt>Followers</dt><dd>${a.followers.toLocaleString("en-US")}</dd></div></dl>
-    </section>`;
-  }
 
   function D_area(ev) { const v = HT.D.venues[ev.venue]; return v && v.area ? `, ${esc(v.area)}` : ", Houston"; }
 

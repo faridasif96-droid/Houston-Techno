@@ -2261,7 +2261,7 @@ a.chip, .drawer .chip { border-radius: var(--r); }
 .sc-next.is-live .sc-next-copy p .sc-next-label { display: inline-flex; padding: 0 8px; color: var(--bg); }
 
 /* ==========================================================================
-   Artist signatures on show pages: each headliner's tone, line and tint
+   Artist identity on show pages: each headliner's tone, frame, backdrop and tint
    ========================================================================== */
 /* the photo takes the artist's tone */
 .detail[data-look="cold"] .photo img { filter: grayscale(.4) contrast(1.12) brightness(.94); }
@@ -2269,13 +2269,34 @@ a.chip, .drawer .chip { border-radius: var(--r); }
 .detail[data-look="glow"] .photo img { filter: saturate(1.2) brightness(1.06) contrast(1.04); }
 .detail[data-look="mono"] .photo img { filter: grayscale(1) contrast(1.1); }
 .detail[data-look="night"] .photo img { filter: brightness(.84) contrast(1.14) saturate(.78); }
-/* the artist's line, and three facts about the night */
-.sig { padding-top: var(--s-8); }
-.sig-line { font-family: var(--font-display); font-weight: 400; font-size: clamp(32px, 4.4vw, 60px); line-height: 1.02; max-width: 18ch; margin: 0; text-wrap: balance; }
-.sig-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-4); margin: var(--s-5) 0 0; padding-top: var(--s-5); border-top: 1px solid var(--line); }
-.sig-stats div { min-width: 0; }
-.sig-stats dt { font-family: var(--font-label); font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: .02em; color: var(--muted); margin-bottom: 4px; }
-.sig-stats dd { margin: 0; font-family: var(--font-display); font-size: clamp(20px, 2.2vw, 28px); line-height: 1.15; }
-@media (max-width: 600px) { .sig-stats { gap: var(--s-3); } }
+/* the artist's own photo, blurred, lights the top of their page */
+.ev-backdrop { position: absolute; left: 0; right: 0; top: 0; height: min(100vh, 980px); z-index: -2; pointer-events: none; overflow: hidden; -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, .8) 40%, transparent 100%); mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, .8) 40%, transparent 100%); }
+.ev-backdrop::before { content: ""; position: absolute; inset: 0; background: var(--bd) center 30% / cover; filter: blur(60px) saturate(1.4) brightness(.75); transform: scale(1.25); }
+@media (max-width: 820px) { .ev-backdrop { height: 90vh; opacity: .85; } }
+
+/* each sound gets its own frame around the photo */
+.detail[data-frame] .photo .heart { z-index: 2; }
+/* jagged (industrial, EBM, techno): hard corners, a solid offset block, scanlines */
+.detail[data-frame="jagged"] .photo { border-radius: 0; box-shadow: 20px 20px 0 hsl(var(--hue) calc(var(--sat) + 10%) 30%); }
+.detail[data-frame="jagged"] .photo::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .3) 0 1px, transparent 1px 3px); }
+/* smooth (trance, melodic, progressive): soft corners and a halo in the artist's colour */
+.detail[data-frame="smooth"] .photo { border-radius: 40px; box-shadow: 0 0 120px 16px hsl(var(--hue) calc(var(--sat) + 40%) 50% / .55); }
+/* sparse (minimal, dark techno): a quiet mat around the photo */
+.detail[data-frame="sparse"] .photo { border-radius: 0; padding: 18px; background: hsl(var(--hue) var(--sat) 88%); }
+.detail[data-frame="sparse"] .photo img { border-radius: 0; }
+.detail[data-frame="sparse"] .photo .heart { top: 34px; right: 34px; }
+/* dense (drum & bass, jungle): two corners cut away, like a flyer */
+.detail[data-frame="dense"] .photo { border-radius: 0; clip-path: polygon(56px 0, 100% 0, 100% calc(100% - 56px), calc(100% - 56px) 100%, 0 100%, 0 56px); }
+/* round (house, dub, deep house): an arch */
+.detail[data-frame="round"] .photo { border-radius: 50% 50% var(--r-lg) var(--r-lg) / 26% 26% var(--r-lg) var(--r-lg); }
+.detail[data-frame="round"] .photo .heart { top: auto; bottom: 20px; }
+@media (max-width: 820px) {
+  .detail[data-frame="jagged"] .photo { box-shadow: 0 12px 0 hsl(var(--hue) calc(var(--sat) + 10%) 30%); }
+  .detail[data-frame="smooth"] .photo { border-radius: 0 0 40px 40px; }
+  .detail[data-frame="dense"] .photo { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 40px), calc(100% - 40px) 100%, 0 100%); }
+  .detail[data-frame="round"] .photo { border-radius: 0 0 50% 50% / 0 0 18% 18%; }
+  .detail[data-frame="round"] .photo .heart { top: 20px; bottom: auto; }
+}
+
 /* tinted artist pages: the bars that sit over the page take the same tint */
 body.is-tinted .site-header, body.is-tinted .m-header { background: color-mix(in srgb, var(--bg) 88%, transparent); }
