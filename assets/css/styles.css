@@ -2049,3 +2049,6 @@ kbd, .toast-kbd { font-family: var(--font-body); font-size: var(--fs-xs); paddin
 .np-scope { display: none; width: 56px; height: 20px; flex-shrink: 0; }
 .np.has-scope .np-scope { display: block; }
 .np.has-scope .np-eq { display: none; }
+/* Back sits at the top left, before the breadcrumb */
+.top-row, .top-row-end { justify-content: flex-start; gap: 16px; }
+.top-row .back-btn { order: -1; margin-left: 0; }
