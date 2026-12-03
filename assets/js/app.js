@@ -489,7 +489,7 @@
     const h = opts.h || "h3";
     return `<div class="event-row">
       <div class="when"><div class="m">${fmt(e.date, { month: "short" })}</div><div class="d">${fmt(e.date, { day: "2-digit" })}</div><div class="w">${fmt(e.date, { weekday: "short" })}</div>${parseDate(e.date).getFullYear() !== today.getFullYear() ? `<div class="y">’${String(parseDate(e.date).getFullYear()).slice(2)}</div>` : ""}</div>
-      <img class="er-img" src="${e.img}" alt="" loading="lazy">
+      <img class="er-img" src="${/\/g-[a-z]+-hero\./.test(e.img) && GE[e.genre] ? GE[e.genre].thumb : e.img}" alt="" loading="lazy">
       <div class="er-info"><${h}><a class="er-link" href="event.html?id=${e.id}">${esc(e.title)}</a></${h}><div class="venue">${time(e.start)} · ${esc(venueName(e.venue))}</div></div>
       ${(() => { const n = orders.heldFor(e.id); return n ? `<div class="price going">${going(e, n, true)}</div>` : `<div class="price">${e.price === 0 ? "Free" : money(e.price)}</div>`; })()}
       ${heartBtn(e.id, e.title)}
@@ -875,10 +875,11 @@
         const src = img.getAttribute("src");
         img.srcset = HT_srcset(src);
         const f = FOCUS[(src.match(/a-([a-z0-9]+)/) || [])[1]]; if (f && !img.style.objectPosition) img.style.objectPosition = f;
-        const w = img.getBoundingClientRect().width || img.parentElement.getBoundingClientRect().width || 400;
+        const w = img.offsetWidth || img.parentElement.offsetWidth || 400;
         img.sizes = `${Math.max(1, Math.ceil(w))}px`;
       });
       thumbs(document);
+      let resizeT = 0; addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => $$("img[srcset]").forEach((img) => { const w = img.offsetWidth; if (w) img.sizes = `${Math.ceil(w)}px`; }), 200); });
       new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => n.nodeType === 1 && thumbs(n.tagName === "IMG" ? n.parentElement : n)))).observe(document.body, { childList: true, subtree: true });
       // the site's sound waves, faint, behind the top of every page (home has the full terrain)
       if (window.HTWave && page !== "home" && !$(".page-wave")) {

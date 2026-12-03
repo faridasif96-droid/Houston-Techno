@@ -24,6 +24,7 @@ HT.page((main) => {
   // the page takes the genre's colour, and the waves behind it its tempo and grain
   if (s) {
     document.body.style.setProperty("--hue", s.hue); document.body.style.setProperty("--sat", `${s.sat}%`); document.body.classList.add("is-tinted");
+    document.body.style.setProperty("--chroma", Math.min(s.hue, 360 - s.hue) <= 30 ? "4%" : "24%");
     window.HT_WAVE_SIG = { fill: `hsl(${s.hue} ${s.sat}% 6%)`, seed: at * 977 + 11, speed: parseInt(s.bpm) / 128, grit: s.grit };
   }
   // the genre's beat as a drum machine draws it: 16 steps, kick / snare / hats ("x" plays)

@@ -26,7 +26,9 @@ HT.page((main) => {
   const relG = (() => { const n = {}; related.forEach((x) => (n[x.genre] = (n[x.genre] || 0) + 1)); const top = Object.keys(n).sort((x, y) => n[y] + (y === e.genre ? 0.5 : 0) - n[x] - (x === e.genre ? 0.5 : 0))[0]; return HT.GE[top] || g; })();
   // the faint wave behind the page top moves at this artist's tempo, with their texture
   // the artist's hue tints the page and every surface on it (set once on the body; the stylesheet does the rest)
-  if (s) { document.body.style.setProperty("--hue", s.hue); document.body.style.setProperty("--sat", `${s.sat}%`); document.body.classList.add("is-tinted"); }
+  // near coral (hue within 25 degrees) the tint stays quiet, so coral buttons keep standing out
+  const nearCoral = s && Math.min(s.hue, 360 - s.hue) <= 25;
+  if (s) { document.body.style.setProperty("--hue", s.hue); document.body.style.setProperty("--sat", `${nearCoral ? Math.min(s.sat, 15) : s.sat}%`); document.body.classList.add("is-tinted"); document.body.classList.toggle("near-coral", nearCoral); }
   if (s) window.HT_WAVE_SIG = { fill: s ? `hsl(${s.hue} ${s.sat}% 6%)` : "", seed: [...a.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 2147483646, 7) + 1, speed: s.bpm / 128, grit: { jagged: 2.4, dense: 1.8, sparse: 0.3, smooth: 0.5, round: 0.8 }[s.tex] };
   const when = fmt(e.date, { weekday: "short", month: "short", day: "numeric" });
   const held = past ? 0 : HT.orders.heldFor(e.id);
