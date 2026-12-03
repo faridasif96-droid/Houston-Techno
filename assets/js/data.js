@@ -3,7 +3,9 @@
    "EchoLove"/"EchoHive" → EchoWave) and events moved to upcoming dates. */
 (function () {
   // artist and event photos are JPEG (artists from the design file); everything else is WebP
-  const img = (n) => `assets/img/${n}.${/^(a|e)-/.test(n) ? "jpg" : "webp"}`;
+  // photos carry a version so browsers fetch a replaced photo instead of showing a cached old one (bump when photos change)
+  const PHOTO_V = "20261203b";
+  const img = (n) => (/^(a|e)-/.test(n) ? `assets/img/${n}.jpg?v=${PHOTO_V}` : `assets/img/${n}.webp`);
 
   const venues = {
     "toyota-center": { name: "Toyota Center", area: "Downtown" },
