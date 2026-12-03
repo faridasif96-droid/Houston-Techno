@@ -23,7 +23,8 @@ HT.page((main) => {
     ? upcomingEvents().filter((x) => x.artist && x.id !== e.id && AR[x.artist].sig).sort((x, y) => near(AR[x.artist]) - near(AR[y.artist])).slice(0, 4)
     : upcomingEvents().filter((x) => x.genre === e.genre && x.id !== e.id).slice(0, 4);
   // the faint wave behind the page top moves at this artist's tempo, with their texture
-  if (s) { const bg = `hsl(${s.hue} ${s.sat}% 6%)`; document.body.style.setProperty("--bg", bg); document.body.classList.add("is-tinted"); }
+  // the artist's hue tints the page and every surface on it (set once on the body; the stylesheet does the rest)
+  if (s) { document.body.style.setProperty("--hue", s.hue); document.body.style.setProperty("--sat", `${s.sat}%`); document.body.classList.add("is-tinted"); }
   if (s) window.HT_WAVE_SIG = { fill: s ? `hsl(${s.hue} ${s.sat}% 6%)` : "", seed: [...a.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 2147483646, 7) + 1, speed: s.bpm / 128, grit: { jagged: 2.4, dense: 1.8, sparse: 0.3, smooth: 0.5, round: 0.8 }[s.tex] };
   const when = fmt(e.date, { weekday: "short", month: "short", day: "numeric" });
   const held = past ? 0 : HT.orders.heldFor(e.id);
@@ -33,7 +34,7 @@ HT.page((main) => {
   main.innerHTML = `
     <div class="top-row">${HT.backBtn(`genre.html?g=${g.id}`)}<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><a href="genre.html?g=${g.id}">${g.name}</a><span>›</span><span aria-current="page">${esc(e.title)}</span></nav></div>
     ${s ? `<div class="ev-backdrop" aria-hidden="true" style="--bd:url('${new URL((e.photo || e.img).replace(".jpg", "-sm.jpg"), location.href).href}')"></div>` : ""}
-    <div class="detail"${s ? ` data-look="${s.look}" data-frame="${s.tex}" style="--hue:${s.hue};--sat:${s.sat}%"` : ""}>
+    <div class="detail"${s ? ` data-look="${s.look}" data-frame="${s.tex}"` : ""}>
       <div class="photo"><img src="${e.photo || e.img}" alt="${esc(e.title)}"${a && a.focus ? ` style="object-position:${a.focus}"` : ""}>${HT.heartBtn(e.id, e.title)}</div>
       <div data-reveal>
         <span class="badge badge-solid">${a ? (a.tag === g.name ? g.name : `${esc(a.tag)} · ${g.name}`) : `${g.name} night`}</span>

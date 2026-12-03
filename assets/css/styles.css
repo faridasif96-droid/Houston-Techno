@@ -2282,7 +2282,7 @@ a.chip, .drawer .chip { border-radius: var(--r); }
 /* smooth (trance, melodic, progressive): soft corners and a halo in the artist's colour */
 .detail[data-frame="smooth"] .photo { border-radius: 40px; box-shadow: 0 0 120px 16px hsl(var(--hue) calc(var(--sat) + 40%) 50% / .55); }
 /* sparse (minimal, dark techno): a quiet mat around the photo */
-.detail[data-frame="sparse"] .photo { border-radius: 0; padding: 18px; background: hsl(var(--hue) var(--sat) 88%); }
+.detail[data-frame="sparse"] .photo { border-radius: 0; padding: 18px 18px 56px; background: hsl(var(--hue) var(--sat) 88%); }
 .detail[data-frame="sparse"] .photo img { border-radius: 0; }
 .detail[data-frame="sparse"] .photo .heart { top: 34px; right: 34px; }
 /* dense (drum & bass, jungle): two corners cut away, like a flyer */
@@ -2296,7 +2296,25 @@ a.chip, .drawer .chip { border-radius: var(--r); }
   .detail[data-frame="dense"] .photo { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 40px), calc(100% - 40px) 100%, 0 100%); }
   .detail[data-frame="round"] .photo { border-radius: 0 0 50% 50% / 0 0 18% 18%; }
   .detail[data-frame="round"] .photo .heart { top: 20px; bottom: auto; }
+  .detail[data-frame="sparse"] .photo { padding: 12px 12px 36px; }
+  .detail[data-frame="sparse"] .photo .heart { top: 24px; right: 24px; }
+  .detail[data-frame="dense"] .photo, .detail[data-frame="sparse"] .photo { animation: none; }
 }
 
-/* tinted artist pages: the bars that sit over the page take the same tint */
+/* tinted artist pages: the page, its cards and the bars over it share the artist's hue */
+body.is-tinted { --bg: hsl(var(--hue) var(--sat) 6%); --bg-2: hsl(var(--hue) var(--sat) 8%); --surface: hsl(var(--hue) var(--sat) 9%); --surface-2: hsl(var(--hue) var(--sat) 12%); --surface-3: hsl(var(--hue) var(--sat) 15%); }
 body.is-tinted .site-header, body.is-tinted .m-header { background: color-mix(in srgb, var(--bg) 88%, transparent); }
+
+/* each frame draws itself in once, as the page opens */
+@media (prefers-reduced-motion: no-preference) {
+  .detail[data-frame="jagged"] .photo { animation: frameBlock .9s var(--ease-out) .25s both; }
+  .detail[data-frame="smooth"] .photo { animation: frameHalo 1.4s var(--ease-out) .2s both; }
+  .detail[data-frame="sparse"] .photo { animation: frameMat 1s var(--ease-out) both; }
+  .detail[data-frame="dense"] .photo { animation: frameCut .8s var(--ease-out) .25s both; }
+  .detail[data-frame="round"] .photo { animation: frameArch 1s var(--ease-out) .15s both; }
+}
+@keyframes frameBlock { from { box-shadow: 0 0 0 hsl(var(--hue) calc(var(--sat) + 10%) 30%); } }
+@keyframes frameHalo { from { box-shadow: 0 0 0 0 hsl(var(--hue) calc(var(--sat) + 40%) 50% / 0); } }
+@keyframes frameMat { from { padding: 0; } }
+@keyframes frameCut { from { clip-path: polygon(0 0, 100% 0, 100% 100%, 100% 100%, 0 100%, 0 0); } }
+@keyframes frameArch { from { border-radius: var(--r-lg); } }
