@@ -21,8 +21,8 @@ HT.page((main) => {
   main.innerHTML = `<div class="account">
     <aside class="acc-side">
       <div class="acc-user"><div class="avatar" id="av" aria-hidden="true">${initials()}</div><div><strong id="un">${esc(s.profile.name) || "Your account"}</strong><span id="ue">${esc(s.profile.email) || "Add your details below"}</span></div></div>
-      <div class="acc-nav" role="tablist" aria-label="Account sections">${tabs.map(([k, l]) => `<button role="tab" id="tab-${k}" aria-controls="pane" data-tab="${k}">${l}</button>`).join("")}</div>
       <nav class="acc-links" aria-label="Your lists"><a href="orders.html">Tickets <span>${I.chevR}</span></a><a href="wishlist.html">Wishlist <span>${I.chevR}</span></a></nav>
+      <div class="acc-nav" role="tablist" aria-label="Account sections">${tabs.map(([k, l]) => `<button role="tab" id="tab-${k}" aria-controls="pane" data-tab="${k}">${l}</button>`).join("")}</div>
     </aside>
     <div class="acc-main" id="pane" role="tabpanel" tabindex="-1"></div>
   </div>`;
@@ -91,11 +91,16 @@ HT.page((main) => {
     if (cur === "profile") bindProfile();
     if (cur === "settings") bindSettings();
     history.replaceState(null, "", `#${cur}`);
+    document.title = `${tabs.find(([k]) => k === cur)[1]} — Account — Houston Techno`;
     if (focus) main.querySelector(`#tab-${cur}`).focus();
   }
 
+  let pdraft = {};
   function bindProfile() {
     const f = pane.querySelector("#pform"), bio = f.elements.bio, count = pane.querySelector("#bio-n");
+    // unsaved edits survive switching tabs
+    Object.entries(pdraft).forEach(([k, v]) => { if (f.elements[k]) f.elements[k].value = v; });
+    f.addEventListener("input", (e) => { if (e.target.name) pdraft[e.target.name] = e.target.value; });
     const showCount = () => { const n = bio.value.length; count.textContent = `${n} / 200`; count.classList.toggle("is-near", n >= 180); };
     showCount();
     bio.addEventListener("input", showCount);
@@ -116,6 +121,7 @@ HT.page((main) => {
       s.profile = { name, email, bio: b };
       HT.save();
       main.querySelector("#un").textContent = name; main.querySelector("#ue").textContent = email; main.querySelector("#av").textContent = initials();
+      pdraft = {};
       HT.toast("Profile saved");
     });
   }

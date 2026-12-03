@@ -32,7 +32,7 @@ HT.page((main) => {
         <div class="hh-copy">
           <h1 id="hh-title">Find your <span class="coral">sound</span> in Houston's underground</h1>
           <p class="hh-lede">Discover rising artists and genres you haven't heard yet, and see who's playing next.</p>
-          <div class="hh-actions"><a class="btn btn-primary hh-cta" href="events.html">Plan your next night out ${I.arrowR}</a><a class="hh-alt" href="artists.html#sound">or hear the scene <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 3v10m-4-4 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
+          <div class="hh-actions"><a class="btn btn-primary hh-cta" href="events.html">Plan your next night out ${I.arrowR}</a><a class="hh-alt" href="artists.html#sound">or hear the scene ${I.arrowR}</a></div>
         </div>
         <aside class="upnext" aria-labelledby="un-title" aria-roledescription="carousel">
           <div class="upnext-head"><h2 id="un-title"><span class="live-dot"></span>Up next in Houston</h2><a class="link-arrow" href="schedule.html">Calendar ${I.arrowR}</a></div>
@@ -60,7 +60,7 @@ HT.page((main) => {
               <span class="gx-eq" aria-hidden="true"><i></i><i></i><i></i></span>
               <h3 class="gx-name"><a class="gx-link" href="genre.html?g=${g.id}">${g.name}</a></h3>
               <span class="gx-meta"><span>${countFor(g.id)} shows</span></span>
-              <button type="button" class="gx-play" data-sound="${g.id}" aria-pressed="false" aria-label="Play a preview of ${g.name}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path class="gxp-play" d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/><g class="gxp-pause" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></g></svg></button>
+              <button type="button" class="gx-play" data-sound="${g.id}" aria-pressed="false" aria-label="Hear ${g.name}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path class="gxp-play" d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/><g class="gxp-pause" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></g></svg></button>
             </div>`;
           }).join("")}
         </div></div>
@@ -71,7 +71,7 @@ HT.page((main) => {
         <div class="ag-tabs-wrap"><div class="ag-tabs" role="tablist" aria-label="Season">
           ${months.map((m, i) => `<button type="button" role="tab" id="ag-tab-${m.key}" aria-controls="ag-panel" data-m="${m.key}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}"><span>${m.name} <small>${m.range}</small></span><b>${m.list.length}</b></button>`).join("")}
         </div></div>
-        <div class="ag" id="ag-panel" role="tabpanel" tabindex="-1" aria-live="polite"></div>
+        <div class="ag" id="ag-panel" role="tabpanel" tabindex="-1"></div>
       </section>
     </div>`;
 
@@ -92,13 +92,13 @@ HT.page((main) => {
     stage.querySelectorAll("[data-qimg]").forEach((im) => im.classList.toggle("is-on", +im.dataset.qimg === i));
     stage.querySelector(".unf-media").href = `event.html?id=${f.id}`;
     stageBody.innerHTML = `
-      <span class="unf-meta">${fmt(f.date, { weekday: "short", month: "short", day: "numeric" })} · ${f.start} · ${esc(venueName(f.venue))}</span>
+      <span class="unf-meta">${fmt(f.date, { weekday: "short", month: "short", day: "numeric" })} · ${HT.time(f.start)} · ${esc(venueName(f.venue))}</span>
       <h3><a href="event.html?id=${f.id}">${esc(f.title)}</a></h3>
       <span class="unf-sub">${esc(tagOf(f))}${f.subtitle && f.artist ? " · " + esc(f.subtitle) : ""}</span>
-      <div class="unf-count" aria-hidden="true"><span>Doors in</span>
+      <div class="unf-count" aria-hidden="true"><span>Starts in</span>
         <b data-u="d">00</b><i>d</i><b data-u="h">00</b><i>h</i><b data-u="m">00</b><i>m</i></div>
       <div class="unf-actions"><a class="btn btn-outline btn-sm" href="event.html?id=${f.id}">${f.price === 0 ? "Reserve free" : "Get tickets · " + money(f.price)}</a>${HT.heartBtn(f.id, f.title)}</div>`;
-    const target = HT.parseDate(f.date, f.start), units = {};
+    const target = HT.houstonDate(f.date, f.start), units = {};
     stageBody.querySelectorAll("[data-u]").forEach((b) => (units[b.dataset.u] = b));
     const step = () => {
       const s = Math.max(0, Math.floor((target - new Date()) / 1000));
@@ -146,7 +146,7 @@ HT.page((main) => {
     main.querySelectorAll(".gx-tile").forEach((t) => {
       const on = e.detail.playing && e.detail.id === t.dataset.gid;
       t.classList.toggle("is-playing", on);
-      t.querySelector(".gx-play").setAttribute("aria-label", on ? `Pause the ${GE[t.dataset.gid].name} preview` : `Play a preview of ${GE[t.dataset.gid].name}`);
+      t.querySelector(".gx-play").setAttribute("aria-label", `Hear ${GE[t.dataset.gid].name}`);
     });
   });
   // the row scrolls on narrow screens; the fade at the edge goes once you reach the end
@@ -166,13 +166,13 @@ HT.page((main) => {
     let lastMonth = "";
     const head = (e) => { const mn = monthName(e.date); if (mn === lastMonth) return ""; lastMonth = mn; return `<li class="ag-month" aria-hidden="true">${mn}</li>`; };
     ag.innerHTML = `<ol class="ag-list">${shown.map((e) => `${head(e)}<li class="ag-row">
-        <a class="ag-link" href="event.html?id=${e.id}" aria-label="${esc(`${fmt(e.date, { weekday: "long", month: "long", day: "numeric" })} at ${e.start}: ${e.title}, ${e.artist ? AR[e.artist].tag : GE[e.genre].name}, ${venueName(e.venue)}${D.venues[e.venue] ? `, ${D.venues[e.venue].area}` : ""}, ${e.price === 0 ? "free" : money(e.price)}`)}">
+        <a class="ag-link" href="event.html?id=${e.id}" aria-label="${esc(`${fmt(e.date, { weekday: "long", month: "long", day: "numeric" })} at ${HT.time(e.start)}: ${e.title}, ${e.artist ? AR[e.artist].tag : GE[e.genre].name}, ${venueName(e.venue)}${D.venues[e.venue] ? `, ${D.venues[e.venue].area}` : ""}, ${e.price === 0 ? "free" : money(e.price)}`)}">
           <span class="ag-date"><b>${fmt(e.date, { day: "2-digit" })}</b>${fmt(e.date, { weekday: "short" })}</span>
           <img src="${e.img}" alt="" loading="lazy">
-          <span class="ag-info"><strong>${esc(e.title)}</strong><span class="ag-where"><span class="ag-time-inline">${e.start} · </span>${esc(e.artist ? AR[e.artist].tag : GE[e.genre].name)} · ${esc(venueName(e.venue))}${D.venues[e.venue] ? `, ${esc(D.venues[e.venue].area)}` : ""}</span></span>
-          <span class="ag-time">${e.start}</span>
+          <span class="ag-info"><strong>${esc(e.title)}</strong><span class="ag-where"><span class="ag-time-inline">${HT.time(e.start)} · </span>${esc(e.artist ? AR[e.artist].tag : GE[e.genre].name)} · ${esc(venueName(e.venue))}${D.venues[e.venue] ? `, ${esc(D.venues[e.venue].area)}` : ""}</span></span>
+          <span class="ag-time">${HT.time(e.start)}</span>
           <span class="ag-price">${e.price === 0 ? "Free" : money(e.price)}</span>
-        </a>${HT.heartBtn(e.id, e.title)}<a class="btn btn-outline btn-sm ag-buy" href="event.html?id=${e.id}">Tickets</a></li>`).join("")}</ol>
+        </a>${HT.heartBtn(e.id, e.title)}<a class="btn btn-outline btn-sm ag-buy" href="event.html?id=${e.id}" tabindex="-1" aria-hidden="true">Tickets</a></li>`).join("")}</ol>
       ${more > 0 ? `<a class="ag-more" href="events.html?from=${m.list[0].date}&to=${m.list[m.list.length - 1].date}&label=${encodeURIComponent(`${m.name}: ${m.range}`)}#upcoming">See all ${m.list.length} ${m.name.toLowerCase()} shows ${I.arrowR}</a>` : ""}`;
     ag.classList.remove("swap"); void ag.offsetWidth; ag.classList.add("swap");
   }

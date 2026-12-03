@@ -10,6 +10,7 @@ HT.page((main) => {
         <div class="field"><label for="c-email">Your email</label><input class="input" id="c-email" name="email" type="email" autocomplete="email" required aria-describedby="e-c-email"><p class="field-err" id="e-c-email"></p></div>
         <div class="field"><label for="c-msg">Message</label><textarea class="textarea" id="c-msg" name="msg" required aria-describedby="e-c-msg"></textarea><p class="field-err" id="e-c-msg"></p></div>
         <div><button class="btn btn-primary" type="submit">Write the email</button></div>
+        <div class="help-sent-wrap" role="status"></div>
       </form>`],
     ["accessibility", "Accessibility", `<p>We want every page here to work with a keyboard, a screen reader and on any screen size. For a venue's step-free access, seating or quiet areas, <a href="#contact">ask us</a> and we'll find out. If something on this site doesn't work for you, <a href="#contact">tell us</a> and we'll fix it.</p>`],
     ["privacy", "Privacy", `<p>Your cart, wishlist, orders and profile are kept in this browser on this device. They aren't sent anywhere else, and clearing your browser data removes them.</p><p>If you sign up for the Friday email, we use your address only to send it.</p>`],
@@ -39,13 +40,15 @@ HT.page((main) => {
     // without an email app nothing visible happens, so say what to do instead
     let note = f.querySelector(".help-sent");
     if (!note) {
-      note = document.createElement("div"); note.className = "help-sent"; note.setAttribute("role", "status");
+      note = document.createElement("div"); note.className = "help-sent";
       note.innerHTML = `<p>Your email app should open with the message ready. If it didn't, copy your message and send it to <strong>support@houstontechno.example</strong>.</p><button type="button" class="btn btn-ghost btn-sm" data-copy>Copy message</button>`;
-      f.appendChild(note);
+      f.querySelector(".help-sent-wrap").appendChild(note);
       note.querySelector("[data-copy]").addEventListener("click", async () => {
         try { await navigator.clipboard.writeText(`To: support@houstontechno.example
 
-${f._body}`); HT.toast("Message copied"); } catch (err) { HT.toast("Couldn't copy. Select the text in the form instead."); }
+${f.elements.msg.value.trim()}
+
+${f.elements.name.value.trim()} (${f.elements.email.value.trim()})`); HT.toast("Message copied"); } catch (err) { HT.toast("Couldn't copy. Select the text in the form instead."); }
       });
     }
   });

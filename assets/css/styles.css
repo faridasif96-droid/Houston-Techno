@@ -193,8 +193,6 @@ ul { list-style: none; margin: 0; padding: 0; }
 .side-venues a:hover { color: var(--text); }
 .content { flex: 1; min-width: 0; padding: 40px var(--gutter) 80px; display: flex; flex-direction: column; gap: 64px; }
 .page { padding: 48px var(--gutter) 96px; max-width: var(--max); margin-inline: auto; display: flex; flex-direction: column; gap: 64px; }
-.page-narrow { max-width: 1100px; }
-main.page, main.page-narrow { width: 100%; }
 .section { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
 .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .section-sub { color: var(--muted); font-size: 16px; margin-top: 8px; text-wrap: pretty; }
@@ -558,7 +556,6 @@ body.drawer-open { overflow: hidden; }
 .round-btn:hover { border-color: var(--coral); background: rgba(255, 126, 126, .08); }
 .round-btn[disabled] { opacity: .3; pointer-events: none; }
 
-@keyframes tick { from { transform: translateY(-8px); opacity: .3; } }
 
 /* Search */
 .search-hero { display: flex; flex-direction: column; gap: 16px; max-width: 860px; }
@@ -660,7 +657,6 @@ mark { background: rgba(255, 126, 126, .28); color: inherit; border-radius: 3px;
   
   .hero-copy, .hero-copy > div { width: 100%; }
   .hero-copy .btn { width: 100%; }
-  .d-home { display: none; }
   
   
   .event-grid { grid-template-columns: 1fr; }
@@ -977,7 +973,6 @@ mark { background: rgba(255, 126, 126, .28); color: inherit; border-radius: 3px;
 .ar-tools .chip-row { flex: 1; min-width: 0; gap: 10px; }
 .ar-tools .sort { height: 44px; padding: 0 6px 0 18px; border-radius: 999px; }
 .ar-tools .sort select { height: 42px; text-transform: uppercase; }
-}
 @media (prefers-reduced-motion: reduce) {
   .ar-eq i { animation: none; transform: scaleY(.7); }
   .ar-rc, .ar-rc-media img, .ax-tile, .ax-tile > img { transition: none; }
@@ -1481,7 +1476,6 @@ mark { background: rgba(255, 126, 126, .28); color: inherit; border-radius: 3px;
 .gn-copy > :nth-child(2) { animation-delay: 70ms; }
 .gn-copy > :nth-child(3) { animation-delay: 140ms; }
 .gn-copy > :nth-child(4) { animation-delay: 210ms; }
-.gn-k { font-family: var(--font-label); font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--coral); }
 .gn-copy h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(56px, 8vw, 120px); line-height: .95; }
 .gn-copy p { max-width: 560px; font-size: 18px; line-height: 1.5; color: #D6D6DE; }
 .gn-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
@@ -1690,3 +1684,116 @@ b, strong { font-weight: 700; }
 /* schedule filters shrink and wrap on the narrowest phones */
 .sc-filters { min-width: 0; flex-wrap: wrap; }
 .sc-filters > * { min-width: 0; }
+
+/* ==========================================================================
+   Third review fixes
+   ========================================================================== */
+/* one content edge at every width: page bodies, heroes and the footer share it */
+.page, .content { max-width: calc(var(--max) + 2 * var(--gutter)); }
+.account { max-width: calc(var(--max) + 2 * var(--gutter)); margin-inline: auto; width: 100%; }
+
+/* buttons: 44px everywhere, one rectangle radius; pills stay for follow and play */
+.btn-danger { height: 44px; border-radius: var(--r); font-weight: 700; }
+.ar-hero-actions .btn { border-radius: var(--r-pill); }
+.ar-follow-sm, .acc-fbtn { height: 44px; }
+.switch::after { content: ""; }
+.switch { overflow: visible; }
+.switch::before { content: ""; position: absolute; inset: -8px; }
+.toast button { min-height: 44px; }
+.cf-sub .btn { min-height: 44px; }
+.order-main { cursor: pointer; }
+.order-main .amt button { position: relative; min-height: 44px; padding: 0 4px; }
+
+/* errors: a filled field state that focus doesn't have, and a mark that isn't read aloud */
+.input[aria-invalid="true"], .textarea[aria-invalid="true"] { border: 2px solid var(--coral); background-color: rgba(255, 126, 126, .06); }
+.field-err:not(:empty) { display: flex; gap: 6px; align-items: flex-start; }
+.field-err:not(:empty)::before { content: "!" / ""; flex: 0 0 16px; margin: 2px 0 0; font-size: 12px; }
+
+/* breadcrumb: links and separators on one line */
+.breadcrumb { align-items: center; }
+
+/* every price in the body face */
+.event-row .price, .buy-row .total, .summary .t strong, .co-sum .t strong, .ev-sticky strong, .cart-dock strong { font-family: var(--font-body); font-weight: 700; font-variant-numeric: tabular-nums; }
+.buy-row .total { font-size: 32px; }
+/* meta lines read as sentences; nothing thin */
+.gx-meta, .sm-dot em { text-transform: none; letter-spacing: 0; }
+.field label, .event-card .date, .sort span { font-weight: 400; }
+.genre-tile .k { color: var(--coral); }
+.genre-tile:hover { outline-color: var(--coral); }
+
+/* long text keeps a readable measure and doesn't leave one word alone */
+.about p, p.muted, .lead, .help-body li, .help-body p { max-width: 68ch; }
+.about p, .lead, .ev-sub, .hero-copy p, .help-body li, .gn-copy p, p.muted { text-wrap: pretty; }
+
+/* event page: a smaller title brings the ticket box above the fold on laptops */
+.detail h1 { font-size: clamp(44px, 4.6vw, 64px); margin: 10px 0 8px; }
+.ev-going { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 16px; margin-bottom: 8px; border-radius: var(--r); background: rgba(255, 126, 126, .08); border: 1px solid rgba(255, 126, 126, .35); font-weight: 700; }
+.ev-going .link-arrow { min-height: 0; }
+
+/* cart: a note at the per-show limit; the checkout panel only sticks when it fits */
+.cap-note { display: block; margin-top: 6px; font-size: 13px; color: var(--muted); }
+@media (max-height: 899px) { .summary { position: static; } }
+.cart-dock { display: none; }
+.cf-left { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; padding: 14px 16px; border-radius: var(--r); background: var(--surface-2); border: 1px solid var(--line); text-align: left; }
+.cf-left p { color: var(--muted); font-size: 15px; }
+.tk-stubs { display: flex; flex-direction: column; gap: 12px; }
+
+/* schedule: dots and key by their own names; the player sticks under the header while you scroll */
+.sc-key i.is-ticket, .sc-dots i.is-ticket { background: var(--text); }
+.sc-key i.is-saved, .sc-dots i.is-saved { background: transparent; box-shadow: inset 0 0 0 1.5px var(--text); }
+.sc-player { top: calc(var(--header-h) + 8px); bottom: auto; }
+
+/* artist mosaic at three columns: big tiles alternate left and right */
+@media (max-width: 1120px) and (min-width: 821px) {
+  .ax-tile.is-big:not(.is-right) { grid-column: 1 / span 2; }
+  .ax-tile.is-big.is-right { grid-column: 2 / span 2; }
+}
+
+/* home: Up next fills the width on tablets; long names stay on one line; the season tabs fit */
+@media (max-width: 1100px) { .upnext { max-width: none; } }
+.unq-name { -webkit-line-clamp: 1 !important; }
+@media (max-width: 820px) { .ag-tabs { gap: 6px; } .ag-tabs button { padding-inline: 12px; } }
+
+/* sound map: the map stretches to the panel on laptops */
+@media (min-width: 821px) { .sm { align-items: stretch; } .sm-map { height: auto; min-height: 100%; } }
+
+/* menu: the close button never shrinks into the logo */
+.drawer-close { flex-shrink: 0; }
+@media (max-width: 380px) { .drawer-top .logo { font-size: 18px; } .drawer-top .logo svg { width: 28px; height: 28px; } }
+
+/* tablets: a little more room at the edges */
+@media (min-width: 600px) and (max-width: 820px) { :root { --gutter: 24px; } }
+
+@media (max-width: 820px) {
+  /* phones: the cart total and the next step stay at the bottom, above the tab bar */
+  .cart-dock { display: flex; position: fixed; left: 0; right: 0; bottom: calc(64px + env(safe-area-inset-bottom)); z-index: var(--z-sticky); align-items: center; justify-content: space-between; gap: 16px; padding: 12px var(--gutter); background: rgba(14, 14, 16, .97); border-top: 1px solid var(--line); }
+  .cart-dock > div { display: flex; flex-direction: column; line-height: 1.2; }
+  .cart-dock strong { font-size: 20px; }
+  .cart-dock span { font-size: 13px; color: var(--muted); }
+  body:has(.cart-dock) { --dock: 68px; }
+  body:has(.cart-dock) main { padding-bottom: 160px; }
+  /* event page: the photo doesn't take the whole first screen */
+  .detail .photo { aspect-ratio: 16 / 10; max-height: 46vh; }
+  /* search results use the compact phone card, like Events */
+  #results .event-grid { grid-template-columns: 1fr; gap: 10px; }
+  #results .event-card { display: grid; grid-template-columns: 92px minmax(0, 1fr); }
+  #results .event-card .media { position: static; display: grid; height: auto; min-height: 108px; }
+  #results .event-card .media img { height: 100%; }
+  #results .event-card .media .badge { display: none; }
+  #results .event-card .heart { position: absolute; top: 4px; right: 4px; }
+  #results .event-card .body { padding: 12px 52px 12px 14px; gap: 4px; }
+  #results .event-card .row { flex-direction: column-reverse; align-items: flex-start; gap: 4px; }
+  #results .event-card .date { color: var(--coral); font-weight: 700; font-size: 14px; }
+  #results .event-card h3 { font-size: 20px; }
+  #results .event-card .desc { font-size: 14px; }
+  #results .event-card .card-go { display: none; }
+  #results .artist-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  /* artists: meta lines at 14px; hero buttons side by side */
+  .ax-when { font-size: 14px; }
+  .ar-hero-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ar-hero-actions > :first-child { grid-column: 1 / -1; }
+  .ar-hero-actions .ar-play, .ar-hero-actions .ar-follow { width: 100%; justify-content: center; }
+  /* sound map on phones: one readout, three artists */
+  .sm-mini { display: none !important; }
+  .sm-artists li:nth-child(n+4) { display: none; }
+}

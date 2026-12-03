@@ -15,6 +15,8 @@ HT.page((main) => {
   let tier = "ga", qty = 1;
   const related = upcomingEvents().filter((x) => x.genre === e.genre && x.id !== e.id).slice(0, 4);
   const when = fmt(e.date, { weekday: "short", month: "short", day: "numeric" });
+  const held = past ? 0 : HT.orders.heldFor(e.id);
+  const room = () => Math.max(0, 10 - HT.cart.held(e.id)); // the per-show limit counts what's already in the cart
 
   main.innerHTML = `
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><a href="genre.html?g=${g.id}">${g.name}</a><span>›</span><span aria-current="page">${esc(e.title)}</span></nav>
@@ -23,11 +25,12 @@ HT.page((main) => {
       <div data-reveal>
         <span class="badge badge-solid">${a ? (a.tag === g.name ? g.name : `${esc(a.tag)} · ${g.name}`) : `${g.name} night`}</span>
         <h1>${esc(e.title)}</h1>
-        <p class="ev-sub">${a && e.subtitle ? `${esc(e.subtitle)} · ` : ""}${when} · ${e.start}–${e.end}</p>
+        <p class="ev-sub">${a && e.subtitle ? `${esc(e.subtitle)} · ` : ""}${when} · ${HT.time(e.start)}–${HT.time(e.end)}</p>
 
         <div class="info-card">
           <div class="row"><div><span class="label">Venue</span><div class="v">${esc(venueName(e.venue))}${D_area(e)}</div></div><a class="link-arrow" style="align-self:flex-end" target="_blank" rel="noopener" href="${HT.mapsUrl(e)}">Directions ${I.arrowR}</a></div>
-          ${past ? `<div class="row"><p class="muted">This show has ended.</p></div>` : free ? `
+          ${held ? `<a class="ev-going" href="orders.html#t-${e.id}"><span>You're going · ${held} ${free ? "spot" : "ticket"}${held === 1 ? "" : "s"}</span><span class="link-arrow">Your ticket${held === 1 ? "" : "s"} ${I.arrowR}</span></a>` : ""}
+          ${past ? `<div class="row"><p class="muted">This show has ended.</p></div>` : free && held ? `<p class="ev-facts">You've reserved ${held === 1 ? "a spot" : `${held} spots`}. Bringing more people? <a href="help.html#contact">Ask us</a>.</p>` : free ? `
           <div class="qty-tier">
             <span class="label">Free entry · reserve a spot</span>
             <div class="ev-qty-row"><span class="label">Spots</span>
@@ -55,17 +58,19 @@ HT.page((main) => {
         <div class="about"><span class="label">About the show</span><p>${esc(e.about)}</p></div>
       </div>
     </div>
-    ${past ? "" : `<div class="ev-sticky"><div><strong>${free ? "Free" : `From ${money(tierPrice(e, "ga"))}`}</strong><span>${when} · ${e.start}${free ? "" : ` · + ${money(HT.FEE)} fee`}</span></div><button type="button" class="btn btn-primary" data-jump>${free ? "Reserve" : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></button></div>`}
+    ${past ? "" : `<div class="ev-sticky"><div><strong>${free ? "Free" : `From ${money(tierPrice(e, "ga"))}`}</strong><span>${when} · ${HT.time(e.start)}</span></div><button type="button" class="btn btn-primary" data-jump>${free ? "Reserve" : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></button></div>`}
     ${related.length ? `<section class="section"><div class="section-head" data-reveal><h2 class="section-title">More ${g.name}</h2><a class="link-arrow" href="genre.html?g=${g.id}">${g.name} page ${I.arrowR}</a></div><div class="event-grid ev-related" data-stagger>${related.map((x) => eventCard(x, { buy: true, venue: true })).join("")}</div></section>` : ""}`;
   // "More <genre>" shows the genre it's about on each card
   main.querySelectorAll(".section .event-card .badge").forEach((b) => (b.textContent = g.name));
 
   function D_area(ev) { const v = HT.D.venues[ev.venue]; return v && v.area ? `, ${esc(v.area)}` : ", Houston"; }
 
-  if (past) return;
+  if (past || (free && held)) return;
   const out = main.querySelector(".qty output"), minus = main.querySelector('[data-q="-1"]'), plus = main.querySelector('[data-q="1"]'), total = main.querySelector("#total");
   const update = () => {
-    out.textContent = qty; minus.disabled = qty <= 1; plus.disabled = qty >= 10;
+    const max = free ? 10 : Math.max(1, room());
+    qty = Math.min(qty, max);
+    out.textContent = qty; minus.disabled = qty <= 1; plus.disabled = qty >= max;
     if (free) return;
     const fee = HT.lineFee(e, qty);
     total.textContent = money(tierPrice(e, tier) * qty + fee);
@@ -94,7 +99,12 @@ HT.page((main) => {
   }
   // phones: a bar with the price and a button stays at the bottom until the ticket box is on screen
   const sticky = main.querySelector(".ev-sticky"), box = main.querySelector(".qty-tier");
-  const show = (on) => { sticky.classList.toggle("is-on", on); sticky.inert = !on; document.body.classList.toggle("has-sticky", on && matchMedia("(max-width: 820px)").matches); };
+  const show = (on) => {
+    sticky.classList.toggle("is-on", on); sticky.inert = !on;
+    const phone = on && matchMedia("(max-width: 820px)").matches;
+    document.body.classList.toggle("has-sticky", phone);
+    document.body.style.setProperty("--dock", phone ? `${sticky.offsetHeight}px` : "0px");
+  };
   show(false);
   new IntersectionObserver(([en]) => show(!en.isIntersecting && en.boundingClientRect.top > 0), { threshold: 0 }).observe(box);
   sticky.querySelector("[data-jump]").addEventListener("click", () => {

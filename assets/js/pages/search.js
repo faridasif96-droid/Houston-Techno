@@ -23,7 +23,7 @@ HT.page((main) => {
       <p class="sr-only" id="sstatus" role="status" aria-live="polite"></p>
     </section>
     <div id="tabs-wrap"></div>
-    <section id="results" role="tabpanel" tabindex="-1"></section>`;
+    <section id="results" tabindex="-1"></section>`;
 
   const input = main.querySelector("#q"), clear = main.querySelector(".clear-btn"), results = main.querySelector("#results"), tabsWrap = main.querySelector("#tabs-wrap"), recentEl = main.querySelector("#recent"), status = main.querySelector("#sstatus");
   if (matchMedia("(min-width: 821px)").matches && !q && !venue) input.focus();
@@ -78,10 +78,10 @@ HT.page((main) => {
         <a class="chip" href="events.html?when=week#upcoming">Next 7 days</a>
         ${free ? `<a class="chip" href="events.html?free=1#upcoming">Free shows · ${free}</a>` : ""}
         <a class="chip" href="schedule.html">Month by month</a></div></div>
-      ${badVenue ? `<p class="sx-bad" role="status">That venue isn't listed. Here are the busiest ones.</p>` : ""}
       ${shows.length ? `<section class="sx-pick-group" aria-labelledby="sx-lead"><div class="sx-row-head"><h2 class="sx-h" id="sx-lead">${lead[0]}</h2>${lead[1].length > 4 ? `<a class="link-arrow" href="${lead[2]}">All ${lead[1].length} ${I.arrowR}</a>` : ""}</div>
         <div class="event-grid sx-lead-grid">${shows.map(card).join("")}</div></section>` : ""}
       <section class="sx-pick-group" aria-labelledby="sx-genres"><h2 class="sx-h" id="sx-genres">Genres</h2><div class="sx-genres">${D.genres.map((g) => `<a class="sx-genre" href="genre.html?g=${g.id}"><img src="${g.thumb}" alt="" loading="lazy"><span>${g.name}</span></a>`).join("")}</div></section>
+      ${badVenue ? `<p class="sx-bad" role="status">That venue isn't listed. Here are the busiest ones.</p>` : ""}
       <div class="sx-pick-group"><h2 class="sx-h">Busiest venues</h2><div class="chip-row">${venues.map((v) => `<a class="chip" href="search.html?venue=${v}">${esc(D.venues[v].name)} · ${byVenue[v]}</a>`).join("")}</div></div>
     </div>`;
   }
@@ -104,14 +104,24 @@ HT.page((main) => {
     drawRecent();
     if (venue) return venueView();
     const term = q.trim();
+    document.title = term ? `“${term}” — Search — Houston Techno` : "Search — Houston Techno";
+    results.removeAttribute("role");
     if (!term) { tabsWrap.innerHTML = ""; results.removeAttribute("aria-labelledby"); results.innerHTML = startState(); status.textContent = ""; return; }
     const r = searchAll(term);
     const counts = { all: r.artists.length + r.events.length + r.genres.length + r.venues.length, events: r.events.length, artists: r.artists.length, genres: r.genres.length, venues: r.venues.length };
     if (!counts[tab]) tab = "all";
     tabsWrap.innerHTML = `<div class="tabs" role="tablist" aria-label="Result types">${TABS.map(([k, l]) => `<button type="button" role="tab" id="st-${k}" aria-controls="results" data-tab="${k}" aria-selected="${tab === k}" tabindex="${tab === k ? 0 : -1}"${counts[k] || k === "all" ? "" : " disabled"}>${l}<span class="n">${counts[k]}</span></button>`).join("")}</div>`;
-    results.setAttribute("aria-labelledby", `st-${tab}`);
+    results.setAttribute("role", "tabpanel"); results.setAttribute("aria-labelledby", `st-${tab}`);
     say(counts.all ? `${counts.all} result${counts.all === 1 ? "" : "s"} for ${term}` : `No results for ${term}`);
 
+    if (!counts.all && r.when) {
+      const rest = HT.searchTerms(term.toLowerCase().replace(r.when, "")).join(" ");
+      const later = (rest ? searchAll(rest).events : upcomingEvents())[0];
+      results.innerHTML = `<div class="empty">${I.search}<h3>Nothing ${rest ? `matching “${esc(rest)}” ` : ""}${esc(r.when)}</h3>
+        <p>${later ? `The next one is <a class="sx-sug" href="event.html?id=${later.id}">${esc(later.title)}</a>, ${HT.fmt(later.date, { weekday: "short", month: "short", day: "numeric" })}.` : "No shows are announced yet."}</p>
+        <a class="btn btn-primary" href="events.html#upcoming">See every show</a></div>`;
+      return;
+    }
     if (!counts.all) {
       const sug = suggestion(term);
       results.innerHTML = `<div class="empty">${I.search}<h3>No results for “${esc(term)}”</h3>

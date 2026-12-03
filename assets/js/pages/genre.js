@@ -10,7 +10,11 @@ HT.page((main) => {
   }
   document.title = `${g.name} — Houston Techno`;
   const events = upcomingEvents().filter((e) => e.genre === g.id);
-  const roster = D.artists.filter((a) => a.genre === g.id);
+  // who plays it here, soonest show first
+  const roster = D.artists.filter((a) => a.genre === g.id).sort((a, b) => {
+    const ea = HT.EV[a.id], eb = HT.EV[b.id], ua = ea && HT.isUpcoming(ea), ub = eb && HT.isUpcoming(eb);
+    return ua && ub ? HT.sortByDate(ea, eb) : ua ? -1 : ub ? 1 : 0;
+  });
   const following = () => HT.state().follows.includes(g.id);
 
   main.innerHTML = `

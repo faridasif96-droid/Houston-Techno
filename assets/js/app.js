@@ -49,8 +49,17 @@
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const isUpcoming = (e) => parseDate(e.date) >= today;
   // a date with a day in it gets its year when it isn't this year ("Jun 15, 2027"), so next year never reads as past
-  const fmt = (iso, o) => { const d = parseDate(iso); return d.toLocaleDateString("en-US", o && o.day && o.month && !o.year && d.getFullYear() !== today.getFullYear() ? { ...o, year: "numeric" } : o); };
+  const fmt = (iso, o) => { const d = parseDate(iso), far = Math.abs(d - today) > 300 * 864e5; return d.toLocaleDateString("en-US", o && o.day && o.month && !o.year && d.getFullYear() !== today.getFullYear() && far ? { ...o, year: "numeric" } : o); };
+  // times read the American way: "22:00" -> "10 PM", "21:30" -> "9:30 PM"
+  const time = (t) => { if (!t) return ""; const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "AM" : "PM"}`; };
   const fmtShort = (iso) => fmt(iso, { month: "short", day: "numeric" });
+  // the moment a Houston wall-clock time happens, as a real instant (America/Chicago, daylight saving included)
+  const houstonDate = (iso, t = "00:00") => {
+    const [y, mo, d] = iso.split("-").map(Number), [h, mi] = t.split(":").map(Number), guess = Date.UTC(y, mo - 1, d, h, mi);
+    const inTz = (zone) => new Date(new Date(guess).toLocaleString("en-US", { timeZone: zone }));
+    return new Date(guess + (inTz("UTC") - inTz("America/Chicago")));
+  };
+  const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v).trim());
   const localISO = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const fmtLong = (iso) => fmt(iso, { month: "long", day: "numeric", year: "numeric" });
   const fmtDay = (iso) => fmt(iso, { weekday: "long", month: "long", day: "numeric" });
@@ -153,7 +162,7 @@
       const b = document.createElement("div");
       b.className = "dialog-backdrop";
       b.innerHTML = `<div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t" aria-describedby="dlg-b"><h2 id="dlg-t">${esc(title)}</h2><p id="dlg-b">${esc(body)}</p><div class="actions"><button type="button" class="btn btn-ghost btn-sm" data-x>Cancel</button><button type="button" class="btn ${danger ? "btn-danger" : "btn-primary"} btn-sm" data-ok>${esc(ok)}</button></div></div>`;
-      const others = [...document.body.children].filter((el) => el !== b && !el.inert);
+      const others = [...document.body.children].filter((el) => el !== b && !el.inert && !el.classList.contains("toast-wrap"));
       const done = (v) => { others.forEach((el) => (el.inert = false)); b.remove(); document.removeEventListener("keydown", onKey); prev?.focus?.(); res(v); };
       const onKey = (e) => {
         if (e.key === "Escape") return done(false);
@@ -189,14 +198,14 @@
       <div class="media"><img src="${e.img}" alt="" loading="lazy"><span class="badge">${esc(e.artist ? AR[e.artist].tag : g.name)}</span>${heartBtn(e.id, e.title)}</div>
       <div class="body">
         <div class="row"><${opts.h || "h3"}><a class="card-link" href="event.html?id=${e.id}">${esc(e.title)}</a></${opts.h || "h3"}><span class="date">${(opts.rel && relDay(e.date)) || `${fmt(e.date, { weekday: "short" })}, ${fmtShort(e.date)}`}</span></div>
-        ${opts.venue ? `<p class="desc" style="-webkit-line-clamp:1"><span class="card-time">${e.start}</span> · ${esc(e.artist ? e.subtitle + " · " : "")}${esc(venueName(e.venue))}</p>` : `<p class="desc">${esc(e.blurb)}</p>`}
+        ${opts.venue ? `<p class="desc" style="-webkit-line-clamp:1"><span class="card-time">${time(e.start)}</span> · ${esc(e.artist ? e.subtitle + " · " : "")}${esc(venueName(e.venue))}</p>` : `<p class="desc">${esc(e.blurb)}</p>`}
         ${opts.quiet ? `<div class="foot"><span class="price">${e.price === 0 ? "Free" : money(e.price)}</span><span class="card-go" aria-hidden="true">${I.arrowR}</span></div>` : ""}
         ${opts.buy ? (opts.going ? `<div class="foot"><span class="going">You're going · ${opts.going} ticket${opts.going === 1 ? "" : "s"}</span><a class="btn btn-outline btn-sm" href="orders.html#t-${e.id}">Your ticket${opts.going === 1 ? "" : "s"}<span class="sr-only"> for ${esc(e.title)}</span></a></div>` : `<div class="foot"><span class="price">${e.price === 0 ? "Free" : money(e.price)}</span><a class="btn btn-primary btn-sm" href="event.html?id=${e.id}">${e.price === 0 ? "Reserve" : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></a></div>`) : ""}
       </div>
     </article>`;
   }
-  const seatOf = (e, tier) => (e.price === 0 ? "RSVP · Floor" : tier === "vip" ? "VIP · Lounge" : "General admission");
-  const tierShort = (e, tier) => (e.price === 0 ? "RSVP" : tier === "vip" ? "VIP" : "GA");
+  const seatOf = (e, tier) => (e.price === 0 ? "Free entry" : tier === "vip" ? "VIP · Lounge" : "General admission");
+  const tierShort = (e, tier) => (e.price === 0 ? "Free" : tier === "vip" ? "VIP" : "GA");
   function ticketStub(o, it, opts = {}) {
     const e = EV[it.eventId];
     let seed = [...(o.id + it.eventId)].reduce((n, c) => n + c.charCodeAt(0), 0);
@@ -206,7 +215,7 @@
     return `<article class="ticket">
       <div class="media"><img src="${e.img}" alt=""></div>
       <div class="tb">
-        <span class="k">${fmt(e.date, { weekday: "long", month: "long", day: "numeric" })} · ${e.start}</span>
+        <span class="k">${fmt(e.date, { weekday: "long", month: "long", day: "numeric" })} · ${time(e.start)}</span>
         <${opts.h || "h3"} class="nm">${esc(e.title)}</${opts.h || "h3"}>
         <div class="grid">
           <div><span class="label">Venue</span><strong>${esc(venueName(e.venue))}</strong></div>
@@ -233,7 +242,7 @@
       if (en <= st) en.setDate(en.getDate() + 1); // shows run past midnight
       lines.push("BEGIN:VEVENT", `UID:${e.id}@houstontechno`, `DTSTAMP:${stamp}`, `DTSTART;TZID=America/Chicago:${local(st)}`, `DTEND;TZID=America/Chicago:${local(en)}`,
         `SUMMARY:${txt(e.title)}`, `LOCATION:${txt(`${venueName(e.venue)}, Houston, TX`)}`,
-        "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${txt(`Tomorrow: ${e.title} at ${e.start}`)}`, "TRIGGER:-P1D", "END:VALARM", "END:VEVENT");
+        "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${txt(`Tomorrow: ${e.title} at ${time(e.start)}`)}`, "TRIGGER:-P1D", "END:VALARM", "END:VEVENT");
     });
     lines.push("END:VCALENDAR");
     const a = document.createElement("a");
@@ -315,7 +324,7 @@
     return `<div class="event-row">
       <div class="when"><div class="m">${fmt(e.date, { month: "short" })}</div><div class="d">${fmt(e.date, { day: "2-digit" })}</div><div class="w">${fmt(e.date, { weekday: "short" })}</div></div>
       <img class="er-img" src="${e.img}" alt="" loading="lazy">
-      <div class="er-info"><${h}><a class="er-link" href="event.html?id=${e.id}">${esc(e.title)}</a></${h}><div class="venue">${e.start} · ${esc(venueName(e.venue))}</div></div>
+      <div class="er-info"><${h}><a class="er-link" href="event.html?id=${e.id}">${esc(e.title)}</a></${h}><div class="venue">${time(e.start)} · ${esc(venueName(e.venue))}</div></div>
       <div class="price">${e.price === 0 ? "Free" : money(e.price)}</div>
       ${heartBtn(e.id, e.title)}
     </div>`;
@@ -356,7 +365,7 @@
         <nav class="main-nav" aria-label="Main">
           <a href="events.html"${navCur("events")}>Events</a>
           <div class="nav-genres">
-            <button type="button" class="nav-genres-btn" aria-expanded="false" aria-controls="nav-genres-menu"${page === "genre" ? ' data-current="true"' : ""}>Genres<svg class="nav-chev" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <button type="button" class="nav-genres-btn" aria-expanded="false" aria-controls="nav-genres-menu"${page === "genre" && GE[qs("g")] ? ' data-current="true"' : ""}>Genres<svg class="nav-chev" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <div class="nav-genres-menu" id="nav-genres-menu" hidden>
               ${D.genres.map((g) => { const n = upcomingEvents().filter((e) => e.genre === g.id).length; return `<a href="genre.html?g=${g.id}" aria-label="${g.name}, ${n} shows"${page === "genre" && qs("g") === g.id ? ' aria-current="page"' : ""}><span>${g.name}</span><small>${n} shows</small></a>`; }).join("")}
               <a class="nav-genres-all" href="events.html#genres">All events by genre ${I.arrowR}</a>
@@ -402,7 +411,7 @@
         ${signed ? `<p class="ft-news-done">You're on the list for new shows every Friday.</p>` : `<form class="ft-news" data-news novalidate>
           <label for="ft-email">New shows every Friday, straight to your inbox</label>
           <div class="ft-news-row"><input id="ft-email" class="input" type="email" name="email" autocomplete="email" placeholder="you@example.com" required aria-describedby="ft-news-err"><button class="btn btn-primary btn-sm" type="submit">Sign up</button></div>
-          <p class="ft-news-err" id="ft-news-err" role="alert"></p>
+          <p class="ft-news-err field-err" id="ft-news-err" role="alert"></p>
         </form>`}
       </div>
       <nav class="ft-nav" aria-label="Footer">
@@ -427,13 +436,18 @@
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       const input = form.querySelector("input"), err = form.querySelector(".ft-news-err");
-      if (!input.checkValidity()) { err.textContent = input.value ? "That email doesn't look right." : "Enter your email to sign up."; input.setAttribute("aria-invalid", "true"); input.focus(); return; }
+      if (!isEmail(input.value)) { err.textContent = input.value ? "That email doesn't look right." : "Enter your email to sign up."; input.setAttribute("aria-invalid", "true"); input.focus(); return; }
       state.prefs = { ...(state.prefs || {}), newsletter: true }; save();
       const done = document.createElement("p"); done.className = "ft-news-done"; done.tabIndex = -1; done.textContent = "You're on the list for new shows every Friday.";
       form.replaceWith(done); done.focus();
       toast("You're signed up for the Friday email");
     });
     form.querySelector("input").addEventListener("input", (e) => { e.target.removeAttribute("aria-invalid"); form.querySelector(".ft-news-err").textContent = ""; });
+    document.addEventListener("ht:change", () => {
+      if (!(state.prefs && state.prefs.newsletter) || !document.contains(form)) return;
+      const done = document.createElement("p"); done.className = "ft-news-done"; done.textContent = "You're on the list for new shows every Friday.";
+      form.replaceWith(done);
+    });
   }
   function tabbar() {
     const t = (href, p, icon, label, extra = "") => `<a href="${href}"${page === p ? ' aria-current="page"' : ""}>${icon}<span>${label}</span>${extra}</a>`;
@@ -444,7 +458,7 @@
     return `<div class="drawer-backdrop" data-drawer-close></div>
     <aside class="drawer" id="site-drawer" role="dialog" aria-modal="true" aria-label="Menu">
       <div class="drawer-top"><a class="logo" href="index.html" aria-label="Houston Techno home">${logoInner()}</a><button class="drawer-close" data-drawer-close aria-label="Close menu">${I.close}</button></div>
-      <nav class="drawer-nav"><a class="in-tabbar" href="index.html"${navCur("home")}>Home</a><a class="in-tabbar" href="events.html"${navCur("events")}>Events</a><a href="artists.html"${navCur("artists")}>Artists</a><a href="schedule.html"${navCur("schedule")}>Schedule</a><a class="in-tabbar" href="search.html"${navCur("search")}>Search</a><a href="wishlist.html"${navCur("wishlist")}>Wishlist</a><a class="in-tabbar" href="orders.html"${navCur("orders")}>Tickets</a><a href="help.html"${navCur("help")}>Help</a></nav>
+      <nav class="drawer-nav"><a class="in-tabbar" href="index.html"${navCur("home")}>Home</a><a class="in-tabbar" href="events.html"${navCur("events")}>Events</a><a href="artists.html"${navCur("artists")}>Artists</a><a href="schedule.html"${navCur("schedule")}>Schedule</a><a class="in-tabbar" href="search.html"${navCur("search")}>Search</a><a href="wishlist.html"${navCur("wishlist")}>Wishlist</a><a class="in-tabbar" href="orders.html"${navCur("orders")}>Tickets</a><a href="cart.html"${navCur("cart")}>Cart<span class="count-badge cart-count"></span></a><a href="help.html"${navCur("help")}>Help</a></nav>
       <div class="side-group"><div class="label">Genres</div><div class="chip-row">${D.genres.map((g) => `<a class="chip chip-light" href="genre.html?g=${g.id}">${g.name}</a>`).join("")}</div></div>
       <div class="side-group"><div class="label">Busiest venues</div><nav class="side-venues" aria-label="Busiest venues">${busiestVenues().map((v) => `<a href="search.html?venue=${v}">${D.venues[v].name}</a>`).join("")}</nav></div>
     </aside>`;
@@ -501,16 +515,18 @@
   const TIME_WORDS = [
     [/\btonight\b/, () => [0, 0]], [/\btomorrow\b/, () => [1, 1]],
     [/\b(this )?weekend\b/, () => { const wd = today.getDay(), a = wd === 6 ? -1 : wd === 0 ? -2 : 5 - wd; return [Math.max(0, a), a + 2]; }],
-    [/\b(this|next) week\b/, () => [0, 6]],
+    [/\bnext week\b/, () => { const toMon = ((8 - today.getDay()) % 7) || 7; return [toMon, toMon + 6]; }],
+    [/\bthis week\b/, () => [0, 6 - ((today.getDay() + 6) % 7)]],
   ];
   function searchAll(q) {
     let range = null, rest = norm(q);
-    for (const [re, fn] of TIME_WORDS) if (re.test(rest)) { range = fn(); rest = rest.replace(re, " ").trim(); break; }
+    let when = "";
+    for (const [re, fn] of TIME_WORDS) { const m = rest.match(re); if (m) { range = fn(); when = m[0]; rest = rest.replace(re, " ").trim(); break; } }
     const terms = searchTerms(rest);
     const inRange = (e) => { if (!range) return true; const n = Math.round((parseDate(e.date) - today) / 864e5); return n >= range[0] && n <= range[1]; };
     if (!terms.length && range) {
       const events = upcomingEvents().filter(inRange).map((e) => ({ ...e, _score: 1 }));
-      return { events, artists: [], genres: [], venues: [], terms: [] };
+      return { events, artists: [], genres: [], venues: [], terms: [], when };
     }
     if (!terms.length) return { events: [], artists: [], genres: [], venues: [], terms };
     const rank = (list, fields, name, tie) => list.map((x) => [x, scoreOf(terms, fields(x), name(x))]).filter(([, sc]) => sc > 0).sort((p1, p2) => p2[1] - p1[1] || tie(p1[0], p2[0])).map(([x, sc]) => Object.assign(x, { _score: sc }));
@@ -522,6 +538,8 @@
     const artists = rank(D.artists.map((x) => ({ ...x })), (x) => [[x.name, 5], [x.tag, 3], [GE[x.genre].name, 2]], (x) => x.name, (x, y) => y.followers - x.followers);
     const genres = rank(D.genres.map((x) => ({ ...x })), (g) => [[g.name, 5]], (g) => g.name, () => 0);
     const venues = rank(Object.entries(D.venues).map(([id, v]) => ({ id, ...v })), (v) => [[v.name, 5], [v.area, 3]], (v) => v.name, () => 0);
+    // with a time word, only shows answer the question ("house this weekend")
+    if (range) return { events, artists: [], genres: [], venues: [], terms, when };
     return { events, artists, genres, venues, terms };
   }
   function setupTypeahead() {
@@ -539,10 +557,11 @@
         ...r.events.filter((e) => !e.artist).slice(0, 2).map((e) => ({ href: `event.html?id=${e.id}`, img: e.img, t: e.title, s: `${fmtShort(e.date)} · ${venueName(e.venue)}` })),
         ...r.venues.slice(0, 2).map((v) => ({ href: `search.html?venue=${v.id}`, img: null, t: v.name, s: `Venue · ${v.area}` })),
       ].slice(0, 6);
-      box.innerHTML = (rows.length ? rows.map((x, i) => `<a role="option" id="ta-opt-${i}" tabindex="-1" aria-selected="false" href="${x.href}">${x.img ? `<img src="${x.img}" alt="">` : `<span class="ta-ico">${I.venue}</span>`}<span><span class="ta-title">${highlight(x.t, q)}</span><span class="ta-sub">${esc(x.s)}</span></span></a>`).join("") : `<div class="ta-empty" role="presentation">No quick matches for “${esc(q)}”</div>`) + `<a class="ta-all" role="option" id="ta-opt-all" tabindex="-1" aria-selected="false" href="search.html?q=${encodeURIComponent(q)}">See all results ${I.arrowR}</a>`;
+      box.innerHTML = (rows.length ? rows.map((x, i) => `<a role="option" id="ta-opt-${i}" tabindex="-1" aria-selected="false" aria-label="${esc(`${x.t}, ${x.s}`)}" href="${x.href}">${x.img ? `<img src="${x.img}" alt="">` : `<span class="ta-ico">${I.venue}</span>`}<span><span class="ta-title">${highlight(x.t, q)}</span><span class="ta-sub">${esc(x.s)}</span></span></a>`).join("") : `<div class="ta-empty" role="presentation">No quick matches for “${esc(q)}”</div>`) + `<a class="ta-all" role="option" id="ta-opt-all" tabindex="-1" aria-selected="false" href="search.html?q=${encodeURIComponent(q)}">See all results ${I.arrowR}</a>`;
       box.classList.add("open"); input.setAttribute("aria-expanded", "true"); input.removeAttribute("aria-activedescendant"); idx = -1;
     });
     input.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" && !box.classList.contains("open") && input.value.trim()) { input.dispatchEvent(new Event("input")); }
       const opts = $$("a", box);
       if (!box.classList.contains("open") || !opts.length) return;
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -616,7 +635,11 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("drawer-open")) setDrawer(false); });
   matchMedia("(min-width: 821px)").addEventListener("change", (e) => { if (e.matches) setDrawer(false); });
   document.addEventListener("ht:change", updateBadges);
-  window.addEventListener("storage", (e) => { if (e.key === KEY) { try { state = { ...fresh(), ...JSON.parse(e.newValue) }; } catch (_) {} updateBadges(); } });
+  window.addEventListener("storage", (e) => {
+    if (e.key !== KEY) return;
+    try { const next = { ...fresh(), ...JSON.parse(e.newValue) }; Object.keys(state).forEach((k) => delete state[k]); Object.assign(state, next); } catch (_) { /* keep what we have */ }
+    updateBadges();
+  });
 
   /* Content no longer fades in on scroll (taste rule: no scroll-reveal on cards or sections).
      The hero enters once on load via CSS; reveal() stays as a no-op so page scripts keep working. */
@@ -631,5 +654,5 @@
   }
 
   const risingArtists = (n = 4) => D.artists.filter((a) => D.rising && D.rising[a.id] && isUpcoming(EV[a.id])).sort((a, b) => D.rising[b.id].growth - D.rising[a.id].growth).slice(0, n);
-  window.HT = { localISO, busiestVenues, tierShort, sound, soundBtn, ticketStub, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, searchAll, reveal, page: pageInit, updateBadges };
+  window.HT = { houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, ticketStub, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, searchAll, reveal, page: pageInit, updateBadges };
 })();

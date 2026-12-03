@@ -20,7 +20,7 @@ HT.page((main) => {
     free: qs("free") === "1" || qs("when") === "free",
     saved: qs("saved") === "1",
     genre: D.genres.some((g) => g.id === qs("genre")) ? qs("genre") : "",
-    collection: D.collections.some((c) => c.id === qs("collection")) ? qs("collection") : "",
+    collection: "",
     from: qs("from") || "", to: qs("to") || "", label: qs("label") || "",
     sort: ["date", "price-asc", "price-desc", "az"].includes(qs("sort")) ? qs("sort") : "date",
     shown: Math.max(0, parseInt(qs("n"), 10) || 0),
@@ -33,7 +33,7 @@ HT.page((main) => {
       <div class="hero-copy">
         <span class="badge badge-solid">Big show in the next month</span>
         <h2 class="ev-hero-h">${esc(heroTitle)}</h2>
-        <p>${esc(heroWhen)} · ${hero.start} at ${esc(HT.venueName(hero.venue))}${D.venues[hero.venue] ? `, ${esc(D.venues[hero.venue].area)}` : ""}. ${esc((hero.about || "").split(/(?<=\.)\s/)[0])}</p>
+        <p>${esc(heroWhen)} · ${HT.time(hero.start)} at ${esc(HT.venueName(hero.venue))}${D.venues[hero.venue] ? `, ${esc(D.venues[hero.venue].area)}` : ""}. ${esc((hero.about || "").split(/(?<=\.)\s/)[0])}</p>
         <div class="ev-hero-actions"><a class="btn btn-primary btn-lg" href="event.html?id=${hero.id}">${hero.price === 0 ? "Reserve a free spot" : `Get tickets · ${HT.money(hero.price)}`}</a>${HT.heartBtn(hero.id, heroTitle)}</div>
       </div>
     </section>
@@ -100,7 +100,30 @@ HT.page((main) => {
   }
   const card = (e) => eventCard(e, { venue: true, quiet: true, h: "h4", rel: true });
   const monthName = (dt) => dt.toLocaleDateString("en-US", { month: "long" });
-  function groupOf(e) {
+  let gmap = new Map();
+  function planGroups(list) {
+    gmap = new Map();
+    const runs = [];
+    list.forEach((e) => { const k = rawGroup(e), r = runs[runs.length - 1]; if (r && r.k === k) r.items.push(e); else runs.push({ k, items: [e] }); });
+    const fixed = (k) => k === "This week" || k.startsWith("Later in");
+    let bucket = [];
+    const flush = () => {
+      if (!bucket.length) return;
+      const first = bucket[0].k, last = bucket[bucket.length - 1].k;
+      const yr = (k) => (k.match(/\d{4}$/) || [""])[0], strip = (k) => k.replace(/ \d{4}$/, "");
+      const label = bucket.length === 1 ? first : `${strip(first)} – ${strip(last)}${yr(last) ? ` ${yr(last)}` : ""}`;
+      bucket.forEach((r) => r.items.forEach((e) => gmap.set(e.id, label)));
+      bucket = [];
+    };
+    runs.forEach((r) => {
+      if (fixed(r.k)) { flush(); r.items.forEach((e) => gmap.set(e.id, r.k)); return; }
+      bucket.push(r);
+      if (bucket.reduce((n, x) => n + x.items.length, 0) >= 3) flush();
+    });
+    flush();
+  }
+  const groupOf = (e) => gmap.get(e.id) || rawGroup(e);
+  function rawGroup(e) {
     const dt = HT.parseDate(e.date), d = dt.getTime(), ty = HT.today.getFullYear(), tm = HT.today.getMonth();
     if (d - t0 < 7 * dayMs) return "This week";
     if (dt.getMonth() === tm && dt.getFullYear() === ty) return `Later in ${monthName(dt)}`;
@@ -117,6 +140,7 @@ HT.page((main) => {
   let lastList = [];
   function draw() {
     const list = filtered(), n = cols();
+    planGroups(list);
     let shown = Math.min(list.length, Math.ceil(st.shown / n) * n);
     // grouped by date, a batch never stops halfway through a month
     if (st.sort === "date" && shown > 0) { const k = groupOf(list[shown - 1]); while (shown < list.length && groupOf(list[shown]) === k) shown++; }
@@ -125,7 +149,7 @@ HT.page((main) => {
     grid.innerHTML = list.length ? render(list.slice(0, shown)) : emptyState();
     grid.dataset.shown = shown;
     more.hidden = list.length <= shown;
-    count.textContent = list.length ? `Showing ${shown} of ${list.length}` : "";
+    count.textContent = list.length && shown < list.length ? `Showing ${shown} of ${list.length}` : "";
     main.querySelectorAll("[data-when]").forEach((b) => b.setAttribute("aria-pressed", !st.from && b.dataset.when === st.when));
     sel("free").setAttribute("aria-pressed", st.free);
     sel("saved").setAttribute("aria-pressed", st.saved);

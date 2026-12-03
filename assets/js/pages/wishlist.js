@@ -19,10 +19,13 @@ HT.page((main) => {
     HT.reveal(grid);
   }
   // animate removal when un-hearted on this page
+  // un-saving animates the card away and moves focus to the next card's heart; Undo brings it straight back
   document.addEventListener("ht:wish", (e) => {
-    if (e.detail.on) return;
+    if (e.detail.on) { draw(); grid.querySelector(`[data-wish="${e.detail.id}"]`)?.focus({ preventScroll: true }); return; }
     const card = grid.querySelector(`[data-wish="${e.detail.id}"]`)?.closest(".event-card");
-    if (card) { card.classList.add("removing"); setTimeout(draw, 300); } else draw();
+    const cards = [...grid.querySelectorAll(".event-card")], pos = cards.indexOf(card);
+    const refocus = () => { const hearts = [...grid.querySelectorAll("[data-wish]")]; (hearts[Math.min(pos, hearts.length - 1)] || main).focus({ preventScroll: true }); };
+    if (card) { card.classList.add("removing"); setTimeout(() => { draw(); refocus(); }, 300); } else draw();
   });
   draw();
 });

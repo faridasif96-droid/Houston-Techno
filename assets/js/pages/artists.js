@@ -28,11 +28,11 @@ HT.page((main) => {
       <div class="hero-copy">
         <span class="badge badge-solid">Featured artist</span>
         <h2 class="ar-hero-h">${esc(star.name)}</h2>
-        <p>${esc(star.bio)} Resident at ${esc(residentOf[star.id] || venueName(starEv.venue))}.</p>
+        <p>${esc(star.bio)}${residentOf[star.id] ? ` Resident at ${esc(residentOf[star.id])}.` : ""}</p>
         <p class="ar-next"><strong>Next show ${until(starEv.date)}</strong> · ${day(starEv.date)} · ${esc(venueName(starEv.venue))}</p>
         <div class="ar-hero-actions">
           <a class="btn btn-primary btn-lg" href="event.html?id=${star.id}">Get tickets · ${money(starEv.price)}</a>
-          <button class="ar-play" type="button" data-sound="${star.genre}" aria-pressed="false"><span class="ar-play-icon" aria-hidden="true"><svg class="i-play" viewBox="0 0 24 24" width="16" height="16"><path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg><span class="ar-eq"><i></i><i></i><i></i></span></span><span class="ar-play-label">Play ${esc(GE[star.genre].name.toLowerCase())} preview</span></button>
+          <button class="ar-play" type="button" data-sound="${star.genre}" aria-pressed="false"><span class="ar-play-icon" aria-hidden="true"><svg class="i-play" viewBox="0 0 24 24" width="16" height="16"><path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg><span class="ar-eq"><i></i><i></i><i></i></span></span><span class="ar-play-label">Hear ${esc(GE[star.genre].name)}</span></button>
           ${followBtn(star, "ar-follow-lg")}
         </div>
       </div>
@@ -93,12 +93,13 @@ HT.page((main) => {
   // spans the row), so pick the count closest to one per five tiles that makes the cells a multiple of the columns.
   function bigPlan(n) {
     const cols = parseInt(getComputedStyle(roster).getPropertyValue("--cols")) || 4, phone = cols === 2, extra = phone ? 1 : 3;
-    const want = Math.floor(n / 5), max = Math.floor(n / 4), fits = (b) => (n + extra * b) % cols === 0;
+    // on phones a big tile is one full row, so one is enough to even out an odd count
+    const want = Math.floor(n / 5), max = phone ? Math.max(1, Math.floor(n / 2)) : Math.floor(n / 4), fits = (b) => (n + extra * b) % cols === 0;
     let best = -1;
     for (let d = 0; d <= max && best < 0; d++) { if (want - d >= 0 && fits(want - d)) best = want - d; else if (want + d <= max && fits(want + d)) best = want + d; }
     if (best < 0) best = want;
     const at = new Map();
-    const step = best ? Math.max(4, Math.floor(n / best)) : 0;
+    const step = best ? Math.max(phone ? 1 : 4, Math.floor(n / best)) : 0;
     for (let k = 0; k < best; k++) at.set(k * step, k % 2 ? "is-big is-right" : "is-big");
     return at;
   }
@@ -128,7 +129,7 @@ HT.page((main) => {
   // the hero preview plays through the site's shared player; its label follows along
   document.addEventListener("ht:sound", (e) => {
     const btn = main.querySelector(".ar-play"), on = e.detail.playing && e.detail.id === btn.dataset.sound;
-    btn.querySelector(".ar-play-label").textContent = on ? "Pause preview" : `Play ${GE[btn.dataset.sound].name.toLowerCase()} preview`;
+    btn.classList.toggle("is-playing", on); // one label ("Hear …"); aria-pressed says whether it's playing
   });
   if (window.HTSoundMap) HTSoundMap.mount(main.querySelector("#sound"));
   draw();

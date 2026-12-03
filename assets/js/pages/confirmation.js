@@ -9,6 +9,9 @@ HT.page((main) => {
   // the celebration plays once, straight after checkout, not on every reload
   let isNew = false;
   try { isNew = sessionStorage.getItem("ht:just-placed") === order.id; sessionStorage.removeItem("ht:just-placed"); } catch (e) { /* storage blocked */ }
+  // a "buy now" can leave the same show sitting in the cart: offer to clear it
+  const boughtIds = new Set(shows.map((x) => x.eventId));
+  const leftover = isNew ? HT.cart.items().filter((i) => boughtIds.has(i.eventId)).map((i) => ({ ...i, e: HT.EV[i.eventId] })) : [];
   const when = (e) => fmt(e.date, { weekday: "short", month: "short", day: "numeric" });
   const head = shows.length === 1 ? `See you ${when(first)} at ${esc(venueName(first.venue))}` : `You're going to ${shows.length} shows`;
   const words = free ? ["You're", "on", "the", "list!"] : ["Your", `ticket${tickets === 1 ? "" : "s"}`, tickets === 1 ? "is" : "are", "in!"];
@@ -22,7 +25,7 @@ HT.page((main) => {
     </button>` : ""}
     <div class="confirm-card">
       <div class="check">${I.check}</div>
-      <h1>${title}</h1>
+      <h1 tabindex="-1">${title}</h1>
       <p class="cf-lede">${head}. <span class="nowrap">Order ${esc(order.id)}</span>${free ? "" : ` · ${money(HT.orders.total(order))} paid`}.</p>
       <div class="cf-actions">
         <a class="btn btn-primary btn-lg btn-block" href="orders.html">Go to your tickets</a>
@@ -31,6 +34,7 @@ HT.page((main) => {
           <a class="btn btn-outline" href="${HT.mapsUrl(first)}" target="_blank" rel="noopener">${I.pin} Directions${shows.length > 1 ? " to the first show" : ""}</a>
         </div>
       </div>
+      ${leftover.length ? `<div class="cf-left" id="cf-left"><p>Your cart still has ${leftover.map((x) => `${x.qty} × ${esc(x.e.title)}`).join(", ")}, the same show${leftover.length > 1 ? "s" : ""} you just bought.</p><div class="nf-actions"><button type="button" class="btn btn-ghost btn-sm" id="cf-clear">Remove from cart</button><a class="btn btn-ghost btn-sm" href="cart.html">Keep and view cart</a></div></div>` : ""}
       <h2 class="sr-only">Your tickets</h2>
       <div class="cf-tickets">${shows.map((it) => HT.ticketStub(order, it, { h: "h3" })).join("")}</div>
       <p class="cf-note">Your tickets are saved on this device under Tickets. Show the barcode at the door.</p>
@@ -42,7 +46,12 @@ HT.page((main) => {
     HT.toast(shows.length === 1 ? "Calendar file saved, with a reminder the day before" : `${shows.length} shows saved to a calendar file`);
   });
   const stage = main.querySelector(".confirm-stage"), intro = main.querySelector(".intro");
-  const reveal = () => stage.classList.add("revealed");
+  // once the card is up, focus its heading so it's announced
+  const reveal = () => { stage.classList.add("revealed"); setTimeout(() => main.querySelector(".confirm-card h1").focus({ preventScroll: true }), 50); };
+  main.querySelector("#cf-clear")?.addEventListener("click", () => {
+    const st = HT.state(); st.cart = st.cart.filter((i) => !boughtIds.has(i.eventId)); HT.save(); HT.updateBadges();
+    main.querySelector("#cf-left").innerHTML = "<p>Removed from your cart.</p>"; main.querySelector("#cf-left").setAttribute("role", "status");
+  });
   const skip = () => { if (!intro || intro.classList.contains("done")) return; intro.classList.add("done"); setTimeout(() => { intro.remove(); reveal(); }, 200); document.removeEventListener("keydown", skip); };
   if (intro && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     intro.addEventListener("click", skip);

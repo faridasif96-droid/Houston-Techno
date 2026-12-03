@@ -8,12 +8,19 @@ HT.page((main) => {
   const when = (iso) => fmt(iso, { weekday: "short", month: "short", day: "numeric" });
 
   // every show you hold tickets for, one entry per order and show, soonest first
-  const heldShows = () => HT.orders.upcoming().flatMap((o) => HT.orders.shows(o).filter((s) => HT.isUpcoming(s.e)).map((s) => ({ o, s, key: `${o.id}:${s.eventId}` })))
-    .sort((a, b) => HT.sortByDate(a.s.e, b.s.e));
+  const heldShows = () => {
+    const by = new Map();
+    HT.orders.upcoming().forEach((o) => HT.orders.shows(o).filter((s) => HT.isUpcoming(s.e)).forEach((s) => {
+      const g = by.get(s.eventId) || { s, parts: [], qty: 0, key: s.eventId };
+      g.parts.push({ o, s }); g.qty += s.qty; by.set(s.eventId, g);
+    }));
+    return [...by.values()].map((g) => ({ ...g, o: g.parts[0].o }))
+      .sort((a, b) => HT.sortByDate(a.s.e, b.s.e));
+  };
 
   function draw() {
     const held = heldShows(), next = held[0], rest = held.slice(1);
-    if (open && !open.includes(":")) { const hit = rest.find((x) => x.s.eventId === open); if (hit) open = hit.key; }
+
     const receipts = { past: HT.orders.past(), all: [...HT.orders.upcoming(), ...HT.orders.past()] };
     const counts = { upcoming: rest.length, past: receipts.past.length, all: receipts.all.length };
     const inCart = HT.cart.count();
@@ -28,7 +35,7 @@ HT.page((main) => {
             <a class="btn btn-outline btn-sm" href="${HT.mapsUrl(next.s.e)}" target="_blank" rel="noopener">${I.pin} Directions</a>
           </div>
         </div>
-        ${HT.ticketStub(next.o, next.s, { h: "h3" })}
+        <div class="tk-stubs">${next.parts.map((x) => HT.ticketStub(x.o, x.s, { h: "h3" })).join("")}</div>
       </section>` : `<div class="cart-empty"><p>No upcoming tickets. When you buy tickets they'll be here, ready for the door.</p><a class="btn btn-primary" href="events.html">Find a show</a></div>`}
       ${inCart ? `<a class="tk-cart" href="cart.html"><span class="tk-cart-ico" aria-hidden="true">${I.bag}</span><span><strong>${inCart} ticket${inCart === 1 ? "" : "s"} in your cart</strong><span>Finish checking out</span></span><span class="go" aria-hidden="true">${I.arrowR}</span></a>` : ""}
       <section class="tk-orders" aria-labelledby="tk-orders-h">
@@ -43,18 +50,18 @@ HT.page((main) => {
   function until(e) {
     const n = Math.round((HT.parseDate(e.date) - HT.today) / 864e5);
     const rel = n <= 0 ? "Tonight" : n === 1 ? "Tomorrow" : n < 14 ? `In ${n} days` : n < 60 ? `In ${Math.round(n / 7)} weeks` : `In ${Math.round(n / 30.4)} months`;
-    return `${rel} · ${e.start}`;
+    return `${rel} · ${HT.time(e.start)}`;
   }
-  function showRow({ o, s, key }) {
+  function showRow({ s, parts, qty, key }) {
     const e = s.e, isOpen = open === key;
     return `<article class="order${isOpen ? " open" : ""}" data-key="${key}" id="t-${e.id}">
       <div class="order-main">
         <a class="thumb media" href="event.html?id=${e.id}" tabindex="-1" aria-hidden="true"><img src="${e.img}" alt=""></a>
-        <div class="info"><h3>${esc(e.title)}</h3><div class="sub2">${when(e.date)} · ${e.start} · ${esc(venueName(e.venue))}</div></div>
-        <div class="st"><span>${s.qty} ticket${s.qty === 1 ? "" : "s"}</span></div>
+        <div class="info"><h3>${esc(e.title)}</h3><div class="sub2">${when(e.date)} · ${HT.time(e.start)} · ${esc(venueName(e.venue))}</div></div>
+        <div class="st"><span>${qty} ticket${qty === 1 ? "" : "s"}</span></div>
         <div class="amt"><button type="button" data-toggle aria-expanded="${isOpen}" aria-controls="od-${key}">${isOpen ? "Hide ticket" : "Show ticket"}<span class="sr-only"> for ${esc(e.title)}</span></button></div>
       </div>
-      <div class="order-detail" id="od-${key}"><div><div class="inner has-tickets">${HT.ticketStub(o, s, { h: "h4" })}</div></div></div>
+      <div class="order-detail" id="od-${key}"><div><div class="inner has-tickets">${parts.map((x) => HT.ticketStub(x.o, x.s, { h: "h4" })).join("")}</div></div></div>
     </article>`;
   }
   function receipt(o) {
@@ -62,7 +69,7 @@ HT.page((main) => {
     const label = st === "completed" ? "Past" : st[0].toUpperCase() + st.slice(1), amount = HT.orders.total(o);
     return `<article class="order${isOpen ? " open" : ""}" data-key="${o.id}">
       <div class="order-main">
-        <a class="thumb media" href="event.html?id=${e.id}" tabindex="-1" aria-hidden="true"><img src="${e.img}" alt=""></a>
+        <span class="thumb media" aria-hidden="true"><img src="${e.img}" alt=""></span>
         <div class="info"><h3>${esc(e.title)}${shows.length > 1 ? ` <span class="more">and ${shows.length - 1} more show${shows.length > 2 ? "s" : ""}</span>` : ""}</h3><div class="sub2">${when(HT.orders.dateOf(o))} · ${esc(venueName(e.venue))}</div></div>
         <div class="st"><span class="pill-status ${st}">${label}</span><span>${n} ticket${n === 1 ? "" : "s"}</span></div>
         <div class="amt"><strong>${amount === 0 ? "Free" : st === "cancelled" ? `<span class="refunded">Refunded</span> ${money(amount)}` : money(amount)}</strong><button type="button" data-toggle aria-expanded="${isOpen}" aria-controls="od-${o.id}">${isOpen ? "Hide receipt" : "Receipt"}</button></div>
@@ -77,6 +84,8 @@ HT.page((main) => {
   }
 
   main.addEventListener("click", (e) => {
+    const head = e.target.closest(".order-main");
+    if (head && !e.target.closest("a, button")) { head.querySelector("[data-toggle]")?.click(); return; }
     const t = e.target.closest("[data-tab]");
     if (t) { tab = t.dataset.tab; open = null; draw(); main.querySelector(`#tt-${tab}`).focus(); history.replaceState(null, "", tab === "upcoming" ? location.pathname : `?tab=${tab}`); return; }
     const c = e.target.closest("[data-cal]");
@@ -99,5 +108,12 @@ HT.page((main) => {
   });
   draw();
   // a link to one show's ticket (from the wishlist) opens it and brings it into view
-  if (open) requestAnimationFrame(() => { const el = main.querySelector(".order.open"); if (el) el.scrollIntoView({ block: "center" }); });
+  const openFromHash = () => {
+    if (!location.hash.startsWith("#t-")) return;
+    open = location.hash.slice(3); tab = "upcoming"; draw();
+    const el = main.querySelector(".order.open") || main.querySelector(".tk-next");
+    if (el) { el.scrollIntoView({ block: "start" }); el.querySelector("[data-toggle]")?.focus({ preventScroll: true }); }
+  };
+  window.addEventListener("hashchange", openFromHash);
+  if (open) requestAnimationFrame(openFromHash);
 });
