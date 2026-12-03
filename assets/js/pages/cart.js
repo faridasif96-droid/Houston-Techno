@@ -13,7 +13,15 @@ HT.page((main) => {
     main.innerHTML = `<div class="nf"><h1 class="page-title">This show isn't on sale</h1><p>The link may be old, or the show has already happened.</p><div class="nf-actions"><a class="btn btn-primary" href="events.html">See what's on</a>${HT.cart.count() ? `<a class="btn btn-ghost" href="cart.html">Go to your cart</a>` : ""}</div></div>`;
     return;
   }
-  const express = buyId ? [{ eventId: buyId, tier: params.get("tier") === "vip" ? "vip" : "ga", qty: Math.max(1, Math.min(10, Math.floor(+params.get("qty")) || 1)) }] : null;
+  if (buyId && EV[buyId].price === 0) { location.replace(`event.html?id=${buyId}`); return; }
+  // BF303: a buy-now link never goes past 10 per show (tickets you hold and tickets in your cart count)
+  const room = buyId ? Math.max(0, 10 - HT.orders.heldFor(buyId) - HT.cart.held(buyId)) : 10;
+  if (buyId && !room) {
+    document.title = "Most per show — Houston Techno";
+    main.innerHTML = `<div class="nf"><h1 class="page-title">You have 10 for this show</h1><p>${esc(EV[buyId].title)}, ${day(EV[buyId].date)}. 10 is the most per show, counting tickets you hold and tickets in your cart.</p><div class="nf-actions"><a class="btn btn-primary" href="orders.html#t-${buyId}">Your tickets</a>${HT.cart.count() ? `<a class="btn btn-ghost" href="cart.html">Go to your cart</a>` : ""}</div></div>`;
+    return;
+  }
+  const express = buyId ? [{ eventId: buyId, tier: params.get("tier") === "vip" ? "vip" : "ga", qty: Math.max(1, Math.min(room, Math.floor(+params.get("qty")) || 1)) }] : null;
   // a free show you've already reserved: say so instead of reserving again
   if (express && EV[buyId].price === 0 && HT.orders.heldFor(buyId)) {
     const n = HT.orders.heldFor(buyId);
@@ -53,12 +61,12 @@ HT.page((main) => {
         <ol class="co-steps" aria-label="Checkout steps">${[express ? (free ? "Reserve" : "Buy now") : "Cart", free ? "Confirm" : "Pay", "Done"].map((l, i) => `<li${i === (paying ? 1 : 0) ? ' aria-current="step"' : ""}${i < (paying ? 1 : 0) ? ' class="done"' : ""}>${l}</li>`).join("")}</ol>
         ${express && HT.cart.count() ? `<p class="cart-aside">Only this show is in this checkout. The ${HT.cart.count()} ticket${HT.cart.count() === 1 ? "" : "s"} in <a href="cart.html">your cart</a> stay there.</p>` : ""}
         <h2 class="sr-only">${free ? "Spots" : "Tickets"} ${paying ? (free ? "you're reserving" : "you're buying") : "in your cart"}</h2>
-        <div class="cart-items${editable ? "" : " is-locked"}">${lines.map((i) => {
-          const e = EV[i.eventId];
-          return `<div class="cart-item" data-idx="${i.idx ?? ""}">
+        <div class="cart-items${editable ? "" : " is-locked"}">${lines.map((i, n) => {
+          const e = EV[i.eventId], cont = n > 0 && lines[n - 1].eventId === i.eventId;
+          return `<div class="cart-item${cont ? " cont" : ""}" data-idx="${i.idx ?? ""}">
             <a class="thumb" href="event.html?id=${e.id}" tabindex="-1" aria-hidden="true"><img src="${e.img}" alt=""></a>
-            <div><h3><a href="event.html?id=${e.id}">${esc(e.title)}</a></h3><div class="sub">${day(e.date)} · ${HT.time(e.start)} · ${esc(venueName(e.venue))}</div><span class="tier-tag">${tag(e, i.tier)}</span>${editable && HT.cart.held(e.id) >= 10 && lines.find((x) => x.eventId === e.id) === i ? `<span class="cap-note">10 is the most per show</span>` : ""}</div>
-            ${editable ? `<div class="qty"><button type="button" class="minus" data-q="-1" aria-label="One fewer ${HT.tierShort(e, i.tier)} ticket for ${esc(e.title)}" ${i.qty <= 1 ? "disabled" : ""}>−</button><output aria-live="polite">${i.qty}</output><button type="button" class="plus" data-q="1" aria-label="One more ${HT.tierShort(e, i.tier)} ticket for ${esc(e.title)}" ${HT.cart.held(e.id) >= 10 ? "disabled" : ""}>+</button></div>` : `<div class="qty-ro">× ${i.qty}</div>`}
+            <div><h3><a href="event.html?id=${e.id}">${esc(e.title)}</a></h3><div class="sub">${day(e.date)} · ${HT.time(e.start)} · ${esc(venueName(e.venue))}</div><span class="tier-tag">${tag(e, i.tier)}</span>${editable && !HT.cart.room(e.id) && lines.find((x) => x.eventId === e.id) === i ? `<span class="cap-note">${HT.orders.heldFor(e.id) ? `You hold ${HT.orders.heldFor(e.id)}. ` : ""}10 is the most per show</span>` : ""}</div>
+            ${editable ? `<div class="qty"><button type="button" class="minus" data-q="-1" aria-label="One fewer ${HT.tierShort(e, i.tier)} ticket for ${esc(e.title)}" ${i.qty <= 1 ? "disabled" : ""}>−</button><output aria-live="polite">${i.qty}</output><button type="button" class="plus" data-q="1" aria-label="One more ${HT.tierShort(e, i.tier)} ticket for ${esc(e.title)}" ${!HT.cart.room(e.id) ? "disabled" : ""}>+</button></div>` : `<div class="qty-ro">× ${i.qty}</div>`}
             <div class="line">${e.price === 0 ? "Free" : money(tierPrice(e, i.tier) * i.qty)}</div>
             ${editable ? `<button type="button" class="trash" data-rm aria-label="Remove ${HT.tierShort(e, i.tier)}, ${esc(e.title)}">${I.trash}</button>` : "<span></span>"}
           </div>`;
@@ -114,7 +122,7 @@ HT.page((main) => {
       const el = e.target, v = el.value ? el.value.trim() : "";
       if (!el.name || !v || el.type === "checkbox") return;
       const msg = el.name === "num" ? (digits(v).length < 13 ? "Enter the full card number." : !luhn(digits(v)) ? "That card number has a typo. Check the digits." : "")
-        : el.name === "exp" ? (!/^\d{2}\/\d{2}$/.test(v) ? "Write the expiry as MM/YY, for example 08/28." : "")
+        : el.name === "exp" ? (!/^\d{2}\/\d{2}$/.test(v) ? "Write the expiry as MM/YY, for example 08/28." : !(+v.slice(0, 2) >= 1 && +v.slice(0, 2) <= 12) ? "The month should be 01 to 12." : "")
         : el.name === "cvc" ? (/^\d{3,4}$/.test(v) ? "" : "Enter the 3 or 4 digit code on the back.") : "";
       if (msg) set(el.name, msg);
     });
@@ -129,7 +137,7 @@ HT.page((main) => {
         const cardDigits = digits(v("num"));
         checks.push(["cname", v("cname") ? "" : "Enter the name on the card."],
           ["num", cardDigits.length < 13 ? "Enter the full card number." : !luhn(cardDigits) ? "That card number has a typo. Check the digits." : ""],
-          ["exp", !v("exp") ? "Enter the expiry date, MM/YY." : !shape ? "Write the expiry as MM/YY, for example 08/28." : new Date(2000 + yy, mm) <= HT.today ? "That card has expired." : ""],
+          ["exp", !v("exp") ? "Enter the expiry date, MM/YY." : !/^\d{2}\/\d{2}$/.test(v("exp")) ? "Write the expiry as MM/YY, for example 08/28." : !shape ? "The month should be 01 to 12." : new Date(2000 + yy, mm) <= HT.today ? "That card has expired." : ""],
           ["cvc", /^\d{3,4}$/.test(v("cvc")) ? "" : "Enter the 3 or 4 digit code on the back."]);
       }
       if (f.elements.agree) checks.push(["agree", f.elements.agree.checked ? "" : "Tick the box to agree to the venue's rules."]);
@@ -183,19 +191,28 @@ HT.page((main) => {
     }
   });
   // another tab changed the cart: show what will really be bought
+  let seen = JSON.stringify(HT.state().cart);
   document.addEventListener("ht:change", (e) => {
-    if (!e.detail || !e.detail.remote || express) return;
+    const now = JSON.stringify(HT.state().cart);
+    if (!e.detail || !e.detail.remote || express) { seen = now; return; }
+    if (now === seen) return; // another tab saved something else: nothing to redraw
+    seen = now;
+    // keep what was typed, the error messages and where the keyboard was
+    const errs = [...main.querySelectorAll(".field-err")].map((p) => [p.id, p.textContent]), focusId = document.activeElement && document.activeElement.id;
     draw();
+    errs.forEach(([id, t]) => { const p = main.querySelector(`#${id}`); if (p && t) { p.textContent = t; main.querySelector(`[aria-describedby~="${id}"]`)?.setAttribute("aria-invalid", "true"); } });
+    if (focusId) main.querySelector(`#${focusId}`)?.focus({ preventScroll: true });
     HT.toast("Your cart changed in another tab. This page now shows it.");
   });
   // phones: the bottom bar hides while the summary's own button is on screen
   const watchDock = () => {
     const dock = main.querySelector(".cart-dock"), btn = main.querySelector("#go-pay");
-    if (!dock || !btn || !("IntersectionObserver" in window)) return;
-    new IntersectionObserver(([en]) => dock.classList.toggle("is-hidden", en.isIntersecting)).observe(btn);
-    document.body.style.setProperty("--dock", `${dock.offsetHeight}px`);
+    const setDock = (on) => document.body.style.setProperty("--dock", on && dock && getComputedStyle(dock).display !== "none" ? `${dock.offsetHeight}px` : "0px");
+    if (!dock || !btn || !("IntersectionObserver" in window)) { setDock(false); return; }
+    new IntersectionObserver(([en]) => { dock.classList.toggle("is-hidden", en.isIntersecting); setDock(!en.isIntersecting); }).observe(btn);
   };
   const drawAll = draw;
   draw = () => { drawAll(); watchDock(); };
   draw();
+  if (express) main.querySelector("#co input")?.focus({ preventScroll: true });
 });

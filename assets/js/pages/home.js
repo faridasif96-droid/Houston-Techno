@@ -168,7 +168,7 @@ HT.page((main) => {
           <img src="${e.img}" alt="" loading="lazy">
           <span class="ag-info"><strong>${esc(e.title)}</strong><span class="ag-where"><span class="ag-time-inline">${HT.time(e.start)} · </span>${esc(e.artist ? AR[e.artist].tag : GE[e.genre].name)} · ${esc(venueName(e.venue))}${D.venues[e.venue] ? `, ${esc(D.venues[e.venue].area)}` : ""}</span></span>
           <span class="ag-time">${HT.time(e.start)}</span>
-          <span class="ag-price">${e.price === 0 ? "Free" : money(e.price)}</span>
+          ${HT.orders.heldFor(e.id) ? `<span class="ag-price going">Going</span>` : `<span class="ag-price">${e.price === 0 ? "Free" : money(e.price)}</span>`}
         </a>${HT.heartBtn(e.id, e.title)}<a class="btn btn-outline btn-sm ag-buy" href="event.html?id=${e.id}" tabindex="-1" aria-hidden="true">Tickets</a></li>`).join("")}</ol>
       ${more > 0 ? `<a class="ag-more" href="events.html?from=${m.list[0].date}&to=${m.list[m.list.length - 1].date}&label=${encodeURIComponent(`${m.name}: ${m.range}`)}#upcoming">See all ${m.list.length} ${m.name.toLowerCase()} shows ${I.arrowR}</a>` : ""}`;
     ag.classList.remove("swap"); void ag.offsetWidth; ag.classList.add("swap");

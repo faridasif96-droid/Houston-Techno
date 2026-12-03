@@ -47,7 +47,7 @@ HT.page((main) => {
           <div class="field"><label for="f-email">Email address</label><input class="input" id="f-email" name="email" type="email" required value="${esc(s.profile.email)}" autocomplete="email" aria-describedby="e-email"><p class="field-err" id="e-email"></p></div>
           <div class="field full"><label for="f-bio">Bio <span class="opt">optional</span></label><textarea class="textarea" id="f-bio" name="bio" maxlength="200" aria-describedby="bio-n">${esc(s.profile.bio)}</textarea><p class="field-count" id="bio-n"></p><p class="sr-only" id="bio-live" role="status"></p></div>
         </div>
-        <div class="acc-save-row"><button class="btn btn-primary acc-save" type="submit">Save changes</button><p class="acc-dirty" id="acc-dirty" role="status"></p></div>
+        <div class="acc-save-row"><button class="btn btn-primary acc-save" type="submit">Save changes</button><p class="acc-dirty"><span id="acc-dirty" role="status"></span> <button type="button" class="link-btn" id="acc-discard" hidden>Discard</button></p></div>
       </form>`;
     },
     following: () => {
@@ -92,27 +92,38 @@ HT.page((main) => {
     if (cur === "profile") bindProfile();
     if (cur === "settings") bindSettings();
     history.replaceState(null, "", `#${cur}`);
-    main.querySelector(".acc-nav").setAttribute("aria-orientation", matchMedia("(max-width: 820px)").matches ? "horizontal" : "vertical");
+    placeLinks();
     document.title = `${tabs.find(([k]) => k === cur)[1]} — Account — Houston Techno`;
     if (focus) main.querySelector(`#tab-${cur}`).focus();
   }
 
-  let pdraft = {};
+  // phones and tablets: the tabs run across and the list links come after the panel (tabs, then their panel)
+  const stacked = matchMedia("(max-width: 1100px)");
+  function placeLinks() {
+    const nav = main.querySelector(".acc-nav"), links = main.querySelector(".acc-links");
+    nav.setAttribute("aria-orientation", stacked.matches ? "horizontal" : "vertical");
+    if (stacked.matches) pane.after(links); else nav.after(links);
+  }
+  stacked.addEventListener("change", placeLinks);
+  let pdraft = {}, erasing = false, inside = false;
   try { pdraft = JSON.parse(sessionStorage.getItem("ht:profile-draft") || "{}"); } catch (e) { pdraft = {}; }
   const keepDraft = () => { try { Object.keys(pdraft).length ? sessionStorage.setItem("ht:profile-draft", JSON.stringify(pdraft)) : sessionStorage.removeItem("ht:profile-draft"); } catch (e) { /* storage blocked */ } };
   const isDirty = () => Object.entries(pdraft).some(([k, v]) => (s.profile[k] || "") !== v);
-  window.addEventListener("beforeunload", (e) => { if (isDirty()) { e.preventDefault(); e.returnValue = ""; } });
+  document.addEventListener("click", (e) => { const a = e.target.closest("a[href]"); if (a && a.origin === location.origin) inside = true; }, true);
+  window.addEventListener("beforeunload", (e) => { if (!erasing && !inside && isDirty()) { e.preventDefault(); e.returnValue = ""; } inside = false; });
   function bindProfile() {
     const f = pane.querySelector("#pform"), bio = f.elements.bio, count = pane.querySelector("#bio-n");
     // unsaved edits survive switching tabs
     Object.entries(pdraft).forEach(([k, v]) => { if (f.elements[k]) f.elements[k].value = v; });
-    const dirtyLine = pane.querySelector("#acc-dirty");
-    const showDirty = () => { dirtyLine.innerHTML = isDirty() ? `Unsaved changes · <button type="button" class="link-btn" id="acc-discard">Discard</button>` : ""; };
+    const dirtyLine = pane.querySelector("#acc-dirty"), discard = pane.querySelector("#acc-discard");
+    let was = null;
+    const showDirty = () => { const d = isDirty(); if (d === was) return; was = d; dirtyLine.textContent = d ? "Unsaved changes ·" : ""; discard.hidden = !d; };
     f.addEventListener("input", (e) => { if (e.target.name) { pdraft[e.target.name] = e.target.value; keepDraft(); showDirty(); } });
     if (!pane.dataset.discardBound) pane.dataset.discardBound = "1", pane.addEventListener("click", (e) => {
       if (!e.target.closest("#acc-discard")) return;
+      const kept = { ...pdraft };
       pdraft = {}; keepDraft(); draw(); pane.querySelector("#f-name").focus();
-      HT.toast("Changes discarded");
+      HT.toast("Changes discarded", { label: "Undo", onClick: () => { pdraft = kept; keepDraft(); if (cur === "profile") draw(); return pane.querySelector("#f-name"); } });
     });
     showDirty();
     const live = pane.querySelector("#bio-live");
@@ -150,7 +161,8 @@ HT.page((main) => {
       if (await HT.confirmDialog({ title: "Erase everything on this device?", body: `${stakes}Your profile, cart, saved shows, follows and orders will be removed from this browser. Download your data first if you want a copy. This can't be undone.`, ok: "Erase data", danger: true })) {
         // an empty record, not a missing one: a missing record would bring the starter data back
         try { localStorage.setItem("houston-techno:v1", JSON.stringify({ cart: [], wishlist: [], orders: [], follows: [], recent: [], profile: { name: "", email: "", bio: "" }, prefs: {} })); } catch (err) {}
-        try { sessionStorage.setItem("ht:erased", "1"); } catch (err) {}
+        try { sessionStorage.setItem("ht:erased", "1"); sessionStorage.removeItem("ht:profile-draft"); } catch (err) {}
+        erasing = true; pdraft = {};
         location.href = "index.html";
       }
     });
@@ -168,7 +180,7 @@ HT.page((main) => {
   main.addEventListener("click", (e) => {
     const t = e.target.closest("[data-tab]"); if (t) { cur = t.dataset.tab; draw(); return; }
     const p = e.target.closest("[data-pref]");
-    if (p) { s.prefs[p.dataset.pref] = !s.prefs[p.dataset.pref]; HT.save(); p.setAttribute("aria-checked", s.prefs[p.dataset.pref]); const k = p.dataset.pref; HT.toast(s.prefs.newsletter ? "You'll get the Friday email" : "Friday email turned off", { label: "Undo", onClick: () => { s.prefs[k] = !s.prefs[k]; HT.save(); pane.querySelector(`[data-pref="${k}"]`)?.setAttribute("aria-checked", s.prefs[k]); } }); return; }
+    if (p) { s.prefs[p.dataset.pref] = !s.prefs[p.dataset.pref]; HT.save(); p.setAttribute("aria-checked", s.prefs[p.dataset.pref]); const k = p.dataset.pref; HT.toast(s.prefs.newsletter ? "You'll get the Friday email" : "Friday email turned off", { label: "Undo", onClick: () => { s.prefs[k] = !s.prefs[k]; HT.save(); const sw = pane.querySelector(`[data-pref="${k}"]`); sw?.setAttribute("aria-checked", s.prefs[k]); setTimeout(() => HT.toast(k === "newsletter" ? (s.prefs[k] ? "You'll get the Friday email" : "Friday email turned off") : "Setting put back"), 50); return sw; } }); return; }
     const g = e.target.closest("[data-gfollow]");
     if (g) {
       const id = g.dataset.gfollow, on = g.getAttribute("aria-pressed") !== "true";
@@ -177,6 +189,11 @@ HT.page((main) => {
       g.setAttribute("aria-pressed", on);
       HT.toast(on ? `Following ${GE[id].name}` : `Unfollowed ${GE[id].name}`, on ? null : { label: "Undo", onClick: () => { s.follows = [...follows().filter((x) => x !== id), id]; HT.save(); g.setAttribute("aria-pressed", "true"); } });
     }
+  });
+  document.addEventListener("ht:change", (e) => {
+    if (!e.detail || !e.detail.remote || isDirty() || pane.contains(document.activeElement)) return;
+    main.querySelector("#un").textContent = s.profile.name; main.querySelector("#ue").textContent = s.profile.email; main.querySelector("#av").textContent = initials();
+    draw();
   });
   draw();
 });

@@ -3,7 +3,7 @@ HT.page((main) => {
   const parts = [
     ["tickets", "Your tickets", `<p>Every ticket you buy is saved under <a href="orders.html">Tickets</a>, with your next show at the top. Open it on your phone at the door and staff will scan the barcode. There's nothing to print.</p><p>Buying for friends? Everyone can enter on the same order, so arrive together.</p>`],
     ["door", "At the door", `<p>Each show lists its venue's entry rules next to the tickets: the age limit, when doors open, and the bag policy. Bring a photo ID for any 18+ or 21+ show; your ticket alone won't get you in.</p>
-      <ul class="help-venues">${Object.values(HT.D.venues).filter((v) => v.entry).sort((a, b) => a.name.localeCompare(b.name)).map((v) => `<li><strong>${esc(v.name)}</strong><span>${esc(v.entry.age)} · doors ${v.entry.doorsBefore} min before · ${esc(v.entry.bags)}</span></li>`).join("")}</ul>`],
+      <details class="help-more"><summary>Entry rules by venue</summary><ul class="help-venues">${Object.entries(HT.D.venues).filter(([id, v]) => v.entry && HT.upcomingEvents().some((e) => e.venue === id)).map(([, v]) => v).sort((a, b) => a.name.localeCompare(b.name)).map((v) => `<li><strong>${esc(v.name)}</strong><span>${esc(v.entry.age)} · doors ${v.entry.doorsBefore} min before · ${esc(v.entry.bags)}</span></li>`).join("")}</ul></details>`],
     ["transfer", "Sending a ticket to a friend", `<p>Everyone on one order can go in together: arrive together and show the barcode once. If your group will arrive separately, <a href="#contact">tell us before the night</a> with your order number and we'll help.</p>`],
     ["lost-phone", "Lost or dead phone", `<p>Your tickets are saved in this browser, so a lost or flat phone means no barcode. Before the night, add the show to your calendar and keep a screenshot of the ticket. If something goes wrong on the night, <a href="#contact">contact us</a> with your order number and name, and we'll help where we can.</p>`],
     ["fees", "Fees", `<p>Paid tickets carry a ${money(FEE)} booking fee per ticket. Free events have no fee. The total on each event page already includes the fee, and the total at checkout is the total you're charged.</p>`],
@@ -16,9 +16,9 @@ HT.page((main) => {
         <div><button class="btn btn-primary" type="submit">Write the email</button></div>
         <div class="help-sent-wrap" role="status"></div>
       </form>`],
-    ["shortcuts", "Keyboard shortcuts", `<ul><li><kbd>/</kbd> jumps to the search box on the Search page.</li><li><kbd>Esc</kbd> clears the search box, and closes menus and dialogs.</li><li><kbd>Ctrl</kbd> + <kbd>Z</kbd> (or <kbd>⌘</kbd> + <kbd>Z</kbd> on a Mac) undoes the last removal while its message is on screen.</li><li>Arrow keys move between tabs, calendar days and search suggestions.</li></ul>`],
+    ["shortcuts", "Keyboard shortcuts", `<ul><li><kbd>/</kbd> jumps to the search box.</li><li><kbd>Esc</kbd> clears the search box, and closes menus and dialogs.</li><li><kbd>Ctrl</kbd> + <kbd>Z</kbd> (or <kbd>⌘</kbd> + <kbd>Z</kbd> on a Mac) undoes the last removal while its message is on screen.</li><li>Arrow keys move between tabs, calendar days and search suggestions.</li></ul>`],
     ["accessibility", "Accessibility", `<p>We want every page here to work with a keyboard, a screen reader and on any screen size. For a venue's step-free access, seating or quiet areas, <a href="#contact">ask us</a> and we'll find out. If something on this site doesn't work for you, <a href="#contact">tell us</a> and we'll fix it.</p>`],
-    ["privacy", "Privacy", `<p>Your cart, wishlist, orders and profile are kept in this browser on this device. They aren't sent anywhere else, and clearing your browser data removes them.</p><p>If you sign up for the Friday email, we use your address only to send it.</p>`],
+    ["privacy", "Privacy", `<p>Your cart, wishlist, orders and profile are kept in this browser on this device. They aren't sent anywhere else, and clearing your browser data removes them.</p><p>If you sign up for the Friday email, your address is kept with the rest of your data in this browser and used only for that email. This preview doesn't send email.</p>`],
     ["terms", "Terms", `<p>Tickets are for personal use and can't be resold above face value. Venues set their own entry rules, including age limits and bag policies, and can refuse entry. By buying a ticket you agree to the venue's rules for that night.</p>`],
   ];
   main.innerHTML = `
@@ -29,13 +29,18 @@ HT.page((main) => {
     </div>`;
   const f = main.querySelector("[data-contact]");
   const orderId = HT.qs("order"), order = orderId && HT.orders.all().find((o) => o.id === orderId);
+  const count = () => { main.querySelector("#c-msg-n").textContent = `${f.elements.msg.value.length} / 1500`; };
   if (order) {
     const shows = HT.orders.shows(order).map((x) => x.e.title).join(", ");
     f.elements.msg.value = `About order ${order.id} (${shows}): `;
     if (HT.state().profile.name) f.elements.name.value = HT.state().profile.name;
     if (HT.state().profile.email) f.elements.email.value = HT.state().profile.email;
+    count();
+    requestAnimationFrame(() => { const t = f.elements.msg; t.focus({ preventScroll: true }); t.setSelectionRange(t.value.length, t.value.length); });
+  } else if (orderId) {
+    f.insertAdjacentHTML("afterbegin", `<p class="help-note" role="status">We couldn't find order ${esc(orderId)} on this device. Write the order number in your message and we'll look it up.</p>`);
   }
-  f.elements.msg.addEventListener("input", (e) => { main.querySelector("#c-msg-n").textContent = `${e.target.value.length} / 1500`; });
+  f.elements.msg.addEventListener("input", count);
   // each problem shows under its own field; a valid message opens in the visitor's email app
   const set = (el, msg) => { el.setAttribute("aria-invalid", msg ? "true" : "false"); main.querySelector(`#e-${el.id}`).textContent = msg; return !msg; };
   f.addEventListener("input", (e) => { if (e.target.getAttribute("aria-invalid") === "true") set(e.target, ""); });

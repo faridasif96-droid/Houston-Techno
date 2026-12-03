@@ -6,8 +6,7 @@ HT.page((main) => {
   const soonest = D.artists.filter((a) => EV[a.id] && HT.isUpcoming(EV[a.id]) && !upNext.has(a.id)).sort((a, b) => HT.sortByDate(EV[a.id], EV[b.id]));
   const inMonth = soonest.filter((a) => (HT.parseDate(EV[a.id].date) - HT.today) / 864e5 <= 31).sort((a, b) => b.followers - a.followers);
   const star = inMonth[0] || soonest[0] || AR.sonicflux, starEv = EV[star.id];
-  const rising = HT.risingArtists(4); // the same list the home page shows
-  const residentOf = Object.fromEntries(D.residents.filter((r) => EV[r.artist] && venueName(EV[r.artist].venue) === r.venue).map((r) => [r.artist, r.venue]));
+  const rising = HT.risingArtists(4);
   const k = (n) => `${(n / 1000).toFixed(1)}k`;
   const day = (iso) => fmt(iso, { weekday: "short", month: "short", day: "numeric" });
 
@@ -28,11 +27,11 @@ HT.page((main) => {
       <div class="hero-copy">
         <span class="badge badge-solid">Featured artist</span>
         <h2 class="ar-hero-h">${esc(star.name)}</h2>
-        <p>${esc(star.bio)}${residentOf[star.id] ? ` Resident at ${esc(residentOf[star.id])}.` : ""}</p>
+        <p>${esc(star.bio)}</p>
         <p class="ar-next"><strong>Next show ${until(starEv.date)}</strong> · ${day(starEv.date)} · ${esc(venueName(starEv.venue))}</p>
         <div class="ar-hero-actions">
-          <a class="btn btn-primary btn-lg" href="event.html?id=${star.id}">Get tickets · ${money(starEv.price)}</a>
-          <button class="ar-play" type="button" data-sound="${star.genre}" aria-pressed="false"><span class="ar-play-icon" aria-hidden="true"><svg class="i-play" viewBox="0 0 24 24" width="16" height="16"><path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg><span class="ar-eq"><i></i><i></i><i></i></span></span><span class="ar-play-label">Hear ${esc(GE[star.genre].name)}</span></button>
+          ${HT.orders.heldFor(star.id) ? `<a class="btn btn-primary btn-lg" href="orders.html#t-${star.id}">You're going · ${HT.orders.heldFor(star.id)}</a>` : `<a class="btn btn-primary btn-lg" href="event.html?id=${star.id}">Get tickets · ${starEv.price === 0 ? "Free" : money(starEv.price)}</a>`}
+          <button class="ar-play" type="button" data-sound="${star.genre}" aria-pressed="false"><span class="ar-play-icon" aria-hidden="true"><svg class="i-play" viewBox="0 0 24 24" width="16" height="16"><path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg><span class="ar-eq"><i></i><i></i><i></i></span></span><span class="ar-play-label">Hear<span class="ar-play-g"> ${esc(GE[star.genre].name)}</span></span></button>
           ${followBtn(star, "ar-follow-lg")}
         </div>
       </div>
@@ -47,7 +46,7 @@ HT.page((main) => {
             <div class="ar-rc-top"><span class="ar-tag">${esc(a.tag)}</span><span class="ar-growth">+${r.growth}% this month</span></div>
             <h3><a class="ar-rc-link" href="event.html?id=${a.id}">${esc(a.name)}</a></h3>
             <p class="ar-why">${esc(r.reasons[0][1])}</p>
-            <span class="ar-rc-next">${day(e.date)} · ${esc(venueName(e.venue))}</span>
+            <span class="ar-rc-next">${HT.orders.heldFor(a.id) ? `<span class="going">You're going</span> · ` : ""}${day(e.date)} · ${esc(venueName(e.venue))}</span>
           </div>
         </li>`; }).join("")}
       </ol></div>
@@ -75,16 +74,16 @@ HT.page((main) => {
   const syncURL = () => { const p = new URLSearchParams(); if (filter !== "all") p.set("filter", filter); if (sort !== "next") p.set("sort", sort); history.replaceState(null, "", (p.toString() ? `?${p}` : location.pathname) + location.hash); };
 
   function tile(a, size, span = 0) {
-    const e = EV[a.id], g = GE[a.genre], res = residentOf[a.id];
+    const e = EV[a.id], g = GE[a.genre], up = e && HT.isUpcoming(e), going = up && HT.orders.heldFor(a.id);
     // the artist's own style first; the genre filter it sits under when the two differ
     const style = a.tag === g.name ? esc(a.tag) : `${esc(a.tag)} <span class="ax-in">· ${esc(g.name)}</span>`;
-    const when = e && HT.isUpcoming(e) ? `${day(e.date)} · ${esc(venueName(e.venue))}` : "No show announced";
+    const when = up ? `${going ? "You're going · " : ""}${day(e.date)} · ${esc(venueName(e.venue))}` : "No show announced";
     return `<li class="ax-tile${size ? ` ${size}` : ""}"${span ? ` style="grid-column: span ${span}"` : ""}>
       <img src="${a.img}" alt="" loading="lazy">
       ${followBtn(a, "ar-follow-sm")}
       <div class="ax-cap">
-        <span class="ax-style">${style}${res ? ` <span class="ax-res">· Resident, ${esc(res)}</span>` : ""}</span>
-        <a class="ax-name" href="event.html?id=${a.id}" aria-label="${esc(a.name)}, ${esc(a.tag)}, next show ${esc(e ? `${day(e.date)} at ${venueName(e.venue)}` : "not announced")}">${esc(a.name)}</a>
+        <span class="ax-style">${style}</span>
+        <a class="ax-name" href="event.html?id=${a.id}" aria-label="${esc(a.name)}, ${esc(a.tag)}, ${esc(up ? `${going ? "you're going, " : "next show "}${day(e.date)} at ${venueName(e.venue)}` : "no show announced")}">${esc(a.name)}</a>
         ${size ? `<p class="ax-bio">${esc(a.bio)}</p>` : ""}
         <span class="ax-when">${when}</span>
       </div>
@@ -117,8 +116,9 @@ HT.page((main) => {
     const plan = bigPlan(list.length);
     const cols = parseInt(getComputedStyle(roster).getPropertyValue("--cols")) || 4, phone = cols === 2;
     const cells = list.length + [...plan.values()].length * (phone ? 1 : 3), gap = cells % cols ? cols - (cells % cols) : 0;
-    roster.innerHTML = list.length ? list.map((a, i) => tile(a, plan.get(i) || "", i === list.length - 1 && gap && !plan.has(i) ? gap + 1 : 0)).join("")
-      : `<li class="ax-empty">${filter === "following" ? "You're not following anyone yet. Tap Follow on any artist to keep them here." : "No artists in this genre yet."}</li>`;
+    const stretch = gap === 1 && list.length > cols; // a single gap: the last tile takes two columns; otherwise the row just ends
+    roster.innerHTML = list.length ? list.map((a, i) => tile(a, plan.get(i) || "", i === list.length - 1 && stretch && !plan.has(i) ? 2 : 0)).join("")
+      : `<li class="empty empty-inline">${filter === "following" ? "You're not following anyone yet. Tap Follow on any artist to keep them here." : "No artists in this genre yet."}</li>`;
     main.querySelectorAll("[data-f]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.f === filter));
   }
 

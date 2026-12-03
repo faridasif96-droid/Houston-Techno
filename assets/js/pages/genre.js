@@ -2,6 +2,8 @@
 HT.page((main) => {
   const { D, GE, esc, eventRow, artistCard, upcomingEvents, I } = HT;
   const g = GE[HT.qs("g")];
+  // "techno" is a family, not one genre: show all of it
+  if (!g && (HT.qs("g") || "").toLowerCase() === "techno") { location.replace("search.html?q=techno"); return; }
   if (!g) {
     document.title = "Genre not found — Houston Techno";
     main.innerHTML = `<div class="page"><div class="nf"><h1 class="page-title">Genre not found</h1><p>There's no genre at this link.${(() => { const q = (HT.qs("g") || "").replace(/[-_]+/g, " ").trim(), m = q && HT.searchAll(q).genres[0]; return m ? ` Did you mean <a class="sx-sug" href="genre.html?g=${m.id}">${m.name}</a>?` : ""; })()} Or pick one of the six:</p>

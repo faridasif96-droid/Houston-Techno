@@ -61,7 +61,7 @@ HT.page((main) => {
 
   const grid = main.querySelector("#grid"), more = main.querySelector("#more"), meta = main.querySelector(".results-meta"), count = main.querySelector("#count");
   const sel = (k) => main.querySelector(`[data-${k}]`);
-  // a batch is two full rows, whatever the column count (one column: six cards)
+  // a batch is two full rows, whatever the column count (one column: ten cards)
   const phone = matchMedia("(max-width: 820px)");
   const cols = () => { const g = grid.querySelector(".event-grid"); const n = g ? getComputedStyle(g).gridTemplateColumns.split(" ").filter(Boolean).length : 0; return n || (phone.matches ? 1 : Math.max(1, Math.floor((grid.clientWidth + 24) / (280 + 24)))); };
   const batch = () => (cols() > 1 ? cols() * 2 : 10);
@@ -103,6 +103,7 @@ HT.page((main) => {
   let gmap = new Map();
   function planGroups(list) {
     gmap = new Map();
+    if (st.when === "weekend" || st.when === "week") { const lab = WHEN.find(([k]) => k === st.when)[1]; list.forEach((e) => gmap.set(e.id, lab)); return; }
     const runs = [];
     list.forEach((e) => { const k = rawGroup(e), r = runs[runs.length - 1]; if (r && r.k === k) r.items.push(e); else runs.push({ k, items: [e] }); });
     // a thin "This week" joins the rest of the month ("This month")

@@ -251,12 +251,6 @@
     { id: "underground", name: "Underground Classics", img: img("a-echowave"), match: (e) => ["industrial", "dnb", "minimal"].includes(e.genre) },
   ];
 
-  const residents = [
-    { artist: "sonicflux", venue: "Warehouse Live", tag: "Techno" },
-    { artist: "cyberpulse", venue: "Stereo Live", tag: "Industrial" },
-    { artist: "djzane", venue: "White Oak Music Hall", tag: "Minimal" },
-  ];
-
   // Seeded demo state (first visit only).
   // Momentum for up-and-coming artists: follower growth over the last 30 days, monthly plays,
   // and the reasons they're breaking through (kind: release | show | buzz).
@@ -299,5 +293,5 @@
     { id: "HT-98590", items: [{ eventId: "kinetik", qty: 1, tier: "ga" }], status: "cancelled", placed: "2026-02-10", eventDate: "2026-03-14" },
   ];
 
-  window.HT_DATA = { venues, trendingVenues, genres, artists, events, collections, residents, rising, seedWishlist, seedOrders, img };
+  window.HT_DATA = { venues, trendingVenues, genres, artists, events, collections, rising, seedWishlist, seedOrders, img };
 })();

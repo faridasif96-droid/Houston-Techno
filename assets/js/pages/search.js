@@ -90,11 +90,13 @@ HT.page((main) => {
   function venueView() {
     const v = D.venues[venue], list = showsAt(venue);
     document.title = `${v.name} — Houston Techno`;
+    main.querySelector(".page-title").textContent = v.name;
     tabsWrap.innerHTML = "";
+    const r = v.entry, rules = r ? `${r.age}${r.age === "All ages" ? "" : " · photo ID"} · doors ${r.doorsBefore} min before the show · ${r.bags.charAt(0).toLowerCase() + r.bags.slice(1)}` : "";
     results.innerHTML = `<div class="sx-venue">
-      <div class="sx-venue-head"><div><span class="sx-h">Venue · ${esc(v.area)}</span><h2 class="section-title">${esc(v.name)}</h2></div>
+      <div class="sx-venue-head"><div><span class="sx-h">Venue · ${esc(v.area)}</span><h2 class="section-title">${list.length} show${list.length === 1 ? "" : "s"} coming up</h2>${rules ? `<p class="sx-rules">${esc(rules)} · <a href="help.html#door">At the door</a></p>` : ""}</div>
         <div class="sx-venue-links"><a class="link-arrow" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v.name + " Houston TX")}" target="_blank" rel="noopener">Directions ${I.arrowR}</a><a class="link-arrow" href="search.html" data-back>Back to search</a></div></div>
-      ${list.length ? `<div class="event-grid">${list.map(card).join("")}</div>` : `<div class="empty"><h3>No shows announced at ${esc(v.name)} yet</h3></div>`}
+      ${list.length ? `<div class="event-grid sx-at-venue">${list.map((e) => card(e).replace(` · ${esc(HT.venueName(e.venue))}`, "")).join("")}</div>` : `<div class="empty"><h3>No shows announced at ${esc(v.name)} yet</h3></div>`}
     </div>`;
     say(`${list.length} show${list.length === 1 ? "" : "s"} at ${v.name}`);
   }
@@ -102,6 +104,7 @@ HT.page((main) => {
   function draw() {
     clear.classList.toggle("show", !!q);
     drawRecent();
+    main.querySelector(".page-title").textContent = venue ? D.venues[venue].name : "Search";
     if (venue) { results.removeAttribute("role"); results.removeAttribute("aria-labelledby"); return venueView(); }
     const term = q.trim();
     document.title = term ? `“${term}” — Search — Houston Techno` : "Search — Houston Techno";
@@ -179,6 +182,8 @@ HT.page((main) => {
   });
   input.addEventListener("keydown", (e) => { if (e.key === "Escape" && input.value) { e.preventDefault(); input.value = q = ""; venue = ""; draw(); sync(); } });
   results.addEventListener("click", (e) => { if (e.target.closest("a") && q.trim()) remember(q); });
-  if (q) remember(q);
+  const nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+  const ownSearch = document.referrer && new URL(document.referrer).origin === location.origin && (!nav || nav.type === "navigate");
+  if (q && ownSearch) remember(q);
   draw();
 });

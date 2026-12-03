@@ -33,7 +33,7 @@ HT.page((main) => {
           <div class="row"><div><span class="label">Venue</span><div class="v">${esc(venueName(e.venue))}${D_area(e)}</div></div><a class="link-arrow" style="align-self:flex-end" target="_blank" rel="noopener" href="${HT.mapsUrl(e)}">Directions ${I.arrowR}</a></div>
           ${HT.entryOf(e) ? `<p class="ev-entry"><span class="label">Entry</span> ${esc(HT.entryOf(e))} · <a href="help.html#door">At the door</a></p>` : ""}
           ${held ? `<a class="ev-going" href="orders.html#t-${e.id}"><span>You're going · ${held} ${free ? "spot" : "ticket"}${held === 1 ? "" : "s"}</span><span class="link-arrow">Your ticket${held === 1 ? "" : "s"} ${I.arrowR}</span></a>` : ""}
-          ${past ? `<div class="row"><p class="muted">This show has ended.</p></div>` : free && held ? `<p class="ev-facts">You've reserved ${held === 1 ? "a spot" : `${held} spots`}. Bringing more people? <a href="help.html#contact">Ask us</a>.</p>` : free ? `
+          ${past ? `<div class="row"><p class="muted">This show has ended.</p></div>` : free && held ? `<p class="ev-facts">You've reserved ${held === 1 ? "a spot" : `${held} spots`}. Bringing more people? <a href="help.html#contact">Ask us</a>.</p><button type="button" class="btn btn-ghost btn-sm" id="release">Can't make it? Release ${held === 1 ? "your spot" : "your spots"}</button>` : free ? `
           <div class="qty-tier">
             <span class="label">Free entry · reserve a spot</span>
             <div class="ev-qty-row"><span class="label">Spots</span>
@@ -61,13 +61,14 @@ HT.page((main) => {
         <div class="about"><span class="label">About the show</span><p>${esc(e.about)}</p></div>
       </div>
     </div>
-    ${past ? "" : `<div class="ev-sticky"><div><strong>${free ? "Free" : `From ${money(tierPrice(e, "ga"))}`}</strong><span>${when} · ${HT.time(e.start)}</span></div><button type="button" class="btn btn-primary" data-jump>${free ? "Reserve" : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></button></div>`}
+    ${past ? "" : `<div class="ev-sticky"><div><strong>${free ? "Free" : `From ${money(tierPrice(e, "ga"))}`}</strong><span>${when} · ${HT.time(e.start)}</span></div><button type="button" class="btn btn-primary" data-jump>${free ? (held ? "You're going" : "Reserve") : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></button></div>`}
     ${related.length ? `<section class="section"><div class="section-head" data-reveal><h2 class="section-title">More ${g.name}</h2><a class="link-arrow" href="genre.html?g=${g.id}">${g.name} page ${I.arrowR}</a></div><div class="event-grid ev-related" data-stagger>${related.map((x) => eventCard(x, { buy: true, venue: true })).join("")}</div></section>` : ""}`;
   // "More <genre>" shows the genre it's about on each card
   main.querySelectorAll(".section .event-card .badge").forEach((b) => (b.textContent = g.name));
 
   function D_area(ev) { const v = HT.D.venues[ev.venue]; return v && v.area ? `, ${esc(v.area)}` : ", Houston"; }
 
+  main.querySelector("#release")?.addEventListener("click", () => HT.releaseSpots(e.id, () => location.reload()));
   if (past || (free && held)) return;
   const out = main.querySelector(".qty output"), minus = main.querySelector('[data-q="-1"]'), plus = main.querySelector('[data-q="1"]'), total = main.querySelector("#total");
   const atLimit = () => !free && room() === 0;
@@ -75,8 +76,12 @@ HT.page((main) => {
     const box = main.querySelector(".qty-tier"), inCart = HT.cart.held(e.id);
     box.querySelector(".ev-limit")?.remove();
     main.querySelectorAll("#add, #buy").forEach((b) => (b.disabled = atLimit()));
+    // at the limit there's nothing to choose: the stepper and total step aside, the phone bar points to the cart
+    box.classList.toggle("at-limit", atLimit()); main.querySelector(".buy-row").classList.toggle("at-limit", atLimit());
+    const jump = main.querySelector("[data-jump]");
+    if (jump) jump.firstChild.textContent = atLimit() ? (HT.cart.held(e.id) ? "View cart" : "Your tickets") : free ? "Reserve" : "Get tickets";
     if (!atLimit()) { if (inCart) box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status">${inCart} already in your cart. <a href="cart.html">View cart</a></p>`); return; }
-    box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status">You have ${[held && `${held} ticket${held === 1 ? "" : "s"}`, inCart && `${inCart} in your cart`].filter(Boolean).join(" and ")}. 10 is the most per show. <a href="cart.html">View cart</a></p>`);
+    box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status" tabindex="-1">You have ${[held && `${held} ticket${held === 1 ? "" : "s"}`, inCart && `${inCart} in your cart`].filter(Boolean).join(" and ")}. 10 is the most per show. <a href="cart.html">View cart</a></p>`);
   };
   const update = () => {
     limitNote();
@@ -105,6 +110,7 @@ HT.page((main) => {
       if (!n) HT.toast(`You already have 10 tickets for ${e.title} in your cart, the most per show`, { href: "cart.html", label: "View cart" });
       else HT.toast(n < qty ? `${n} × ${label} added. 10 is the most per show` : `${n} × ${label} for ${e.title} added to your cart`, { href: "cart.html", label: "View cart" });
       qty = 1; update();
+      if (atLimit()) main.querySelector(".ev-limit")?.focus();
     });
     // buy now: a checkout for just this show; anything already in the cart stays there
     main.querySelector("#buy").addEventListener("click", () => { location.href = `cart.html?buy=${e.id}&tier=${tier}&qty=${qty}`; });
@@ -120,6 +126,7 @@ HT.page((main) => {
   show(false);
   new IntersectionObserver(([en]) => show(!en.isIntersecting && en.boundingClientRect.top > 0), { threshold: 0 }).observe(box);
   sticky.querySelector("[data-jump]").addEventListener("click", () => {
+    if (atLimit()) { location.href = HT.cart.held(e.id) ? "cart.html" : `orders.html#t-${e.id}`; return; }
     box.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     (main.querySelector('[data-tier][aria-pressed="true"]') || main.querySelector("#reserve")).focus({ preventScroll: true });
   });

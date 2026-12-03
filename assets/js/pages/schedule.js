@@ -36,8 +36,7 @@ HT.page((main) => {
     <div class="sc-head">
       <div><h1 class="page-title">Schedule</h1><p class="page-lede">Every show on sale, month by month.</p></div>
     </div>
-    <section class="sc-next" id="next" aria-label="Next show"></section>
-
+    <div class="sc-body">
     <div class="sc-controls">
       <div class="sc-months">
         <button class="round-btn" type="button" data-step="-1" aria-label="Previous month">${I.chevL}</button>
@@ -73,10 +72,12 @@ HT.page((main) => {
       </div>
       <div class="sc-list" id="list"></div>
     </div>
+    </div>
+    <section class="sc-next" id="next" aria-label="Next show"></section>
 
     <section class="panel sc-export" aria-labelledby="export-title">
       <h2 id="export-title">Every show in your calendar</h2>
-      <p class="muted">Download every show on sale as one calendar file for Apple Calendar, Google Calendar or Outlook, in Houston time. It's a snapshot: download it again to pick up shows added later. For a single night with a reminder, use the calendar button on that show.</p>
+      <p class="muted">Every show on sale in one calendar file, in Houston time.</p>
       <div class="chip-row"><button class="btn btn-outline btn-sm" type="button" id="ics">Download all ${all.length} shows (.ics)</button></div>
     </section>`;
 

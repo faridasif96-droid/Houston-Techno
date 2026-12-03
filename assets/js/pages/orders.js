@@ -33,6 +33,7 @@ HT.page((main) => {
           <div class="tk-next-actions">
             <button type="button" class="btn btn-outline btn-sm" data-cal="${next.s.eventId}">${I.calendar} Add to calendar</button>
             <a class="btn btn-outline btn-sm" href="${HT.mapsUrl(next.s.e)}" target="_blank" rel="noopener">${I.pin} Directions</a>
+            ${next.s.e.price === 0 ? `<button type="button" class="btn btn-ghost btn-sm" data-release="${next.s.eventId}">Release ${next.qty === 1 ? "your spot" : "your spots"}</button>` : ""}
           </div>
         </div>
         <div class="tk-stubs">${next.parts.map((x) => HT.ticketStub(x.o, x.s, { h: "h3" })).join("")}</div>
@@ -50,7 +51,7 @@ HT.page((main) => {
   function until(e) {
     const n = Math.round((HT.parseDate(e.date) - HT.today) / 864e5);
     const rel = n <= 0 ? "Tonight" : n === 1 ? "Tomorrow" : n < 14 ? `In ${n} days` : n < 60 ? `In ${Math.round(n / 7)} weeks` : `In ${Math.round(n / 30.4)} months`;
-    return `${rel} · ${HT.time(e.start)}`;
+    return n < 14 ? `${rel} · <span class="nowrap">${HT.time(e.start)}</span>` : rel;
   }
   function showRow({ s, parts, qty, key }) {
     const e = s.e, isOpen = open === key;
@@ -71,14 +72,14 @@ HT.page((main) => {
       <div class="order-main">
         <span class="thumb media" aria-hidden="true"><img src="${e.img}" alt=""></span>
         <div class="info"><h3>${esc(e.title)}${shows.length > 1 ? ` <span class="more">and ${shows.length - 1} more show${shows.length > 2 ? "s" : ""}</span>` : ""}</h3><div class="sub2">${when(HT.orders.dateOf(o))} · ${esc(venueName(e.venue))}</div></div>
-        <div class="st"><span class="pill-status ${st}">${label}</span><span>${n} ticket${n === 1 ? "" : "s"}</span></div>
+        <div class="st"><span class="pill-status ${st}">${label}</span><span>${n} ${amount === 0 ? "spot" : "ticket"}${n === 1 ? "" : "s"}</span></div>
         <div class="amt"><strong>${amount === 0 ? "Free" : st === "cancelled" ? `<span class="refunded">Refunded</span> ${money(amount)}` : money(amount)}</strong><button type="button" data-toggle aria-expanded="${isOpen}" aria-controls="od-${o.id}">${isOpen ? "Hide receipt" : "Receipt"}</button></div>
       </div>
       <div class="order-detail" id="od-${o.id}"${isOpen ? "" : " inert"}><div><div class="inner">
         <div><span class="label">Order</span><div>${esc(o.id)}</div></div>
         <div><span class="label">Placed</span><div>${when(o.placed)}</div></div>
-        <div><span class="label">Tickets</span><div>${shows.map((x) => `${x.qty} × ${esc(x.e.title)}`).join(", ")}</div></div>
-        <div><span class="label">${st === "cancelled" ? "Refunded" : "Paid"}</span><div>${money(amount)}</div></div>
+        <div><span class="label">${amount === 0 ? "Spots" : "Tickets"}</span><div>${shows.map((x) => `${x.qty} × ${esc(x.e.title)}`).join(", ")}</div></div>
+        ${amount === 0 ? "" : `<div><span class="label">${st === "cancelled" ? "Refunded" : "Paid"}</span><div>${money(amount)}</div></div>`}
       </div></div></div>
     </article>`;
   }
@@ -91,18 +92,7 @@ HT.page((main) => {
     // a free reservation can be released (and the release undone)
     const rel = e.target.closest("[data-release]");
     if (rel) {
-      const id = rel.dataset.release, ev = HT.EV[id];
-      HT.confirmDialog({ title: `Release your spots for ${ev.title}?`, body: "They go back to the venue so someone else can come. You can reserve again later if there's room.", ok: "Release spots", danger: true }).then((yes) => {
-        if (!yes) return;
-        const st = HT.state(), before = JSON.stringify(st.orders);
-        st.orders.forEach((o) => {
-          if (o.status !== "upcoming" || !o.items.some((i) => i.eventId === id)) return;
-          if (o.items.every((i) => i.eventId === id)) o.status = "cancelled"; // the whole order was this show: it shows under Past as released
-          else o.items = o.items.filter((i) => i.eventId !== id);
-        });
-        HT.save(); open = null; draw();
-        HT.toast(`Spots for ${ev.title} released`, { label: "Undo", onClick: () => { HT.state().orders = JSON.parse(before); HT.save(); draw(); } });
-      });
+      HT.releaseSpots(rel.dataset.release, () => { open = null; draw(); });
       return;
     }
     const c = e.target.closest("[data-cal]");
