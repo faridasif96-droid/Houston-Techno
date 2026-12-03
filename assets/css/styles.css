@@ -2053,3 +2053,5 @@ kbd, .toast-kbd { font-family: var(--font-body); font-size: var(--fs-xs); paddin
 .top-row .back-btn { order: -1; margin-left: 0; }
 /* Reduction: Winter Edition photo is portrait; in wide frames keep the lit stage and the crowd */
 img[src*="e-reduction"] { object-position: 72% 74%; }
+/* Synth photo is portrait with the face right of centre: keep the face in wide crops */
+img[src*="a-synth"] { object-position: 62% 40%; }
