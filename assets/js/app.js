@@ -15,6 +15,7 @@
     heartSm: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.5-9.3C1 7.6 3.4 4 7 4c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.6 0 6 3.6 4.5 7.2-2 4.7-9.5 9.3-9.5 9.3Z" stroke-linejoin="round"/></svg>',
     ticket: '<svg viewBox="0 0 36 24" aria-hidden="true"><path fill="currentColor" d="M4 0a4 4 0 0 0-4 4v4c0 .55.462.981.981 1.163a2.997 2.997 0 0 1 0 5.674C.462 15.019 0 15.45 0 16v4a4 4 0 0 0 4 4h28a4 4 0 0 0 4-4v-4c0-.55-.463-.981-.981-1.163a2.997 2.997 0 0 1 0-5.674C35.537 8.981 36 8.55 36 8V4a4 4 0 0 0-4-4H4Zm4 7v10a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1ZM6 6a2 2 0 0 1 2-2h20a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6Z"/></svg>',
     user: '<svg viewBox="0 0 28 32" aria-hidden="true"><path fill="currentColor" d="M19 8a5 5 0 1 0-10 0 5 5 0 0 0 10 0ZM6 8a8 8 0 1 1 16 0A8 8 0 0 1 6 8Zm-2.919 21h21.838c-.556-3.956-3.956-7-8.063-7h-5.712c-4.106 0-7.507 3.044-8.063 7ZM0 30.144C0 23.987 4.988 19 11.144 19h5.712C23.013 19 28 23.987 28 30.144A1.856 1.856 0 0 1 26.144 32H1.856A1.856 1.856 0 0 1 0 30.144Z"/></svg>',
+    calendar: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4m8-4v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
     home: '<svg viewBox="0 0 30 30" aria-hidden="true"><path fill="currentColor" d="M15 1.5c.43 0 .85.15 1.18.43l11.5 9.6c.43.36.69.9.69 1.47V26a2.5 2.5 0 0 1-2.5 2.5H19a1.5 1.5 0 0 1-1.5-1.5v-7h-5v7a1.5 1.5 0 0 1-1.5 1.5H4.13A2.5 2.5 0 0 1 1.63 26V13c0-.57.26-1.1.69-1.47l11.5-9.6c.33-.28.75-.43 1.18-.43Zm0 3.42L4.63 13.6v11.9H9.5v-7A1.5 1.5 0 0 1 11 17h8a1.5 1.5 0 0 1 1.5 1.5v7h4.87V13.6L15 4.92Z"/></svg>',
     pin: '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M13.33 6.67c0 3.33-3.69 6.8-4.93 7.87a.67.67 0 0 1-.8 0C6.36 13.47 2.67 10 2.67 6.67a5.33 5.33 0 0 1 10.66 0Z" fill="none" stroke="#FF7E7E" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="6.67" r="2" fill="none" stroke="#FF7E7E" stroke-width="1.8"/></svg>',
     arrowR: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8h10m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -96,6 +97,15 @@
       save();
       return id;
     },
+    // the order's shows, soonest first, and the date that decides where it sorts
+    shows(o) { return o.items.map((i) => ({ ...i, e: EV[i.eventId] })).sort((a, b) => sortByDate(a.e, b.e)); },
+    dateOf(o) { return o.eventDate || orders.shows(o)[0].e.date; },
+    tickets(o) { return o.items.reduce((s, i) => s + i.qty, 0); },
+    // upcoming orders by their next show; past ones newest first
+    upcoming() { return orders.all().filter((o) => o.status === "upcoming").sort((a, b) => parseDate(orders.dateOf(a)) - parseDate(orders.dateOf(b))); },
+    past() { return orders.all().filter((o) => o.status !== "upcoming").sort((a, b) => parseDate(orders.dateOf(b)) - parseDate(orders.dateOf(a))); },
+    // how many tickets you hold for a show
+    heldFor(id) { return orders.all().filter((o) => o.status === "upcoming").reduce((s, o) => s + o.items.filter((i) => i.eventId === id).reduce((t, i) => t + i.qty, 0), 0); },
     total(o) { return o.total ?? o.items.reduce((s, i) => { const e = EV[i.eventId]; return s + tierPrice(e, i.tier) * i.qty + lineFee(e, i.qty); }, 0); },
   };
 
@@ -106,10 +116,13 @@
     if (!wrap) { wrap = document.createElement("div"); wrap.className = "toast-wrap"; wrap.setAttribute("role", "status"); wrap.setAttribute("aria-live", "polite"); document.body.appendChild(wrap); }
     const t = document.createElement("div");
     t.className = "toast";
-    t.innerHTML = `<span class="dot"></span><span>${esc(msg)}</span>${link ? `<a href="${link.href}">${esc(link.label)}</a>` : ""}`;
+    t.innerHTML = `<span class="dot"></span><span>${esc(msg)}</span>${link ? (link.onClick ? `<button type="button">${esc(link.label)}</button>` : `<a href="${link.href}">${esc(link.label)}</a>`) : ""}`;
     wrap.appendChild(t);
     while (wrap.children.length > 3) wrap.firstElementChild.remove();
-    setTimeout(() => { t.classList.add("out"); t.addEventListener("animationend", () => t.remove(), { once: true }); }, 3200);
+    const out = () => { if (t.classList.contains("out")) return; t.classList.add("out"); t.addEventListener("animationend", () => t.remove(), { once: true }); };
+    if (link && link.onClick) t.querySelector("button").addEventListener("click", () => { link.onClick(); out(); });
+    // an action stays a little longer, so there's time to reach it
+    setTimeout(out, link && link.onClick ? 6000 : 3200);
   }
   function confirmDialog({ title, body, ok = "Confirm", danger = false }) {
     return new Promise((res) => {
@@ -146,25 +159,133 @@
         <div class="row"><${opts.h || "h3"}><a class="card-link" href="event.html?id=${e.id}">${esc(e.title)}</a></${opts.h || "h3"}><span class="date">${(opts.rel && relDay(e.date)) || `${fmt(e.date, { weekday: "short" })}, ${fmtShort(e.date)}`}</span></div>
         ${opts.venue ? `<p class="desc" style="-webkit-line-clamp:1"><span class="card-time">${e.start}</span> · ${esc(e.artist ? e.subtitle + " · " : "")}${esc(venueName(e.venue))}</p>` : `<p class="desc">${esc(e.blurb)}</p>`}
         ${opts.quiet ? `<div class="foot"><span class="price">${e.price === 0 ? "Free" : money(e.price)}</span><span class="card-go" aria-hidden="true">${I.arrowR}</span></div>` : ""}
-        ${opts.buy ? `<div class="foot"><span class="price">${money(e.price)}</span><a class="btn btn-primary btn-sm" href="event.html?id=${e.id}">${e.price === 0 ? "Reserve" : "Get tickets"}</a></div>` : ""}
+        ${opts.buy ? (opts.going ? `<div class="foot"><span class="going">You're going · ${opts.going} ticket${opts.going === 1 ? "" : "s"}</span><a class="btn btn-outline btn-sm" href="orders.html">Your ticket</a></div>` : `<div class="foot"><span class="price">${e.price === 0 ? "Free" : money(e.price)}</span><a class="btn btn-primary btn-sm" href="event.html?id=${e.id}">${e.price === 0 ? "Reserve" : "Get tickets"}</a></div>`) : ""}
       </div>
     </article>`;
   }
+  const seatOf = (e, tier) => (e.price === 0 ? "RSVP · Floor" : tier === "vip" ? "VIP · Lounge" : "General admission");
+  function ticketStub(o, it, opts = {}) {
+    const e = EV[it.eventId];
+    let seed = [...(o.id + it.eventId)].reduce((n, c) => n + c.charCodeAt(0), 0);
+    const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+    // bars rise and fall like a waveform: a slow swell with a kick every few bars
+    const bars = Array.from({ length: 64 }, (_, i) => { const env = 0.35 + 0.65 * Math.abs(Math.sin(i / 64 * Math.PI * 3)), kick = i % 8 === 0 ? 1 : 0.55 + rnd() * 0.45; return `<i style="width:${1 + Math.round(rnd() * 3)}px;height:${Math.round(Math.max(18, env * kick * 100))}%;animation-delay:${0.6 + i * 0.008}s"></i>`; }).join("");
+    return `<article class="ticket">
+      <div class="media"><img src="${e.img}" alt=""></div>
+      <div class="tb">
+        <span class="k">${fmt(e.date, { weekday: "long", month: "long", day: "numeric" })} · ${e.start}</span>
+        <${opts.h || "h3"} class="nm">${esc(e.title)}</${opts.h || "h3"}>
+        <div class="grid">
+          <div><span class="label">Venue</span><strong>${esc(venueName(e.venue))}</strong></div>
+          <div><span class="label">Tickets</span><strong>${it.qty} × ${seatOf(e, it.tier)}</strong></div>
+        </div>
+        <div class="barcode" role="img" aria-label="Ticket barcode for order ${esc(o.id)}">${bars}</div>
+        <span class="ticket-id">Order ${esc(o.id)}</span>
+      </div>
+    </article>`;
+  }
+  const mapsUrl = (e) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venueName(e.venue) + " Houston TX")}`;
+  function calendarFile(evs, file) {
+    const pad2 = (n) => String(n).padStart(2, "0");
+    const local = (d) => `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}T${pad2(d.getHours())}${pad2(d.getMinutes())}00`;
+    const txt = (v) => String(v).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+    const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Houston Techno//Tickets//EN", "CALSCALE:GREGORIAN",
+      "BEGIN:VTIMEZONE", "TZID:America/Chicago",
+      "BEGIN:DAYLIGHT", "TZOFFSETFROM:-0600", "TZOFFSETTO:-0500", "TZNAME:CDT", "DTSTART:19700308T020000", "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU", "END:DAYLIGHT",
+      "BEGIN:STANDARD", "TZOFFSETFROM:-0500", "TZOFFSETTO:-0600", "TZNAME:CST", "DTSTART:19701101T020000", "RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU", "END:STANDARD",
+      "END:VTIMEZONE"];
+    evs.forEach((e) => {
+      const st = parseDate(e.date, e.start), en = parseDate(e.date, e.end);
+      if (en <= st) en.setDate(en.getDate() + 1); // shows run past midnight
+      lines.push("BEGIN:VEVENT", `UID:${e.id}@houstontechno`, `DTSTAMP:${stamp}`, `DTSTART;TZID=America/Chicago:${local(st)}`, `DTEND;TZID=America/Chicago:${local(en)}`,
+        `SUMMARY:${txt(e.title)}`, `LOCATION:${txt(`${venueName(e.venue)}, Houston, TX`)}`,
+        "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${txt(`Tomorrow: ${e.title} at ${e.start}`)}`, "TRIGGER:-P1D", "END:VALARM", "END:VEVENT");
+    });
+    lines.push("END:VCALENDAR");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([lines.join("\r\n")], { type: "text/calendar" }));
+    a.download = file; a.click();
+  }
+  /* ---------- Sound: one genre preview at a time, anywhere on the site ----------
+     Any button with data-sound="<genre id>" plays that genre's preview. While something plays, a small
+     "Now playing" pill sits at the bottom of the screen so it can be paused from anywhere. Nothing autoplays. */
+  const sound = (() => {
+    let audio = null, cur = "", pill = null;
+    const playing = () => !!(audio && !audio.paused);
+    function sync() {
+      const on = playing();
+      $$("[data-sound]").forEach((b) => {
+        const mine = on && b.dataset.sound === cur;
+        b.setAttribute("aria-pressed", mine);
+        b.classList.toggle("is-playing", mine);
+      });
+      if (pill) {
+        pill.classList.toggle("is-paused", !on);
+        pill.querySelector(".np-name").textContent = cur ? GE[cur].name : "";
+        const t = pill.querySelector("[data-np-toggle]");
+        t.setAttribute("aria-label", on ? `Pause ${cur ? GE[cur].name : ""}` : `Play ${cur ? GE[cur].name : ""}`);
+      }
+      document.dispatchEvent(new CustomEvent("ht:sound", { detail: { id: cur, playing: on } }));
+    }
+    function ensurePill() {
+      if (pill) return;
+      pill = document.createElement("div");
+      pill.className = "np";
+      pill.setAttribute("role", "region");
+      pill.setAttribute("aria-label", "Now playing");
+      pill.innerHTML = `<span class="np-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="np-txt"><span class="np-k">Now playing</span><span class="np-name"></span></span>
+        <button type="button" class="np-btn" data-np-toggle><svg class="np-i-pause" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg><svg class="np-i-play" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg></button>
+        <button type="button" class="np-btn np-x" data-np-stop aria-label="Stop and close">${I.closeSm}</button>`;
+      document.body.appendChild(pill);
+      pill.querySelector("[data-np-toggle]").addEventListener("click", () => toggle(cur));
+      pill.querySelector("[data-np-stop]").addEventListener("click", stop);
+      void pill.offsetWidth; pill.classList.add("is-in");
+    }
+    function toggle(id) {
+      if (!GE[id]) return;
+      if (!audio) {
+        audio = new Audio(); audio.volume = 0.8;
+        ["play", "pause", "ended"].forEach((ev) => audio.addEventListener(ev, sync));
+      }
+      if (cur === id && playing()) { audio.pause(); return; }
+      if (cur !== id) { audio.src = `assets/audio/${id}.mp3`; cur = id; }
+      document.dispatchEvent(new CustomEvent("ht:audio", { detail: "sound" }));
+      ensurePill();
+      audio.play().catch(() => toast("Your browser blocked the audio. Press play again to listen."));
+      sync();
+    }
+    function stop() {
+      if (audio) audio.pause();
+      if (pill) { const p = pill; pill = null; p.classList.remove("is-in"); setTimeout(() => p.remove(), 250); }
+      sync();
+    }
+    // the sound map (or anything else with its own player) starting pauses this one
+    document.addEventListener("ht:audio", (e) => { if (e.detail !== "sound" && playing()) audio.pause(); });
+    document.addEventListener("visibilitychange", () => { if (document.hidden && playing()) audio.pause(); });
+    document.addEventListener("click", (e) => { const b = e.target.closest("[data-sound]"); if (b) { e.preventDefault(); toggle(b.dataset.sound); } });
+    return { toggle, stop, playing, current: () => cur, sync };
+  })();
+  // a play button for a genre's sound, in the same style everywhere
+  const soundBtn = (id, label) => `<button class="snd-btn" type="button" data-sound="${id}" aria-pressed="false" aria-label="${esc(label || `Play a preview of ${GE[id].name}`)}"><span class="snd-ico" aria-hidden="true"><svg class="snd-i-play" viewBox="0 0 24 24" width="16" height="16"><path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg><span class="snd-eq"><i></i><i></i><i></i></span></span><span class="snd-label">Hear ${esc(GE[id].name)}</span></button>`;
   function genreTile(g) {
     const n = upcomingEvents().filter((e) => e.genre === g.id).length;
     return `<a class="genre-tile" href="genre.html?g=${g.id}"><div class="media"><img src="${g.thumb}" alt="" loading="lazy"></div><div class="txt"><span class="k">Genre</span><span class="v">${g.name}</span><span class="n">${n} upcoming</span></div></a>`;
   }
-  function eventRow(e) {
+  function eventRow(e, opts = {}) {
+    const h = opts.h || "h3";
     return `<div class="event-row">
-      <div class="when"><div class="m">${fmt(e.date, { month: "short" })}</div><div class="d">${fmt(e.date, { day: "2-digit" })}</div></div>
-      <div><h3><a href="event.html?id=${e.id}">${esc(e.title)}</a></h3><div class="venue">${esc(venueName(e.venue))}</div></div>
-      <div class="price">${money(e.price)}</div>
-      <a class="btn btn-primary btn-sm" href="event.html?id=${e.id}">${e.price === 0 ? "Reserve" : "Get tickets"}</a>
+      <div class="when"><div class="m">${fmt(e.date, { month: "short" })}</div><div class="d">${fmt(e.date, { day: "2-digit" })}</div><div class="w">${fmt(e.date, { weekday: "short" })}</div></div>
+      <img class="er-img" src="${e.img}" alt="" loading="lazy">
+      <div class="er-info"><${h}><a class="er-link" href="event.html?id=${e.id}">${esc(e.title)}</a></${h}><div class="venue">${e.start} · ${esc(venueName(e.venue))}</div></div>
+      <div class="price">${e.price === 0 ? "Free" : money(e.price)}</div>
+      ${heartBtn(e.id, e.title)}
     </div>`;
   }
   function artistCard(a, opts = {}) {
     return `<article class="artist-card">
-      <div class="media"><img src="${a.img}" alt="" loading="lazy">${opts.follow ? followBtn(a, "ar-follow-sm") : heartBtn(a.id, a.name)}</div>
+      <div class="media"><img src="${a.img}" alt="" loading="lazy">${followBtn(a, "ar-follow-sm")}</div>
       <div class="body">${opts.isNew ? '<span class="badge badge-solid" style="align-self:flex-start">New</span>' : ""}
         <h3><a class="card-link" href="event.html?id=${a.id}">${esc(a.name)}</a></h3>
         <div class="meta"><span class="g">${esc(a.tag)}</span><span class="f">${(a.followers / 1000).toFixed(1)}k followers</span></div>
@@ -288,13 +409,14 @@
   }
   function tabbar() {
     const t = (href, p, icon, label, extra = "") => `<a href="${href}"${page === p ? ' aria-current="page"' : ""}>${icon}<span>${label}</span>${extra}</a>`;
-    return `<nav class="tabbar" aria-label="Primary">${t("index.html", "home", I.home, "Home")}${t("search.html", "search", I.search, "Search")}${t("cart.html", "cart", I.ticket, "Cart", '<span class="count-badge cart-count"></span>')}${t("account.html", "account", I.user, "Account")}</nav>`;
+    const tk = ["orders", "cart", "confirmation"].includes(page);
+    return `<nav class="tabbar" aria-label="Primary">${t("index.html", "home", I.home, "Home")}${t("events.html", "events", I.calendar, "Events")}${t("search.html", "search", I.search, "Search")}<a href="orders.html"${tk ? ' aria-current="page"' : ""}>${I.ticket}<span>Tickets</span><span class="count-badge cart-count"></span></a>${t("account.html", "account", I.user, "Account")}</nav>`;
   }
   function drawer() {
     return `<div class="drawer-backdrop" data-drawer-close></div>
     <aside class="drawer" id="site-drawer" role="dialog" aria-modal="true" aria-label="Menu">
       <div class="drawer-top"><a class="logo" href="index.html" aria-label="Houston Techno home">${logoInner()}</a><button class="drawer-close" data-drawer-close aria-label="Close menu">${I.close}</button></div>
-      <nav class="drawer-nav"><a class="in-tabbar" href="index.html"${navCur("home")}>Home</a><a href="events.html"${navCur("events")}>Events</a><a href="artists.html"${navCur("artists")}>Artists</a><a href="schedule.html"${navCur("schedule")}>Schedule</a><a class="in-tabbar" href="search.html"${navCur("search")}>Search</a><a href="wishlist.html"${navCur("wishlist")}>Wishlist</a><a href="orders.html"${navCur("orders")}>My Orders</a></nav>
+      <nav class="drawer-nav"><a class="in-tabbar" href="index.html"${navCur("home")}>Home</a><a class="in-tabbar" href="events.html"${navCur("events")}>Events</a><a href="artists.html"${navCur("artists")}>Artists</a><a href="schedule.html"${navCur("schedule")}>Schedule</a><a class="in-tabbar" href="search.html"${navCur("search")}>Search</a><a href="wishlist.html"${navCur("wishlist")}>Wishlist</a><a class="in-tabbar" href="orders.html"${navCur("orders")}>Tickets</a><a href="help.html"${navCur("help")}>Help</a></nav>
       <div class="side-group"><div class="label">Genres</div><div class="chip-row">${D.genres.map((g) => `<a class="chip chip-light" href="genre.html?g=${g.id}">${g.name}</a>`).join("")}</div></div>
       <div class="side-group"><div class="label">Trending Venues</div><nav class="side-venues">${D.trendingVenues.map((v) => `<a href="search.html?q=${encodeURIComponent(D.venues[v].name)}">${D.venues[v].name}</a>`).join("")}</nav></div>
     </aside>`;
@@ -461,5 +583,5 @@
   }
 
   const risingArtists = (n = 4) => D.artists.filter((a) => D.rising && D.rising[a.id] && isUpcoming(EV[a.id])).sort((a, b) => D.rising[b.id].growth - D.rising[a.id].growth).slice(0, n);
-  window.HT = { searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, searchAll, reveal, page: pageInit, updateBadges };
+  window.HT = { sound, soundBtn, ticketStub, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, searchAll, reveal, page: pageInit, updateBadges };
 })();

@@ -10,8 +10,9 @@ HT.page((main) => {
   if (!tabs.some(([k]) => k === cur)) cur = "profile";
 
   const day = (iso) => fmt(iso, { weekday: "short", month: "short", day: "numeric" });
-  const evOf = (o) => HT.EV[o.items[0].eventId];
-  const nextTicket = () => HT.orders.all().filter((o) => o.status === "upcoming").map(evOf).filter(HT.isUpcoming).sort(HT.sortByDate)[0];
+  // every show in every upcoming order counts, not just the first one in each order
+  const heldShows = () => HT.orders.upcoming().flatMap((o) => HT.orders.shows(o)).filter((x) => HT.isUpcoming(x.e));
+  const nextTicket = () => (heldShows()[0] ? heldShows().map((x) => x.e).sort(HT.sortByDate)[0] : null);
   const nextSaved = () => s.wishlist.map((id) => HT.EV[id]).filter((e) => e && HT.isUpcoming(e)).sort(HT.sortByDate)[0];
   const follows = () => s.follows || [];
   const followedArtists = () => follows().filter((id) => AR[id]).map((id) => AR[id]);
@@ -21,7 +22,7 @@ HT.page((main) => {
     <aside class="acc-side">
       <div class="acc-user"><div class="avatar" id="av" aria-hidden="true">${initials()}</div><div><strong id="un">${esc(s.profile.name)}</strong><span id="ue">${esc(s.profile.email)}</span></div></div>
       <div class="acc-nav" role="tablist" aria-label="Account sections">${tabs.map(([k, l]) => `<button role="tab" id="tab-${k}" aria-controls="pane" data-tab="${k}">${l}</button>`).join("")}</div>
-      <nav class="acc-links" aria-label="Your lists"><a href="orders.html">My orders <span>${I.chevR}</span></a><a href="wishlist.html">Wishlist <span>${I.chevR}</span></a></nav>
+      <nav class="acc-links" aria-label="Your lists"><a href="orders.html">Tickets <span>${I.chevR}</span></a><a href="wishlist.html">Wishlist <span>${I.chevR}</span></a></nav>
     </aside>
     <div class="acc-main" id="pane" role="tabpanel" tabindex="-1"></div>
   </div>`;
@@ -32,12 +33,12 @@ HT.page((main) => {
   const stat = (href, n, label, next) => `<a class="acc-stat" href="${href}"><span class="k">${label}</span><strong>${n}</strong><span class="nx">${next}</span><span class="go" aria-hidden="true">${I.arrowR}</span></a>`;
   const views = {
     profile: () => {
-      const t = nextTicket(), w = nextSaved(), up = HT.orders.all().filter((o) => o.status === "upcoming").length;
+      const t = nextTicket(), w = nextSaved(), up = heldShows().reduce((n, x) => n + x.qty, 0);
       return `${head("Profile")}
       <div class="acc-stats" data-reveal>
-        ${stat("orders.html?tab=upcoming", up, up === 1 ? "Ticket booked" : "Tickets booked", t ? `Next: ${esc(t.title)}, ${day(t.date)}` : "Nothing booked yet")}
+        ${stat("orders.html", up, up === 1 ? "Ticket booked" : "Tickets booked", t ? `Next: ${esc(t.title)}, ${day(t.date)}` : "Nothing booked yet")}
         ${stat("wishlist.html", s.wishlist.length, "Saved shows", w ? `Next: ${esc(w.title)}, ${day(w.date)}` : "Tap the heart on a show to save it")}
-        ${stat("orders.html", HT.orders.all().length, "All orders", "Receipts and past nights")}
+        ${stat("orders.html?tab=all", HT.orders.all().length, "All orders", "Receipts and past nights")}
       </div>
       <form class="panel" id="pform" data-reveal novalidate>
         <h2>Your details</h2>

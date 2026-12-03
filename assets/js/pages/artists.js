@@ -1,6 +1,9 @@
 HT.page((main) => {
   const { D, AR, EV, GE, I, esc, fmt, venueName, money } = HT;
-  const star = AR.sonicflux, starEv = EV.sonicflux;
+  // the featured artist: the most followed artist playing in the next month (else whoever plays soonest)
+  const soonest = D.artists.filter((a) => EV[a.id] && HT.isUpcoming(EV[a.id])).sort((a, b) => HT.sortByDate(EV[a.id], EV[b.id]));
+  const inMonth = soonest.filter((a) => (HT.parseDate(EV[a.id].date) - HT.today) / 864e5 <= 31).sort((a, b) => b.followers - a.followers);
+  const star = inMonth[0] || soonest[0] || AR.sonicflux, starEv = EV[star.id];
   const rising = HT.risingArtists(4); // the same list the home page shows
   const residentOf = Object.fromEntries(D.residents.map((r) => [r.artist, r.venue]));
   const k = (n) => `${(n / 1000).toFixed(1)}k`;
@@ -26,7 +29,7 @@ HT.page((main) => {
         <p class="ar-next"><strong>Next show ${until(starEv.date)}</strong> · ${day(starEv.date)} · ${esc(venueName(starEv.venue))}</p>
         <div class="ar-hero-actions">
           <a class="btn btn-primary btn-lg" href="event.html?id=${star.id}">Get tickets · ${money(starEv.price)}</a>
-          <button class="ar-play" type="button" data-play="${star.genre}" aria-pressed="false"><span class="ar-play-icon" aria-hidden="true"><svg class="i-play" viewBox="0 0 24 24" width="16" height="16"><path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg><span class="ar-eq"><i></i><i></i><i></i></span></span><span class="ar-play-label">Play ${esc(GE[star.genre].name.toLowerCase())} preview</span></button>
+          <button class="ar-play" type="button" data-sound="${star.genre}" aria-pressed="false"><span class="ar-play-icon" aria-hidden="true"><svg class="i-play" viewBox="0 0 24 24" width="16" height="16"><path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg><span class="ar-eq"><i></i><i></i><i></i></span></span><span class="ar-play-label">Play ${esc(GE[star.genre].name.toLowerCase())} preview</span></button>
           ${followBtn(star, "ar-follow-lg")}
         </div>
       </div>
@@ -46,6 +49,8 @@ HT.page((main) => {
         </li>`; }).join("")}
       </ol></div>
     </section>
+
+    ${window.HTSoundMap ? HTSoundMap.markup() : ""}
 
     <section class="section" id="all" aria-labelledby="all-title">
       <div class="section-head"><div><h2 class="section-title" id="all-title">All artists</h2><p class="section-sub">Everyone on the Houston Techno roster, and when they play next.</p></div><span class="results-meta" aria-live="polite"></span></div>
@@ -98,26 +103,17 @@ HT.page((main) => {
   main.addEventListener("click", (e) => {
     const f = e.target.closest("[data-f]");
     if (f) { filter = f.dataset.f; draw(); return; }
-    const p = e.target.closest("[data-play]");
-    if (p) togglePreview(p);
   });
   main.querySelector("[data-sort]").addEventListener("change", (e) => { sort = e.target.value; draw(); });
   document.addEventListener("ht:follow", () => { if (filter === "following") draw(); });
 
-  // ---------- a preview of the featured artist's genre ----------
-  let audio = null;
-  function togglePreview(btn) {
-    const label = btn.querySelector(".ar-play-label"), name = GE[btn.dataset.play].name.toLowerCase();
-    if (!audio) {
-      audio = new Audio(`assets/audio/${btn.dataset.play}.mp3`); audio.volume = 0.8;
-      const set = (on) => { btn.setAttribute("aria-pressed", on); btn.classList.toggle("is-playing", on); label.textContent = on ? "Pause preview" : `Play ${name} preview`; };
-      audio.addEventListener("play", () => set(true));
-      audio.addEventListener("pause", () => set(false));
-      audio.addEventListener("ended", () => set(false));
-    }
-    if (audio.paused) audio.play().catch(() => HT.toast("Your browser blocked the preview. Tap play again."));
-    else audio.pause();
-  }
-
+  // the hero preview plays through the site's shared player; its label follows along
+  document.addEventListener("ht:sound", (e) => {
+    const btn = main.querySelector(".ar-play"), on = e.detail.playing && e.detail.id === btn.dataset.sound;
+    btn.querySelector(".ar-play-label").textContent = on ? "Pause preview" : `Play ${GE[btn.dataset.sound].name.toLowerCase()} preview`;
+  });
+  if (window.HTSoundMap) HTSoundMap.mount(main.querySelector("#sound"));
   draw();
+  // the page is built after load, so jump to a linked section ourselves ("hear the scene" on home)
+  if (location.hash.length > 1) requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
 });
