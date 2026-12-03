@@ -29,12 +29,25 @@ HT.page((main) => {
     e.preventDefault();
     const n = f.elements.name, m = f.elements.email, t = f.elements.msg;
     const ok = [set(n, n.value.trim() ? "" : "Enter your name."),
-      set(m, !m.value.trim() ? "Enter your email so we can reply." : m.checkValidity() ? "" : "That email address looks incomplete."),
+      set(m, !m.value.trim() ? "Enter your email so we can reply." : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.value.trim()) ? "" : "That email address looks incomplete, for example name@example.com."),
       set(t, t.value.trim() ? "" : "Write a message.")];
     const firstBad = [n, m, t][ok.indexOf(false)];
     if (firstBad) { firstBad.focus(); return; }
     const body = `${t.value.trim()}\n\n${n.value.trim()} (${m.value.trim()})`;
+    f._body = body;
     location.href = `mailto:support@houstontechno.example?subject=${encodeURIComponent("Question from the website")}&body=${encodeURIComponent(body)}`;
+    // without an email app nothing visible happens, so say what to do instead
+    let note = f.querySelector(".help-sent");
+    if (!note) {
+      note = document.createElement("div"); note.className = "help-sent"; note.setAttribute("role", "status");
+      note.innerHTML = `<p>Your email app should open with the message ready. If it didn't, copy your message and send it to <strong>support@houstontechno.example</strong>.</p><button type="button" class="btn btn-ghost btn-sm" data-copy>Copy message</button>`;
+      f.appendChild(note);
+      note.querySelector("[data-copy]").addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(`To: support@houstontechno.example
+
+${f._body}`); HT.toast("Message copied"); } catch (err) { HT.toast("Couldn't copy. Select the text in the form instead."); }
+      });
+    }
   });
   if (location.hash) requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
 });

@@ -7,6 +7,7 @@ HT.page((main) => {
   let q = HT.qs("q") || "";
   let tab = TABS.some(([k]) => k === HT.qs("type")) ? HT.qs("type") : "all";
   let venue = D.venues[HT.qs("venue")] ? HT.qs("venue") : "";
+  const badVenue = HT.qs("venue") && !venue;
   const showsAt = (id) => upcomingEvents().filter((e) => e.venue === id);
 
   main.innerHTML = `
@@ -31,12 +32,15 @@ HT.page((main) => {
     term = term.trim(); if (term.length < 2) return;
     const r = searchAll(term);
     if (!(r.artists.length + r.events.length + r.genres.length + r.venues.length)) return;
-    s.recent = [term, ...s.recent.filter((x) => x.toLowerCase() !== term.toLowerCase())].slice(0, 6);
+    const key = (x) => HT.searchTerms(x).join(" ");
+    s.recent = [term, ...s.recent.filter((x) => key(x) !== key(term))].slice(0, 6);
     HT.save(); drawRecent();
   }
   function drawRecent() {
-    recentEl.innerHTML = s.recent.length && !q && !venue ? `<div class="recent-head"><span class="label">Recent searches</span><button type="button" data-clear-recent>Clear</button></div>
-      <div class="chip-row">${s.recent.map((r) => `<span class="chip chip-light" style="padding-right:6px"><button type="button" data-term="${esc(r)}">${I.history}${esc(r)}</button><button type="button" class="rm" data-rm="${esc(r)}" aria-label="Remove ${esc(r)} from recent searches">${I.closeSm}</button></span>`).join("")}</div>` : "";
+    const key = (x) => HT.searchTerms(x).join(" "), seen = new Set();
+    const list = s.recent.filter((r) => { const k = key(r); if (seen.has(k)) return false; seen.add(k); return true; });
+    recentEl.innerHTML = list.length && !q && !venue ? `<div class="recent-head"><span class="label">Recent searches</span><button type="button" data-clear-recent>Clear</button></div>
+      <div class="chip-row">${list.map((r) => `<span class="chip chip-light" style="padding-right:6px"><button type="button" data-term="${esc(r)}">${I.history}${esc(r)}</button><button type="button" class="rm" data-rm="${esc(r)}" aria-label="Remove ${esc(r)} from recent searches">${I.closeSm}</button></span>`).join("")}</div>` : "";
   }
   // a small edit-distance check for "did you mean"
   function lev(a, b) {
@@ -47,13 +51,13 @@ HT.page((main) => {
   }
   function suggestion(term) {
     const t = term.toLowerCase().replace(/\s+/g, "");
-    const names = [...D.artists.map((a) => a.name), ...D.genres.map((g) => g.name), ...Object.values(D.venues).map((v) => v.name)];
+    const names = [...new Set([...D.artists.map((a) => a.name), ...D.artists.map((a) => a.tag), ...D.genres.map((g) => g.name), ...Object.values(D.venues).map((v) => v.name)])];
     let best = null, score = Infinity;
     names.forEach((n) => { const sc = lev(t, n.toLowerCase().replace(/\s+/g, "")); if (sc < score) { score = sc; best = n; } });
     return score <= Math.max(2, Math.floor(t.length / 3)) ? best : null;
   }
   const say = (text) => { clearTimeout(say.t); say.t = setTimeout(() => { status.textContent = text; }, 500); };
-  const card = (e) => eventCard(e, { venue: true, quiet: true, h: "h4", rel: true });
+  const card = (e) => eventCard(e, { venue: true, quiet: true, h: "h3", rel: true });
 
   // before you type: quick ways in, no made-up "trending"
   function startState() {
@@ -66,14 +70,15 @@ HT.page((main) => {
     fri.setDate(t.getDate() + (wd === 6 ? -1 : wd === 0 ? -2 : 5 - wd));
     const sun = new Date(fri); sun.setDate(fri.getDate() + 2); sun.setHours(23, 59);
     const wknd = upcomingEvents().filter((e) => HT.parseDate(e.date) <= sun && HT.parseDate(e.date) >= fri);
-    const lead = wknd.length >= 3 ? ["This weekend", wknd, "events.html?when=weekend#upcoming"] : ["Coming up", upcomingEvents(), "events.html#upcoming"];
-    const shows = lead[1].slice(0, 4);
+    const lead = wknd.length >= 3 ? ["This weekend", wknd, "events.html?when=weekend#upcoming"] : null;
+    const shows = lead ? lead[1].slice(0, 4) : [];
     return `<div class="sx-picks">
       <div class="sx-pick-group"><h2 class="sx-h">Quick picks</h2><div class="chip-row">
         ${wknd.length && wknd.length < 3 ? `<a class="chip" href="events.html?when=weekend#upcoming">This weekend · ${wknd.length}</a>` : ""}
         <a class="chip" href="events.html?when=week#upcoming">Next 7 days</a>
         ${free ? `<a class="chip" href="events.html?free=1#upcoming">Free shows · ${free}</a>` : ""}
         <a class="chip" href="schedule.html">Month by month</a></div></div>
+      ${badVenue ? `<p class="sx-bad" role="status">That venue isn't listed. Here are the busiest ones.</p>` : ""}
       ${shows.length ? `<section class="sx-pick-group" aria-labelledby="sx-lead"><div class="sx-row-head"><h2 class="sx-h" id="sx-lead">${lead[0]}</h2>${lead[1].length > 4 ? `<a class="link-arrow" href="${lead[2]}">All ${lead[1].length} ${I.arrowR}</a>` : ""}</div>
         <div class="event-grid sx-lead-grid">${shows.map(card).join("")}</div></section>` : ""}
       <section class="sx-pick-group" aria-labelledby="sx-genres"><h2 class="sx-h" id="sx-genres">Genres</h2><div class="sx-genres">${D.genres.map((g) => `<a class="sx-genre" href="genre.html?g=${g.id}"><img src="${g.thumb}" alt="" loading="lazy"><span>${g.name}</span></a>`).join("")}</div></section>
@@ -84,10 +89,11 @@ HT.page((main) => {
   // a venue: its upcoming shows
   function venueView() {
     const v = D.venues[venue], list = showsAt(venue);
+    document.title = `${v.name} — Houston Techno`;
     tabsWrap.innerHTML = "";
     results.innerHTML = `<div class="sx-venue">
       <div class="sx-venue-head"><div><span class="sx-h">Venue · ${esc(v.area)}</span><h2 class="section-title">${esc(v.name)}</h2></div>
-        <a class="link-arrow" href="search.html" data-back>All of search ${I.arrowR}</a></div>
+        <div class="sx-venue-links"><a class="link-arrow" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v.name + " Houston TX")}" target="_blank" rel="noopener">Directions ${I.arrowR}</a><a class="link-arrow" href="search.html" data-back>Back to search</a></div></div>
       ${list.length ? `<div class="event-grid">${list.map(card).join("")}</div>` : `<div class="empty"><h3>No shows announced at ${esc(v.name)} yet</h3></div>`}
     </div>`;
     say(`${list.length} show${list.length === 1 ? "" : "s"} at ${v.name}`);
@@ -139,7 +145,7 @@ HT.page((main) => {
     const rm = e.target.closest("[data-rm]");
     if (rm) { s.recent = s.recent.filter((x) => x !== rm.dataset.rm); HT.save(); drawRecent(); return; }
     const term = e.target.closest("[data-term]");
-    if (term) { input.value = q = term.dataset.term; venue = ""; tab = "all"; remember(q); draw(); sync(); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    if (term) { input.value = q = term.dataset.term; venue = ""; tab = "all"; remember(q); draw(); sync(); window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); return; }
     if (e.target.closest("[data-clear-recent]")) { s.recent = []; HT.save(); drawRecent(); return; }
     if (e.target.closest("[data-back]")) { e.preventDefault(); venue = ""; draw(); sync(); input.focus(); return; }
     const vlink = e.target.closest('a[href^="search.html?venue="]');

@@ -51,7 +51,7 @@ HT.page((main) => {
     <div id="sc-panel" role="tabpanel" tabindex="-1">
       <div class="sc-month-head">
         <h2 class="section-title" id="mtitle"></h2>
-        <div class="sc-month-tools"><span class="results-meta" id="mcount" aria-live="polite"></span><button class="sc-listen" type="button" id="listen" aria-pressed="false">${I.wave || ""}<span>Play this month</span></button></div>
+        <div class="sc-month-tools"><span class="results-meta" id="mcount" aria-live="polite"></span><button class="sc-listen" type="button" id="listen" aria-pressed="false">${I.wave || ""}<span>Hear this month's sounds</span></button></div>
       </div>
       <div class="sc-player" id="player" hidden>
         <span class="sc-player-eq" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -64,6 +64,7 @@ HT.page((main) => {
       </div>
       <div class="sc-cal-wrap">
         <div class="sc-cal" id="cal"></div>
+        <p class="sc-key" aria-hidden="true"><span><i></i>Show</span><span><i class="ticket"></i>Your ticket</span><span><i class="saved"></i>Saved</span></p>
         <div class="sc-peek" id="peek" aria-hidden="true"></div>
       </div>
       <div class="sc-list" id="list"></div>
@@ -241,25 +242,29 @@ HT.page((main) => {
   main.querySelector("[data-genre]").addEventListener("change", (e) => { genre = e.target.value; draw(); });
   document.addEventListener("ht:wish", () => { if (mine) draw(); });
 
-  // ---------- listen through the month: a short preview of each show in date order ----------
+  // ---------- hear the month: one short clip per sound (genre) on this month, in date order ----------
+  // (the previews are genre tracks, not each show's own music, so each sound plays once, with how many shows it has)
   const CLIP = 15;
   const audio = new Audio(); audio.preload = "none";
   const player = main.querySelector("#player"), now = main.querySelector("#now"), listenBtn = main.querySelector("#listen");
   let listening = false, qi = 0, queue = [], clipT = 0, fadeR = 0;
   function startListen() {
-    queue = inMonth.slice(); if (!queue.length) return;
+    const by = new Map();
+    inMonth.forEach((e) => { if (!by.has(e.genre)) by.set(e.genre, { e, n: 0 }); by.get(e.genre).n++; });
+    queue = [...by.values()]; if (!queue.length) return;
+    document.dispatchEvent(new CustomEvent("ht:audio", { detail: "schedule" }));
     listening = true; listenBtn.setAttribute("aria-pressed", "true"); listenBtn.querySelector("span").textContent = "Stop listening";
     player.hidden = false; playAt(0);
   }
   function playAt(i) {
     clearTimeout(clipT); cancelAnimationFrame(fadeR);
-    if (i >= queue.length) { stopListen(); HT.toast("That's the month. Pick a night to go to."); return; }
-    qi = i; const e = queue[i];
+    if (i >= queue.length) { stopListen(); HT.toast("That's every sound this month. Pick a night to go to."); return; }
+    qi = i; const { e, n } = queue[i], g = HT.GE[e.genre];
     audio.src = `assets/audio/${e.genre}.mp3`; audio.volume = 0.85; audio.currentTime = 0;
     audio.play().then(() => setPaused(false), () => { stopListen(); HT.toast("Your browser blocked audio. Press play again."); });
-    now.innerHTML = `<b>${HT.fmtDay(e.date).replace(/,.*$/, "")}, ${fmt(e.date, { month: "short", day: "numeric" })}</b> · ${esc(e.title)} · ${esc(styleOf(e))} <span class="sc-player-n">${i + 1} of ${queue.length}</span>`;
+    now.innerHTML = `<b>${esc(g.name)}</b> · ${n} show${n === 1 ? "" : "s"} this month, first ${fmt(e.date, { weekday: "short", month: "short", day: "numeric" })} <span class="sc-player-n">${i + 1} of ${queue.length}</span>`;
     cal.querySelectorAll(".sc-day.is-playing").forEach((d) => d.classList.remove("is-playing"));
-    cal.querySelector(`.sc-day[data-iso="${e.date}"]`)?.classList.add("is-playing");
+    inMonth.filter((x) => x.genre === e.genre).forEach((x) => cal.querySelector(`.sc-day[data-iso="${x.date}"]`)?.classList.add("is-playing"));
     clipT = setTimeout(fadeToNext, (CLIP - 1) * 1000);
   }
   // the last second of each clip fades out before the next one starts
@@ -282,11 +287,16 @@ HT.page((main) => {
   }
   function stopListen() {
     if (!listening && player.hidden) return;
+    const hadFocus = player.contains(document.activeElement);
     listening = false; clearTimeout(clipT); cancelAnimationFrame(fadeR); audio.pause();
     player.hidden = true; setPaused(false);
-    listenBtn.setAttribute("aria-pressed", "false"); listenBtn.querySelector("span").textContent = "Play this month";
+    listenBtn.setAttribute("aria-pressed", "false"); listenBtn.querySelector("span").textContent = "Hear this month's sounds";
     cal.querySelectorAll(".sc-day.is-playing").forEach((d) => d.classList.remove("is-playing"));
+    if (hadFocus) listenBtn.focus({ preventScroll: true }); // focus never drops to the page when the player closes
   }
+  // one thing plays at a time across the site, and nothing plays in a hidden tab
+  document.addEventListener("ht:audio", (e) => { if (e.detail !== "schedule") stopListen(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden && listening && !audio.paused) togglePause(); });
 
   // ---------- share a night; per-show calendar files ----------
   async function share(iso) {

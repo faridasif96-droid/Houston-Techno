@@ -1,7 +1,9 @@
 HT.page((main) => {
   const { D, AR, EV, GE, I, esc, fmt, venueName, money } = HT;
-  // the featured artist: the most followed artist playing in the next month (else whoever plays soonest)
-  const soonest = D.artists.filter((a) => EV[a.id] && HT.isUpcoming(EV[a.id])).sort((a, b) => HT.sortByDate(EV[a.id], EV[b.id]));
+  // the featured artist: the most followed artist playing in the next month who isn't already in the home page's
+  // Up next (its first four shows), so this page leads with someone new (else whoever plays soonest)
+  const upNext = new Set(HT.upcomingEvents().slice(0, 4).map((e) => e.artist).filter(Boolean));
+  const soonest = D.artists.filter((a) => EV[a.id] && HT.isUpcoming(EV[a.id]) && !upNext.has(a.id)).sort((a, b) => HT.sortByDate(EV[a.id], EV[b.id]));
   const inMonth = soonest.filter((a) => (HT.parseDate(EV[a.id].date) - HT.today) / 864e5 <= 31).sort((a, b) => b.followers - a.followers);
   const star = inMonth[0] || soonest[0] || AR.sonicflux, starEv = EV[star.id];
   const rising = HT.risingArtists(4); // the same list the home page shows
@@ -20,11 +22,12 @@ HT.page((main) => {
   };
 
   main.innerHTML = `
+    <h1 class="sr-only">Artists</h1>
     <section class="ar-hero">
       <img class="ar-hero-img" src="${star.img}" alt="" fetchpriority="high">
       <div class="hero-copy">
         <span class="badge badge-solid">Featured artist</span>
-        <h1>${esc(star.name)}</h1>
+        <h2 class="ar-hero-h">${esc(star.name)}</h2>
         <p>${esc(star.bio)} Resident at ${esc(residentOf[star.id] || venueName(starEv.venue))}.</p>
         <p class="ar-next"><strong>Next show ${until(starEv.date)}</strong> · ${day(starEv.date)} · ${esc(venueName(starEv.venue))}</p>
         <div class="ar-hero-actions">
@@ -86,7 +89,19 @@ HT.page((main) => {
   }
   // a mosaic: in every ten tiles one big on the left and one big on the right,
   // only where enough tiles follow to sit beside it
-  const sizeAt = (i, n) => (n >= 5 && n - i - 1 >= 4 ? (i % 10 === 0 ? "is-big" : i % 10 === 5 ? "is-big is-right" : "") : "");
+  // How many big tiles fill the grid with no ragged last row: a big tile takes 4 cells (2 on phones, where it
+  // spans the row), so pick the count closest to one per five tiles that makes the cells a multiple of the columns.
+  function bigPlan(n) {
+    const cols = parseInt(getComputedStyle(roster).getPropertyValue("--cols")) || 4, phone = cols === 2, extra = phone ? 1 : 3;
+    const want = Math.floor(n / 5), max = Math.floor(n / 4), fits = (b) => (n + extra * b) % cols === 0;
+    let best = -1;
+    for (let d = 0; d <= max && best < 0; d++) { if (want - d >= 0 && fits(want - d)) best = want - d; else if (want + d <= max && fits(want + d)) best = want + d; }
+    if (best < 0) best = want;
+    const at = new Map();
+    const step = best ? Math.max(4, Math.floor(n / best)) : 0;
+    for (let k = 0; k < best; k++) at.set(k * step, k % 2 ? "is-big is-right" : "is-big");
+    return at;
+  }
   function draw() {
     const sorters = {
       next: (a, b) => HT.sortByDate(EV[a.id], EV[b.id]),
@@ -95,7 +110,8 @@ HT.page((main) => {
     };
     const list = D.artists.filter((a) => filter === "all" || (filter === "following" ? isFollowing(a.id) : a.genre === filter)).sort(sorters[sort]);
     meta.textContent = `${list.length} artist${list.length === 1 ? "" : "s"}`;
-    roster.innerHTML = list.length ? list.map((a, i) => tile(a, sizeAt(i, list.length))).join("")
+    const plan = bigPlan(list.length);
+    roster.innerHTML = list.length ? list.map((a, i) => tile(a, plan.get(i) || "")).join("")
       : `<li class="ax-empty">${filter === "following" ? "You're not following anyone yet. Tap Follow on any artist to keep them here." : "No artists in this genre yet."}</li>`;
     main.querySelectorAll("[data-f]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.f === filter));
   }
@@ -106,6 +122,8 @@ HT.page((main) => {
   });
   main.querySelector("[data-sort]").addEventListener("change", (e) => { sort = e.target.value; draw(); });
   document.addEventListener("ht:follow", () => { if (filter === "following") draw(); });
+  // the column count changes with the width, so the big tiles are planned again
+  ["(max-width: 820px)", "(max-width: 1120px)"].forEach((q) => matchMedia(q).addEventListener("change", draw));
 
   // the hero preview plays through the site's shared player; its label follows along
   document.addEventListener("ht:sound", (e) => {

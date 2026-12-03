@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Page not found — Houston Techno</title>
+<meta name="description" content="This page doesn't exist. Find a show, an artist or a genre instead.">
+<meta name="theme-color" content="#0A0A0B">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Righteous&family=Roboto+Condensed:wght@400;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/styles.css?v=20261202215813">
+<base href="/">
+</head>
+<body data-page="404" data-sidebar="false" data-footer="true">
+<main id="main" class="page" tabindex="-1"></main>
+<script src="/assets/js/data.js?v=20261202215813"></script>
+<script src="/assets/js/app.js?v=20261202215813"></script>
+<script>
+  HT.page((main) => {
+    main.innerHTML = `<div class="nf nf-404">
+      <span class="nf-wave" aria-hidden="true">${Array.from({ length: 40 }, (_, i) => `<i style="height:${Math.round(20 + 80 * Math.abs(Math.sin(i / 40 * Math.PI * 2.5)))}%"></i>`).join("")}</span>
+      <h1 class="page-title">This page went quiet</h1>
+      <p>There's nothing at this address. It may have moved, or the link has a typo.</p>
+      <div class="nf-actions"><a class="btn btn-primary" href="events.html">Find a show</a><a class="btn btn-ghost" href="search.html">Search</a><a class="btn btn-ghost" href="index.html">Home</a></div>
+    </div>`;
+  });
+</script>
+</body>
+</html>

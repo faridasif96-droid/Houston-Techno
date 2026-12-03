@@ -1,87 +1,106 @@
-/* Cart: your lines by show date, then a checkout step (review, contact, card, the venue's rules) before anything is placed. */
+/* Cart and checkout.
+   - cart.html            your cart, by show date
+   - cart.html?step=pay   checking out the cart (the lines are read-only while you pay)
+   - cart.html?buy=<id>&tier=ga&qty=2   "Buy now" for one show; the rest of your cart is left alone */
 HT.page((main) => {
   const { EV, esc, money, venueName, fmt, tierPrice, I, upcomingEvents, eventCard } = HT;
-  let step = "cart"; // cart -> pay
   const day = (iso) => fmt(iso, { weekday: "short", month: "short", day: "numeric" });
+  const params = new URLSearchParams(location.search);
+  const buyId = EV[params.get("buy")] ? params.get("buy") : "";
+  const express = buyId ? [{ eventId: buyId, tier: params.get("tier") === "vip" ? "vip" : "ga", qty: Math.max(1, Math.min(10, +params.get("qty") || 1)) }] : null;
+  let step = express || params.get("step") === "pay" ? "pay" : "cart";
+  let draft = {}; // what's typed at checkout survives a redraw
+  const setURL = () => { if (express) return; history.replaceState(null, "", step === "pay" ? "?step=pay" : location.pathname); };
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const linesNow = () => (express || HT.state().cart.map((it, idx) => ({ ...it, idx }))).filter((i) => EV[i.eventId]).sort((a, b) => HT.sortByDate(EV[a.eventId], EV[b.eventId]));
+  const totalsOf = (lines) => lines.reduce((t, i) => { const e = EV[i.eventId], sub = tierPrice(e, i.tier) * i.qty, fee = HT.lineFee(e, i.qty); return { sub: t.sub + sub, fee: t.fee + fee, total: t.total + sub + fee }; }, { sub: 0, fee: 0, total: 0 });
+  const tag = (e, tier) => `${HT.tierShort(e, tier)}${e.price === 0 ? "" : ` · ${money(tierPrice(e, tier))}`}`;
 
   function draw() {
-    const items = HT.state().cart.map((it, idx) => ({ ...it, idx })).filter((i) => EV[i.eventId]).sort((a, b) => HT.sortByDate(EV[a.eventId], EV[b.eventId]));
-    const count = items.reduce((s, i) => s + i.qty, 0);
-    if (!items.length) {
-      step = "cart";
+    const lines = linesNow(), count = lines.reduce((s, i) => s + i.qty, 0);
+    if (!lines.length) {
+      step = "cart"; setURL();
       const picks = upcomingEvents().filter((e) => e.artist).slice(0, 4);
       main.innerHTML = `<h1 class="page-title">Cart</h1>
         <div class="cart-empty"><p>Your cart is empty. Tickets you add will show up here.</p><a class="btn btn-primary" href="events.html">Browse events</a></div>
         <section class="section"><h2 class="section-title">Coming up soon</h2><div class="event-grid" data-stagger>${picks.map((e) => eventCard(e, { buy: true, venue: true })).join("")}</div></section>`;
-      HT.reveal(main);
       return;
     }
-    const t = HT.cart.totals(), free = t.total === 0;
+    const t = totalsOf(lines), free = t.total === 0, paying = step === "pay";
+    const editable = !paying && !express;
     main.innerHTML = `<div class="cart-layout">
       <div>
-        <h1 class="page-title">Cart <span class="cart-n">${count} ticket${count === 1 ? "" : "s"}</span></h1>
-        <h2 class="sr-only">Tickets in your cart</h2>
-        <div class="cart-items" data-stagger>${items.map((i) => {
-          const e = EV[i.eventId], each = tierPrice(e, i.tier);
-          return `<div class="cart-item" data-idx="${i.idx}">
+        <h1 class="page-title">${express ? "Buy now" : "Cart"} <span class="cart-n">${count} ticket${count === 1 ? "" : "s"}</span></h1>
+        ${express && HT.cart.count() ? `<p class="cart-aside">Only this show is in this checkout. The ${HT.cart.count()} ticket${HT.cart.count() === 1 ? "" : "s"} in <a href="cart.html">your cart</a> stay there.</p>` : ""}
+        <h2 class="sr-only">Tickets ${paying ? "you're buying" : "in your cart"}</h2>
+        <div class="cart-items${editable ? "" : " is-locked"}">${lines.map((i) => {
+          const e = EV[i.eventId];
+          return `<div class="cart-item" data-idx="${i.idx ?? ""}">
             <a class="thumb" href="event.html?id=${e.id}" tabindex="-1" aria-hidden="true"><img src="${e.img}" alt=""></a>
-            <div><h3><a href="event.html?id=${e.id}">${esc(e.title)}</a></h3><div class="sub">${day(e.date)} · ${e.start} · ${esc(venueName(e.venue))}</div><span class="tier-tag">${HT.seatOf(e, i.tier)}${e.price === 0 ? "" : ` · ${money(each)} each`}</span></div>
-            <div class="qty"><button type="button" class="minus" data-q="-1" aria-label="One fewer ${esc(e.title)} ticket" ${i.qty <= 1 ? "disabled" : ""}>−</button><output aria-live="polite">${i.qty}</output><button type="button" class="plus" data-q="1" aria-label="One more ${esc(e.title)} ticket" ${i.qty >= 10 ? "disabled" : ""}>+</button></div>
-            <div class="line">${e.price === 0 ? "Free" : money(each * i.qty)}</div>
-            <button type="button" class="trash" data-rm aria-label="Remove ${esc(e.title)}">${I.trash}</button>
+            <div><h3><a href="event.html?id=${e.id}">${esc(e.title)}</a></h3><div class="sub">${day(e.date)} · ${e.start} · ${esc(venueName(e.venue))}</div><span class="tier-tag">${tag(e, i.tier)}</span></div>
+            ${editable ? `<div class="qty"><button type="button" class="minus" data-q="-1" aria-label="One fewer ${esc(e.title)} ticket" ${i.qty <= 1 ? "disabled" : ""}>−</button><output aria-live="polite">${i.qty}</output><button type="button" class="plus" data-q="1" aria-label="One more ${esc(e.title)} ticket" ${HT.cart.held(e.id) >= 10 ? "disabled" : ""}>+</button></div>` : `<div class="qty-ro">× ${i.qty}</div>`}
+            <div class="line">${e.price === 0 ? "Free" : money(tierPrice(e, i.tier) * i.qty)}</div>
+            ${editable ? `<button type="button" class="trash" data-rm aria-label="Remove ${esc(e.title)}">${I.trash}</button>` : "<span></span>"}
           </div>`;
         }).join("")}</div>
-        <a class="link-arrow cart-back" href="events.html">← Keep browsing</a>
+        ${editable ? `<a class="link-arrow cart-back" href="events.html">← Keep browsing</a>` : ""}
       </div>
-      <aside class="summary" id="summary" data-reveal aria-labelledby="sum-h">
-        ${step === "cart" ? `
+      <section class="summary" id="summary" aria-labelledby="sum-h">
+        ${!paying ? `
         <h2 id="sum-h">Order summary</h2>
-        <div class="r"><span>Tickets</span><strong>${money(t.sub)}</strong></div>
-        ${t.fee ? `<div class="r"><span>Booking fee (${money(HT.FEE)} a ticket)</span><strong>${money(t.fee)}</strong></div>` : ""}
-        <div class="t"><span>Total</span><strong>${money(t.total)}</strong></div>
+        ${summaryRows(t)}
         <button type="button" class="btn btn-primary btn-lg btn-block" id="go-pay">${free ? "Continue to reserve" : "Continue to checkout"}</button>
-        <p class="sum-note">Refunds if a show is cancelled or moved. <a href="help.html#refunds">How refunds work</a></p>` : `
-        <button type="button" class="link-arrow co-back" id="back">← Back to cart</button>
+        ${free ? "" : `<p class="sum-note">Refunds if a show is cancelled or moved. <a href="help.html#refunds">How refunds work</a></p>`}` : `
+        ${express ? `<a class="link-arrow co-back" href="event.html?id=${buyId}">← Back to the show</a>` : `<button type="button" class="link-arrow co-back" id="back">← Edit cart</button>`}
         <h2 id="sum-h">${free ? "Reserve your spot" : "Checkout"}</h2>
         <form class="co-form" id="co" novalidate>
-          <div class="field"><label for="co-email">Email for your tickets</label><input class="input" id="co-email" name="email" type="email" autocomplete="email" required value="${esc(HT.state().profile.email || "")}" aria-describedby="e-email"><p class="field-err" id="e-email"></p></div>
           ${free ? "" : `
           <div class="field"><label for="co-name">Name on card</label><input class="input" id="co-name" name="cname" autocomplete="cc-name" required aria-describedby="e-cname"><p class="field-err" id="e-cname"></p></div>
-          <div class="field"><label for="co-num">Card number</label><input class="input" id="co-num" name="num" inputmode="numeric" autocomplete="cc-number" required aria-describedby="e-num" placeholder="1234 5678 9012 3456"><p class="field-err" id="e-num"></p></div>
+          <div class="field"><label for="co-num">Card number</label><input class="input" id="co-num" name="num" inputmode="numeric" autocomplete="cc-number" maxlength="23" required aria-describedby="e-num" placeholder="1234 5678 9012 3456"><p class="field-err" id="e-num"></p></div>
           <div class="co-row">
-            <div class="field"><label for="co-exp">Expiry</label><input class="input" id="co-exp" name="exp" inputmode="numeric" autocomplete="cc-exp" required placeholder="MM/YY" aria-describedby="e-exp"><p class="field-err" id="e-exp"></p></div>
-            <div class="field"><label for="co-cvc">Security code</label><input class="input" id="co-cvc" name="cvc" inputmode="numeric" autocomplete="cc-csc" required placeholder="123" aria-describedby="e-cvc"><p class="field-err" id="e-cvc"></p></div>
+            <div class="field"><label for="co-exp">Expiry</label><input class="input" id="co-exp" name="exp" inputmode="numeric" autocomplete="cc-exp" maxlength="5" required placeholder="MM/YY" aria-describedby="e-exp"><p class="field-err" id="e-exp"></p></div>
+            <div class="field"><label for="co-cvc">Security code</label><input class="input" id="co-cvc" name="cvc" inputmode="numeric" autocomplete="cc-csc" maxlength="4" required placeholder="123" aria-describedby="e-cvc"><p class="field-err" id="e-cvc"></p></div>
           </div>`}
-          <label class="co-agree"><input type="checkbox" name="agree" required aria-describedby="e-agree"> <span>I agree to the <a href="help.html#terms" target="_blank" rel="noopener">venue's entry rules</a>. Refunds only if a show is cancelled or moved.</span></label>
+          <label class="co-agree"><input type="checkbox" name="agree" required aria-describedby="e-agree"> <span>I agree to the <a href="help.html#terms" target="_blank" rel="noopener">venue's entry rules</a>${free ? "" : ". Refunds only if a show is cancelled or moved"}.</span></label>
           <p class="field-err" id="e-agree"></p>
-          <div class="t"><span>Total</span><strong>${money(t.total)}</strong></div>
+          <div class="co-sum">${summaryRows(t)}</div>
           <button class="btn btn-primary btn-lg btn-block" id="pay">${free ? `Reserve ${count} spot${count === 1 ? "" : "s"}` : `Pay ${money(t.total)}`}</button>
           ${free ? "" : `<p class="sum-note">This preview doesn't charge your card.</p>`}
         </form>`}
-      </aside>
+      </section>
     </div>`;
-    HT.reveal(main);
-    if (step === "pay") bindPay();
+    if (paying) bindPay();
+  }
+  function summaryRows(t) {
+    return `<div class="r"><span>Tickets</span><strong>${money(t.sub)}</strong></div>
+      ${t.fee ? `<div class="r"><span>Booking fee (${money(HT.FEE)} a ticket)</span><strong>${money(t.fee)}</strong></div>` : ""}
+      <div class="t"><span>Total</span><strong>${money(t.total)}</strong></div>`;
   }
 
+  // the standard check for mistyped card numbers
+  const luhn = (n) => { let s = 0; [...n].reverse().forEach((c, i) => { let d = +c; if (i % 2) { d *= 2; if (d > 9) d -= 9; } s += d; }); return s % 10 === 0; };
   function bindPay() {
     const f = main.querySelector("#co");
     const digits = (v) => v.replace(/\D/g, "");
-    const num = f.elements.num, exp = f.elements.exp;
+    Object.entries(draft).forEach(([k, v]) => { if (f.elements[k]) f.elements[k].type === "checkbox" ? (f.elements[k].checked = v) : (f.elements[k].value = v); });
+    const num = f.elements.num, exp = f.elements.exp, cvc = f.elements.cvc;
     if (num) num.addEventListener("input", () => { num.value = digits(num.value).slice(0, 19).replace(/(\d{4})(?=\d)/g, "$1 "); });
     if (exp) exp.addEventListener("input", () => { const d = digits(exp.value).slice(0, 4); exp.value = d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d; });
+    if (cvc) cvc.addEventListener("input", () => { cvc.value = digits(cvc.value).slice(0, 4); });
     const set = (name, msg) => { const el = f.elements[name]; el.setAttribute("aria-invalid", msg ? "true" : "false"); main.querySelector(`#e-${name}`).textContent = msg; return !msg; };
-    f.addEventListener("input", (e) => { if (e.target.getAttribute("aria-invalid") === "true") set(e.target.name, ""); });
-    f.addEventListener("change", (e) => { if (e.target.name === "agree" && e.target.checked) set("agree", ""); });
+    f.addEventListener("input", (e) => { draft[e.target.name] = e.target.type === "checkbox" ? e.target.checked : e.target.value; if (e.target.getAttribute("aria-invalid") === "true") set(e.target.name, ""); });
+    f.addEventListener("change", (e) => { if (e.target.name === "agree") { draft.agree = e.target.checked; if (e.target.checked) set("agree", ""); } });
     f.addEventListener("submit", (e) => {
       e.preventDefault();
       const v = (n) => (f.elements[n] ? f.elements[n].value.trim() : "");
-      const checks = [["email", !v("email") ? "Enter the email your tickets go to." : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v("email")) ? "" : "That email address looks incomplete."]];
-      if (f.elements.num) {
-        const [mm, yy] = v("exp").split("/").map(Number), now = new Date(), expired = !(mm >= 1 && mm <= 12 && yy >= 0) || new Date(2000 + yy, mm) <= now;
+      const checks = [];
+      if (num) {
+        const [mm, yy] = v("exp").split("/").map(Number), shape = /^\d{2}\/\d{2}$/.test(v("exp")) && mm >= 1 && mm <= 12;
+        const cardDigits = digits(v("num"));
         checks.push(["cname", v("cname") ? "" : "Enter the name on the card."],
-          ["num", digits(v("num")).length >= 13 ? "" : "Enter the full card number."],
-          ["exp", !v("exp") ? "Enter the expiry date, MM/YY." : expired ? "That card has expired, or the date isn't MM/YY." : ""],
+          ["num", cardDigits.length < 13 ? "Enter the full card number." : !luhn(cardDigits) ? "That card number has a typo. Check the digits." : ""],
+          ["exp", !v("exp") ? "Enter the expiry date, MM/YY." : !shape ? "Write the expiry as MM/YY, for example 08/28." : new Date(2000 + yy, mm) <= new Date() ? "That card has expired." : ""],
           ["cvc", /^\d{3,4}$/.test(v("cvc")) ? "" : "Enter the 3 or 4 digit code on the back."]);
       }
       checks.push(["agree", f.elements.agree.checked ? "" : "Tick the box to agree to the venue's rules."]);
@@ -89,23 +108,38 @@ HT.page((main) => {
       if (bad.length) { f.elements[bad[0][0]].focus(); return; }
       const btn = main.querySelector("#pay");
       btn.disabled = true; btn.textContent = "Placing your order…";
-      setTimeout(() => { const id = HT.orders.place(); location.href = `confirmation.html?order=${id}`; }, 600);
+      main.querySelector("#back")?.setAttribute("disabled", "");
+      setTimeout(() => { const id = HT.orders.place(express || undefined); location.href = `confirmation.html?order=${id}`; }, 600);
     });
-    main.querySelector("#co-email").focus({ preventScroll: true });
   }
 
   main.addEventListener("click", (ev) => {
-    if (ev.target.closest("#go-pay")) { step = "pay"; draw(); main.querySelector("#summary").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); return; }
-    if (ev.target.closest("#back")) { step = "cart"; draw(); main.querySelector("#go-pay").focus(); return; }
+    if (ev.target.closest("#go-pay")) {
+      step = "pay"; setURL(); draw();
+      main.querySelector("#summary").scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+      main.querySelector("#co input")?.focus({ preventScroll: true });
+      return;
+    }
+    if (ev.target.closest("#back")) { step = "cart"; setURL(); draw(); main.querySelector("#go-pay")?.focus(); return; }
     const row = ev.target.closest(".cart-item");
     const q = ev.target.closest("[data-q]");
-    if (q && row) { const it = HT.state().cart[+row.dataset.idx]; HT.cart.set(+row.dataset.idx, it.qty + +q.dataset.q); draw(); main.querySelector(`.cart-item[data-idx="${row.dataset.idx}"] [data-q="${q.dataset.q}"]`)?.focus(); return; }
+    if (q && row) {
+      const idx = +row.dataset.idx, it = HT.state().cart[idx];
+      HT.cart.set(idx, it.qty + +q.dataset.q); draw();
+      const again = main.querySelector(`.cart-item[data-idx="${idx}"] [data-q="${q.dataset.q}"]`);
+      (again && !again.disabled ? again : main.querySelector(`.cart-item[data-idx="${idx}"] output`))?.focus();
+      return;
+    }
     if (ev.target.closest("[data-rm]") && row) {
       const idx = +row.dataset.idx, it = { ...HT.state().cart[idx] };
+      const rows = [...main.querySelectorAll(".cart-item")], pos = rows.indexOf(row);
       row.classList.add("removing");
       setTimeout(() => {
         HT.cart.remove(idx); draw(); HT.updateBadges();
-        HT.toast(`${EV[it.eventId].title} removed`, { label: "Undo", onClick: () => { HT.state().cart.splice(idx, 0, it); HT.save(); draw(); HT.updateBadges(); } });
+        // focus moves to the next line's remove button (or the page heading), never lost
+        const nextRows = [...main.querySelectorAll(".cart-item [data-rm]")];
+        (nextRows[Math.min(pos, nextRows.length - 1)] || main).focus();
+        HT.toast(`${EV[it.eventId].title} removed`, { label: "Undo", onClick: () => { HT.state().cart.splice(idx, 0, it); HT.save(); draw(); HT.updateBadges(); main.querySelector(`.cart-item[data-idx="${idx}"] [data-rm]`)?.focus(); } });
       }, 250);
     }
   });

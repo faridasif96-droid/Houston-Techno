@@ -1,5 +1,5 @@
 /* Home: a discovery page. A simple hero with a rotating Up next spotlight,
-   a genre grid with previews, rising-artist cards and a seasonal agenda. (The sound map lives on the Artists page.) */
+   a genre grid with previews and a seasonal agenda. (Rising artists and the sound map live on the Artists page.) (The sound map lives on the Artists page.) */
 HT.page((main) => {
   const { D, AR, GE, EV, esc, upcomingEvents, fmtShort, fmt, venueName, money, I } = HT;
   const upcoming = upcomingEvents();
@@ -7,8 +7,6 @@ HT.page((main) => {
   const queue = upcoming.slice(0, 4);
   const nextIds = new Set(next.map((e) => e.id));
   // Rising: the fastest-growing artists (30-day follower growth) with shows on sale, skipping the hero's next shows.
-  const RISE = D.rising || {};
-  const rising = HT.risingArtists(4); // shared with the Artists page
   const countFor = (g) => upcoming.filter((e) => e.genre === g).length;
   // Coming up: the calendar grouped by season (monthly lists are too thin to browse).
   const SEASON = ["Winter", "Winter", "Spring", "Spring", "Spring", "Summer", "Summer", "Summer", "Fall", "Fall", "Fall", "Winter"];
@@ -40,10 +38,10 @@ HT.page((main) => {
           <div class="upnext-head"><h2 id="un-title"><span class="live-dot"></span>Up next in Houston</h2><a class="link-arrow" href="schedule.html">Calendar ${I.arrowR}</a></div>
           <article class="un-feature">
             <a class="unf-media" href="event.html?id=${queue[0].id}" tabindex="-1" aria-hidden="true">${queue.map((e, i) => `<img src="${e.img}" alt="" data-qimg="${i}"${i === 0 ? ' class="is-on"' : ""}>`).join("")}</a>
-            <div class="unf-body" aria-live="polite"></div>
+            <div class="unf-body" id="un-panel" role="tabpanel"></div>
           </article>
           <ol class="un-queue" role="tablist" aria-label="Next four shows">
-            ${queue.map((e, i) => `<li><button type="button" role="tab" data-q="${i}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" aria-label="${esc(e.title)}, ${fmtShort(e.date)}"><span class="unq-bar"><i></i></span><span class="unq-date">${fmt(e.date, { weekday: "short" })} ${fmt(e.date, { day: "numeric" })}</span><span class="unq-name">${esc(e.title)}</span></button></li>`).join("")}
+            ${queue.map((e, i) => `<li><button type="button" role="tab" aria-controls="un-panel" data-q="${i}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" aria-label="${esc(e.title)}, ${fmtShort(e.date)}"><span class="unq-bar"><i></i></span><span class="unq-date">${fmt(e.date, { weekday: "short" })} ${fmt(e.date, { day: "numeric" })}</span><span class="unq-name">${esc(e.title)}</span></button></li>`).join("")}
           </ol>
         </aside>
       </div>
@@ -52,7 +50,7 @@ HT.page((main) => {
     <div class="page home-body">
 
       <section class="section" aria-labelledby="genres-title">
-        <div class="section-head"><div><h2 class="section-title" id="genres-title">Browse by genre</h2><p class="section-sub">Six sounds, busiest first. Jump into any of them.</p></div><a class="link-arrow" href="events.html#genres">All events by genre ${I.arrowR}</a></div>
+        <div class="section-head"><div><h2 class="section-title" id="genres-title">Browse by genre</h2><p class="section-sub">Six sounds, busiest first. Jump into any of them.</p></div><a class="link-arrow" href="events.html#upcoming">All shows ${I.arrowR}</a></div>
         <div class="gx-row-wrap"><div class="gx-row">
           ${D.genres.slice().sort((x, y) => countFor(y.id) - countFor(x.id)).map((g) => {
             const names = D.artists.filter((a) => a.genre === g.id).sort((a, b) => b.followers - a.followers).slice(0, 2).map((a) => a.name);
@@ -66,21 +64,6 @@ HT.page((main) => {
             </div>`;
           }).join("")}
         </div></div>
-      </section>
-
-      <section class="section" aria-labelledby="rising-title">
-        <div class="section-head"><div><h2 class="section-title" id="rising-title">Rising artists</h2><p class="section-sub">New names breaking through in Houston, ranked by how fast their following is growing.</p></div><a class="link-arrow" href="artists.html#all">All artists ${I.arrowR}</a></div>
-        <div class="rc-row-wrap"><ol class="rc-grid">
-          ${rising.map((a, i) => { const e = EV[a.id]; return `<li class="rc">
-            <div class="rc-media"><img src="${a.img}" alt="" loading="lazy"><span class="rc-rank">#${i + 1}</span>${HT.heartBtn(a.id, a.name)}</div>
-            <div class="rc-body">
-              <span class="rc-tag">${esc(a.tag)}</span>
-              <h3><a class="rc-link" href="event.html?id=${a.id}">${esc(a.name)}</a></h3>
-              <p class="rc-why">${esc(RISE[a.id].reasons[0][1])}</p>
-              <span class="rc-next"><span>${fmtShort(e.date)} · ${esc(venueName(e.venue))}</span><b>${e.price === 0 ? "Free" : "From " + money(e.price)}</b></span>
-            </div>
-          </li>`; }).join("")}
-        </ol></div>
       </section>
 
       <section class="section" aria-labelledby="soon-title">
@@ -112,7 +95,7 @@ HT.page((main) => {
       <span class="unf-meta">${fmt(f.date, { weekday: "short", month: "short", day: "numeric" })} · ${f.start} · ${esc(venueName(f.venue))}</span>
       <h3><a href="event.html?id=${f.id}">${esc(f.title)}</a></h3>
       <span class="unf-sub">${esc(tagOf(f))}${f.subtitle && f.artist ? " · " + esc(f.subtitle) : ""}</span>
-      <div class="unf-count" role="timer" aria-label="Time until doors"><span>Doors in</span>
+      <div class="unf-count" aria-hidden="true"><span>Doors in</span>
         <b data-u="d">00</b><i>d</i><b data-u="h">00</b><i>h</i><b data-u="m">00</b><i>m</i></div>
       <div class="unf-actions"><a class="btn btn-outline btn-sm" href="event.html?id=${f.id}">${f.price === 0 ? "Reserve free" : "Get tickets · " + money(f.price)}</a>${HT.heartBtn(f.id, f.title)}</div>`;
     const target = HT.parseDate(f.date, f.start), units = {};
@@ -153,11 +136,6 @@ HT.page((main) => {
   upnextEl.classList.add("is-settling");
   setTimeout(() => upnextEl.classList.remove("is-settling"), calm ? 0 : 3500);
   if (window.HTWave) window.HTWave(main.querySelector(".hh-wave"));
-  /* ---------- Rising artists: phone row edge fade ---------- */
-  const rcRow = main.querySelector(".rc-grid"), rcWrap = rcRow.parentElement;
-  const rcEdge = () => rcWrap.classList.toggle("at-end", rcRow.scrollLeft + rcRow.clientWidth >= rcRow.scrollWidth - 4);
-  rcRow.addEventListener("scroll", rcEdge, { passive: true }); new ResizeObserver(rcEdge).observe(rcRow); rcEdge();
-
   /* ---------- Browse by genre: a short preview per tile ---------- */
   main.querySelectorAll(".gx-tile").forEach((tile) => {
     const g = GE[tile.dataset.gid];

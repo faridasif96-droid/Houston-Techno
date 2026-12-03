@@ -150,7 +150,6 @@
     playBtn.setAttribute("aria-label", sketch && sketch.playing ? "Pause" : `Play ${top.name}`);
     if (sketch && sketch.playing && !holdSwitch) sketch.play(top.id);
     drawTime();
-    if (root.querySelector(".gx-tile")) syncGenreTiles();
     puck.setAttribute("aria-valuenow", bpm);
     puck.setAttribute("aria-valuetext", `${mood}, ${bpm} BPM, sounds like ${top.name}`);
 
@@ -346,16 +345,6 @@
     });
   }
 
-  // genre tiles show which one is playing
-  function syncGenreTiles() {
-    root.querySelectorAll(".gx-tile").forEach((t) => {
-      const on = !!(sketch && sketch.playing && topId === t.dataset.gid), b = t.querySelector(".gx-play");
-      t.classList.toggle("is-playing", on);
-      b.setAttribute("aria-pressed", on);
-      b.setAttribute("aria-label", on ? `Pause the ${GE[t.dataset.gid].name} preview` : `Play a preview of ${GE[t.dataset.gid].name}`);
-    });
-  }
-
   function setPlaying(on) {
     if (on) document.dispatchEvent(new CustomEvent("ht:audio", { detail: "map" }));
     on ? sketch.play(matches().genres[0].g.id) : sketch.pause();
@@ -364,7 +353,6 @@
     if (!on) playBtn.classList.remove("is-loading");
     update(false);
     map.classList.toggle("is-playing", on);
-    syncGenreTiles();
   }
 
   function onBeat() {

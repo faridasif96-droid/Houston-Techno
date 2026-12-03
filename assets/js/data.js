@@ -164,7 +164,7 @@
       "Sqenix sculpts micro-detailed minimal grooves that slowly hypnotise the room.",
       "A long-form, eyes-closed minimal set at Warehouse Live.",
       { title: "Micro Sessions", date: "2027-02-26", start: "22:00", end: "04:00", venue: "warehouse-live", price: 21.99 }),
-    A("qausar", "Qausar", "minimal", "Techno", "a-qausar", 10400,
+    A("qausar", "Qausar", "minimal", "Minimal", "a-qausar", 10400,
       "Qausar plays hypnotic techno built from long, slowly changing sequences.",
       "Qausar opens the season at Warehouse Live with a hypnotic, four-hour journey.",
       { title: "Season Opener", date: "2026-12-04", start: "22:00", end: "03:00", venue: "warehouse-live", price: 24.99 }),
@@ -205,7 +205,7 @@
     E("harmony-haven", "Harmony Haven", "trance", "2027-08-28", "jade-garden", 0, "tr-3", "17:00", "23:00"),
     E("magic-of-trance", "Magic of Trance Show", "trance", "2027-09-25", "harmony-center", 75, "tr-1", "20:00", "02:00"),
     E("minimal-mondays", "Minimal Mondays", "minimal", "2027-01-04", "numbers", 15, "m-minimal", "21:00", "01:00"),
-    E("reduction", "Reduction: Winter Edition", "minimal", "2026-12-12", "the-silo", 18, "a-sqenix"),
+    E("reduction", "Reduction: Winter Edition", "minimal", "2026-12-12", "the-silo", 18, "hero-swirl"),
     E("winter-solstice", "Winter Solstice Rave", "industrial", "2026-12-19", "east-end-lot", 30, "spotlight-stage", "20:00", "04:00"),
   ];
 

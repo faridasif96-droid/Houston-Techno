@@ -20,7 +20,7 @@ HT.page((main) => {
 
   main.innerHTML = `<div class="account">
     <aside class="acc-side">
-      <div class="acc-user"><div class="avatar" id="av" aria-hidden="true">${initials()}</div><div><strong id="un">${esc(s.profile.name)}</strong><span id="ue">${esc(s.profile.email)}</span></div></div>
+      <div class="acc-user"><div class="avatar" id="av" aria-hidden="true">${initials()}</div><div><strong id="un">${esc(s.profile.name) || "Your account"}</strong><span id="ue">${esc(s.profile.email) || "Add your details below"}</span></div></div>
       <div class="acc-nav" role="tablist" aria-label="Account sections">${tabs.map(([k, l]) => `<button role="tab" id="tab-${k}" aria-controls="pane" data-tab="${k}">${l}</button>`).join("")}</div>
       <nav class="acc-links" aria-label="Your lists"><a href="orders.html">Tickets <span>${I.chevR}</span></a><a href="wishlist.html">Wishlist <span>${I.chevR}</span></a></nav>
     </aside>
@@ -116,7 +116,6 @@ HT.page((main) => {
       s.profile = { name, email, bio: b };
       HT.save();
       main.querySelector("#un").textContent = name; main.querySelector("#ue").textContent = email; main.querySelector("#av").textContent = initials();
-      document.querySelectorAll(".user-name").forEach((x) => (x.textContent = name));
       HT.toast("Profile saved");
     });
   }
@@ -124,7 +123,8 @@ HT.page((main) => {
   function bindSettings() {
     pane.querySelector("#del").addEventListener("click", async () => {
       if (await HT.confirmDialog({ title: "Erase everything on this device?", body: "Your profile, cart, saved shows, follows and orders will be removed from this browser. This can't be undone.", ok: "Erase data", danger: true })) {
-        try { localStorage.removeItem("houston-techno:v1"); } catch (err) {}
+        // an empty record, not a missing one: a missing record would bring the starter data back
+        try { localStorage.setItem("houston-techno:v1", JSON.stringify({ cart: [], wishlist: [], orders: [], follows: [], recent: [], profile: { name: "", email: "", bio: "" }, prefs: {} })); } catch (err) {}
         location.href = "index.html";
       }
     });

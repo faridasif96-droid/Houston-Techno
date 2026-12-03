@@ -1,7 +1,13 @@
 /* Genre: one photo hero (name, follow, a preview of the sound), then the shows, then who plays it here. */
 HT.page((main) => {
   const { D, GE, esc, eventRow, artistCard, upcomingEvents, I } = HT;
-  const g = GE[HT.qs("g")] || GE.house;
+  const g = GE[HT.qs("g")];
+  if (!g) {
+    document.title = "Genre not found — Houston Techno";
+    main.innerHTML = `<div class="page"><div class="nf"><h1 class="page-title">Genre not found</h1><p>There's no genre at this link. Pick one of the six:</p>
+      <div class="sx-genres">${HT.D.genres.map((x) => `<a class="sx-genre" href="genre.html?g=${x.id}"><img src="${x.thumb}" alt="" loading="lazy"><span>${x.name}</span></a>`).join("")}</div></div></div>`;
+    return;
+  }
   document.title = `${g.name} — Houston Techno`;
   const events = upcomingEvents().filter((e) => e.genre === g.id);
   const roster = D.artists.filter((a) => a.genre === g.id);
@@ -11,12 +17,11 @@ HT.page((main) => {
     <section class="gn-hero">
       <img src="${g.hero}" alt="" fetchpriority="high">
       <div class="gn-copy">
-        <span class="gn-k">Genre · ${events.length} show${events.length === 1 ? "" : "s"} coming up</span>
         <h1>${g.name}</h1>
-        <p>${esc(g.blurb)}</p>
+        <p>${esc(g.blurb)} <span class="gn-count">${events.length} show${events.length === 1 ? "" : "s"} coming up.</span></p>
         <div class="gn-actions">
           ${HT.soundBtn(g.id)}
-          <button class="follow-btn" type="button" aria-pressed="${following()}">${following() ? "Following" : "Follow genre"}</button>
+          <button class="ar-follow ar-follow-lg follow-btn" type="button" aria-pressed="${following()}" aria-label="Follow ${g.name}"><span class="on">Following</span><span class="off">Follow</span></button>
         </div>
       </div>
     </section>
@@ -44,7 +49,6 @@ HT.page((main) => {
     HT.save();
     const on = following();
     fb.setAttribute("aria-pressed", on);
-    fb.textContent = on ? "Following" : "Follow genre";
     HT.toast(on ? `Following ${g.name}` : `Unfollowed ${g.name}`);
   });
 });
