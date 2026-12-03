@@ -2058,7 +2058,7 @@ img[src*="a-synth"] { object-position: 62% 40%; }
 img[src*="e-reduction-card"] { object-position: 60% 78%; }
 /* Sqenix photo is tall with the face a third of the way down: keep the face in wide crops */
 img[src*="a-sqenix"] { object-position: 55% 36%; }
-/* PulseWave photo is very tall with the face upper left: keep the face and the decks in wide crops */
+/* Saint Ludo (pulsewave) photo is very tall with the face upper left: keep the face and the decks in wide crops */
 img[src*="a-pulsewave"] { object-position: 40% 28%; }
 /* SonicFlow photo is tall with the helmet and face 40% down: keep them in wide crops */
 img[src*="a-sonicflow"] { object-position: 50% 42%; }
@@ -2068,7 +2068,7 @@ img[src*="a-cyberpulse"] { object-position: 46% 32%; }
 img[src*="a-rhythmnest"] { object-position: 40% 56%; }
 /* DJ Zane photo is tall with the face 40% down: keep the face and decks in wide crops */
 img[src*="a-djzane"] { object-position: 55% 42%; }
-/* BeatWave, DarkMatter and StaticDrift photos: keep the face (or hood) in wide crops */
+/* Vanta (beatwave), DarkMatter and StaticDrift photos: keep the face (or hood) in wide crops */
 img[src*="a-beatwave"] { object-position: 60% 36%; }
 img[src*="a-darkmatter"] { object-position: 42% 32%; }
 img[src*="a-staticdrift"] { object-position: 50% 35%; }

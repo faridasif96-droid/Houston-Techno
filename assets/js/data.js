@@ -1,6 +1,6 @@
 /* Houston Techno — content data.
    Names and dates were normalised from the Paper file (e.g. "DJ Zone" → DJ Zane,
-   "EchoLove"/"EchoHive" → EchoWave) and events moved to upcoming dates. */
+   "EchoLove"/"EchoHive" → EchoWave, since renamed Ivory Fold) and events moved to upcoming dates. */
 (function () {
   // artist and event photos are JPEG (artists from the design file); everything else is WebP
   // photos carry a version so browsers fetch a replaced photo instead of showing a cached old one (bump when photos change)
@@ -139,9 +139,9 @@
       "SonicFlow blends innovative synths with organic sounds, crafting an ethereal listening experience.",
       "SonicFlow is back in Houston for an exclusive night of soaring melodies and atmospheric sounds, with a three-hour extended set.",
       { title: "Ambient Sessions", date: "2027-08-22", start: "21:00", end: "03:00", venue: "toyota-center", price: 33.99 }),
-    A("echowave", "EchoWave", "house", "House", "a-echowave", 12700,
-      "EchoWave is a dynamic house artist who captivates audiences with deep grooves and infectious energy.",
-      "Expect warm chords, rolling bass and a crowd that doesn't stop moving. EchoWave plays The Astorian with a live keys setup.",
+    A("echowave", "Ivory Fold", "house", "House", "a-echowave", 12700,
+      "Ivory Fold is a dynamic house artist who captivates audiences with deep grooves and infectious energy.",
+      "Expect warm chords, rolling bass and a crowd that doesn't stop moving. Ivory Fold plays The Astorian with a live keys setup.",
       { title: "Deep Frequencies", date: "2027-07-06", start: "21:00", end: "02:00", venue: "the-astorian", price: 21.99 }),
     A("djzane", "DJ Zane", "minimal", "Minimal", "a-djzane", 16900,
       "DJ Zane is a Houston producer who plays long, bass-heavy minimal sets.",
@@ -179,9 +179,9 @@
       "V1B3 rewires classic jungle breaks into kaleidoscopic, relentless rave energy.",
       "V1B3 lands at Scout Bar for a sweaty, strobe-lit night of jungle and rave.",
       { title: "Kaleidoscope", date: "2027-07-22", start: "22:00", end: "03:00", venue: "scout-bar", price: 22.99 }),
-    A("pulsewave", "PulseWave", "house", "House", "a-pulsewave", 11200,
-      "PulseWave plays peak-time house: vocal hooks, piano stabs and a steady 124 BPM.",
-      "PulseWave brings a joyful, peak-time house set to Numbers Nightclub.",
+    A("pulsewave", "Saint Ludo", "house", "House", "a-pulsewave", 11200,
+      "Saint Ludo plays peak-time house: vocal hooks, piano stabs and a steady 124 BPM.",
+      "Saint Ludo brings a joyful, peak-time house set to Numbers Nightclub.",
       { title: "Pulse Party", date: "2027-01-22", start: "21:00", end: "02:00", venue: "numbers", price: 24.99 }),
     A("hwoev", "HWoev", "house", "Dub House", "a-hwoev", 6100,
       "HWoev pushes house into dubby, spacious territory with crisp percussion and deep low end.",
@@ -207,13 +207,13 @@
       "RetroPulse channels 80s EBM and new beat into blistering modern techno.",
       "A neon-lit night of body music at Stereo Live.",
       { title: "Neon Body", date: "2026-12-18", start: "22:00", end: "03:00", venue: "stereo-live", price: 26.99 }),
-    A("electrowave", "ElectroWave", "melodic", "Progressive", "a-electrowave", 8800,
-      "ElectroWave builds slow-burning progressive journeys from lush pads and hypnotic arpeggios.",
-      "ElectroWave starts the new year at The Astorian.",
+    A("electrowave", "Arpa Nova", "melodic", "Progressive", "a-electrowave", 8800,
+      "Arpa Nova builds slow-burning progressive journeys from lush pads and hypnotic arpeggios.",
+      "Arpa Nova starts the new year at The Astorian.",
       { title: "New Year Ascent", date: "2027-01-08", start: "21:00", end: "02:00", venue: "the-astorian", price: 21.99 }),
-    A("beatwave", "BeatWave", "melodic", "Melodic Techno", "a-beatwave", 7900,
-      "BeatWave pairs big, emotional chord work with tough, driving drums.",
-      "BeatWave's sunset-to-close night at White Oak Music Hall.",
+    A("beatwave", "Vanta", "melodic", "Melodic Techno", "a-beatwave", 7900,
+      "Vanta pairs big, emotional chord work with tough, driving drums.",
+      "Vanta's sunset-to-close night at White Oak Music Hall.",
       { title: "Sunset Sessions", date: "2027-01-15", start: "21:00", end: "02:00", venue: "white-oak", price: 23.99 }),
   ];
 
