@@ -2,8 +2,8 @@
    Names and dates were normalised from the Paper file (e.g. "DJ Zone" → DJ Zane,
    "EchoLove"/"EchoHive" → EchoWave) and events moved to upcoming dates. */
 (function () {
-  // artist photos are the originals from the design file (JPEG); everything else is WebP
-  const img = (n) => `assets/img/${n}.${n.startsWith("a-") ? "jpg" : "webp"}`;
+  // artist and event photos are JPEG (artists from the design file); everything else is WebP
+  const img = (n) => `assets/img/${n}.${/^(a|e)-/.test(n) ? "jpg" : "webp"}`;
 
   const venues = {
     "toyota-center": { name: "Toyota Center", area: "Downtown" },
@@ -234,7 +234,8 @@
     E("harmony-haven", "Harmony Haven", "trance", "2027-08-28", "jade-garden", 0, "tr-3", "17:00", "23:00"),
     E("magic-of-trance", "Magic of Trance Show", "trance", "2027-09-25", "harmony-center", 75, "tr-1", "20:00", "02:00"),
     E("minimal-mondays", "Minimal Mondays", "minimal", "2027-01-04", "numbers", 15, "m-minimal", "21:00", "01:00"),
-    E("reduction", "Reduction: Winter Edition", "minimal", "2026-12-12", "the-silo", 18, "e-reduction"),
+    // cards use a landscape crop (stage over the crowd); the event page shows the full photo
+    Object.assign(E("reduction", "Reduction: Winter Edition", "minimal", "2026-12-12", "the-silo", 18, "e-reduction-card"), { photo: img("e-reduction") }),
     E("winter-solstice", "Winter Solstice Rave", "industrial", "2026-12-19", "east-end-lot", 30, "spotlight-stage", "20:00", "04:00"),
   ];
 
