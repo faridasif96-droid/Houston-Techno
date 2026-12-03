@@ -271,30 +271,31 @@
   artists.forEach((a) => { a.aka = formerly[a.id] ? [formerly[a.id]] : []; a.slug = a.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); a.focus = focus[(a.img.match(/a-([a-z0-9]+)/) || [])[1]] || ""; });
   // each headliner's signature on their show page: tempo, the shape of the night (build: slow climb, late peak ·
   // steady: one hypnotic level · waves: peaks and drops · spike: hard from the start · sunrise: rises to the close),
-  // the texture of the sound (jagged · smooth · dense · sparse · round), the photo's tone and one line
+  // the texture of the sound (jagged · smooth · dense · sparse · round), the photo's tone, one line,
+  // and the hue and strength of the faint tint behind their page
   const sig = {
-    cyberpulse: [134, "waves", "jagged", "cold", "Three players. One light show."],
-    sonicflow: [130, "build", "smooth", "glow", "Three hours, no hard landings."],
-    echowave: [122, "waves", "round", "warm", "Live keys over deep grooves."],
-    djzane: [126, "steady", "sparse", "night", "Seven hours. One long groove."],
-    rhythmnest: [124, "build", "smooth", "glow", "Twelve hours, afternoon to close."],
-    darkmatter: [140, "spike", "jagged", "cold", "No openers. One room."],
-    sonicflux: [135, "build", "jagged", "cold", "Builds slow. Peaks late."],
-    voidwalker: [128, "build", "sparse", "night", "A pitch-black room and a laser rig."],
-    lunarorbit: [120, "sunrise", "round", "warm", "Deep house, all the way to close."],
-    novalink: [128, "waves", "jagged", "cold", "Live modular. Body music."],
-    staticdrift: [174, "spike", "dense", "cold", "Three decks. High voltage."],
-    v1b3: [170, "spike", "dense", "glow", "Jungle breaks under strobes."],
-    pulsewave: [124, "waves", "round", "warm", "Piano stabs at peak time."],
-    hwoev: [118, "steady", "round", "night", "Built for the sound system."],
-    kinetik: [172, "waves", "dense", "warm", "Soul over rolling breaks."],
-    sqenix: [124, "steady", "sparse", "mono", "Eyes closed. Every detail."],
-    qausar: [126, "steady", "sparse", "mono", "Hypnotic. Slowly changing."],
-    synth: [132, "build", "jagged", "cold", "A full analogue live set."],
-    retropulse: [124, "waves", "jagged", "night", "80s body music, rebuilt."],
-    electrowave: [122, "build", "smooth", "glow", "Slow-burning arpeggios."],
-    beatwave: [124, "sunrise", "smooth", "warm", "Sunset to close."],
+    cyberpulse: [134, "waves", "jagged", "cold", "Three players. One light show.", 212, 30],
+    sonicflow: [130, "build", "smooth", "glow", "Three hours, no hard landings.", 268, 28],
+    echowave: [122, "waves", "round", "warm", "Live keys over deep grooves.", 28, 30],
+    djzane: [126, "steady", "sparse", "night", "Seven hours. One long groove.", 232, 22],
+    rhythmnest: [124, "build", "smooth", "glow", "Twelve hours, afternoon to close.", 290, 24],
+    darkmatter: [140, "spike", "jagged", "cold", "No openers. One room.", 200, 18],
+    sonicflux: [135, "build", "jagged", "cold", "Builds slow. Peaks late.", 222, 26],
+    voidwalker: [128, "build", "sparse", "night", "A pitch-black room and a laser rig.", 250, 26],
+    lunarorbit: [120, "sunrise", "round", "warm", "Deep house, all the way to close.", 236, 30],
+    novalink: [128, "waves", "jagged", "cold", "Live modular. Body music.", 180, 22],
+    staticdrift: [174, "spike", "dense", "cold", "Three decks. High voltage.", 196, 30],
+    v1b3: [170, "spike", "dense", "glow", "Jungle breaks under strobes.", 300, 30],
+    pulsewave: [124, "waves", "round", "warm", "Piano stabs at peak time.", 18, 32],
+    hwoev: [118, "steady", "round", "night", "Built for the sound system.", 160, 20],
+    kinetik: [172, "waves", "dense", "warm", "Soul over rolling breaks.", 40, 28],
+    sqenix: [124, "steady", "sparse", "mono", "Eyes closed. Every detail.", 210, 8],
+    qausar: [126, "steady", "sparse", "mono", "Hypnotic. Slowly changing.", 0, 0],
+    synth: [132, "build", "jagged", "cold", "A full analogue live set.", 190, 16],
+    retropulse: [124, "waves", "jagged", "night", "80s body music, rebuilt.", 330, 26],
+    electrowave: [122, "build", "smooth", "glow", "Slow-burning arpeggios.", 256, 30],
+    beatwave: [124, "sunrise", "smooth", "warm", "Sunset to close.", 14, 34],
   };
-  artists.forEach((a) => { const s = sig[a.id]; if (s) a.sig = { bpm: s[0], arc: s[1], tex: s[2], look: s[3], line: s[4] }; });
+  artists.forEach((a) => { const s = sig[a.id]; if (s) a.sig = { bpm: s[0], arc: s[1], tex: s[2], look: s[3], line: s[4], hue: s[5], sat: s[6] }; });
   window.HT_DATA = { venues, trendingVenues, genres, artists, events, collections, rising, seedWishlist, seedOrders, img };
 })();

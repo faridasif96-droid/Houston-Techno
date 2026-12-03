@@ -76,7 +76,7 @@ window.HTWave = function (canvas, opts = {}) {
       ctx.lineTo(w, h);
       ctx.lineTo(0, h);
       ctx.closePath();
-      ctx.fillStyle = "#0A0A0B";
+      ctx.fillStyle = opts.fill || "#0A0A0B";
       ctx.fill();
       const rgb = COLORS[p > 0.66 ? 2 : p > 0.33 ? 1 : 0];
       if (!quiet && p > 0.45) {

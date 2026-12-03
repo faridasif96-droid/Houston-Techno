@@ -32,7 +32,6 @@ HT.page((main) => {
         <p class="ar-next"><strong>Next show ${until(starEv.date)}</strong> · ${day(starEv.date)} · ${esc(venueName(starEv.venue))}</p>
         <div class="ar-hero-actions">
           ${HT.orders.heldFor(star.id) ? `<a class="btn btn-primary btn-lg" href="orders.html#t-${star.id}">${HT.going(starEv, HT.orders.heldFor(star.id))}</a>` : `<a class="btn btn-primary btn-lg" href="event.html?id=${star.id}">Get tickets · ${starEv.price === 0 ? "Free" : money(starEv.price)}</a>`}
-          <button class="ar-play" type="button" data-sound="${star.genre}" aria-pressed="false"><span class="ar-play-icon" aria-hidden="true"><svg class="i-play" viewBox="0 0 24 24" width="16" height="16"><path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg><span class="ar-eq"><i></i><i></i><i></i></span></span><span class="ar-play-label">Hear<span class="ar-play-g"> ${esc(GE[star.genre].name)}</span></span></button>
           ${followBtn(star, "ar-follow-lg")}
         </div>
       </div>
@@ -140,12 +139,6 @@ HT.page((main) => {
   // the column count changes with the width, so the big tiles are planned again
   ["(max-width: 820px)", "(max-width: 1120px)"].forEach((q) => matchMedia(q).addEventListener("change", draw));
 
-  // the hero preview plays through the site's shared player; its label follows along
-  document.addEventListener("ht:sound", (e) => {
-    const btn = main.querySelector(".ar-play"), on = e.detail.playing && e.detail.id === btn.dataset.sound;
-    btn.classList.toggle("is-playing", on); // one label ("Hear …"); aria-pressed says whether it's playing
-  });
-  if (window.HTSoundMap) HTSoundMap.mount(main.querySelector("#sound"));
   draw();
   // the page is built after load, so jump to a linked section ourselves ("hear the scene" on home)
   if (location.hash.length > 1) requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
