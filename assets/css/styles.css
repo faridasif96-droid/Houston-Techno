@@ -2068,3 +2068,7 @@ img[src*="a-cyberpulse"] { object-position: 46% 32%; }
 img[src*="a-rhythmnest"] { object-position: 40% 56%; }
 /* DJ Zane photo is tall with the face 40% down: keep the face and decks in wide crops */
 img[src*="a-djzane"] { object-position: 55% 42%; }
+/* BeatWave, DarkMatter and StaticDrift photos: keep the face (or hood) in wide crops */
+img[src*="a-beatwave"] { object-position: 60% 36%; }
+img[src*="a-darkmatter"] { object-position: 42% 32%; }
+img[src*="a-staticdrift"] { object-position: 50% 35%; }
