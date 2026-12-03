@@ -26,6 +26,19 @@ HT.page((main) => {
     document.body.style.setProperty("--hue", s.hue); document.body.style.setProperty("--sat", `${s.sat}%`); document.body.classList.add("is-tinted");
     window.HT_WAVE_SIG = { fill: `hsl(${s.hue} ${s.sat}% 6%)`, seed: at * 977 + 11, speed: parseInt(s.bpm) / 128, grit: s.grit };
   }
+  // the genre's beat as a drum machine draws it: 16 steps, kick / snare / hats ("x" plays)
+  const BEAT = {
+    house: ["x...x...x...x...", "....x.......x...", "..x...x...x...x."],
+    dnb: ["x.........x.....", "....x.......x...", "x.x.x.x.x.x.x.x."],
+    industrial: ["x...x...x...x.x.", "....x.......x...", "xxxxxxxxxxxxxxxx"],
+    melodic: ["x...x...x...x...", "........x.......", "..x...x...x...x."],
+    trance: ["x...x...x...x...", "....x.......x...", "..x...x...x...xx"],
+    minimal: ["x...x...x...x...", "......x......x..", "...x.......x...."],
+  };
+  const beat = BEAT[g.id];
+  const beatHTML = beat ? `<figure class="gn-beat" aria-label="The ${g.name} beat: kick, snare and hats over one bar"><div class="gn-beat-grid">${beat.map((row, r) => `<div class="gn-beat-row" data-row="${["kick", "snare", "hats"][r]}"><span class="gn-beat-l" aria-hidden="true">${["Kick", "Snare", "Hats"][r]}</span>${[...row].map((c) => `<i${c === "x" ? ' class="on"' : ""}></i>`).join("")}</div>`).join("")}</div></figure>` : "";
+  // the next night's headliner lends the spotlight their colour
+  const spotSig = (x) => (x && x.artist && HT.AR[x.artist].sig ? ` style="--gh:${HT.AR[x.artist].sig.hue};--gs:${HT.AR[x.artist].sig.sat}%"` : "");
   const hueVars = (x) => (x.sig ? ` style="--gh:${x.sig.hue};--gs:${x.sig.sat}%"` : "");
   const spot = events[0], rest = events.slice(1), SHOWN = 5;
   const day = (iso) => HT.fmt(iso, { weekday: "short", month: "short", day: "numeric" });
@@ -39,6 +52,7 @@ HT.page((main) => {
         ${s ? `<p class="gn-moods">${s.moods.map((m) => `<span>${m}</span>`).join("")}<span class="gn-bpm">${s.bpm} BPM</span></p>` : ""}
         <h1>${g.name}</h1>
         <p class="gn-blurb">${esc(g.blurb)}</p>
+        ${beatHTML}
         <div class="gn-actions">
           ${HT.soundBtn(g.id)}
           <button class="ar-follow ar-follow-lg follow-btn" type="button" aria-pressed="${following()}" aria-label="Follow ${g.name}"><span class="on">Following</span><span class="off">Follow</span></button>
@@ -49,7 +63,7 @@ HT.page((main) => {
     <div class="page">
       <section class="section" aria-labelledby="gn-shows">
         <div class="section-head" data-reveal><h2 class="section-title" id="gn-shows">${g.name} shows <span class="gn-n">${events.length}</span></h2><a class="link-arrow" href="events.html?genre=${g.id}#upcoming">On the events page ${I.arrowR}</a></div>
-        ${spot ? `<article class="gn-spot" data-reveal>
+        ${spot ? `<article class="gn-spot" data-reveal${spotSig(spot)}>
           <a class="gn-spot-media" href="event.html?id=${spot.id}" tabindex="-1" aria-hidden="true"><img src="${(spot.photo || spot.img)}" alt=""></a>
           <div class="gn-spot-body">
             <span class="badge badge-solid">Next ${g.name} night</span>
@@ -87,6 +101,16 @@ HT.page((main) => {
     more.textContent = open ? "Show fewer" : `Show all ${events.length} shows`;
     if (open) main.querySelectorAll("[data-more]")[0]?.querySelector("a")?.focus();
   });
+  const grid = main.querySelector(".gn-beat-grid");
+  if (grid && s && matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+    const cols = [...grid.querySelectorAll(".gn-beat-row")].map((r) => [...r.querySelectorAll("i")]);
+    const stepMs = 60000 / parseInt(s.bpm) / 4;
+    let step = 0, timer = 0;
+    const tick = () => { cols.forEach((r) => { r[(step + 15) % 16].classList.remove("is-now"); r[step].classList.add("is-now"); }); step = (step + 1) % 16; };
+    const run = (on) => { clearInterval(timer); timer = on ? setInterval(tick, stepMs) : 0; };
+    new IntersectionObserver(([en]) => run(en.isIntersecting && !document.hidden)).observe(grid);
+    document.addEventListener("visibilitychange", () => run(!document.hidden && grid.getBoundingClientRect().bottom > 0));
+  }
   // the current genre's tab sits in view on phones
   const cur = main.querySelector('.gn-tab[aria-current="page"]');
   if (cur) { const rail = cur.parentElement; rail.scrollLeft = cur.offsetLeft - (rail.clientWidth - cur.offsetWidth) / 2; }

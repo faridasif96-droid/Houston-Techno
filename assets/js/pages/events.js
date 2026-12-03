@@ -4,7 +4,9 @@ HT.page((main) => {
   const dayMs = 864e5, t0 = HT.today.getTime();
 
   // the hero is the biggest show in the next month, skipping the next four (the home page already leads with those)
-  const soon = all.slice(4).filter((e) => HT.parseDate(e.date).getTime() - t0 <= 31 * dayMs);
+  // a headliner's show leads when there is one in the next six weeks; a genre night only when there isn't
+  const within = (d) => all.slice(4).filter((e) => HT.parseDate(e.date).getTime() - t0 <= d * dayMs);
+  const soon = within(45).some((e) => e.artist) ? within(45).filter((e) => e.artist) : within(31);
   const hero = (soon.length ? soon : all.slice(4).length ? all.slice(4) : all).slice().sort((a, b) => (b.artist ? AR[b.artist].followers : 0) - (a.artist ? AR[a.artist].followers : 0) || HT.sortByDate(a, b))[0];
   const heroTitle = hero.artist ? `${hero.title}: ${hero.subtitle}` : hero.title;
   const heroWhen = fmt(hero.date, { weekday: "long", month: "long", day: "numeric" });
@@ -31,7 +33,7 @@ HT.page((main) => {
     <section class="ev-hero">
       <div class="ev-hero-media" aria-hidden="true"><img src="${hero.img}" alt=""></div>
       <div class="hero-copy">
-        <span class="badge badge-solid">${soon.length && hero.artist ? "Big show in the next month" : "Coming up"}</span>
+        <span class="badge badge-solid">${soon.length && hero.artist ? "Big show soon" : "Coming up"}</span>
         <h2 class="ev-hero-h">${esc(heroTitle)}</h2>
         <p>${esc(heroWhen)} · ${HT.time(hero.start)} at ${esc(HT.venueName(hero.venue))}${D.venues[hero.venue] ? `, ${esc(D.venues[hero.venue].area)}` : ""}. ${esc((hero.about || "").split(/(?<=\.)\s/)[0])}</p>
         <div class="ev-hero-actions"><a class="btn btn-primary btn-lg" href="event.html?id=${hero.id}">${hero.price === 0 ? "Reserve a free spot" : `<span class="ev-cta-long">Get tickets · </span>${HT.money(hero.price)}<span class="ev-cta-short"> · Tickets</span>`}</a>${HT.heartBtn(hero.id, heroTitle)}</div>
@@ -69,7 +71,7 @@ HT.page((main) => {
 
   function filtered() {
     const list = all.filter((e) => {
-      if (!filteredView() && e.id === hero.id && HT.parseDate(e.date).getTime() - t0 < 31 * dayMs) return false; // already the hero above
+      if (!filteredView() && e.id === hero.id && HT.parseDate(e.date).getTime() - t0 <= 45 * dayMs) return false; // already the hero above
       const dt = HT.parseDate(e.date), d = dt.getTime();
       if (st.when === "weekend" && (d < wkStart.getTime() || d > wkEnd.getTime())) return false;
       if (st.when === "week" && d - t0 >= 7 * dayMs) return false;
@@ -160,13 +162,15 @@ HT.page((main) => {
     // grouped by date, a batch never stops halfway through a month
     if (st.sort === "date" && shown > 0) { const k = groupOf(list[shown - 1]); while (shown < list.length && groupOf(list[shown]) === k) shown++; }
     lastList = list;
-    const heroOut = !filteredView() && HT.isUpcoming(hero) && HT.parseDate(hero.date).getTime() - t0 < 31 * dayMs ? 1 : 0;
-    heroGroup = heroOut ? rawGroup(hero) : "";
+    const heroOut = !filteredView() && HT.isUpcoming(hero) && HT.parseDate(hero.date).getTime() - t0 <= 45 * dayMs ? 1 : 0;
+    // the hero counts in the group its month ended up in below ("This month" when the week joined the month)
+    const hd = HT.parseDate(hero.date), twin = list.find((x) => { const d = HT.parseDate(x.date); return d.getMonth() === hd.getMonth() && d.getFullYear() === hd.getFullYear(); });
+    heroGroup = heroOut ? (twin ? groupOf(twin) : rawGroup(hero)) : "";
     meta.textContent = `${list.length + heroOut} event${list.length + heroOut === 1 ? "" : "s"}${st.from && st.label ? ` · ${st.label}` : ""}`;
     grid.innerHTML = list.length ? render(list.slice(0, shown)) : emptyState();
     grid.dataset.shown = shown;
     more.hidden = list.length <= shown;
-    count.textContent = list.length && shown < list.length ? `Showing ${shown} of ${list.length}` : "";
+    count.textContent = list.length && shown < list.length ? `Showing ${shown + heroOut} of ${list.length + heroOut}` : "";
     main.querySelectorAll("[data-when]").forEach((b) => b.setAttribute("aria-pressed", !st.from && b.dataset.when === st.when));
     sel("free").setAttribute("aria-pressed", st.free);
     sel("saved").setAttribute("aria-pressed", st.saved);

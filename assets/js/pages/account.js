@@ -2,9 +2,10 @@ HT.page((main) => {
   const { esc, I, AR, GE, D, fmt, venueName, followBtn } = HT;
   const s = HT.state();
   const initials = () => s.profile.name.split(/\s+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "HT";
-  const tabs = [["profile", "Profile"], ["following", "Following"], ["settings", "Settings"], ["help", "Help"]];
+  const tabs = [["profile", "Profile"], ["following", "Following"], ["settings", "Settings"]];
   // older links still land in the right place
   const OLD = { security: "settings", payments: "settings", support: "help" };
+  if (/^#(help|support)$/.test(location.hash)) { location.replace("help.html"); return; }
   let cur = (location.hash || "#profile").slice(1);
   cur = OLD[cur] || cur;
   if (!tabs.some(([k]) => k === cur)) cur = "profile";
@@ -22,7 +23,7 @@ HT.page((main) => {
     <aside class="acc-side">
       <div class="acc-user"><div class="avatar" id="av" aria-hidden="true">${initials()}</div><div><strong id="un">${esc(s.profile.name) || "Your account"}</strong><span id="ue" title="${esc(s.profile.email)}">${esc(s.profile.email) || "Add your details below"}</span></div></div>
       <div class="acc-nav" role="tablist" aria-orientation="vertical" aria-label="Account sections">${tabs.map(([k, l]) => `<button role="tab" id="tab-${k}" aria-controls="pane" data-tab="${k}">${l}</button>`).join("")}</div>
-      <nav class="acc-links" aria-label="Your lists"><a href="orders.html">Tickets <span>${I.chevR}</span></a><a href="wishlist.html">Wishlist <span>${I.chevR}</span></a></nav>
+      <nav class="acc-links" aria-label="Your lists"><a href="orders.html">Tickets <span>${I.chevR}</span></a><a href="wishlist.html">Wishlist <span>${I.chevR}</span></a><a href="help.html">Help <span>${I.chevR}</span></a></nav>
     </aside>
     <div class="acc-main" id="pane" role="tabpanel" tabindex="-1"></div>
   </div>`;
@@ -73,10 +74,6 @@ HT.page((main) => {
       <div class="panel acc-danger" data-reveal><h2>Erase your data</h2>
         <div class="acc-export"><p class="acc-note">Keep a copy first: your tickets, saved shows, follows and orders as a file.</p><button class="btn btn-ghost" type="button" id="export">Download my data</button></div>
         <div class="danger-row"><p class="acc-note">Everything here is saved in this browser only. Erasing removes your profile, cart, saved shows, follows and orders from this device, and can't be undone.</p><button class="btn btn-danger" type="button" id="del">Erase data</button></div>
-      </div>`,
-    help: () => `${head("Help")}
-      <div class="menu-list" data-reveal>
-        ${[["tickets", "Tickets and entry", "Where your tickets are and what to bring"], ["refunds", "Refunds", "Cancelled or moved shows"], ["fees", "Fees", "The booking fee per ticket"], ["contact", "Contact us", "Write to us from Help"], ["privacy", "Privacy and terms", "What's saved and the rules for buying"]].map(([id, t, d]) => `<a href="help.html#${id}"><span class="acc-help-txt"><span>${t}</span><span class="muted">${d}</span></span><span class="chev">${I.chevR}</span></a>`).join("")}
       </div>`,
   };
 
@@ -157,7 +154,7 @@ HT.page((main) => {
       const n = held.reduce((t, x) => t + x.qty, 0), first = held.map((x) => x.e).sort(HT.sortByDate)[0];
       const stakes = n ? `You'll lose ${n} ticket${n === 1 ? "" : "s"} for ${held.length} upcoming show${held.length === 1 ? "" : "s"}${first ? `, including ${first.title} on ${HT.fmt(first.date, { month: "short", day: "numeric" })}` : ""}. ` : "";
       const inCart = HT.cart.count(), cartLine = inCart ? `${n ? "Also " : "You'll lose "}${inCart} ticket${inCart === 1 ? "" : "s"} in your cart. ` : "";
-      if (await HT.confirmDialog({ title: "Erase everything on this device?", body: `${stakes}${cartLine}Your profile, saved shows, follows and orders go too. This can't be undone.`, ok: "Erase data", danger: true })) {
+      if (await HT.confirmDialog({ title: "Erase everything on this device?", body: `${stakes}${cartLine}Your profile, saved shows, follows, orders, sound level and Friday email go too. This can't be undone.`, ok: "Erase data", danger: true })) {
         // an empty record, not a missing one: a missing record would bring the starter data back
         try { localStorage.removeItem("ht-volume"); localStorage.removeItem("ht-muted"); } catch (err) {}
         try { localStorage.setItem("houston-techno:v1", JSON.stringify({ cart: [], wishlist: [], orders: [], follows: [], recent: [], profile: { name: "", email: "", bio: "" }, prefs: {} })); } catch (err) {}

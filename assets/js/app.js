@@ -125,6 +125,10 @@
         return { ...i, qty };
       }).filter((i) => i.qty > 0);
       if (!items.length || (capped && opts.strict)) return null;
+      if (lines && !opts.fromCart && items.length === 1 && EV[items[0].eventId].price === 0) {
+        const ex = state.orders.find((o) => o.status === "upcoming" && o.items.length === 1 && o.items[0].eventId === items[0].eventId);
+        if (ex) { ex.items[0].qty += items[0].qty; save(); try { sessionStorage.setItem("ht:just-placed", ex.id); } catch (e) { /* storage blocked */ } return ex.id; }
+      }
       const total = items.reduce((s, i) => { const e = EV[i.eventId]; return s + tierPrice(e, i.tier) * i.qty + lineFee(e, i.qty); }, 0);
       const id = "HT-" + Math.floor(10000 + Math.random() * 89999);
       state.orders.unshift({ id, items: JSON.parse(JSON.stringify(items.map(({ eventId, qty, tier }) => ({ eventId, qty, tier })))), status: "upcoming", placed: localISO(), total: Math.round(total * 100) / 100 });
@@ -251,7 +255,8 @@
       // a page that reloads or moves on hands the message (and its Undo) to the next page
       if (opts.handoff) { try { sessionStorage.setItem("ht:released", JSON.stringify({ msg, before })); } catch (e) { /* storage blocked */ } after && after(); return true; }
       after && after();
-      requestAnimationFrame(() => { if (document.activeElement === document.body) (opts.focus && opts.focus() || $("#main"))?.focus({ preventScroll: true }); });
+      const refocus = () => { if (document.activeElement === document.body || !document.activeElement) (opts.focus && opts.focus() || $("#main"))?.focus({ preventScroll: true }); };
+      refocus(); requestAnimationFrame(refocus);
       toast(msg, { label: "Undo", onClick: () => { state.orders = JSON.parse(before); save(); after && after(); return opts.focus && opts.focus(); } });
       return true;
     });
@@ -567,7 +572,7 @@
     upcomingEvents().forEach((e) => { byVenue[e.venue] = (byVenue[e.venue] || 0) + 1; });
     const venues = Object.keys(byVenue).filter((v) => D.venues[v]).sort((x, y) => byVenue[y] - byVenue[x]).slice(0, 6);
     const chev = '<svg class="ft-chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    const group = (title, links) => `<h2 class="sr-only">${title}</h2><details class="ft-group" open><summary><span class="ft-h" aria-hidden="true">${title}</span><span class="sr-only">${title}</span>${chev}</summary><ul>${links.map(([href, label]) => `<li><a href="${href}"${cur(href)}>${label}</a></li>`).join("")}</ul></details>`;
+    const group = (title, links) => `<h2 class="sr-only">${title} links</h2><details class="ft-group" open><summary><span class="ft-h" aria-hidden="true">${title}</span><span class="sr-only">${title}</span>${chev}</summary><ul>${links.map(([href, label]) => `<li><a href="${href}"${cur(href)}>${label}</a></li>`).join("")}</ul></details>`;
     const signed = state.prefs && state.prefs.newsletter;
     return `<footer class="site-footer"><div class="footer-inner">
       <div class="ft-brand">
@@ -744,7 +749,7 @@
       if (!q) return close();
       const r = searchAll(q);
       const rows = [
-        ...r.artists.slice(0, 3).map((a) => ({ href: `event.html?id=${a.id}`, img: a.img, t: a.name, s: `Artist · ${a.tag}` })),
+        ...r.artists.slice(0, 3).map((a) => { const was = (a.aka || []).find((n) => norm(n).replace(/ /g, "") === norm(q).replace(/ /g, "")); return { href: `event.html?id=${a.id}`, img: a.img, t: a.name, s: was ? `Artist · formerly ${was}` : `Artist · ${a.tag}` }; }),
         ...r.genres.slice(0, 2).map((g) => ({ href: `genre.html?g=${g.id}`, img: g.thumb, t: g.name, s: "Genre" })),
         ...r.events.filter((e) => !r.artists.slice(0, 3).some((a) => a.id === e.id)).slice(0, r.when || !r.artists.length ? 4 : 2).map((e) => ({ href: `event.html?id=${e.id}`, img: e.img, t: e.title, s: `${fmt(e.date, { weekday: "short", month: "short", day: "numeric" })} · ${venueName(e.venue)}` })),
         ...r.venues.slice(0, 2).map((v) => ({ href: `search.html?venue=${v.id}`, img: null, ico: I.venue, t: v.name, s: `Venue · ${v.area}` })),
@@ -753,13 +758,16 @@
       const nq = norm(q).replace(/ /g, "");
       rows.sort((a, b) => (norm(b.t).replace(/ /g, "") === nq) - (norm(a.t).replace(/ /g, "") === nq));
       rows.splice(6);
+      // nothing found: offer the nearest show name, as the search page does
+      if (!rows.length) { const near = closestEvent(q); if (near) rows.push({ href: `event.html?id=${near.id}`, img: near.img, t: near.artist ? AR[near.artist].name : near.title, s: "Did you mean this?" }); }
       box.innerHTML = (rows.length ? rows.map((x, i) => `<a role="option" id="ta-opt-${i}" tabindex="-1" aria-selected="false" aria-label="${esc(`${x.t}, ${x.s}`)}" href="${x.href}">${x.img ? `<img src="${x.img}" alt="">` : `<span class="ta-ico">${x.ico || I.venue}</span>`}<span><span class="ta-title">${highlight(x.t, q)}</span><span class="ta-sub">${esc(x.s)}</span></span></a>`).join("") : `<div class="ta-empty" role="presentation">No quick matches for “${esc(q)}”</div>`) + `<a class="ta-all" role="option" id="ta-opt-all" tabindex="-1" aria-selected="false" href="search.html?q=${encodeURIComponent(q)}">See all results ${I.arrowR}</a>`;
       const live = $("#ta-live"); if (live) { clearTimeout(live.t); live.t = setTimeout(() => (live.textContent = rows.length ? `${rows.length} suggestion${rows.length === 1 ? "" : "s"}, use the arrow keys` : "No quick matches"), 400); }
       box.classList.add("open"); input.setAttribute("aria-expanded", "true"); input.removeAttribute("aria-activedescendant"); idx = -1;
     });
     input.addEventListener("focus", () => {
       if (input.value.trim() || !(state.recent || []).length) return;
-      const recent = state.recent.slice(0, 5);
+      // one entry per search ("dnb" and "Drum & Bass" are the same search)
+      const seen = new Set(), recent = state.recent.filter((r) => { const k = searchTerms(r).join(" "); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 5);
       box.innerHTML = `<p class="ta-head" role="presentation">Recent searches</p>` + recent.map((r, i) => `<a role="option" id="ta-opt-${i}" tabindex="-1" aria-selected="false" href="search.html?q=${encodeURIComponent(r)}"><span class="ta-ico">${I.history}</span><span><span class="ta-title">${esc(r)}</span></span></a>`).join("") + `<a class="ta-all ta-clear" role="option" id="ta-opt-clear" tabindex="-1" aria-selected="false" href="#" data-clear-recent>Clear recent searches</a>`;
       box.classList.add("open"); input.setAttribute("aria-expanded", "true"); idx = -1;
       const live = $("#ta-live"); if (live) { clearTimeout(live.t); live.t = setTimeout(() => (live.textContent = `${recent.length} recent search${recent.length === 1 ? "" : "es"}, use the arrow keys`), 300); }

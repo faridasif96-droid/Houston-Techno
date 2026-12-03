@@ -52,7 +52,6 @@ HT.page((main) => {
       </ol></div>
     </section>
 
-    ${window.HTSoundMap ? HTSoundMap.markup() : ""}
 
     <section class="section" id="all" aria-labelledby="all-title">
       <div class="section-head"><div><h2 class="section-title" id="all-title">All artists</h2><p class="section-sub">Everyone on the Houston Techno roster, and when they play next.</p></div><span class="results-meta" aria-live="polite"></span></div>

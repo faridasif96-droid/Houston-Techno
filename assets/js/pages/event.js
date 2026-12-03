@@ -19,9 +19,11 @@ HT.page((main) => {
   const s = a && a.sig;
   // a headliner's show lists the nights that sound most like it (same texture, close tempo), whatever the genre
   const near = (b) => (b.sig.tex === s.tex ? 0 : 25) + Math.abs(b.sig.bpm - s.bpm) + (b.genre === a.genre ? 0 : 8);
-  const related = s
-    ? upcomingEvents().filter((x) => x.artist && x.id !== e.id && AR[x.artist].sig).sort((x, y) => near(AR[x.artist]) - near(AR[y.artist])).slice(0, 4)
-    : upcomingEvents().filter((x) => x.genre === e.genre && x.id !== e.id).slice(0, 4);
+  // only close matches count; the rest of the row is filled with nights of the same genre
+  const close = s ? upcomingEvents().filter((x) => x.artist && x.id !== e.id && AR[x.artist].sig && near(AR[x.artist]) <= 30).sort((x, y) => near(AR[x.artist]) - near(AR[y.artist])) : [];
+  const related = [...close, ...upcomingEvents().filter((x) => x.genre === e.genre && x.id !== e.id && !close.includes(x))].slice(0, 4);
+  // the section links to the genre most of its cards belong to
+  const relG = (() => { const n = {}; related.forEach((x) => (n[x.genre] = (n[x.genre] || 0) + 1)); const top = Object.keys(n).sort((x, y) => n[y] - n[x])[0]; return HT.GE[top] || g; })();
   // the faint wave behind the page top moves at this artist's tempo, with their texture
   // the artist's hue tints the page and every surface on it (set once on the body; the stylesheet does the rest)
   if (s) { document.body.style.setProperty("--hue", s.hue); document.body.style.setProperty("--sat", `${s.sat}%`); document.body.classList.add("is-tinted"); }
@@ -68,13 +70,13 @@ HT.page((main) => {
         </div>
 
         <div class="info-card ev-more">
-          <p class="lead">${esc(a ? a.bio : e.blurb)}</p>
+          ${a ? `<p class="lead">${esc(a.bio)}</p>` : ""}
           <div class="about"><span class="label">About the show</span><p>${esc(e.about)}</p></div>
         </div>
       </div>
     </div>
-    ${past ? "" : `<div class="ev-sticky"><div><strong>${free ? "Free" : `From ${money(tierPrice(e, "ga"))}`}</strong><span>${when} · ${HT.time(e.start)}</span></div><button type="button" class="btn btn-primary" data-jump>${free ? (held ? "You're going" : "Reserve") : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></button></div>`}
-    ${related.length ? `<section class="section"><div class="section-head" data-reveal><h2 class="section-title">${s ? `If you like ${esc(a.name)}` : `More ${g.name}`}</h2><a class="link-arrow" href="genre.html?g=${g.id}">${g.name} page ${I.arrowR}</a></div><div class="event-grid ev-related" data-stagger>${related.map((x) => eventCard(x, { buy: true, venue: true })).join("")}</div></section>` : ""}`;
+    ${past || (free && held >= 10) ? "" : `<div class="ev-sticky"><div><strong>${free ? "Free" : `From ${money(tierPrice(e, "ga"))}`}</strong><span>${when} · ${HT.time(e.start)}</span></div><button type="button" class="btn btn-primary" data-jump>${free ? (held ? "Add spots" : "Reserve") : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></button></div>`}
+    ${related.length ? `<section class="section"><div class="section-head" data-reveal><h2 class="section-title">${s ? `If you like ${esc(a.name)}` : `More ${g.name}`}</h2><a class="link-arrow" href="genre.html?g=${relG.id}">${relG.name} page ${I.arrowR}</a></div><div class="event-grid ev-related" data-stagger>${related.map((x) => eventCard(x, { buy: true, venue: true })).join("")}</div></section>` : ""}`;
   // "More <genre>" shows the genre it's about on each card
   if (!s) main.querySelectorAll(".section .event-card .badge").forEach((b) => (b.textContent = g.name));
 
@@ -91,13 +93,12 @@ HT.page((main) => {
     // at the limit there's nothing to choose: the stepper and total step aside, the phone bar points to the cart
     box.classList.toggle("at-limit", atLimit()); main.querySelector(".buy-row").classList.toggle("at-limit", atLimit());
     const jump = main.querySelector("[data-jump]");
-    if (jump) jump.firstChild.textContent = atLimit() ? (HT.cart.held(e.id) ? "View cart" : "Your tickets") : free ? "Reserve" : "Get tickets";
+    if (jump) jump.firstChild.textContent = atLimit() ? (HT.cart.held(e.id) ? "View cart" : "Your tickets") : free ? (held ? "Add spots" : "Reserve") : "Get tickets";
     if (!atLimit()) {
-      if (free && held) box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status">You have ${held} spot${held === 1 ? "" : "s"} · ${room()} more fit</p>`);
-      else if (held || inCart) box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status">${[held && `You hold ${held}`, inCart && `${inCart} in your cart`].filter(Boolean).join(" · ")} · ${room()} more fit. ${inCart ? `<a href="cart.html">View cart</a>` : ""}</p>`);
+      if (held || inCart) box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status">${inCart ? `${inCart} in your cart · ` : ""}${room()} more fit${inCart ? `. <a href="cart.html">View cart</a>` : ""}</p>`);
       return;
     }
-    box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status" tabindex="-1">You have ${[held && `${held} ticket${held === 1 ? "" : "s"}`, inCart && `${inCart} in your cart`].filter(Boolean).join(" and ")}. 10 is the most per show. <a href="cart.html">View cart</a></p>`);
+    box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status" tabindex="-1">You have ${[held && `${held} ticket${held === 1 ? "" : "s"}`, inCart && `${inCart} in your cart`].filter(Boolean).join(" and ")}. 10 is the most per show. ${inCart ? `<a href="cart.html">View cart</a>` : `<a href="orders.html#t-${e.id}">Your tickets</a>`}</p>`);
   };
   const update = () => {
     limitNote();
@@ -132,7 +133,7 @@ HT.page((main) => {
     main.querySelector("#buy").addEventListener("click", () => { location.href = `cart.html?buy=${e.id}&tier=${tier}&qty=${qty}`; });
   }
   // phones: a bar with the price and a button stays at the bottom until the ticket box is on screen
-  const sticky = main.querySelector(".ev-sticky"), box = main.querySelector(".qty-tier");
+  const sticky = main.querySelector(".ev-sticky"), box = main.querySelector(".qty-tier"), buyRow = main.querySelector(".buy-row");
   const show = (on) => {
     sticky.classList.toggle("is-on", on); sticky.inert = !on;
     const phone = on && matchMedia("(max-width: 1120px)").matches;
@@ -141,7 +142,7 @@ HT.page((main) => {
   };
   show(false);
   // the tab bar (about 64px plus the safe area) covers the bottom of the screen, so anything under it counts as off screen
-  new IntersectionObserver(([en]) => show(!en.isIntersecting && en.boundingClientRect.top > 0), { threshold: 0, rootMargin: "0px 0px -96px 0px" }).observe(box);
+  new IntersectionObserver(([en]) => show(!en.isIntersecting && en.boundingClientRect.top > 0), { threshold: 1, rootMargin: "0px 0px -96px 0px" }).observe(buyRow);
   sticky.querySelector("[data-jump]").addEventListener("click", () => {
     if (atLimit()) { location.href = HT.cart.held(e.id) ? "cart.html" : `orders.html#t-${e.id}`; return; }
     box.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
