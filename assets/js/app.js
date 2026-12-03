@@ -124,10 +124,10 @@
     // the order's shows, soonest first, and the date that decides where it sorts
     shows(o) {
       const by = {};
-      o.items.forEach((i) => { const g = by[i.eventId] || (by[i.eventId] = { eventId: i.eventId, e: EV[i.eventId], qty: 0, tiers: [] }); g.qty += i.qty; g.tiers.push({ tier: i.tier, qty: i.qty }); });
+      o.items.filter((i) => EV[i.eventId]).forEach((i) => { const g = by[i.eventId] || (by[i.eventId] = { eventId: i.eventId, e: EV[i.eventId], qty: 0, tiers: [] }); g.qty += i.qty; g.tiers.push({ tier: i.tier, qty: i.qty }); });
       return Object.values(by).sort((a, b) => sortByDate(a.e, b.e));
     },
-    dateOf(o) { return o.eventDate || orders.shows(o)[0].e.date; },
+    dateOf(o) { return o.eventDate || orders.shows(o)[0]?.e.date || ""; },
     tickets(o) { return o.items.reduce((s, i) => s + i.qty, 0); },
     // upcoming orders by their next show; past ones newest first
     upcoming() { return orders.all().filter((o) => o.status === "upcoming").sort((a, b) => parseDate(orders.dateOf(a)) - parseDate(orders.dateOf(b))); },
