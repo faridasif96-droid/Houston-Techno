@@ -2052,3 +2052,5 @@ kbd, .toast-kbd { font-family: var(--font-body); font-size: var(--fs-xs); paddin
 /* Back sits at the top left, before the breadcrumb */
 .top-row, .top-row-end { justify-content: flex-start; gap: 16px; }
 .top-row .back-btn { order: -1; margin-left: 0; }
+/* Reduction: Winter Edition photo is portrait; in wide frames keep the lit stage and the crowd */
+img[src*="e-reduction"] { object-position: 72% 74%; }

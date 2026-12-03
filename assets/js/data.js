@@ -234,7 +234,7 @@
     E("harmony-haven", "Harmony Haven", "trance", "2027-08-28", "jade-garden", 0, "tr-3", "17:00", "23:00"),
     E("magic-of-trance", "Magic of Trance Show", "trance", "2027-09-25", "harmony-center", 75, "tr-1", "20:00", "02:00"),
     E("minimal-mondays", "Minimal Mondays", "minimal", "2027-01-04", "numbers", 15, "m-minimal", "21:00", "01:00"),
-    E("reduction", "Reduction: Winter Edition", "minimal", "2026-12-12", "the-silo", 18, "hero-swirl"),
+    E("reduction", "Reduction: Winter Edition", "minimal", "2026-12-12", "the-silo", 18, "e-reduction"),
     E("winter-solstice", "Winter Solstice Rave", "industrial", "2026-12-19", "east-end-lot", 30, "spotlight-stage", "20:00", "04:00"),
   ];
 
