@@ -7,28 +7,37 @@
 <meta name="description" content="This page doesn't exist. Find a show, an artist or a genre instead.">
 <meta name="theme-color" content="#0A0A0B">
 <meta name="robots" content="noindex">
+<script>(function () { var p = location.pathname.split("/"); var root = /github\.io$/.test(location.hostname) && p.length > 2 ? "/" + p[1] + "/" : "/"; document.write('<base href="' + root + '">'); })();</script>
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Righteous&family=Roboto+Condensed:wght@400;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Audiowide&text=0123456789%23%25%3A%2B%E2%80%93&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=20261203000236">
+<link rel="stylesheet" href="assets/css/styles.css?v=20261203002708">
 </head>
 <body data-page="404" data-sidebar="false" data-footer="true">
-<main id="main" class="page" tabindex="-1"></main>
-<script src="assets/js/data.js?v=20261203000236"></script>
-<script src="assets/js/app.js?v=20261203000236"></script>
+<main id="main" class="page" tabindex="-1"><div class="nf nf-404"><h1 class="page-title">This page went quiet</h1><p>There's nothing at this address. It may have moved, or the link has a typo.</p><div class="nf-actions"><a class="btn btn-primary" href="events.html">Find a show</a><a class="btn btn-ghost" href="index.html">Home</a></div></div></main>
+<script src="assets/js/data.js?v=20261203002708"></script>
+<script src="assets/js/app.js?v=20261203002708"></script>
 <script>
   HT.page((main) => {
     // the last part of the bad address is usually what they were looking for
-    const guess = decodeURIComponent(location.pathname.split("/").pop() || "").replace(/\.html?$/, "").replace(/[-_+]+/g, " ").trim().replace(/^404$/, "");
-    const hit = guess && guess !== "404" ? HT.searchAll(guess).events[0] : null;
+    let raw = location.pathname.split("/").pop() || "";
+    try { raw = decodeURIComponent(raw); } catch (e) { /* a broken address: use it as it is */ }
+    const guess = raw.replace(/\.html?$/, "").replace(/[-_+]+/g, " ").trim().replace(/^404$/, "");
+    const flat = (v) => HT.searchTerms(v).join("");
+    const PAGES = { tickets: ["orders.html", "Your tickets"], orders: ["orders.html", "Your tickets"], cart: ["cart.html", "Your cart"], help: ["help.html", "Help"], account: ["account.html", "Your account"], events: ["events.html", "Events"], artists: ["artists.html", "Artists"], schedule: ["schedule.html", "Schedule"], wishlist: ["wishlist.html", "Wishlist"], search: ["search.html", "Search"] };
+    const word = flat(guess).replace(/(me|page)$/, "");
+    const page = Object.keys(PAGES).find((k) => word === k || word === k.replace(/s$/, ""));
+    // a show only when its name matches the whole guess (spaces and dashes ignored)
+    const show = guess && !page ? HT.upcomingEvents().find((e) => flat(e.title).startsWith(flat(guess)) || (e.artist && flat(HT.AR[e.artist].name) === flat(guess))) : null;
+    const hit = page ? { href: PAGES[page][0], title: PAGES[page][1] } : show ? { href: `event.html?id=${show.id}`, title: show.title } : null;
     main.innerHTML = `<div class="nf nf-404">
       <span class="nf-wave" aria-hidden="true">${Array.from({ length: 40 }, (_, i) => `<i style="height:${Math.round(20 + 80 * Math.abs(Math.sin(i / 40 * Math.PI * 2.5)))}%"></i>`).join("")}</span>
       <h1 class="page-title">This page went quiet</h1>
       <p>There's nothing at this address. It may have moved, or the link has a typo.</p>
       <form class="nf-search" action="search.html" role="search"><label class="sr-only" for="nf-q">Search shows, artists and venues</label><input class="input" id="nf-q" name="q" type="search" value="${HT.esc(guess)}" placeholder="Search shows, artists, venues"><button class="btn btn-primary" type="submit">Search</button></form>
-      ${hit ? `<p class="nf-sug">Did you mean <a href="event.html?id=${hit.id}">${HT.esc(hit.title)}</a>?</p>` : ""}
+      ${hit ? `<p class="nf-sug">Did you mean <a href="${hit.href}">${HT.esc(hit.title)}</a>?</p>` : ""}
       <div class="nf-actions"><a class="btn btn-ghost" href="events.html">Find a show</a><a class="btn btn-ghost" href="index.html">Home</a></div>
     </div>`;
   });

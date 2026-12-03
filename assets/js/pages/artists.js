@@ -30,7 +30,7 @@ HT.page((main) => {
         <p>${esc(star.bio)}</p>
         <p class="ar-next"><strong>Next show ${until(starEv.date)}</strong> · ${day(starEv.date)} · ${esc(venueName(starEv.venue))}</p>
         <div class="ar-hero-actions">
-          ${HT.orders.heldFor(star.id) ? `<a class="btn btn-primary btn-lg" href="orders.html#t-${star.id}">You're going · ${HT.orders.heldFor(star.id)}</a>` : `<a class="btn btn-primary btn-lg" href="event.html?id=${star.id}">Get tickets · ${starEv.price === 0 ? "Free" : money(starEv.price)}</a>`}
+          ${HT.orders.heldFor(star.id) ? `<a class="btn btn-primary btn-lg" href="orders.html#t-${star.id}">${HT.going(starEv, HT.orders.heldFor(star.id))}</a>` : `<a class="btn btn-primary btn-lg" href="event.html?id=${star.id}">Get tickets · ${starEv.price === 0 ? "Free" : money(starEv.price)}</a>`}
           <button class="ar-play" type="button" data-sound="${star.genre}" aria-pressed="false"><span class="ar-play-icon" aria-hidden="true"><svg class="i-play" viewBox="0 0 24 24" width="16" height="16"><path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg><span class="ar-eq"><i></i><i></i><i></i></span></span><span class="ar-play-label">Hear<span class="ar-play-g"> ${esc(GE[star.genre].name)}</span></span></button>
           ${followBtn(star, "ar-follow-lg")}
         </div>

@@ -13,7 +13,7 @@ HT.page((main) => {
   const a = e.artist ? AR[e.artist] : null, g = GE[e.genre];
   document.title = `${e.title} — Houston Techno`;
   const free = e.price === 0, past = !HT.isUpcoming(e);
-  let tier = "ga", qty = 1;
+  let tier = HT.qs("tier") === "vip" ? "vip" : "ga", qty = Math.max(1, Math.min(10, Math.floor(+HT.qs("qty")) || 1));
   const related = upcomingEvents().filter((x) => x.genre === e.genre && x.id !== e.id).slice(0, 4);
   const when = fmt(e.date, { weekday: "short", month: "short", day: "numeric" });
   const held = past ? 0 : HT.orders.heldFor(e.id);
@@ -32,24 +32,23 @@ HT.page((main) => {
         <div class="info-card">
           <div class="row"><div><span class="label">Venue</span><div class="v">${esc(venueName(e.venue))}${D_area(e)}</div></div><a class="link-arrow" style="align-self:flex-end" target="_blank" rel="noopener" href="${HT.mapsUrl(e)}">Directions ${I.arrowR}</a></div>
           ${HT.entryOf(e) ? `<p class="ev-entry"><span class="label">Entry</span> ${esc(HT.entryOf(e))} · <a href="help.html#door">At the door</a></p>` : ""}
-          ${held ? `<a class="ev-going" href="orders.html#t-${e.id}"><span>You're going · ${held} ${free ? "spot" : "ticket"}${held === 1 ? "" : "s"}</span><span class="link-arrow">Your ticket${held === 1 ? "" : "s"} ${I.arrowR}</span></a>` : ""}
-          ${past ? `<div class="row"><p class="muted">This show has ended.</p></div>` : free && held ? `<p class="ev-facts">You've reserved ${held === 1 ? "a spot" : `${held} spots`}. Bringing more people? <a href="help.html#contact">Ask us</a>.</p><button type="button" class="btn btn-ghost btn-sm" id="release">Can't make it? Release ${held === 1 ? "your spot" : "your spots"}</button>` : free ? `
+          ${held ? `<a class="ev-going" href="orders.html#t-${e.id}"><span>You're going · ${held} ${free ? "spot" : "ticket"}${held === 1 ? "" : "s"}</span><span class="link-arrow">${free ? `See your spot${held === 1 ? "" : "s"}` : `Your ticket${held === 1 ? "" : "s"}`} ${I.arrowR}</span></a>` : ""}
+          ${past ? `<div class="row"><p class="muted">This show has ended.</p></div>` : free && held ? `<p class="ev-facts">Bringing more people? <a href="help.html#contact">Ask us</a>.</p><button type="button" class="btn btn-ghost btn-sm" id="release">Can't make it? Release ${held === 1 ? "your spot" : "your spots"}</button>` : free ? `
           <div class="qty-tier">
             <span class="label">Free entry · reserve a spot</span>
-            <div class="ev-qty-row"><span class="label">Spots</span>
-              <div class="qty"><button type="button" class="minus" data-q="-1" aria-label="One fewer spot" disabled>−</button><output aria-live="polite">1</output><button type="button" class="plus" data-q="1" aria-label="One more spot">+</button></div></div>
+            <div class="ev-qty-row"><span class="label" id="qty-l">Spots</span>
+              <div class="qty" role="group" aria-labelledby="qty-l"><button type="button" class="minus" data-q="-1" aria-label="One fewer spot" disabled>−</button><output aria-live="polite">1</output><button type="button" class="plus" data-q="1" aria-label="One more spot">+</button></div></div>
           </div>
-          <div class="buy-row"><div><span class="label">Total</span><div class="total" id="total">Free</div></div>
-            <button type="button" class="btn btn-primary" id="reserve">Reserve</button></div>
-          <p class="ev-facts">Reserving adds your spots straight to Tickets. By reserving you agree to the <a href="help.html#terms">venue's entry rules</a>.</p>` : `
+          <div class="buy-row"><span id="total" hidden></span><button type="button" class="btn btn-primary btn-block" id="reserve">Reserve</button></div>
+          <p class="ev-facts">Spots go straight to Tickets. Reserving means you agree to the <a href="help.html#terms">venue's entry rules</a>.</p>` : `
           <div class="qty-tier">
             <span class="label">Ticket type</span>
             <div class="tiers" role="group" aria-label="Ticket type">
               <button type="button" class="tier" data-tier="ga" aria-pressed="true"><strong>General admission</strong><span>${money(tierPrice(e, "ga"))}</span></button>
               <button type="button" class="tier" data-tier="vip" aria-pressed="false"><strong>VIP</strong><span>${money(tierPrice(e, "vip"))} · fast entry + lounge</span></button>
             </div>
-            <div class="ev-qty-row"><span class="label">Quantity</span>
-              <div class="qty"><button type="button" class="minus" data-q="-1" aria-label="One fewer ticket" disabled>−</button><output aria-live="polite">1</output><button type="button" class="plus" data-q="1" aria-label="One more ticket">+</button></div></div>
+            <div class="ev-qty-row"><span class="label" id="qty-l">Quantity</span>
+              <div class="qty" role="group" aria-labelledby="qty-l"><button type="button" class="minus" data-q="-1" aria-label="One fewer ticket" disabled>−</button><output aria-live="polite">1</output><button type="button" class="plus" data-q="1" aria-label="One more ticket">+</button></div></div>
           </div>
           <div class="buy-row"><div><span class="label">Total</span><div class="total" id="total"></div><div class="total-fee" id="total-fee"></div></div>
             <div class="buy-btns"><button type="button" class="btn btn-outline" id="add">Add to cart</button><button type="button" class="btn btn-primary" id="buy">Buy now</button></div></div>
@@ -68,7 +67,7 @@ HT.page((main) => {
 
   function D_area(ev) { const v = HT.D.venues[ev.venue]; return v && v.area ? `, ${esc(v.area)}` : ", Houston"; }
 
-  main.querySelector("#release")?.addEventListener("click", () => HT.releaseSpots(e.id, () => location.reload()));
+  main.querySelector("#release")?.addEventListener("click", () => HT.releaseSpots(e.id, () => location.reload(), { handoff: true }));
   if (past || (free && held)) return;
   const out = main.querySelector(".qty output"), minus = main.querySelector('[data-q="-1"]'), plus = main.querySelector('[data-q="1"]'), total = main.querySelector("#total");
   const atLimit = () => !free && room() === 0;
@@ -130,5 +129,6 @@ HT.page((main) => {
     box.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     (main.querySelector('[data-tier][aria-pressed="true"]') || main.querySelector("#reserve")).focus({ preventScroll: true });
   });
+  if (tier === "vip") main.querySelector('[data-tier="vip"]')?.click();
   update();
 });

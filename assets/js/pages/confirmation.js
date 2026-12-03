@@ -4,6 +4,7 @@ HT.page((main) => {
   const { esc, fmt, venueName, money, I } = HT;
   const order = HT.orders.all().find((o) => o.id === HT.qs("order"));
   if (!order) { location.replace("orders.html"); return; }
+  if (order.status !== "upcoming") { location.replace(`orders.html?tab=past#t-${order.id}`); return; }
   const shows = HT.orders.shows(order), first = shows[0].e;
   const tickets = HT.orders.tickets(order), free = HT.orders.total(order) === 0;
   // the celebration plays once, straight after checkout, not on every reload
@@ -58,7 +59,7 @@ HT.page((main) => {
       box.innerHTML = `<p tabindex="-1">Put back in your cart.</p>`; return box.querySelector("p");
     } });
   });
-  main.querySelector("#cf-release")?.addEventListener("click", () => HT.releaseSpots(first.id, () => location.replace(`event.html?id=${first.id}`)));
+  main.querySelector("#cf-release")?.addEventListener("click", () => HT.releaseSpots(first.id, () => location.replace(`event.html?id=${first.id}`), { handoff: true }));
   const skip = () => { if (!intro || intro.classList.contains("done")) return; intro.classList.add("done"); setTimeout(() => { intro.remove(); reveal(); }, 200); document.removeEventListener("keydown", skip); };
   if (intro && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     intro.addEventListener("click", skip);

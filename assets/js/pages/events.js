@@ -20,7 +20,7 @@ HT.page((main) => {
     free: qs("free") === "1" || qs("when") === "free",
     saved: qs("saved") === "1",
     genre: D.genres.some((g) => g.id === qs("genre")) ? qs("genre") : "",
-    collection: "",
+    collection: D.collections.some((c) => c.id === qs("collection")) ? qs("collection") : "",
     from: qs("from") || "", to: qs("to") || "", label: qs("label") || "",
     sort: ["date", "price-asc", "price-desc", "az"].includes(qs("sort")) ? qs("sort") : "date",
     shown: Math.max(0, parseInt(qs("n"), 10) || 0),
@@ -31,7 +31,7 @@ HT.page((main) => {
     <section class="ev-hero">
       <div class="ev-hero-media" aria-hidden="true"><img src="${hero.img}" alt=""></div>
       <div class="hero-copy">
-        <span class="badge badge-solid">Big show in the next month</span>
+        <span class="badge badge-solid">${soon.length ? "Big show in the next month" : "Coming up"}</span>
         <h2 class="ev-hero-h">${esc(heroTitle)}</h2>
         <p>${esc(heroWhen)} · ${HT.time(hero.start)} at ${esc(HT.venueName(hero.venue))}${D.venues[hero.venue] ? `, ${esc(D.venues[hero.venue].area)}` : ""}. ${esc((hero.about || "").split(/(?<=\.)\s/)[0])}</p>
         <div class="ev-hero-actions"><a class="btn btn-primary btn-lg" href="event.html?id=${hero.id}">${hero.price === 0 ? "Reserve a free spot" : `Get tickets · ${HT.money(hero.price)}`}</a>${HT.heartBtn(hero.id, heroTitle)}</div>
@@ -71,7 +71,7 @@ HT.page((main) => {
     const list = all.filter((e) => {
       const dt = HT.parseDate(e.date), d = dt.getTime();
       if (st.when === "weekend" && (d < wkStart.getTime() || d > wkEnd.getTime())) return false;
-      if (st.when === "week" && d - t0 > 7 * dayMs) return false;
+      if (st.when === "week" && d - t0 >= 7 * dayMs) return false;
       if (st.saved && !HT.wish.has(e.id)) return false;
       if (st.when === "month" && (dt.getMonth() !== HT.today.getMonth() || dt.getFullYear() !== HT.today.getFullYear())) return false;
       if (st.when === "quarter" && d - t0 > 92 * dayMs) return false;

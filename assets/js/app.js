@@ -36,7 +36,7 @@
 
   /* ---------------- Store (localStorage, fails soft) ---------------- */
   const KEY = "houston-techno:v1";
-  const fresh = () => ({ cart: [], wishlist: [...D.seedWishlist], orders: JSON.parse(JSON.stringify(D.seedOrders)), follows: [], recent: ["Drum & Bass", "SonicFlow", "Industrial", "Warehouse Live"], profile: { name: "John Doe", email: "john.doe@example.com", bio: "Houston based techno enthusiast. Lover of drum & bass and melodic techno." }, prefs: { notify: true, newsletter: false, twofa: false } });
+  const fresh = () => ({ cart: [], wishlist: [...D.seedWishlist], orders: JSON.parse(JSON.stringify(D.seedOrders)), follows: [], recent: [], profile: { name: "John Doe", email: "john.doe@example.com", bio: "Houston based techno enthusiast. Lover of drum & bass and melodic techno." }, prefs: { newsletter: false } });
   let state;
   try { state = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch (e) { state = fresh(); }
   state = { ...fresh(), ...state };
@@ -111,12 +111,14 @@
     // lines: what was on screen at checkout. opts.fromCart takes exactly those lines out of the cart.
     place(lines, opts = {}) {
       const fromCart = !lines || opts.fromCart, left = {};
+      let capped = false;
       const items = (lines || cart.items()).filter((i) => EV[i.eventId]).map((i) => {
         if (!(i.eventId in left)) left[i.eventId] = Math.max(0, 10 - orders.heldFor(i.eventId));
         const qty = Math.min(i.qty, left[i.eventId]); left[i.eventId] -= qty;
+        if (qty < i.qty) capped = true;
         return { ...i, qty };
       }).filter((i) => i.qty > 0);
-      if (!items.length) return null;
+      if (!items.length || (capped && opts.strict)) return null;
       const total = items.reduce((s, i) => { const e = EV[i.eventId]; return s + tierPrice(e, i.tier) * i.qty + lineFee(e, i.qty); }, 0);
       const id = "HT-" + Math.floor(10000 + Math.random() * 89999);
       state.orders.unshift({ id, items: JSON.parse(JSON.stringify(items.map(({ eventId, qty, tier }) => ({ eventId, qty, tier })))), status: "upcoming", placed: localISO(), total });
@@ -168,6 +170,12 @@
     if (!document.contains(liveUndo.toast) || liveUndo.toast.classList.contains("out")) { liveUndo = null; return; }
     if (e.target.closest && e.target.closest("input, textarea, [contenteditable]")) return; // text fields keep their own undo
     e.preventDefault(); liveUndo();
+  });
+  // F6 jumps to the newest message that has an action (Undo), from anywhere
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "F6") return;
+    const b = $$(".toast:not(.out) button").pop(); if (!b) return;
+    e.preventDefault(); b.focus();
   });
   // "/" jumps to the search box on any page (the Search page handles its own)
   document.addEventListener("keydown", (e) => {
@@ -225,12 +233,16 @@
     });
   }
   // release the spots for a free show: confirm, then an Undo; after() redraws the page
-  function releaseSpots(id, after) {
+  function releaseSpots(id, after, opts = {}) {
     const ev = EV[id], n = orders.heldFor(id);
     return confirmDialog({ title: `Release ${n === 1 ? "your spot" : `your ${n} spots`} for ${ev.title}?`, body: "They go back to the venue so someone else can come. You can reserve again later if there's room.", ok: n === 1 ? "Release spot" : "Release spots", danger: true }).then((yes) => {
       if (!yes) return false;
-      const before = orders.release(id); after && after();
-      toast(`${n === 1 ? "Spot" : "Spots"} for ${ev.title} released`, { label: "Undo", onClick: () => { state.orders = JSON.parse(before); save(); after && after(); } });
+      const before = orders.release(id), msg = `${n === 1 ? "Spot" : "Spots"} for ${ev.title} released`;
+      // a page that reloads or moves on hands the message (and its Undo) to the next page
+      if (opts.handoff) { try { sessionStorage.setItem("ht:released", JSON.stringify({ msg, before })); } catch (e) { /* storage blocked */ } after && after(); return true; }
+      after && after();
+      requestAnimationFrame(() => { if (document.activeElement === document.body) (opts.focus && opts.focus() || $("#main"))?.focus({ preventScroll: true }); });
+      toast(msg, { label: "Undo", onClick: () => { state.orders = JSON.parse(before); save(); after && after(); return opts.focus && opts.focus(); } });
       return true;
     });
   }
@@ -246,6 +258,7 @@
   const followBtn = (a, cls = "") => `<button class="ar-follow ${cls}" type="button" data-follow="${a.id}" aria-pressed="${isFollowing(a.id)}" aria-label="Follow ${esc(a.name)}"><span class="on">Following</span><span class="off">Follow</span></button>`;
   const heartBtn = (id, label) => `<button class="heart" type="button" data-wish="${id}" aria-pressed="${wish.has(id)}" aria-label="Save ${esc(label)} to wishlist">${I.heartSm}</button>`;
   // "Tonight" and "Tomorrow" read faster than a date for the next two nights
+  const going = (e, n, short) => (short ? `Going · ${n}` : `You're going · ${n} ${e.price === 0 ? "spot" : "ticket"}${n === 1 ? "" : "s"}`);
   const relDay = (iso) => { const n = Math.round((parseDate(iso) - today) / 864e5); return n === 0 ? "Tonight" : n === 1 ? "Tomorrow" : ""; };
   function eventCard(e, opts = {}) {
     const g = GE[e.genre];
@@ -295,7 +308,7 @@
     const held = orders.upcoming().flatMap((o) => orders.shows(o).map((x) => ({ order: o.id, show: x.e.title, date: x.e.date, start: x.e.start, venue: venueName(x.e.venue), tickets: x.tiers.map((t) => `${t.qty} × ${seatOf(x.e, t.tier)}`).join(", ") })));
     const show = (id) => (EV[id] ? `${EV[id].title}, ${EV[id].date}` : id);
     const readable = state.orders.map((o) => ({ order: o.id, placed: o.placed, status: o.status, total: orders.total(o), lines: o.items.map((i) => ({ show: show(i.eventId), type: EV[i.eventId] ? seatOf(EV[i.eventId], i.tier) : i.tier, qty: i.qty })) }));
-    const blob = new Blob([JSON.stringify({ exported: localISO(), tickets: held, profile: state.profile, settings: state.prefs || {}, cart: state.cart.map((i) => ({ show: show(i.eventId), type: EV[i.eventId] ? seatOf(EV[i.eventId], i.tier) : i.tier, qty: i.qty })), saved: state.wishlist.map(show), follows: state.follows, recentSearches: state.recent || [], orders: readable }, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ exported: localISO(), tickets: held, profile: state.profile, settings: { fridayEmail: !!(state.prefs && state.prefs.newsletter), fridayEmailTo: (state.prefs && state.prefs.newsletterEmail) || state.profile.email || "" }, cart: state.cart.map((i) => ({ show: show(i.eventId), type: EV[i.eventId] ? seatOf(EV[i.eventId], i.tier) : i.tier, qty: i.qty })), saved: state.wishlist.map(show), follows: state.follows, recentSearches: state.recent || [], orders: readable }, null, 2)], { type: "application/json" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `houston-techno-${localISO()}.json`; a.click();
   }
   function calendarFile(evs, file) {
@@ -396,7 +409,7 @@
       <div class="when"><div class="m">${fmt(e.date, { month: "short" })}</div><div class="d">${fmt(e.date, { day: "2-digit" })}</div><div class="w">${fmt(e.date, { weekday: "short" })}</div></div>
       <img class="er-img" src="${e.img}" alt="" loading="lazy">
       <div class="er-info"><${h}><a class="er-link" href="event.html?id=${e.id}">${esc(e.title)}</a></${h}><div class="venue">${time(e.start)} · ${esc(venueName(e.venue))}</div></div>
-      ${(() => { const n = orders.heldFor(e.id); return n ? `<div class="price going">Going · ${n}</div>` : `<div class="price">${e.price === 0 ? "Free" : money(e.price)}</div>`; })()}
+      ${(() => { const n = orders.heldFor(e.id); return n ? `<div class="price going">${going(e, n, true)}</div>` : `<div class="price">${e.price === 0 ? "Free" : money(e.price)}</div>`; })()}
       ${heartBtn(e.id, e.title)}
     </div>`;
   }
@@ -463,7 +476,7 @@
     <header class="m-header">
       <button class="m-btn m-menu" type="button" data-drawer aria-label="Open menu" aria-expanded="false" aria-controls="site-drawer">${I.menu}</button>
       <a class="logo" href="index.html" aria-label="Houston Techno home">${logoInner()}</a>
-      <span class="m-right"><a class="m-btn m-wish" href="wishlist.html" aria-label="Wishlist">${I.heart}<span class="count-badge wish-count"></span></a><a class="m-btn m-cart" href="cart.html" aria-label="Cart">${I.bag}<span class="count-badge cart-count"></span></a></span>
+      <span class="m-right"><a class="m-btn m-wish" href="wishlist.html" aria-label="Wishlist"${navCur("wishlist")}>${I.heart}<span class="count-badge wish-count"></span></a><a class="m-btn m-cart" href="cart.html" aria-label="Cart"${navCur("cart")}>${I.bag}<span class="count-badge cart-count"></span></a></span>
     </header>`;
   }
   const newsBlock = (signed) => (signed ? `<p class="ft-news-done">You're on the list for new shows every Friday. This preview sends no email.</p>` : `<form class="ft-news" data-news novalidate>
@@ -478,7 +491,7 @@
     upcomingEvents().forEach((e) => { byVenue[e.venue] = (byVenue[e.venue] || 0) + 1; });
     const venues = Object.keys(byVenue).filter((v) => D.venues[v]).sort((x, y) => byVenue[y] - byVenue[x]).slice(0, 6);
     const chev = '<svg class="ft-chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    const group = (title, links) => `<details class="ft-group" open><summary><h2 class="ft-h">${title}</h2>${chev}</summary><ul>${links.map(([href, label]) => `<li><a href="${href}"${cur(href)}>${label}</a></li>`).join("")}</ul></details>`;
+    const group = (title, links) => `<h2 class="sr-only">${title}</h2><details class="ft-group" open><summary><span class="ft-h" aria-hidden="true">${title}</span><span class="sr-only">${title}</span>${chev}</summary><ul>${links.map(([href, label]) => `<li><a href="${href}"${cur(href)}>${label}</a></li>`).join("")}</ul></details>`;
     const signed = state.prefs && state.prefs.newsletter;
     return `<footer class="site-footer"><div class="footer-inner">
       <div class="ft-brand">
@@ -532,7 +545,7 @@
     return `<div class="drawer-backdrop" data-drawer-close></div>
     <aside class="drawer" id="site-drawer" role="dialog" aria-modal="true" aria-label="Menu">
       <div class="drawer-top"><a class="logo" href="index.html" aria-label="Houston Techno home">${logoInner()}</a><button class="drawer-close" data-drawer-close aria-label="Close menu">${I.close}</button></div>
-      <nav class="drawer-nav" aria-label="Site"><a class="in-tabbar" href="index.html"${navCur("home")}>Home</a><a class="in-tabbar" href="events.html"${navCur("events")}>Events</a><a href="artists.html"${navCur("artists")}>Artists</a><a href="schedule.html"${navCur("schedule")}>Schedule</a><a class="in-tabbar" href="search.html"${navCur("search")}>Search</a><a href="wishlist.html"${navCur("wishlist")}>Wishlist</a><a class="in-tabbar" href="orders.html"${navCur("orders")}>Tickets</a><a href="cart.html"${navCur("cart")}>Cart<span class="count-badge cart-count"></span></a><a href="help.html"${navCur("help")}>Help</a></nav>
+      <nav class="drawer-nav" aria-label="Site"><a class="in-tabbar" href="index.html"${navCur("home")}>Home</a><a class="in-tabbar" href="events.html"${navCur("events")}>Events</a><a href="artists.html"${navCur("artists")}>Artists</a><a href="schedule.html"${navCur("schedule")}>Schedule</a><a class="in-tabbar" href="search.html"${navCur("search")}>Search</a><a href="wishlist.html"${navCur("wishlist")}>Wishlist</a><a class="in-tabbar" href="orders.html"${(["orders", "confirmation"].includes(page) ? ' aria-current="page"' : "")}>Tickets</a><a href="cart.html"${navCur("cart")}>Cart<span class="count-badge cart-count"></span></a><a href="help.html"${navCur("help")}>Help</a></nav>
       <div class="side-group"><div class="label">Genres</div><div class="chip-row">${D.genres.map((g) => `<a class="chip chip-light" href="genre.html?g=${g.id}">${g.name}</a>`).join("")}</div></div>
       <div class="side-group"><div class="label">Busiest venues</div><nav class="side-venues" aria-label="Busiest venues">${busiestVenues().map((v) => `<a href="search.html?venue=${v}">${D.venues[v].name}</a>`).join("")}</nav></div>
     </aside>`;
@@ -574,7 +587,8 @@
   const searchTerms = (q) => { let n = norm(q); ALIASES.forEach(([re, to]) => (n = n.replace(re, to))); return n ? n.split(" ") : []; };
   // score a set of [text, weight] fields; 0 unless every word matches somewhere
   function scoreOf(terms, fields, name) {
-    const words = fields.map(([t, w]) => [norm(t).split(" "), w]);
+    const split = (t) => String(t).replace(/([a-z])([A-Z])/g, "$1 $2");
+    const words = fields.map(([t, w]) => [[...new Set([...norm(t).split(" "), ...norm(split(t)).split(" ")])], w]);
     let total = 0;
     for (const t of terms) {
       let best = 0;
@@ -582,7 +596,7 @@
       if (!best) return 0;
       total += best;
     }
-    if (name && norm(name) === terms.join(" ")) { total += 10; scoreOf.exact = true; } // the exact name first
+    if (name && (norm(name) === terms.join(" ") || norm(String(name).replace(/([a-z])([A-Z])/g, "$1 $2")) === terms.join(" ") || norm(name).replace(/ /g, "") === terms.join(""))) { total += 10; scoreOf.exact = true; } // the exact name first
     return total;
   }
   // Help answers, so a search for "refund" or "age" lands on the answer
@@ -649,7 +663,10 @@
         ...r.events.filter((e) => !r.artists.slice(0, 3).some((a) => a.id === e.id)).slice(0, r.when || !r.artists.length ? 4 : 2).map((e) => ({ href: `event.html?id=${e.id}`, img: e.img, t: e.title, s: `${fmt(e.date, { weekday: "short", month: "short", day: "numeric" })} · ${venueName(e.venue)}` })),
         ...r.venues.slice(0, 2).map((v) => ({ href: `search.html?venue=${v.id}`, img: null, ico: I.venue, t: v.name, s: `Venue · ${v.area}` })),
         ...(r.help || []).slice(0, 2).map((h) => ({ href: `help.html#${h.id}`, img: null, ico: I.wave, t: h.t, s: "Help" })),
-      ].slice(0, 6);
+      ];
+      const nq = norm(q).replace(/ /g, "");
+      rows.sort((a, b) => (norm(b.t).replace(/ /g, "") === nq) - (norm(a.t).replace(/ /g, "") === nq));
+      rows.splice(6);
       box.innerHTML = (rows.length ? rows.map((x, i) => `<a role="option" id="ta-opt-${i}" tabindex="-1" aria-selected="false" aria-label="${esc(`${x.t}, ${x.s}`)}" href="${x.href}">${x.img ? `<img src="${x.img}" alt="">` : `<span class="ta-ico">${x.ico || I.venue}</span>`}<span><span class="ta-title">${highlight(x.t, q)}</span><span class="ta-sub">${esc(x.s)}</span></span></a>`).join("") : `<div class="ta-empty" role="presentation">No quick matches for “${esc(q)}”</div>`) + `<a class="ta-all" role="option" id="ta-opt-all" tabindex="-1" aria-selected="false" href="search.html?q=${encodeURIComponent(q)}">See all results ${I.arrowR}</a>`;
       const live = $("#ta-live"); if (live) { clearTimeout(live.t); live.t = setTimeout(() => (live.textContent = rows.length ? `${rows.length} suggestion${rows.length === 1 ? "" : "s"}, use the arrow keys` : "No quick matches"), 400); }
       box.classList.add("open"); input.setAttribute("aria-expanded", "true"); input.removeAttribute("aria-activedescendant"); idx = -1;
@@ -750,11 +767,15 @@
     const go = () => {
       mountChrome();
       render($("#main"));
+      try {
+        const rel = JSON.parse(sessionStorage.getItem("ht:released") || "null");
+        if (rel) { sessionStorage.removeItem("ht:released"); toast(rel.msg, { label: "Undo", onClick: () => { state.orders = JSON.parse(rel.before); save(); location.reload(); } }); }
+      } catch (e) { /* storage blocked */ }
       try { if (sessionStorage.getItem("ht:erased")) { sessionStorage.removeItem("ht:erased"); toast("Everything saved on this device was erased"); } } catch (e) { /* storage blocked */ }
     };
     document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", go) : go();
   }
 
   const risingArtists = (n = 4) => D.artists.filter((a) => D.rising && D.rising[a.id] && isUpcoming(EV[a.id])).sort((a, b) => D.rising[b.id].growth - D.rising[a.id].growth).slice(0, n);
-  window.HT = { entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, ticketStub, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, searchAll, reveal, page: pageInit, updateBadges };
+  window.HT = { entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, ticketStub, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, searchAll, reveal, page: pageInit, updateBadges };
 })();

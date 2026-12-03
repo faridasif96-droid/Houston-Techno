@@ -81,7 +81,7 @@ HT.page((main) => {
       ${shows.length ? `<section class="sx-pick-group" aria-labelledby="sx-lead"><div class="sx-row-head"><h2 class="sx-h" id="sx-lead">${lead[0]}</h2>${lead[1].length > 4 ? `<a class="link-arrow" href="${lead[2]}">All ${lead[1].length} ${I.arrowR}</a>` : ""}</div>
         <div class="event-grid sx-lead-grid">${shows.map(card).join("")}</div></section>` : ""}
       <section class="sx-pick-group" aria-labelledby="sx-genres"><h2 class="sx-h" id="sx-genres">Genres</h2><div class="sx-genres">${D.genres.map((g) => `<a class="sx-genre" href="genre.html?g=${g.id}"><img src="${g.thumb}" alt="" loading="lazy"><span>${g.name}</span></a>`).join("")}</div></section>
-      ${badVenue ? `<p class="sx-bad" role="status">That venue isn't listed. Here are the busiest ones.</p>` : ""}
+      ${badVenue ? (() => { const vs = suggestion(HT.qs("venue").replace(/[-_]+/g, " ")), id = vs && Object.keys(D.venues).find((k) => D.venues[k].name === vs); return `<p class="sx-bad" role="status">That venue isn't listed.${id ? ` Did you mean <a href="search.html?venue=${id}">${esc(vs)}</a>?` : ""} Here are the busiest ones.</p>`; })() : ""}
       <div class="sx-pick-group"><h2 class="sx-h">Busiest venues</h2><div class="chip-row">${venues.map((v) => `<a class="chip" href="search.html?venue=${v}">${esc(D.venues[v].name)} · ${byVenue[v]}</a>`).join("")}</div></div>
     </div>`;
   }
@@ -129,7 +129,7 @@ HT.page((main) => {
     if (!counts.all) {
       const sug = suggestion(term);
       results.innerHTML = `<div class="empty">${I.search}<h3>No results for “${esc(term)}”</h3>
-        <p>${sug ? `Did you mean <button class="sx-sug" type="button" data-term="${esc(sug)}">${esc(sug)}</button>?` : "Check the spelling, or try a genre, a venue, an artist or a day like “saturday”."}</p>
+        <p>${sug ? `Did you mean <button class="sx-sug" type="button" data-term="${esc(sug)}">${esc(sug)}</button>?` : (HT.searchTerms(term).every((w) => ["and", "the", "of", "a", "at"].includes(w)) ? "Try a name, a genre, a venue or a day like “saturday" : "Check the spelling, or try a genre, a venue, an artist or a day like “saturday")+"”."}</p>
         <div class="chip-row" style="justify-content:center">${D.genres.map((g) => `<a class="chip chip-light" href="genre.html?g=${g.id}">${g.name}</a>`).join("")}</div></div>`;
       return;
     }
@@ -185,5 +185,6 @@ HT.page((main) => {
   const nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
   const ownSearch = document.referrer && new URL(document.referrer).origin === location.origin && (!nav || nav.type === "navigate");
   if (q && ownSearch) remember(q);
+  if (badVenue) history.replaceState(null, "", location.pathname); // the bad link doesn't stay in the address bar
   draw();
 });

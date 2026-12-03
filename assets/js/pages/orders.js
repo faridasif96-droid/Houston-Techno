@@ -71,7 +71,7 @@ HT.page((main) => {
     return `<article class="order${isOpen ? " open" : ""}" data-key="${o.id}">
       <div class="order-main">
         <span class="thumb media" aria-hidden="true"><img src="${e.img}" alt=""></span>
-        <div class="info"><h3>${esc(e.title)}${shows.length > 1 ? ` <span class="more">and ${shows.length - 1} more show${shows.length > 2 ? "s" : ""}</span>` : ""}</h3><div class="sub2">${when(HT.orders.dateOf(o))} · ${esc(venueName(e.venue))}</div></div>
+        <div class="info"><h3>${esc(e.title)}${shows.length > 1 ? ` <span class="more">and ${shows.length - 1} more show${shows.length > 2 ? "s" : ""}</span>` : ""}</h3><div class="sub2">${o.eventDate ? fmt(o.eventDate, { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : when(HT.orders.dateOf(o))} · ${esc(venueName(e.venue))}</div></div>
         <div class="st"><span class="pill-status ${st}">${label}</span><span>${n} ${amount === 0 ? "spot" : "ticket"}${n === 1 ? "" : "s"}</span></div>
         <div class="amt"><strong>${amount === 0 ? "Free" : st === "cancelled" ? `<span class="refunded">Refunded</span> ${money(amount)}` : money(amount)}</strong><button type="button" data-toggle aria-expanded="${isOpen}" aria-controls="od-${o.id}">${isOpen ? "Hide receipt" : "Receipt"}</button></div>
       </div>
@@ -92,7 +92,7 @@ HT.page((main) => {
     // a free reservation can be released (and the release undone)
     const rel = e.target.closest("[data-release]");
     if (rel) {
-      HT.releaseSpots(rel.dataset.release, () => { open = null; draw(); });
+      HT.releaseSpots(rel.dataset.release, () => { open = null; draw(); }, { focus: () => main.querySelector(`#tt-${tab}`) });
       return;
     }
     const c = e.target.closest("[data-cal]");
@@ -118,7 +118,10 @@ HT.page((main) => {
   // a link to one show's ticket (from the wishlist) opens it and brings it into view
   const openFromHash = () => {
     if (!location.hash.startsWith("#t-")) return;
-    open = location.hash.slice(3); tab = "upcoming"; draw();
+    open = location.hash.slice(3);
+    // a show id opens its ticket under Upcoming; an order id opens its receipt where it lives
+    if (HT.EV[open]) tab = "upcoming"; else { const o = HT.orders.all().find((x) => x.id === open); tab = o && o.status === "upcoming" ? "all" : "past"; }
+    draw();
     const el = main.querySelector(".order.open") || main.querySelector(".tk-next");
     if (el) { el.scrollIntoView({ block: "start" }); el.querySelector("[data-toggle]")?.focus({ preventScroll: true }); }
   };
