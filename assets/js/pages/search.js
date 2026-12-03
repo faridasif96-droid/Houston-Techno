@@ -15,6 +15,7 @@ HT.page((main) => {
       <form class="big-search" role="search" id="sform">
         <span class="coral">${I.search}</span>
         <input type="search" id="q" placeholder="Artist, venue, genre or a night like “friday”" autocomplete="off" aria-label="Search artists, venues, genres and shows" value="${esc(q)}">
+        <kbd class="sx-kbd" aria-hidden="true">/</kbd>
         <button type="button" class="clear-btn" aria-label="Clear search">${I.close}</button>
       </form>
       <div class="recent" id="recent"></div>
@@ -60,13 +61,22 @@ HT.page((main) => {
     upcomingEvents().forEach((e) => { byVenue[e.venue] = (byVenue[e.venue] || 0) + 1; });
     const venues = Object.keys(byVenue).filter((v) => D.venues[v]).sort((a, b) => byVenue[b] - byVenue[a]).slice(0, 6);
     const free = upcomingEvents().filter((e) => e.price === 0).length;
+    // this coming Friday to Sunday (or the rest of it, if the weekend has started)
+    const t = HT.today, wd = t.getDay(), fri = new Date(t);
+    fri.setDate(t.getDate() + (wd === 6 ? -1 : wd === 0 ? -2 : 5 - wd));
+    const sun = new Date(fri); sun.setDate(fri.getDate() + 2); sun.setHours(23, 59);
+    const wknd = upcomingEvents().filter((e) => HT.parseDate(e.date) <= sun && HT.parseDate(e.date) >= fri);
+    const lead = wknd.length >= 3 ? ["This weekend", wknd, "events.html?when=weekend#upcoming"] : ["Coming up", upcomingEvents(), "events.html#upcoming"];
+    const shows = lead[1].slice(0, 4);
     return `<div class="sx-picks">
       <div class="sx-pick-group"><h2 class="sx-h">Quick picks</h2><div class="chip-row">
-        <a class="chip" href="events.html?when=weekend#upcoming">This weekend</a>
+        ${wknd.length && wknd.length < 3 ? `<a class="chip" href="events.html?when=weekend#upcoming">This weekend · ${wknd.length}</a>` : ""}
         <a class="chip" href="events.html?when=week#upcoming">Next 7 days</a>
         ${free ? `<a class="chip" href="events.html?free=1#upcoming">Free shows · ${free}</a>` : ""}
         <a class="chip" href="schedule.html">Month by month</a></div></div>
-      <div class="sx-pick-group"><h2 class="sx-h">Genres</h2><div class="chip-row">${D.genres.map((g) => `<a class="chip" href="genre.html?g=${g.id}">${g.name}</a>`).join("")}</div></div>
+      ${shows.length ? `<section class="sx-pick-group" aria-labelledby="sx-lead"><div class="sx-row-head"><h2 class="sx-h" id="sx-lead">${lead[0]}</h2>${lead[1].length > 4 ? `<a class="link-arrow" href="${lead[2]}">All ${lead[1].length} ${I.arrowR}</a>` : ""}</div>
+        <div class="event-grid sx-lead-grid">${shows.map(card).join("")}</div></section>` : ""}
+      <section class="sx-pick-group" aria-labelledby="sx-genres"><h2 class="sx-h" id="sx-genres">Genres</h2><div class="sx-genres">${D.genres.map((g) => `<a class="sx-genre" href="genre.html?g=${g.id}"><img src="${g.thumb}" alt="" loading="lazy"><span>${g.name}</span></a>`).join("")}</div></section>
       <div class="sx-pick-group"><h2 class="sx-h">Busiest venues</h2><div class="chip-row">${venues.map((v) => `<a class="chip" href="search.html?venue=${v}">${esc(D.venues[v].name)} · ${byVenue[v]}</a>`).join("")}</div></div>
     </div>`;
   }
@@ -146,6 +156,10 @@ HT.page((main) => {
     tab = tabs[(to + tabs.length) % tabs.length].dataset.tab; draw(); sync();
     tabsWrap.querySelector(`[data-tab="${tab}"]`).focus();
   });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && !document.activeElement.isContentEditable) { e.preventDefault(); input.focus(); input.select(); }
+  });
+  input.addEventListener("keydown", (e) => { if (e.key === "Escape" && input.value) { e.preventDefault(); input.value = q = ""; venue = ""; draw(); sync(); } });
   results.addEventListener("click", (e) => { if (e.target.closest("a") && q.trim()) remember(q); });
   if (q) remember(q);
   draw();
