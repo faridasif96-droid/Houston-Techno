@@ -55,7 +55,6 @@ HT.page((main) => {
           <p class="ev-facts">Refunds only if the show is cancelled or moved. <a href="help.html#refunds">How refunds work</a></p>`}
         </div>
 
-        <div class="ev-sound">${HT.soundBtn(e.genre)}</div>
         <p class="lead">${esc(a ? a.bio : e.blurb)}</p>
         <div class="about"><span class="label">About the show</span><p>${esc(e.about)}</p></div>
       </div>

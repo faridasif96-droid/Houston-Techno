@@ -1305,7 +1305,6 @@ mark { background: rgba(255, 126, 126, .28); color: inherit; border-radius: 3px;
 .total-fee { font-size: var(--fs-sm); color: var(--muted); margin-top: 2px; }
 .ev-facts { font-size: var(--fs-sm); color: var(--muted); padding-top: 16px; border-top: 1px solid var(--line); margin-top: 20px; }
 .ev-facts a { color: var(--coral); text-decoration: underline; text-underline-offset: 3px; }
-.ev-sound { margin-top: 4px; }
 .ev-sticky { display: none; }
 /* ---------- Genre page ---------- */
 .gn-hero { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end; min-height: min(560px, 68vh); padding: 64px var(--gutter); }
