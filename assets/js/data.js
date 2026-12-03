@@ -4,7 +4,7 @@
 (function () {
   // artist and event photos are JPEG (artists from the design file); everything else is WebP
   // photos carry a version so browsers fetch a replaced photo instead of showing a cached old one (bump when photos change)
-  const PHOTO_V = "20261203g";
+  const PHOTO_V = "20261203h";
   const img = (n) => (/^(a|e)-/.test(n) ? `assets/img/${n}.jpg?v=${PHOTO_V}` : `assets/img/${n}.webp`);
 
   const venues = {
