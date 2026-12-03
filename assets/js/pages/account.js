@@ -65,7 +65,7 @@ HT.page((main) => {
       const block = (title, list, render, empty) => `<section class="acc-fblock" data-reveal><h2 class="acc-h2">${title} <span>${list.length}</span></h2>${list.length ? `<ul class="acc-flist">${list.map(render).join("")}</ul>` : `<p class="acc-empty">${empty}</p>`}</section>`;
       return `${head("Following")}
         ${block("Artists", as, artist, `You don't follow any artists yet. <a href="artists.html">Find artists</a>`)}
-        ${block("Genres", gs, genre, `You don't follow any genres yet. <a href="search.html">Browse genres</a>`)}`;
+        ${block("Genres", gs, genre, `You don't follow any genres yet. <a href="genre.html?g=house">Browse genres</a>`)}`;
     },
     settings: () => `${head("Settings")}
       <div class="panel" data-reveal><h2>Email</h2>
@@ -73,7 +73,7 @@ HT.page((main) => {
       </div>
       <div class="panel acc-danger" data-reveal><h2>Erase your data</h2>
         <div class="acc-export"><p class="acc-note">Keep a copy first: your tickets, saved shows, follows and orders as a file.</p><button class="btn btn-ghost" type="button" id="export">Download my data</button></div>
-        <div class="danger-row"><p class="acc-note">Everything here is saved in this browser only. Erasing removes your profile, cart, saved shows, follows and orders from this device, and can't be undone.</p><button class="btn btn-danger" type="button" id="del">Erase data</button></div>
+        <div class="danger-row"><p class="acc-note">Everything here is saved in this browser only. Erasing removes everything saved here on this device, and can't be undone.</p><button class="btn btn-danger" type="button" id="del">Erase data</button></div>
       </div>`,
   };
 

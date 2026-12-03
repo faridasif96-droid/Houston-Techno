@@ -114,7 +114,7 @@ HT.page((main) => {
     r.help = r.help || [];
     const counts = { all: r.artists.length + r.events.length + r.genres.length + r.venues.length + r.help.length, events: r.events.length, artists: r.artists.length, genres: r.genres.length, venues: r.venues.length, help: r.help.length };
     if (!counts[tab]) tab = "all";
-    tabsWrap.innerHTML = `<div class="tabs" role="tablist" aria-label="Result types">${TABS.map(([k, l]) => `<button type="button" role="tab" id="st-${k}" aria-controls="results" data-tab="${k}" aria-selected="${tab === k}" tabindex="${tab === k ? 0 : -1}"${counts[k] || k === "all" ? "" : " disabled"}>${l}<span class="sr-only">, </span><span class="n">${counts[k]}</span></button>`).join("")}</div>`;
+    tabsWrap.innerHTML = `<div class="tabs" role="tablist" aria-label="Result types">${TABS.map(([k, l]) => `<button type="button" role="tab" id="st-${k}" aria-controls="results" data-tab="${k}" aria-selected="${tab === k}" tabindex="${tab === k ? 0 : -1}"${counts[k] || k === "all" ? "" : " disabled"}>${l}<span class="sr-only">, </span><span class="n">${counts[k]}</span><span class="sr-only"> result${counts[k] === 1 ? "" : "s"}</span></button>`).join("")}</div>`;
     results.setAttribute("role", "tabpanel"); results.setAttribute("aria-labelledby", `st-${tab}`);
     say(counts.all ? `${counts.all} result${counts.all === 1 ? "" : "s"} for ${term}` : `No results for ${term}`);
 

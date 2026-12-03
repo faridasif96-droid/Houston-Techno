@@ -30,17 +30,19 @@ HT.page((main) => {
   const BEAT = {
     house: ["x...x...x...x...", "....x.......x...", "..x...x...x...x."],
     dnb: ["x.........x.....", "....x.......x...", "x.x.x.x.x.x.x.x."],
-    industrial: ["x...x...x...x.x.", "....x.......x...", "xxxxxxxxxxxxxxxx"],
-    melodic: ["x...x...x...x...", "........x.......", "..x...x...x...x."],
-    trance: ["x...x...x...x...", "....x.......x...", "..x...x...x...xx"],
-    minimal: ["x...x...x...x...", "......x......x..", "...x.......x...."],
+    industrial: ["x..xx...x..xx.x.", "....x.......x..x", "x.xxx.xxx.xxx.xx"],
+    melodic: ["x...x...x...x...", "........x.......", "x.x.x.x.x.x.x.x."],
+    trance: ["x...x...x...x...", "....x.......xxxx", "xxxxxxxxxxxxxxxx"],
+    minimal: ["x.....x...x.....", "......x......x..", "...x.......x...."],
   };
   const beat = BEAT[g.id];
-  const beatHTML = beat ? `<figure class="gn-beat" aria-label="The ${g.name} beat: kick, snare and hats over one bar"><div class="gn-beat-grid">${beat.map((row, r) => `<div class="gn-beat-row" data-row="${["kick", "snare", "hats"][r]}"><span class="gn-beat-l" aria-hidden="true">${["Kick", "Snare", "Hats"][r]}</span>${[...row].map((c) => `<i${c === "x" ? ' class="on"' : ""}></i>`).join("")}</div>`).join("")}</div></figure>` : "";
+  const beatHTML = beat ? `<figure class="gn-beat" aria-label="The ${g.name} beat: kick, snare and hats over one bar"><figcaption aria-hidden="true">One bar of ${g.name}</figcaption><div class="gn-beat-grid">${beat.map((row, r) => `<div class="gn-beat-row" data-row="${["kick", "snare", "hats"][r]}"><span class="gn-beat-l" aria-hidden="true">${["Kick", "Snare", "Hats"][r]}</span>${[...row].map((c) => `<i${c === "x" ? ' class="on"' : ""}></i>`).join("")}</div>`).join("")}</div></figure>` : "";
   // the next night's headliner lends the spotlight their colour
   const spotSig = (x) => (x && x.artist && HT.AR[x.artist].sig ? ` style="--gh:${HT.AR[x.artist].sig.hue};--gs:${HT.AR[x.artist].sig.sat}%"` : "");
+  let seen = []; try { seen = JSON.parse(sessionStorage.getItem("ht:genres-seen") || "[]"); if (!seen.includes(g.id)) seen.push(g.id); sessionStorage.setItem("ht:genres-seen", JSON.stringify(seen)); } catch (err) { /* storage blocked */ }
+  const allSeen = all.every((x) => seen.includes(x.id));
   const hueVars = (x) => (x.sig ? ` style="--gh:${x.sig.hue};--gs:${x.sig.sat}%"` : "");
-  const spot = events[0], rest = events.slice(1), SHOWN = 5;
+  const spot = events[0], rest = events.slice(1), SHOWN = rest.length > 7 ? 5 : rest.length;
   const day = (iso) => HT.fmt(iso, { weekday: "short", month: "short", day: "numeric" });
   const held = spot && HT.orders.heldFor(spot.id);
 
@@ -49,7 +51,7 @@ HT.page((main) => {
       <img src="${g.hero}" alt="" fetchpriority="high">
       <div class="gn-copy">
         <nav class="breadcrumb gn-crumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><a href="events.html#upcoming">Events</a><span>›</span><span aria-current="page">${g.name}</span></nav>
-        ${s ? `<p class="gn-moods">${s.moods.map((m) => `<span>${m}</span>`).join("")}<span class="gn-bpm">${s.bpm} BPM</span></p>` : ""}
+        ${s ? `<p class="gn-moods"><span class="gn-mood-w">${s.moods.map((m) => `<span>${m}</span>`).join("")}</span><span class="gn-bpm">${s.bpm} BPM</span></p>` : ""}
         <h1>${g.name}</h1>
         <p class="gn-blurb">${esc(g.blurb)}</p>
         ${beatHTML}
@@ -59,18 +61,18 @@ HT.page((main) => {
         </div>
       </div>
     </section>
-    <nav class="gn-switch" aria-label="Genres"><div class="gn-switch-in">${all.map((x) => `<a class="gn-tab" href="genre.html?g=${x.id}"${hueVars(x)}${x === g ? ' aria-current="page"' : ""}><img src="${x.thumb}" alt="" loading="lazy"><span>${x.name}</span></a>`).join("")}</div></nav>
+    <nav class="gn-switch" aria-label="Genres"><div class="gn-switch-in">${all.map((x) => `<a class="gn-tab${x !== g && seen.includes(x.id) ? " is-seen" : ""}" href="genre.html?g=${x.id}"${hueVars(x)}${x === g ? ' aria-current="page"' : ""}><img src="${x.thumb}" alt="" loading="lazy"><span>${x.name}</span>${x !== g && seen.includes(x.id) ? '<span class="sr-only">, visited</span>' : ""}</a>`).join("")}</div></nav>
     <div class="page">
       <section class="section" aria-labelledby="gn-shows">
         <div class="section-head" data-reveal><h2 class="section-title" id="gn-shows">${g.name} shows <span class="gn-n">${events.length}</span></h2><a class="link-arrow" href="events.html?genre=${g.id}#upcoming">On the events page ${I.arrowR}</a></div>
         ${spot ? `<article class="gn-spot" data-reveal${spotSig(spot)}>
-          <a class="gn-spot-media" href="event.html?id=${spot.id}" tabindex="-1" aria-hidden="true"><img src="${(spot.photo || spot.img)}" alt=""></a>
+          <a class="gn-spot-media" href="event.html?id=${spot.id}" tabindex="-1" aria-hidden="true"><img src="${(spot.photo || spot.img) === g.hero ? g.mobile || g.thumb : spot.photo || spot.img}" alt=""></a>
           <div class="gn-spot-body">
             <span class="badge badge-solid">Next ${g.name} night</span>
             <h3><a href="event.html?id=${spot.id}">${esc(spot.title)}</a></h3>
             <p class="gn-spot-when">${day(spot.date)} · <span class="nowrap">${HT.time(spot.start)}</span> · ${esc(HT.venueName(spot.venue))}</p>
             <div class="gn-spot-buy">
-              ${held ? `<span class="price going">${HT.going(spot, held)}</span><a class="btn btn-ghost" href="event.html?id=${spot.id}">See the show</a>` : `<span class="price">${spot.price === 0 ? "Free" : `From ${HT.money(spot.price)}`}</span><a class="btn btn-primary" href="event.html?id=${spot.id}">${spot.price === 0 ? "Reserve a spot" : "Get tickets"}</a>`}
+              ${held ? `<span class="price going">${HT.going(spot, held)}</span><a class="btn btn-ghost" href="orders.html#t-${spot.id}">Your tickets<span class="sr-only"> for ${esc(spot.title)}</span></a>` : `<span class="price">${spot.price === 0 ? "Free" : `From ${HT.money(spot.price)}`}</span><a class="btn btn-primary" href="event.html?id=${spot.id}">${spot.price === 0 ? "Reserve a spot" : "Get tickets"}<span class="sr-only"> for ${esc(spot.title)}</span></a>`}
               ${HT.heartBtn(spot.id, spot.title)}
             </div>
           </div>
@@ -79,15 +81,15 @@ HT.page((main) => {
         ${rest.length > SHOWN ? `<button type="button" class="btn btn-ghost gn-more" aria-expanded="false">Show all ${events.length} shows</button>` : ""}` : ""}
       </section>
 
-      ${roster.length ? `<section class="section" aria-labelledby="gn-roster">
+      ${roster.some((a) => !(spot && spot.artist === a.id)) ? `<section class="section" aria-labelledby="gn-roster">
         <div data-reveal><h2 class="section-title" id="gn-roster">Playing in Houston</h2></div>
-        <div class="artist-grid" data-stagger>${roster.filter((a) => !(g.heroArtist === a.id && events.some((e) => e.id === a.id))).map((a) => artistCard(a)).join("")}</div>
+        <div class="artist-grid" data-stagger>${roster.filter((a) => !(spot && spot.artist === a.id)).map((a) => artistCard(a, { about: true })).join("")}</div>
       </section>` : ""}
     </div>
     <a class="gn-next" href="genre.html?g=${next.id}"${hueVars(next)}>
       <img src="${next.hero}" alt="" loading="lazy">
       <span class="gn-next-copy">
-        <span class="gn-next-k">Next genre · ${((at + 1) % all.length) + 1} of ${all.length}</span>
+        <span class="gn-next-k">${allSeen ? "You've been through all six · round again" : `Next genre · ${seen.length} of ${all.length} explored`}</span>
         <span class="gn-next-name">${next.name} <span class="gn-next-arrow" aria-hidden="true">${I.arrowR}</span></span>
         ${next.sig ? `<span class="gn-next-moods">${next.sig.moods.join(" · ")}</span>` : ""}
       </span>
@@ -99,17 +101,19 @@ HT.page((main) => {
     main.querySelectorAll("[data-more]").forEach((r) => { r.hidden = !open; });
     more.setAttribute("aria-expanded", open);
     more.textContent = open ? "Show fewer" : `Show all ${events.length} shows`;
-    if (open) main.querySelectorAll("[data-more]")[0]?.querySelector("a")?.focus();
+    if (open) main.querySelectorAll("[data-more]")[0]?.querySelector("a")?.focus(); else more.focus();
   });
   const grid = main.querySelector(".gn-beat-grid");
   if (grid && s && matchMedia("(prefers-reduced-motion: no-preference)").matches) {
     const cols = [...grid.querySelectorAll(".gn-beat-row")].map((r) => [...r.querySelectorAll("i")]);
     const stepMs = 60000 / parseInt(s.bpm) / 4;
-    let step = 0, timer = 0;
-    const tick = () => { cols.forEach((r) => { r[(step + 15) % 16].classList.remove("is-now"); r[step].classList.add("is-now"); }); step = (step + 1) % 16; };
-    const run = (on) => { clearInterval(timer); timer = on ? setInterval(tick, stepMs) : 0; };
-    new IntersectionObserver(([en]) => run(en.isIntersecting && !document.hidden)).observe(grid);
-    document.addEventListener("visibilitychange", () => run(!document.hidden && grid.getBoundingClientRect().bottom > 0));
+    let step = 0, timer = 0, left = 0, playing = false;
+    const clear = () => cols.forEach((r) => r.forEach((c) => c.classList.remove("is-now")));
+    const tick = () => { cols.forEach((r) => { r[(step + 15) % 16].classList.remove("is-now"); r[step].classList.add("is-now"); }); step = (step + 1) % 16; if (!playing && --left <= 0) { clearInterval(timer); timer = 0; setTimeout(clear, stepMs); } };
+    const run = (bars) => { clearInterval(timer); step = 0; left = bars * 16; timer = setInterval(tick, stepMs); };
+    // two bars to show what it is, then it waits for the music
+    new IntersectionObserver(([en], obs) => { if (en.isIntersecting) { run(2); obs.disconnect(); } }).observe(grid);
+    document.addEventListener("ht:sound", (ev) => { if (ev.detail.id !== g.id) return; playing = ev.detail.playing; if (playing) run(1); else { clearInterval(timer); timer = 0; clear(); } });
   }
   // the current genre's tab sits in view on phones
   const cur = main.querySelector('.gn-tab[aria-current="page"]');

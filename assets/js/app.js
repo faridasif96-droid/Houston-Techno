@@ -119,7 +119,7 @@
     place(lines, opts = {}) {
       const fromCart = !lines || opts.fromCart, left = {};
       let capped = false;
-      const items = (lines || cart.items()).filter((i) => EV[i.eventId]).map((i) => {
+      const items = (lines || cart.items()).filter((i) => EV[i.eventId] && isUpcoming(EV[i.eventId])).map((i) => {
         if (!(i.eventId in left)) left[i.eventId] = Math.max(0, 10 - orders.heldFor(i.eventId));
         const qty = Math.min(i.qty, left[i.eventId]); left[i.eventId] -= qty;
         if (qty < i.qty) capped = true;
@@ -128,7 +128,7 @@
       if (!items.length || (capped && opts.strict)) return null;
       if (lines && !opts.fromCart && items.length === 1 && EV[items[0].eventId].price === 0) {
         const ex = state.orders.find((o) => o.status === "upcoming" && o.items.length === 1 && o.items[0].eventId === items[0].eventId);
-        if (ex) { ex.items[0].qty += items[0].qty; save(); try { sessionStorage.setItem("ht:just-placed", ex.id); } catch (e) { /* storage blocked */ } return ex.id; }
+        if (ex) { ex.items[0].qty += items[0].qty; save(); try { sessionStorage.setItem("ht:just-placed", ex.id); sessionStorage.setItem("ht:added", String(items[0].qty)); } catch (e) { /* storage blocked */ } return ex.id; }
       }
       const total = items.reduce((s, i) => { const e = EV[i.eventId]; return s + tierPrice(e, i.tier) * i.qty + lineFee(e, i.qty); }, 0);
       const id = "HT-" + Math.floor(10000 + Math.random() * 89999);
@@ -359,7 +359,7 @@
   /* ---------- Sound: one genre preview at a time, anywhere on the site ----------
      Any button with data-sound="<genre id>" plays that genre's preview. While something plays, a small
      "Now playing" pill sits at the bottom of the screen so it can be paused from anywhere. Nothing autoplays. */
-  // one volume for every player (genre sounds, the schedule, the sound map), remembered on this device
+  // one volume for every player (genre sounds and the schedule), remembered on this device
   const volume = (() => {
     let v = 0.5, m = false, last = 0.5; // a comfortable start: half volume
     try { const x = parseFloat(localStorage.getItem("ht-volume")); if (x >= 0 && x <= 1) v = x; m = localStorage.getItem("ht-muted") === "1"; } catch (e) { /* storage blocked */ }
@@ -473,7 +473,7 @@
       // closing the player hands focus back to the button that started it
       if (hadFocus || (e && e.type === "click")) (opener && document.contains(opener) ? opener : $("#main"))?.focus({ preventScroll: true });
     }
-    // another player (the sound map, the schedule) starting closes this one, pill and all
+    // another player (the schedule) starting closes this one, pill and all
     document.addEventListener("ht:audio", (e) => { if (e.detail !== "sound" && (playing() || pill)) stop(); });
     document.addEventListener("visibilitychange", () => { if (document.hidden && playing()) audio.pause(); });
     document.addEventListener("click", (e) => { const b = e.target.closest("[data-sound]"); if (b) { e.preventDefault(); opener = b; toggle(b.dataset.sound); } });
@@ -500,7 +500,7 @@
       <div class="media"><img src="${a.img}" alt="" loading="lazy">${followBtn(a, "ar-follow-sm")}</div>
       <div class="body">${opts.isNew ? '<span class="badge badge-solid" style="align-self:flex-start">New</span>' : ""}
         <h3><a class="card-link" href="event.html?id=${a.id}">${esc(a.name)}</a></h3>
-        <div class="meta"><span class="g">${esc(a.tag)}</span><span class="f">${EV[a.id] && isUpcoming(EV[a.id]) ? `${fmt(EV[a.id].date, { weekday: "short", month: "short", day: "numeric" })} · ${esc(venueName(EV[a.id].venue))}` : "No show announced"}</span></div>
+        <div class="meta"><span class="g">${esc(a.tag)}</span><span class="f">${opts.about ? `${a.followers >= 1000 ? `${(a.followers / 1000).toFixed(1).replace(/\.0$/, "")}k` : a.followers} followers` : EV[a.id] && isUpcoming(EV[a.id]) ? `${fmt(EV[a.id].date, { weekday: "short", month: "short", day: "numeric" })} · ${esc(venueName(EV[a.id].venue))}` : "No show announced"}</span></div>
       </div></article>`;
   }
 
@@ -573,7 +573,7 @@
     upcomingEvents().forEach((e) => { byVenue[e.venue] = (byVenue[e.venue] || 0) + 1; });
     const venues = Object.keys(byVenue).filter((v) => D.venues[v]).sort((x, y) => byVenue[y] - byVenue[x]).slice(0, 6);
     const chev = '<svg class="ft-chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    const group = (title, links) => `<h2 class="sr-only">${title} links</h2><details class="ft-group" open><summary><span class="ft-h" aria-hidden="true">${title}</span><span class="sr-only">${title}</span>${chev}</summary><ul>${links.map(([href, label]) => `<li><a href="${href}"${cur(href)}>${label}</a></li>`).join("")}</ul></details>`;
+    const group = (title, links) => `<h2 class="sr-only">${title} links</h2><details class="ft-group" open><summary><span class="ft-h" aria-hidden="true">${title}</span>${chev}</summary><ul>${links.map(([href, label]) => `<li><a href="${href}"${cur(href)}>${label}</a></li>`).join("")}</ul></details>`;
     const signed = state.prefs && state.prefs.newsletter;
     return `<footer class="site-footer"><div class="footer-inner">
       <div class="ft-brand">
@@ -757,7 +757,8 @@
         ...(r.help || []).slice(0, 2).map((h) => ({ href: `help.html#${h.id}`, img: null, ico: I.wave, t: h.t, s: "Help" })),
       ];
       const nq = norm(q).replace(/ /g, "");
-      rows.sort((a, b) => (norm(b.t).replace(/ /g, "") === nq) - (norm(a.t).replace(/ /g, "") === nq));
+      const fit = (x) => { const t = norm(x.t).replace(/ /g, ""); return t === nq ? 2 : x.s === "Genre" && t.startsWith(nq) ? 1 : 0; };
+      rows.sort((a, b) => fit(b) - fit(a));
       rows.splice(6);
       // nothing found: offer the nearest show name, as the search page does
       if (!rows.length) { const near = closestEvent(q); if (near) rows.push({ href: `event.html?id=${near.id}`, img: near.img, t: near.artist ? AR[near.artist].name : near.title, s: "Did you mean this?" }); }
@@ -768,7 +769,8 @@
     input.addEventListener("focus", () => {
       if (input.value.trim() || !(state.recent || []).length) return;
       // one entry per search ("dnb" and "Drum & Bass" are the same search)
-      const seen = new Set(), recent = state.recent.filter((r) => { const k = searchTerms(r).join(" "); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 5);
+      const canon = (r) => { const k = searchTerms(r).join(" "), g = D.genres.find((x) => searchTerms(x.name).join(" ") === k); return g ? g.name : r; };
+      const seen = new Set(), recent = state.recent.filter((r) => { const k = searchTerms(r).join(" "); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 5).map(canon);
       box.innerHTML = `<p class="ta-head" role="presentation">Recent searches</p>` + recent.map((r, i) => `<a role="option" id="ta-opt-${i}" tabindex="-1" aria-selected="false" href="search.html?q=${encodeURIComponent(r)}"><span class="ta-ico">${I.history}</span><span><span class="ta-title">${esc(r)}</span></span></a>`).join("") + `<a class="ta-all ta-clear" role="option" id="ta-opt-clear" tabindex="-1" aria-selected="false" href="#" data-clear-recent>Clear recent searches</a>`;
       box.classList.add("open"); input.setAttribute("aria-expanded", "true"); idx = -1;
       const live = $("#ta-live"); if (live) { clearTimeout(live.t); live.t = setTimeout(() => (live.textContent = `${recent.length} recent search${recent.length === 1 ? "" : "es"}, use the arrow keys`), 300); }

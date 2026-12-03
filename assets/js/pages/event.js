@@ -18,12 +18,12 @@ HT.page((main) => {
   let tier = HT.qs("tier") === "vip" ? "vip" : "ga", qty = Math.max(1, Math.min(10, Math.floor(+HT.qs("qty")) || 1));
   const s = a && a.sig;
   // a headliner's show lists the nights that sound most like it (same texture, close tempo), whatever the genre
-  const near = (b) => (b.sig.tex === s.tex ? 0 : 25) + Math.abs(b.sig.bpm - s.bpm) + (b.genre === a.genre ? 0 : 8);
+  const near = (b) => (b.genre === a.genre ? 0 : 20) + (b.sig.tex === s.tex ? 0 : 8) + (Math.abs(b.sig.bpm - s.bpm) > 10 ? 30 : Math.abs(b.sig.bpm - s.bpm));
   // only close matches count; the rest of the row is filled with nights of the same genre
   const close = s ? upcomingEvents().filter((x) => x.artist && x.id !== e.id && AR[x.artist].sig && near(AR[x.artist]) <= 30).sort((x, y) => near(AR[x.artist]) - near(AR[y.artist])) : [];
   const related = [...close, ...upcomingEvents().filter((x) => x.genre === e.genre && x.id !== e.id && !close.includes(x))].slice(0, 4);
   // the section links to the genre most of its cards belong to
-  const relG = (() => { const n = {}; related.forEach((x) => (n[x.genre] = (n[x.genre] || 0) + 1)); const top = Object.keys(n).sort((x, y) => n[y] - n[x])[0]; return HT.GE[top] || g; })();
+  const relG = (() => { const n = {}; related.forEach((x) => (n[x.genre] = (n[x.genre] || 0) + 1)); const top = Object.keys(n).sort((x, y) => n[y] + (y === e.genre ? 0.5 : 0) - n[x] - (x === e.genre ? 0.5 : 0))[0]; return HT.GE[top] || g; })();
   // the faint wave behind the page top moves at this artist's tempo, with their texture
   // the artist's hue tints the page and every surface on it (set once on the body; the stylesheet does the rest)
   if (s) { document.body.style.setProperty("--hue", s.hue); document.body.style.setProperty("--sat", `${s.sat}%`); document.body.classList.add("is-tinted"); }
@@ -98,13 +98,15 @@ HT.page((main) => {
       if (held || inCart) box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status">${inCart ? `${inCart} in your cart · ` : ""}${room()} more fit${inCart ? `. <a href="cart.html">View cart</a>` : ""}</p>`);
       return;
     }
-    box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status" tabindex="-1">You have ${[held && `${held} ticket${held === 1 ? "" : "s"}`, inCart && `${inCart} in your cart`].filter(Boolean).join(" and ")}. 10 is the most per show. ${inCart ? `<a href="cart.html">View cart</a>` : `<a href="orders.html#t-${e.id}">Your tickets</a>`}</p>`);
+    box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status" tabindex="-1">You have ${[held && `${held} ticket${held === 1 ? "" : "s"}`, inCart && `${inCart} in your cart`].filter(Boolean).join(" and ")}. 10 is the most per show.${inCart ? ` <a href="cart.html">View cart</a>` : ""}</p>`);
+    if (!free) main.querySelector(".info-card .ev-facts")?.setAttribute("hidden", "");
   };
   const update = () => {
-    limitNote();
+    limitNote(); if (sticky) check();
     const max = Math.max(1, room());
     qty = Math.min(qty, max);
     out.textContent = qty; minus.disabled = qty <= 1; plus.disabled = qty >= max;
+    if (qty === 10 && !held && !HT.cart.held(e.id) && !box.querySelector(".ev-limit")) box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status">10 is the most per show</p>`);
     if (free) { main.querySelector("#reserve").textContent = `Reserve ${qty}${held ? " more" : ""} spot${qty === 1 ? "" : "s"}`; return; }
     const fee = HT.lineFee(e, qty);
     total.textContent = money(tierPrice(e, tier) * qty + fee);
@@ -133,7 +135,7 @@ HT.page((main) => {
     main.querySelector("#buy").addEventListener("click", () => { location.href = `cart.html?buy=${e.id}&tier=${tier}&qty=${qty}`; });
   }
   // phones: a bar with the price and a button stays at the bottom until the ticket box is on screen
-  const sticky = main.querySelector(".ev-sticky"), box = main.querySelector(".qty-tier"), buyRow = main.querySelector(".buy-row");
+  const sticky = main.querySelector(".ev-sticky"), box = main.querySelector(".qty-tier");
   const show = (on) => {
     sticky.classList.toggle("is-on", on); sticky.inert = !on;
     const phone = on && matchMedia("(max-width: 1120px)").matches;
@@ -141,8 +143,12 @@ HT.page((main) => {
     document.body.style.setProperty("--dock", phone ? `${sticky.offsetHeight}px` : "0px");
   };
   show(false);
-  // the tab bar (about 64px plus the safe area) covers the bottom of the screen, so anything under it counts as off screen
-  new IntersectionObserver(([en]) => show(!en.isIntersecting && en.boundingClientRect.top > 0), { threshold: 1, rootMargin: "0px 0px -96px 0px" }).observe(buyRow);
+  // the bar shows while the ticket choice is still below the screen (the tab bar covers the bottom ~96px),
+  // and steps aside once it is on screen or scrolled past; checked on every scroll, so a fling lands the same way
+  const choice = box.querySelector(".tiers, .ev-qty-row") || box;
+  let last = null;
+  const check = () => { const on = !atLimit() && choice.getBoundingClientRect().top > innerHeight - 96; if (on !== last) { last = on; show(on); } };
+  addEventListener("scroll", check, { passive: true }); addEventListener("resize", check); check();
   sticky.querySelector("[data-jump]").addEventListener("click", () => {
     if (atLimit()) { location.href = HT.cart.held(e.id) ? "cart.html" : `orders.html#t-${e.id}`; return; }
     box.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });

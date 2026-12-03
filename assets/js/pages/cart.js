@@ -28,7 +28,9 @@ HT.page((main) => {
   window.addEventListener("popstate", () => { if (express) return; const want = new URLSearchParams(location.search).get("step") === "pay" ? "pay" : "cart"; if (want === step) return; step = want; draw(); (main.querySelector(step === "pay" ? "#pay" : "#go-pay") || main.querySelector("h1"))?.focus(); });
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const linesNow = () => (express || HT.state().cart.map((it, idx) => ({ ...it, idx }))).filter((i) => EV[i.eventId]).sort((a, b) => HT.sortByDate(EV[a.eventId], EV[b.eventId]));
+  // shows that have ended leave the cart quietly, with a note
+  { const st = HT.state(), before = st.cart.length; st.cart = st.cart.filter((i) => EV[i.eventId] && HT.isUpcoming(EV[i.eventId])); if (st.cart.length < before) { HT.save(); setTimeout(() => HT.toast(`${before - st.cart.length === 1 ? "A show" : "Some shows"} in your cart ended and ${before - st.cart.length === 1 ? "was" : "were"} taken out`), 300); } }
+  const linesNow = () => (express || HT.state().cart.map((it, idx) => ({ ...it, idx }))).filter((i) => EV[i.eventId] && HT.isUpcoming(EV[i.eventId])).sort((a, b) => HT.sortByDate(EV[a.eventId], EV[b.eventId]));
   const totalsOf = (lines) => lines.reduce((t, i) => { const e = EV[i.eventId], sub = tierPrice(e, i.tier) * i.qty, fee = HT.lineFee(e, i.qty); return { sub: t.sub + sub, fee: t.fee + fee, total: t.total + sub + fee }; }, { sub: 0, fee: 0, total: 0 });
   const tag = (e, tier) => `${HT.tierShort(e, tier)}${e.price === 0 ? "" : ` · ${money(tierPrice(e, tier))}`}`;
 

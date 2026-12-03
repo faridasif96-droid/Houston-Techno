@@ -9,12 +9,14 @@ HT.page((main) => {
   const tickets = HT.orders.tickets(order), free = HT.orders.total(order) === 0;
   // the celebration plays once, straight after checkout, not on every reload
   let isNew = false;
-  try { isNew = sessionStorage.getItem("ht:just-placed") === order.id; sessionStorage.removeItem("ht:just-placed"); } catch (e) { /* storage blocked */ }
+  let added = 0;
+  try { isNew = sessionStorage.getItem("ht:just-placed") === order.id; sessionStorage.removeItem("ht:just-placed"); added = isNew ? +sessionStorage.getItem("ht:added") || 0 : 0; sessionStorage.removeItem("ht:added"); } catch (e) { /* storage blocked */ }
   // a "buy now" can leave the same show sitting in the cart: offer to clear it
   const boughtIds = new Set(shows.map((x) => x.eventId));
   const leftover = isNew ? HT.cart.items().filter((i) => boughtIds.has(i.eventId)).map((i) => ({ ...i, e: HT.EV[i.eventId] })) : [];
   const when = (e) => fmt(e.date, { weekday: "short", month: "short", day: "numeric" });
-  const head = shows.length === 1 ? `See you ${when(first)} at ${esc(venueName(first.venue))}` : `You're going to ${shows.length} shows`;
+  const rel = (e) => { const n = Math.round((HT.parseDate(e.date) - HT.parseDate(HT.localISO())) / 864e5); return n === 0 ? "tonight" : n === 1 ? "tomorrow" : when(e); };
+  const head = (added ? `${added} more spot${added === 1 ? "" : "s"} added, ${tickets} in all. ` : "") + (shows.length === 1 ? `See you ${rel(first)} at ${esc(venueName(first.venue))}` : `You're going to ${shows.length} shows`);
   const words = free ? ["You're", "on", "the", "list!"] : ["Your", `ticket${tickets === 1 ? "" : "s"}`, tickets === 1 ? "is" : "are", "in!"];
   const title = free ? (tickets === 1 ? "Spot reserved" : "Spots reserved") : tickets === 1 ? "Ticket confirmed" : "Tickets confirmed";
   document.title = `${title} — Houston Techno`;
@@ -27,7 +29,7 @@ HT.page((main) => {
     <div class="confirm-card">
       <div class="check">${I.check}</div>
       <h1 tabindex="-1">${title}</h1>
-      <p class="cf-lede">${head}. <span class="nowrap">Order ${esc(order.id)}</span>${free ? "" : ` · ${money(HT.orders.total(order))} total, incl. ${money(HT.orders.fees(order))} booking fee`}.</p>
+      <p class="cf-lede">${head}. <span class="nowrap">${free ? "Reservation" : "Order"} ${esc(order.id)}</span>${free ? "" : ` · ${money(HT.orders.total(order))} total, incl. ${money(HT.orders.fees(order))} booking fee`}.</p>
       <div class="cf-actions">
         <a class="btn btn-primary btn-lg btn-block" href="orders.html${shows.length === 1 ? `#t-${first.id}` : ""}">${free ? `See your ${tickets === 1 ? "spot" : "spots"}` : "Go to your tickets"}</a>
         <div class="cf-sub">
