@@ -2,7 +2,8 @@
    Names and dates were normalised from the Paper file (e.g. "DJ Zone" → DJ Zane,
    "EchoLove"/"EchoHive" → EchoWave) and events moved to upcoming dates. */
 (function () {
-  const img = (n) => `assets/img/${n}.webp`;
+  // artist photos are the originals from the design file (JPEG); everything else is WebP
+  const img = (n) => `assets/img/${n}.${n.startsWith("a-") ? "jpg" : "webp"}`;
 
   const venues = {
     "toyota-center": { name: "Toyota Center", area: "Downtown" },

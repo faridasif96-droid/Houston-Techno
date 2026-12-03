@@ -259,6 +259,13 @@
   const heartBtn = (id, label) => `<button class="heart" type="button" data-wish="${id}" aria-pressed="${wish.has(id)}" aria-label="Save ${esc(label)} to wishlist">${I.heartSm}</button>`;
   // "Tonight" and "Tomorrow" read faster than a date for the next two nights
   const going = (e, n, short) => (short ? `Going · ${n}` : `You're going · ${n} ${e.price === 0 ? "spot" : "ticket"}${n === 1 ? "" : "s"}`);
+  // a Back button: goes back if you came from this site, otherwise to a sensible page
+  const backBtn = (fallback, label = "Back", attrs = "") => `<a class="back-btn" href="${fallback}" data-back-btn ${attrs}>${I.chevL}<span>${label}</span></a>`;
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-back-btn]"); if (!b || b.hasAttribute("data-local")) return;
+    let inside = false; try { inside = document.referrer && new URL(document.referrer).origin === location.origin; } catch (err) { /* no referrer */ }
+    if (inside && history.length > 1) { e.preventDefault(); history.back(); }
+  });
   const relDay = (iso) => { const n = Math.round((parseDate(iso) - today) / 864e5); return n === 0 ? "Tonight" : n === 1 ? "Tomorrow" : ""; };
   function eventCard(e, opts = {}) {
     const g = GE[e.genre];
@@ -372,7 +379,7 @@
       pill.className = "np";
       pill.setAttribute("role", "region");
       pill.setAttribute("aria-label", "Now playing");
-      pill.innerHTML = `<span class="np-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      pill.innerHTML = `<span class="np-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><canvas class="np-scope" width="112" height="40" aria-hidden="true"></canvas>
         <span class="np-txt" aria-live="polite"><span class="np-k">Now playing</span><span class="np-name"></span></span>
         <button type="button" class="np-btn" data-np-toggle><svg class="np-i-pause" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg><svg class="np-i-play" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg></button>
         <button type="button" class="np-btn np-x" data-np-stop aria-label="Stop and close">${I.closeSm}</button>
@@ -384,6 +391,7 @@
       range.addEventListener("input", () => volume.set(range.value / 100));
       pill.querySelector("[data-np-mute]").addEventListener("click", () => volume.toggleMute());
       showVolume();
+      scope();
       void pill.offsetWidth; pill.classList.add("is-in");
     }
     function toggle(id) {
@@ -398,6 +406,28 @@
       ensurePill();
       audio.play().catch(() => toast("Your browser blocked the audio. Press play again to listen."));
       sync();
+    }
+    // a thin live waveform of what's playing (falls back to the bars where Web Audio isn't available, and stays still with reduced motion)
+    let actx = null, analyser = null, scopeRaf = 0;
+    function scope() {
+      const cv = pill && pill.querySelector(".np-scope");
+      if (!cv || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      try {
+        if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; actx = new AC(); const src = actx.createMediaElementSource(audio); analyser = actx.createAnalyser(); analyser.fftSize = 512; src.connect(analyser); analyser.connect(actx.destination); }
+        if (actx.state === "suspended") actx.resume();
+      } catch (e) { return; }
+      pill.classList.add("has-scope");
+      const c = cv.getContext("2d"), buf = new Uint8Array(analyser.fftSize);
+      cancelAnimationFrame(scopeRaf);
+      const draw = () => {
+        if (!pill || !document.contains(cv)) return;
+        analyser.getByteTimeDomainData(buf);
+        c.clearRect(0, 0, cv.width, cv.height); c.beginPath();
+        for (let i = 0; i < buf.length; i += 4) { const x = (i / (buf.length - 1)) * cv.width, y = (buf[i] / 255) * cv.height; i ? c.lineTo(x, y) : c.moveTo(x, y); }
+        c.strokeStyle = "#FF7E7E"; c.lineWidth = 2; c.stroke();
+        scopeRaf = requestAnimationFrame(draw);
+      };
+      draw();
     }
     // the pill's slider shows the shared volume; the audio follows it
     function showVolume() {
@@ -497,7 +527,7 @@
           <a class="icon-btn" href="wishlist.html" aria-label="Wishlist" title="Wishlist"${navCur("wishlist")}>${I.heart}<span class="count-badge wish-count"></span></a>
           <a class="icon-btn" href="orders.html" aria-label="Tickets" title="Tickets"${["orders", "confirmation"].includes(page) ? ' aria-current="page"' : ""}>${I.ticket}</a>
           <a class="icon-btn" href="cart.html" aria-label="Cart" title="Cart"${page === "cart" ? ' aria-current="page"' : ""}>${I.bag}<span class="count-badge cart-count"></span></a>
-          <a class="icon-btn" href="account.html" aria-label="Account" title="Account"${navCur("account")}>${I.user}<span class="label user-name">Account</span></a>
+          <a class="icon-btn" href="account.html" aria-label="Account" title="Account"${navCur("account")}>${I.user}</a>
         </div>
       </div>
     </header>
@@ -795,6 +825,12 @@
     const go = () => {
       mountChrome();
       render($("#main"));
+      // the site's sound waves, faint, behind the top of every page (home has the full terrain)
+      if (window.HTWave && page !== "home" && !$(".page-wave")) {
+        const band = document.createElement("div"); band.className = "page-wave"; band.setAttribute("aria-hidden", "true");
+        band.innerHTML = "<canvas></canvas>"; document.body.prepend(band);
+        window.HTWave(band.firstChild, { quiet: true });
+      }
       try {
         const rel = JSON.parse(sessionStorage.getItem("ht:released") || "null");
         if (rel) { sessionStorage.removeItem("ht:released"); toast(rel.msg, { label: "Undo", onClick: () => { state.orders = JSON.parse(rel.before); save(); location.reload(); } }); }
@@ -805,5 +841,5 @@
   }
 
   const risingArtists = (n = 4) => D.artists.filter((a) => D.rising && D.rising[a.id] && isUpcoming(EV[a.id])).sort((a, b) => D.rising[b.id].growth - D.rising[a.id].growth).slice(0, n);
-  window.HT = { entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, ticketStub, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, searchAll, reveal, page: pageInit, updateBadges };
+  window.HT = { entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, ticketStub, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, searchAll, reveal, page: pageInit, updateBadges };
 })();

@@ -38,7 +38,7 @@ HT.page((main) => {
     if (!lines.length) {
       step = "cart"; setURL();
       const picks = upcomingEvents().filter((e) => e.artist).slice(0, 4);
-      main.innerHTML = `<h1 class="page-title">Cart</h1>
+      main.innerHTML = `<div class="top-row top-row-end">${HT.backBtn("events.html")}</div><h1 class="page-title">Cart</h1>
         <div class="cart-empty"><p>Your cart is empty. Tickets you add will show up here.</p><a class="btn btn-primary" href="events.html">Browse events</a></div>
         <section class="section"><h2 class="section-title">Coming up soon</h2><div class="event-grid" data-stagger>${picks.map((e) => eventCard(e, { buy: true, venue: true })).join("")}</div></section>`;
       return;
@@ -49,7 +49,8 @@ HT.page((main) => {
     const heading = paying ? (free ? "Reserve" : "Checkout") : "Cart";
     document.title = `${heading} — Houston Techno`;
     if (express) document.querySelectorAll('a[href="cart.html"][aria-current]').forEach((a) => a.removeAttribute("aria-current"));
-    main.innerHTML = `<div class="cart-layout">
+    const back = paying ? (express ? HT.backBtn(`event.html?id=${buyId}`, "Back to the show", "data-local") : HT.backBtn("cart.html", "Back to cart", "data-local data-cart-back")) : HT.backBtn("events.html");
+    main.innerHTML = `<div class="top-row top-row-end">${back}</div><div class="cart-layout">
       <div>
         <h1 class="page-title">${heading} <span class="cart-n">${count} ${unit}${count === 1 ? "" : "s"}</span></h1>
         <ol class="co-steps" aria-label="Checkout steps">${[express ? (free ? "Reserve" : "Buy now") : "Cart", free ? "Confirm" : "Pay", "Done"].map((l, i) => `<li${i === (paying ? 1 : 0) ? ' aria-current="step"' : ""}${i < (paying ? 1 : 0) ? ' class="done"' : ""}>${l}</li>`).join("")}</ol>
@@ -75,21 +76,13 @@ HT.page((main) => {
         ${summaryRows(t)}
         <button type="button" class="btn btn-primary btn-lg btn-block" id="go-pay" data-go-pay>${free ? "Continue to reserve" : "Continue to checkout"}</button>
         ${free ? "" : `<p class="sum-note">Refunds if a show is cancelled or moved. <a href="help.html#refunds">How refunds work</a></p>`}` : `
-        ${express ? `<a class="link-arrow co-back" href="event.html?id=${buyId}&tier=${express[0].tier}&qty=${express[0].qty}">← Back to the show</a>` : `<button type="button" class="link-arrow co-back" id="back">← Edit cart</button>`}
         <h2 id="sum-h">${free ? (count === 1 ? "Reserve your spot" : "Reserve your spots") : "Checkout"}</h2>
         <form class="co-form" id="co" novalidate>
-          ${free ? "" : `
-          <div class="field"><label for="co-name">Name on card</label><input class="input" id="co-name" name="cname" autocomplete="cc-name" required aria-describedby="e-cname"><p class="field-err" id="e-cname"></p></div>
-          <div class="field"><label for="co-num">Card number</label><input class="input" id="co-num" name="num" inputmode="numeric" autocomplete="cc-number" maxlength="23" required aria-describedby="e-num" placeholder="1234 5678 9012 3456"><p class="field-err" id="e-num"></p></div>
-          <div class="co-row">
-            <div class="field"><label for="co-exp">Expiry</label><input class="input" id="co-exp" name="exp" inputmode="numeric" autocomplete="cc-exp" maxlength="5" required placeholder="MM/YY" aria-describedby="e-exp"><p class="field-err" id="e-exp"></p></div>
-            <div class="field"><label for="co-cvc">Security code</label><input class="input" id="co-cvc" name="cvc" inputmode="numeric" autocomplete="cc-csc" maxlength="4" required placeholder="123" aria-describedby="e-cvc"><p class="field-err" id="e-cvc"></p></div>
-          </div>`}
-          ${free ? `<p class="co-note">By reserving you agree to the <a href="help.html#terms" target="_blank" rel="noopener">venue's entry rules<span class="sr-only"> (opens in a new tab)</span></a>.</p>` : `<label class="co-agree"><input type="checkbox" name="agree" required aria-describedby="e-agree"> <span>I agree to the <a href="help.html#terms" target="_blank" rel="noopener">venue's entry rules<span class="sr-only"> (opens in a new tab)</span></a>${free ? "" : ". Refunds only if a show is cancelled or moved"}.</span></label>
-          <p class="field-err" id="e-agree"></p>`}
+          ${free ? "" : `<p class="co-demo">This is a demo, so there's nothing to fill in. Your tickets are saved on this device.</p>`}
+          <p class="co-note">By ${free ? "reserving" : "buying"} you agree to the <a href="help.html#terms" target="_blank" rel="noopener">venue's entry rules<span class="sr-only"> (opens in a new tab)</span></a>.${free ? "" : " Refunds only if a show is cancelled or moved."}</p>
           <div class="co-sum">${summaryRows(t)}</div>
-          <button class="btn btn-primary btn-lg btn-block" id="pay">${free ? `Reserve ${count} spot${count === 1 ? "" : "s"}` : `Pay ${money(t.total)}`}</button>
-          ${free ? "" : `<p class="sum-note">This preview doesn't charge your card.</p>`}
+          <button class="btn btn-primary btn-lg btn-block" id="pay">${free ? `Reserve ${count} spot${count === 1 ? "" : "s"}` : `Place order · ${money(t.total)}`}</button>
+          ${free ? "" : `<p class="sum-note">Demo checkout: no card is charged.</p>`}
         </form>`}
       </section>
     </div>`;
@@ -154,9 +147,10 @@ HT.page((main) => {
     if (ev.target.closest("[data-go-pay]")) {
       step = "pay"; setURL(); draw();
       main.querySelector("#summary").scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
-      main.querySelector("#co input")?.focus({ preventScroll: true });
+      main.querySelector("#pay")?.focus({ preventScroll: true });
       return;
     }
+    if (ev.target.closest("[data-cart-back]")) { ev.preventDefault(); step = "cart"; setURL(); draw(); main.querySelector("#go-pay")?.focus(); return; }
     if (ev.target.closest("#back")) { step = "cart"; setURL(); draw(); main.querySelector("#go-pay")?.focus(); return; }
     const row = ev.target.closest(".cart-item");
     const q = ev.target.closest("[data-q]");
@@ -221,5 +215,5 @@ HT.page((main) => {
   const drawAll = draw;
   draw = () => { drawAll(); watchDock(); };
   draw();
-  if (express) main.querySelector("#co input")?.focus({ preventScroll: true });
+  if (express) main.querySelector("#pay")?.focus({ preventScroll: true });
 });

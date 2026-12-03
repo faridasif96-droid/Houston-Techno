@@ -2028,3 +2028,24 @@ kbd, .toast-kbd { font-family: var(--font-body); font-size: var(--fs-xs); paddin
 .np-vol-val { flex-shrink: 0; min-width: 5ch; text-align: right; font-size: var(--fs-xs); font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
 @media (max-width: 820px) { .np { max-width: none; } }
 .np-txt { flex: 1; }
+/* the cart bag is drawn smaller inside its box than the other header icons: give it more room */
+.icon-btn[href="cart.html"] svg { height: 34px; }
+.m-header .m-cart svg { width: 29px; height: 29px; }
+/* Back, top right of the page */
+.top-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.top-row .breadcrumb { margin-bottom: 0; min-width: 0; }
+.top-row-end { justify-content: flex-end; }
+.page > .top-row { margin-bottom: calc(16px - var(--section-gap)); }
+.back-btn { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px 0 10px; border: 1px solid var(--line-strong); border-radius: var(--r); color: var(--text); font-weight: 500; font-size: var(--fs-sm); white-space: nowrap; margin-left: auto; transition: border-color var(--dur-2), background-color var(--dur-2); }
+.back-btn:hover { border-color: var(--text); background: rgba(255, 255, 255, .04); }
+.back-btn svg { width: 18px; height: 18px; }
+/* demo checkout: a short note instead of card fields */
+.co-demo { padding: 14px 16px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--surface); color: var(--text-soft); font-size: var(--fs-sm); }
+/* the site's sound waves, faint, behind the top of every page */
+.page-wave { position: absolute; left: 0; right: 0; top: var(--header-h); height: 260px; z-index: -1; pointer-events: none; opacity: .75; -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 60%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 60%, transparent 100%); }
+.page-wave canvas { width: 100%; height: 100%; display: block; }
+@media (max-width: 820px) { .page-wave { height: 180px; opacity: .4; } }
+/* the pill's live waveform replaces the bars once it's running */
+.np-scope { display: none; width: 56px; height: 20px; flex-shrink: 0; }
+.np.has-scope .np-scope { display: block; }
+.np.has-scope .np-eq { display: none; }
