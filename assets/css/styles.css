@@ -2058,3 +2058,5 @@ img[src*="a-synth"] { object-position: 62% 40%; }
 img[src*="e-reduction-card"] { object-position: 60% 78%; }
 /* Sqenix photo is tall with the face a third of the way down: keep the face in wide crops */
 img[src*="a-sqenix"] { object-position: 55% 36%; }
+/* PulseWave photo is very tall with the face upper left: keep the face and the decks in wide crops */
+img[src*="a-pulsewave"] { object-position: 40% 28%; }
