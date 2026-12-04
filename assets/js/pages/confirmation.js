@@ -24,7 +24,7 @@ HT.page((main) => {
   main.innerHTML = `<div class="confirm-stage">
     ${isNew ? `<button type="button" class="intro" aria-label="Skip">
       <span class="ticket-ico">${I.ticket}</span>
-      <span class="intro-h">${words.map((w, i) => `<span class="${i === 1 || i === 3 ? "hl" : ""}" style="animation-delay:${0.2 + i * 0.07}s">${w}</span>`).join(" ")}</span>
+      <span class="intro-h">${words.map((w, i) => `<span class="${i === 1 || i === 3 ? "hl" : ""}" style="--d:${(0.2 + i * 0.07).toFixed(2)}s">${w}</span>`).join(" ")}</span>
     </button>` : ""}
     <div class="confirm-card">
       <div class="check">${I.check}</div>

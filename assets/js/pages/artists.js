@@ -79,7 +79,7 @@ HT.page((main) => {
     // the artist's own style first; the genre filter it sits under when the two differ
     const style = a.tag === g.name ? esc(a.tag) : `${esc(a.tag)} <span class="ax-in">· ${esc(g.name)}</span>`;
     const when = up ? `${going ? "Going · " : ""}${day(e.date)}<span class="ax-venue"> · ${esc(venueName(e.venue))}</span>` : "No show announced";
-    return `<li class="ax-tile${size ? ` ${size}` : ""}"${span ? ` style="grid-column: span ${span}"` : ""}>
+    return `<li class="ax-tile${size ? ` ${size}` : ""}"${span ? ` style="--span:${span}"` : ""}>
       <img src="${a.img}" alt="" loading="lazy">
       ${followBtn(a, "ar-follow-sm")}
       <div class="ax-cap">

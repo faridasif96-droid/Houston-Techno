@@ -32,8 +32,13 @@ HT.page((main) => {
   let lastKey = shownKey();
   document.addEventListener("ht:change", (e) => {
     const k = shownKey(); if (k === lastKey) return; lastKey = k; if (!e.detail || !e.detail.remote) return;
-    const fid = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.wish;
-    draw(); if (fid) (main.querySelector(`[data-wish="${fid}"]`) || main.querySelector("[data-wish]") || main).focus({ preventScroll: true });
+    const a = document.activeElement, card = a && a.closest && a.closest(".event-card"), cid = card && card.querySelector("[data-wish]")?.dataset.wish;
+    const sel = (c) => [...c.querySelectorAll("a[href], button")], pos = card ? sel(card).indexOf(a) : -1, cards = [...main.querySelectorAll(".event-card")], ci = cards.indexOf(card);
+    draw();
+    if (!card) return;
+    const again = main.querySelector(`[data-wish="${cid}"]`)?.closest(".event-card");
+    const near = again || main.querySelectorAll(".event-card")[Math.min(ci, main.querySelectorAll(".event-card").length - 1)];
+    ((again && sel(again)[pos]) || (near && near.querySelector("[data-wish]")) || main).focus({ preventScroll: true });
   });
   draw();
 });

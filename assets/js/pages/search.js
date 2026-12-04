@@ -101,8 +101,9 @@ HT.page((main) => {
     r.help = r.help || [];
     const counts = { all: r.artists.length + r.events.length + r.genres.length + r.venues.length + r.help.length, events: r.events.length, artists: r.artists.length, genres: r.genres.length, venues: r.venues.length, help: r.help.length };
     if (!counts[tab]) tab = "all";
-    tabsWrap.innerHTML = `<div class="tabs" role="tablist" aria-label="Result types">${TABS.map(([k, l]) => `<button type="button" role="tab" id="st-${k}" aria-controls="results" data-tab="${k}" aria-selected="${tab === k}" tabindex="${tab === k ? 0 : -1}"${counts[k] || k === "all" ? "" : " disabled"}>${l}<span class="sr-only">, </span><span class="n">${counts[k]}</span><span class="sr-only"> result${counts[k] === 1 ? "" : "s"}</span></button>`).join("")}</div>`;
-    results.setAttribute("role", "tabpanel"); results.setAttribute("aria-labelledby", `st-${tab}`);
+    const kinds = TABS.filter(([k]) => k !== "all" && counts[k]).length;
+    tabsWrap.innerHTML = kinds < 2 ? "" : `<div class="tabs" role="tablist" aria-label="Result types">${TABS.filter(([k]) => k === "all" || counts[k]).map(([k, l]) => `<button type="button" role="tab" id="st-${k}" aria-controls="results" data-tab="${k}" aria-selected="${tab === k}" tabindex="${tab === k ? 0 : -1}"${counts[k] || k === "all" ? "" : " disabled"}>${l}<span class="sr-only">, </span><span class="n">${counts[k]}</span><span class="sr-only"> result${counts[k] === 1 ? "" : "s"}</span></button>`).join("")}</div>`;
+    if (kinds < 2) { tab = "all"; results.removeAttribute("role"); results.removeAttribute("aria-labelledby"); } else { results.setAttribute("role", "tabpanel"); results.setAttribute("aria-labelledby", `st-${tab}`); }
     say(counts.all ? `${counts.all} result${counts.all === 1 ? "" : "s"} for ${term}` : `No results for ${term}`);
 
     if (!counts.all) { tabsWrap.innerHTML = ""; results.removeAttribute("role"); results.removeAttribute("aria-labelledby"); }
@@ -119,7 +120,7 @@ HT.page((main) => {
       return;
     }
     if (!counts.all && HT.searchTerms(term).length > 1) {
-      const parts = HT.searchTerms(term).filter((w) => !["and", "the", "of", "a", "at", "on"].includes(w)).map((w) => [w, HT.searchAll(w).events.length]);
+      const parts = HT.norm(term).split(" ").filter(Boolean).filter((w) => !["and", "the", "of", "a", "at", "on"].includes(w)).map((w) => [w, HT.searchAll(w).events.length]);
       if (parts.length > 1 && parts.every(([, n]) => n)) {
         results.innerHTML = `<div class="empty">${I.search}<h2>No show is all of “${esc(term)}”</h2><p>Each word finds shows on its own:</p><div class="chip-row chip-row-center">${parts.map(([w, n]) => `<a class="chip chip-light" href="search.html?q=${encodeURIComponent(w)}">${esc(w[0].toUpperCase() + w.slice(1))} · ${n}</a>`).join("")}</div></div>`;
         return;
@@ -148,7 +149,7 @@ HT.page((main) => {
     if (tab === "all") groups.sort((a, b) => exact(b[1]) - exact(a[1]));
     const was = r.artists.find((a) => (a.aka || []).some((n) => HT.searchTerms(n).join(" ") === HT.searchTerms(term).join(" ")));
     const fg = !was && r.folded && HT.genreId(r.folded);
-    results.innerHTML = (r.all ? `<p class="sx-renamed" role="status">Those words don't narrow it down, so here's every upcoming show.</p>` : r.cap !== null && r.cap !== undefined ? `<p class="sx-renamed" role="status">Shows at $${r.cap} or less, cheapest first.</p>` : "") + (was ? `<p class="sx-renamed" role="status">${esc(was.aka[0])} is now <a href="event.html?id=${was.slug}">${esc(was.name)}</a>.</p>` : fg ? `<p class="sx-renamed" role="status">${r.events.some((e) => e.genre === fg) || !r.terms.length ? "" : `These match “${esc(r.terms.join(" "))}”. `}${r.folded[0].toUpperCase() + r.folded.slice(1)} nights are listed under <a href="genre.html?g=${fg}">${HT.GE[fg].name}</a>.</p>` : "") + groups.filter(([k, arr]) => show(k) && arr.length).map(([k, , html]) => `<div class="result-group"><h2 class="sx-h">${TABS.find(([x]) => x === k)[1]}</h2>${html()}</div>`).join("");
+    results.innerHTML = (r.all ? `<p class="sx-renamed" role="status">Those words don't narrow it down, so here's every upcoming show.</p>` : r.cap != null ? `<p class="sx-renamed" role="status">Shows at $${r.cap} or less${r.range ? ` ${esc(r.range.label)}` : ""}, cheapest first.</p>` : "") + (r.clash ? `<p class="sx-renamed" role="status">${esc(r.clash)}, so here's that day.</p>` : "") + (was ? `<p class="sx-renamed" role="status">${esc(was.aka[0])} is now <a href="event.html?id=${was.slug}">${esc(was.name)}</a>.</p>` : fg ? `<p class="sx-renamed" role="status">${r.events.some((e) => e.genre === fg) || !r.terms.length ? "" : `These match “${esc(r.terms.join(" "))}”. `}${r.folded[0].toUpperCase() + r.folded.slice(1)} nights are listed under <a href="genre.html?g=${fg}">${HT.GE[fg].name}</a>.</p>` : "") + groups.filter(([k, arr]) => show(k) && arr.length).map(([k, , html]) => `<div class="result-group"><h2 class="sx-h">${TABS.find(([x]) => x === k)[1]}</h2>${html()}</div>`).join("");
     results.querySelectorAll(".event-card .card-link, .artist-card .card-link").forEach((a) => (a.innerHTML = highlight(a.textContent, term)));
   }
 

@@ -70,7 +70,7 @@ HT.page((main) => {
     <div id="sc-panel" role="tabpanel" tabindex="-1">
       <div class="sc-month-head">
         <h2 class="section-title" id="mtitle"></h2>
-        <div class="sc-month-tools"><span class="results-meta" id="mcount" aria-live="polite"></span><button class="sc-listen" type="button" id="listen" aria-pressed="false">${I.wave || ""}<span>Hear this month's sounds</span></button></div>
+        <div class="sc-month-tools"><span class="results-meta" id="mcount" aria-live="polite"></span><button class="sc-listen" type="button" id="listen" aria-pressed="false">${I.wave || ""}<span>Hear <span class="sc-listen-long">this month's sounds</span><span class="sc-listen-short">the month</span></span></button></div>
       </div>
       <div class="sc-player" id="player" hidden>
         <span class="sc-player-eq" aria-hidden="true"><i></i><i></i><i></i></span>

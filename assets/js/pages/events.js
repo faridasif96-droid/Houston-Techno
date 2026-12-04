@@ -25,7 +25,7 @@ HT.page((main) => {
     collection: D.collections.some((c) => c.id === qs("collection")) ? qs("collection") : "",
     ...(() => {
       const ok = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || "") && !isNaN(HT.parseDate(d)) && HT.localISO(HT.parseDate(d)) === d;
-      const f = qs("from"), asked = f !== null || qs("to") !== null, last = all.length ? all[all.length - 1].date : f;
+      const f = qs("from") === null && qs("to") !== null ? HT.localISO() : qs("from"), asked = f !== null || qs("to") !== null, last = all.length ? all[all.length - 1].date : f;
       const t = qs("to") === null && ok(f) ? last : qs("to"), now = HT.localISO();
       let good = ok(f) && ok(t) && f <= t, note = "";
       if (good && t < now) { good = false; note = "Those dates have passed, so here's every show"; }
@@ -33,6 +33,8 @@ HT.page((main) => {
       if (note) setTimeout(() => HT.toast(note), 400);
       const season = (/^(Winter|Spring|Summer|Fall)\b/.exec(qs("label") || "") || [])[1];
       const span = !good ? "" : (() => { const a = HT.parseDate(f), b = HT.parseDate(t), mo = (d) => d.toLocaleDateString("en-US", { month: "short" }), yr = `, ${b.getFullYear()}`;
+        if (qs("from") === null) return `Until ${mo(b)} ${b.getDate()}, ${b.getFullYear()}`;
+        if (qs("to") === null) return `From ${mo(a)} ${a.getDate()}, ${a.getFullYear()}`;
         if (a.getFullYear() !== b.getFullYear()) return `${fmt(f, { month: "short", day: "numeric", year: "numeric" })} – ${fmt(t, { month: "short", day: "numeric", year: "numeric" })}`;
         if (qs("to") === null) return `From ${mo(a)} ${a.getDate()}, ${a.getFullYear()}`;
         if (f === t) return `${mo(a)} ${a.getDate()}${yr}`;

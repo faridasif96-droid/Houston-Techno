@@ -98,7 +98,7 @@ HT.page((main) => {
   }
 
   // phones and tablets: the tabs run across and the list links come after the panel (tabs, then their panel)
-  const stacked = matchMedia("(max-width: 1100px)");
+  const stacked = matchMedia("(max-width: 1120px)");
   function placeLinks() {
     const nav = main.querySelector(".acc-nav"), links = main.querySelector(".acc-links");
     nav.setAttribute("aria-orientation", stacked.matches ? "horizontal" : "vertical");
@@ -167,7 +167,7 @@ HT.page((main) => {
         const okItem = (i) => i && HT.EV[i.eventId] && Number.isInteger(i.qty) && i.qty > 0 && i.qty <= 10;
         const readable = (o) => o && typeof o.id === "string" && Array.isArray(o.items) && o.items.length && o.items.every((i) => i && typeof i.eventId === "string" && Number.isInteger(i.qty) && i.qty > 0 && i.qty <= 10);
         const orders = st.orders.filter((o) => o && typeof o.id === "string" && Array.isArray(o.items) && o.items.length && o.items.every(okItem));
-        const clean = { ...st, orders, cart: st.cart.filter(okItem), wishlist: Array.isArray(st.wishlist) ? st.wishlist.filter((id) => HT.EV[id]) : [], follows: Array.isArray(st.follows) ? st.follows : [] };
+        const clean = { ...st, orders, cart: st.cart.filter((i) => i && HT.EV[i.eventId] && Number.isInteger(i.qty) && i.qty > 0).map((i) => ({ ...i, qty: Math.min(10, i.qty) })), wishlist: Array.isArray(st.wishlist) ? st.wishlist.filter((id) => HT.EV[id]) : [], follows: Array.isArray(st.follows) ? st.follows : [] };
         if (!clean.profile || typeof clean.profile !== "object") clean.profile = HT.state().profile;
         if (!clean.prefs || typeof clean.prefs !== "object") clean.prefs = HT.state().prefs;
         HT.tidy(clean);
@@ -181,9 +181,9 @@ HT.page((main) => {
         const pastNow = HT.state().orders.filter((o) => o.status !== "upcoming").length, pastFile = clean.orders.filter((o) => o.status !== "upcoming").length;
         const fNow = (HT.state().follows || []).length, fFile = clean.follows.length;
         const cartNow = HT.state().cart.reduce((t, i) => t + i.qty, 0), cartFile = clean.cart.reduce((t, i) => t + i.qty, 0);
-        const also = [pastFile < pastNow && plural(pastNow - pastFile, "past receipt"), fFile < fNow && plural(fNow - fFile, "follow"), cartNow && cartFile !== cartNow && `the ${plural(cartNow, "ticket")} in your cart${cartFile ? ` (the file's cart has ${cartFile})` : ""}`].filter(Boolean);
+        const also = [pastFile < pastNow && plural(pastNow - pastFile, "past receipt"), fFile < fNow && plural(fNow - fFile, "follow"), fileS < nowS && plural(nowS - fileS, "saved show"), cartNow && cartFile !== cartNow && `the ${plural(cartNow, "ticket")} in your cart${cartFile ? ` (the file's cart has ${cartFile})` : ""}`].filter(Boolean);
         const nl = !!(clean.prefs && clean.prefs.newsletter) !== !!(HT.state().prefs || {}).newsletter ? ` The Friday email turns ${clean.prefs.newsletter ? "on" : "off"}.` : "";
-        const lose = also.length ? ` You'd also lose ${also.join(" and ")}.` : "";
+        const lose = (also.length ? ` You'd also lose ${also.join(" and ")}.` : "") + (!cartNow && cartFile ? ` Your cart gets the file's ${plural(cartFile, "ticket")}.` : "");
         const nm = fp.name && fp.name !== cp.name, em = fp.email && fp.email !== cp.email;
         const who = nm && em ? ` Your name and email become ${fp.name}, ${fp.email}.` : nm ? ` Your name becomes ${fp.name}.` : em ? ` Your email becomes ${fp.email}.` : "";
         HT.confirmDialog({ title: "Restore from this file?", body: body + lose + nl + who + " You can undo this for a few seconds after.", ok: "Restore", danger: true }).then((yes) => {
@@ -196,7 +196,7 @@ HT.page((main) => {
     pane.querySelector("#del").addEventListener("click", async () => {
       const held = HT.orders.upcoming().flatMap((o) => HT.orders.shows(o)).filter((x) => HT.isUpcoming(x.e));
       const n = held.reduce((t, x) => t + x.qty, 0), first = held.map((x) => x.e).sort(HT.sortByDate)[0];
-      const stakes = n ? `You'll lose ${n} ticket${n === 1 ? "" : "s"} for ${held.length} upcoming show${held.length === 1 ? "" : "s"}${first ? `, including ${first.title} on ${HT.fmt(first.date, { month: "short", day: "numeric" })}` : ""}. ` : "";
+      const stakes = n ? `You'll lose ${n} ticket${n === 1 ? "" : "s"} for ${new Set(held.map((x) => x.e.id)).size} upcoming show${new Set(held.map((x) => x.e.id)).size === 1 ? "" : "s"}${first ? `, including ${first.title} on ${HT.fmt(first.date, { month: "short", day: "numeric" })}` : ""}. ` : "";
       const inCart = HT.cart.count(), cartLine = inCart ? `${n ? "Also " : "You'll lose "}${inCart} ticket${inCart === 1 ? "" : "s"} in your cart. ` : "";
       if (await HT.confirmDialog({ title: "Erase everything in this browser?", body: `${stakes}${cartLine}Your profile, saved shows, follows, orders, sound level and Friday email go too. This can't be undone unless you've downloaded a copy.`, ok: "Erase data", danger: true, extra: `<p class="dlg-extra"><button type="button" class="link-btn" data-dl-first>Download my data first</button></p>` })) {
         // an empty record, not a missing one: a missing record would bring the starter data back
@@ -221,7 +221,7 @@ HT.page((main) => {
   main.addEventListener("click", (e) => {
     const t = e.target.closest("[data-tab]"); if (t) { cur = t.dataset.tab; draw(); return; }
     const p = e.target.closest("[data-pref]");
-    if (p && p.dataset.pref === "newsletter" && !s.prefs.newsletter && !(s.prefs.newsletterEmail || s.profile.email)) { HT.toast("Add your email in Profile first, then turn this on"); return; }
+    if (p && p.dataset.pref === "newsletter" && !s.prefs.newsletter && !(s.prefs.newsletterEmail || s.profile.email)) { HT.toast("Add your email in Profile first, then turn this on", { href: "account.html#profile", label: "Go to Profile" }); return; }
     if (p) { s.prefs[p.dataset.pref] = !s.prefs[p.dataset.pref]; HT.save(); p.setAttribute("aria-checked", s.prefs[p.dataset.pref]); const k = p.dataset.pref; HT.toast(s.prefs.newsletter ? HT.FRIDAY_ON : "Friday email turned off", { label: "Undo", onClick: () => { s.prefs[k] = !s.prefs[k]; HT.save(); const sw = pane.querySelector(`[data-pref="${k}"]`); sw?.setAttribute("aria-checked", s.prefs[k]); setTimeout(() => HT.toast(k === "newsletter" ? (s.prefs[k] ? HT.FRIDAY_ON : "Friday email turned off") : "Setting put back"), 50); return sw; } }); return; }
     const g = e.target.closest("[data-gfollow]");
     if (g) {
@@ -249,14 +249,21 @@ HT.page((main) => {
     const nl = pane.querySelector("#nl-desc"), to = s.prefs.newsletterEmail || s.profile.email;
     if (nl) nl.textContent = `New shows every Friday${to ? `, to ${to}` : ". Add your email in Profile first"}.`;
     if (!e.detail || !e.detail.remote) return;
-    if (!isDirty()) { main.querySelector("#un").textContent = s.profile.name || "Your account"; main.querySelector("#ue").innerHTML = mail(s.profile.email); main.querySelector("#ue").title = s.profile.email || ""; main.querySelector("#av").textContent = initials(); }
+    main.querySelector("#un").textContent = s.profile.name || "Your account"; main.querySelector("#ue").innerHTML = mail(s.profile.email); main.querySelector("#ue").title = s.profile.email || ""; main.querySelector("#av").textContent = initials();
+    { const pf = pane.querySelector("#pform"); if (pf) { ["name", "email", "bio"].forEach((k) => { if (!(k in pdraft) && pf.elements[k] && pf.elements[k].value !== (s.profile[k] || "")) pf.elements[k].value = s.profile[k] || ""; });
+      if (isDirty() && !pane.querySelector(".acc-remote")) pane.querySelector(".acc-save-row")?.insertAdjacentHTML("beforebegin", `<p class="acc-remote" role="status">Your details changed in another tab. <button type="button" class="link-btn" data-theirs>Use theirs</button></p>`); } }
     if (shown() === lastShown) return;
     if (isDirty() || pane.contains(document.activeElement)) { remoteWaiting = true; return; }
     draw(false, true);
   });
   let remoteWaiting = false;
   pane.addEventListener("focusout", () => setTimeout(() => { if (remoteWaiting && !pane.contains(document.activeElement) && !isDirty()) { remoteWaiting = false; draw(false, true); } }, 0));
-  document.addEventListener("click", (ev) => { if (ev.target.closest("[data-dl-first]")) { HT.downloadData(); HT.toast("Your data was saved as a file"); } });
+  document.addEventListener("click", (ev) => {
+    const dl = ev.target.closest("[data-dl-first]");
+    // SA17-11: the button itself says it's done
+    if (dl && !dl.disabled) { HT.downloadData(); dl.textContent = "Downloaded ✓"; dl.disabled = true; }
+    if (ev.target.closest("[data-theirs]")) { pdraft = {}; keepDraft(); remoteWaiting = false; draw(); pane.querySelector("#f-name")?.focus(); HT.toast("Showing the details saved in the other tab"); }
+  });
   // SA15-05: a link or typed address to another tab opens that tab
   window.addEventListener("hashchange", () => { let h = location.hash.slice(1); h = OLD[h] || h; if (h === "help") { location.replace("help.html"); return; } if (tabs.some(([k]) => k === h) && h !== cur) { cur = h; draw(); } else history.replaceState(null, "", `#${cur}`); });
   draw();
