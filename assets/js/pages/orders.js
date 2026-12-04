@@ -139,9 +139,12 @@ HT.page((main) => {
   let seenOrders = seenKey(), pending = false;
   let lastOrders = JSON.stringify(HT.state().orders);
   const catchUp = () => { pending = false; seenOrders = seenKey(); const ordersNow = JSON.stringify(HT.state().orders), mine = ordersNow !== lastOrders; lastOrders = ordersNow;
-    const a = document.activeElement, art = a && a.closest && a.closest(".order")?.dataset.key, ctl = a && a !== document.body && main.contains(a) ? (a.matches("[data-toggle]") ? "[data-toggle]" : a.id ? `#${CSS.escape(a.id)}` : "") : "";
+    const a = document.activeElement, mine2 = a && a !== document.body && main.contains(a), art = mine2 && a.closest(".order")?.dataset.key;
+    const ctl = !mine2 ? "" : a.matches("[data-toggle]") ? "[data-toggle]" : a.id ? `#${CSS.escape(a.id)}` : (() => { for (const k of ["data-cal", "data-release", "data-dir"]) if (a.hasAttribute(k)) return `[${k}="${CSS.escape(a.getAttribute(k))}"]`; if (a.classList.contains("tk-cart")) return ".tk-cart"; const h = a.getAttribute("href"); return h ? `a[href="${CSS.escape(h)}"]` : ""; })();
     draw();
-    if (ctl) (art && !ctl.startsWith("#") ? main.querySelector(`.order[data-key="${CSS.escape(art)}"] ${ctl}`) : main.querySelector(ctl))?.focus({ preventScroll: true });
+    if (mine2) { const row = art ? main.querySelector(`.order[data-key="${CSS.escape(art)}"]`) : null;
+      const t = (ctl && (ctl.startsWith("#") ? main.querySelector(ctl) : (row || main).querySelector(ctl))) || row?.querySelector("[data-toggle]") || main.querySelector('[role="tab"][aria-selected="true"]') || main.querySelector("h1");
+      if (t) { if (t.matches("h1")) t.tabIndex = -1; t.focus({ preventScroll: true }); } }
     HT.toast(mine ? "Your tickets changed in another tab" : "Your cart changed in another tab"); };
   document.addEventListener("ht:change", (ev) => {
     if (!ev.detail || !ev.detail.remote) { seenOrders = seenKey(); lastOrders = JSON.stringify(HT.state().orders); return; }

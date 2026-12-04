@@ -42,8 +42,8 @@ HT.page((main) => {
     else if (okDay && !months.includes(want)) note = `No shows in ${fmt(`${want}-01`, { month: "long", year: "numeric" })} yet, so here's ${here()}`;
     else if (okDay && genre && all.some((e) => e.date === askDay) && !events().some((e) => e.date === askDay)) note = `No ${HT.GE[genre].name} on ${fmt(askDay, { weekday: "short", month: "short", day: "numeric" })}`;
     else if (okDay && !all.some((e) => e.date === askDay)) note = `No shows on ${fmt(askDay, { weekday: "short", month: "short", day: "numeric" })}`;
-    else if (!rawDay && rawM && /^\d{4}-\d{2}$/.test(rawM) && rawM < HT.localISO().slice(0, 7)) note = `${fmt(`${rawM}-01`, { month: "long", year: "numeric" })} has passed, so here's ${here()}`;
-    else if (!rawDay && rawM && !months.includes(rawM)) note = /^\d{4}-\d{2}$/.test(rawM) ? `No shows in ${fmt(`${rawM}-01`, { month: "long", year: "numeric" })} yet, so here's ${here()}` : `That month isn't valid, so here's ${here()}`;
+    else if (!rawDay && rawM && /^\d{4}-(0[1-9]|1[0-2])$/.test(rawM) && rawM < HT.localISO().slice(0, 7)) note = `${fmt(`${rawM}-01`, { month: "long", year: "numeric" })} has passed, so here's ${here()}`;
+    else if (!rawDay && rawM && !months.includes(rawM)) note = /^\d{4}-(0[1-9]|1[0-2])$/.test(rawM) ? `No shows in ${fmt(`${rawM}-01`, { month: "long", year: "numeric" })} yet, so here's ${here()}` : `That month isn't valid, so here's ${here()}`;
     if (note) setTimeout(() => HT.toast(note), 400);
     if (rawDay && (!okDay || askDay < HT.localISO() || !months.includes(want))) { focusDay = ""; const p = new URLSearchParams(location.search); p.delete("day"); history.replaceState(null, "", p.toString() ? `?${p}` : location.pathname); }
   }

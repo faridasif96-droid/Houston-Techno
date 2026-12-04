@@ -41,14 +41,14 @@ HT.page((main) => {
       <div class="section-head"><div><h2 class="section-title" id="rise-title">Rising artists</h2><p class="section-sub">The fastest-growing names in Houston right now, all with shows on sale.</p></div></div>
       <div class="ar-rise-wrap"><ol class="ar-rise">
         ${rising.map((a, i) => { const r = D.rising[a.id], e = EV[a.id]; return `<li class="ar-rc">
-          <div class="ar-rc-media"><img src="${a.img}" alt="" loading="lazy"><span class="ar-rank">#${i + 1}</span>${followBtn(a, "ar-follow-sm")}</div>
+          <div class="ar-rc-media"><img src="${a.img}" alt="" loading="lazy"><span class="ar-rank">#${i + 1}</span></div>
           <div class="ar-rc-body">
             <div class="ar-rc-top"><span class="ar-tag">${esc(a.tag)}</span><span class="ar-growth">+${r.growth}% this month</span></div>
             <h3><a class="ar-rc-link" href="event.html?id=${a.id}">${esc(a.name)}</a></h3>
             <p class="ar-why">${esc(r.reasons[0][1])}</p>
             <span class="ar-rc-next">${HT.orders.heldFor(a.id) ? `<span class="going">You're going</span> · ` : ""}${day(e.date)} · ${esc(venueName(e.venue))}</span>
           </div>
-        </li>`; }).join("")}
+        ${followBtn(a, "ar-follow-sm")}</li>`; }).join("")}
       </ol></div>
     </section>
 
@@ -81,14 +81,13 @@ HT.page((main) => {
     const when = up ? `${going ? "Going · " : ""}${day(e.date)}<span class="ax-venue"> · ${esc(venueName(e.venue))}</span>` : "No show announced";
     return `<li class="ax-tile${size ? ` ${size}` : ""}"${span ? ` style="--span:${span}"` : ""}>
       <img src="${a.img}" alt="" loading="lazy">
-      ${followBtn(a, "ar-follow-sm")}
       <div class="ax-cap">
         <span class="ax-style">${style}</span>
         <a class="ax-name" href="event.html?id=${a.id}" aria-label="${esc(a.name)}, ${esc(a.tag)}, ${esc(up ? `${going ? "you're going, " : "next show "}${day(e.date)} at ${venueName(e.venue)}` : "no show announced")}">${esc(a.name)}</a>
         ${size ? `<p class="ax-bio">${esc(a.bio)}</p>` : ""}
         <span class="ax-when">${when}</span>
       </div>
-    </li>`;
+    ${followBtn(a, "ar-follow-sm")}</li>`;
   }
   // a mosaic: in every ten tiles one big on the left and one big on the right,
   // only where enough tiles follow to sit beside it

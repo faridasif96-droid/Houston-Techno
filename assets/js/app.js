@@ -216,11 +216,14 @@
     if (field && (e.target.isContentEditable || field !== liveUndo.field || field.value !== liveUndo.fieldVal)) return; // a field the visitor has typed in keeps its own undo
     e.preventDefault(); liveUndo();
   });
-  // F6 moves between the newest message with an action (Undo) and the player, from anywhere
+  // F6 moves between the newest message with an action (Undo) and the player, from anywhere, then back
+  let f6from = null;
   document.addEventListener("keydown", (e) => {
     if (e.key !== "F6") return;
     const stops = [$$(".toast:not(.out) :is(a, button)").pop(), $(".np.is-in [data-np-toggle]")].filter(Boolean); if (!stops.length) return;
     const i = stops.findIndex((x) => x === document.activeElement);
+    if (i < 0) f6from = document.activeElement;
+    else if (i === stops.length - 1 && f6from && f6from.isConnected) { e.preventDefault(); const b = f6from; f6from = null; b.focus(); return; }
     e.preventDefault(); stops[(i + 1) % stops.length].focus();
   });
   // "/" jumps to the search box on any page (the Search page handles its own)
@@ -254,7 +257,7 @@
     const life = link ? 10000 : 3200;
     let timer = setTimeout(out, life);
     const hold = () => clearTimeout(timer), go = () => { clearTimeout(timer); if (t.contains(document.activeElement) || t.matches(":hover")) return; timer = setTimeout(out, 2500); };
-    t.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); out(); $("#main")?.focus({ preventScroll: true }); } });
+    t.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); out(); const b = f6from && f6from.isConnected ? f6from : $("#main"); f6from = null; b?.focus({ preventScroll: b && b.id === "main" }); } });
     t.addEventListener("mouseenter", hold); t.addEventListener("mouseleave", go);
     t.addEventListener("focusin", hold); t.addEventListener("focusout", () => setTimeout(go, 0));
     return t;
@@ -724,7 +727,7 @@
   // Search: every word must start a word somewhere ("house" doesn't match "Warehouse"),
   // "&" and "and" are the same, genre nicknames work, and dates, weekdays and "free" match too.
   const norm = (v) => String(v).toLowerCase().replace(/&/g, " and ").replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
-  const ALIASES = [[/\br15\b/g, "r 15"], [/\b(dnb|d n b|d and b|drum n bass|drum and base|drum bass)\b/g, "drum and bass"], [/\bmelodic\b(?! techno)/g, "melodic techno"], [/\bst\b/g, "saint"], [/\b(hard techno|hardtechno|hardstyle|hard dance)\b/g, "industrial techno"], [/\bdrumnbass\b/g, "drum and bass"], [/\b(psytrance|psy trance|psy)\b/g, "trance"], [/\b(tech house|deep tech|deep house)\b/g, "house"]];
+  const ALIASES = [[/\br15\b/g, "r 15"], [/\b(dnb|d n b|d and b|drum n bass|drum and base|drum bass)\b/g, "drum and bass"], [/\bmelodic\b(?! techno)/g, "melodic techno"], [/\bst\b/g, "saint"], [/\b(hard techno|hardtechno|hardstyle|hard dance)\b/g, "industrial techno"], [/\bdrumnbass\b/g, "drum and bass"], [/\b(psytrance|psy trance|psy)\b/g, "trance"], [/\b(tekno|teckno|tecno|techo)\b/g, "techno"], [/\b(tech house|deep tech|deep house)\b/g, "house"]];
   const searchTerms = (q) => { let n = norm(q); ALIASES.forEach(([re, to]) => (n = n.replace(re, to))); return n ? n.split(" ") : []; };
   // score a set of [text, weight] fields; 0 unless every word matches somewhere
   function scoreOf(terms, fields, name) {
@@ -783,6 +786,7 @@
     [/\bin (\d{1,2}|one|two|three|four) weeks?\b/, (m) => { const n = NUMW(m[1]) * 7; return labelled([n, n + 6], `in ${m[1]} week${NUMW(m[1]) === 1 ? "" : "s"}`); }],
     [/\bsoon\b/, () => labelled([0, 13], "in the next two weeks")],
     [/\bthis year\b/, () => labelled([0, dayN(new Date(today.getFullYear(), 11, 31))], `in ${today.getFullYear()}`)],
+    [/\bnext year\b/, () => labelled([dayN(new Date(today.getFullYear() + 1, 0, 1)), dayN(new Date(today.getFullYear() + 1, 11, 31))], `in ${today.getFullYear() + 1}`)],
     [/\b(tonight|today)\b/, (m) => labelled([0, 0], m[1])], [/\btomorrow\b/, () => labelled([1, 1], "tomorrow")],
     [/\bthis month\b/, () => labelled([0, dayN(new Date(today.getFullYear(), today.getMonth() + 1, 0))], "this month")],
     [/\bnext month\b/, () => { const f = new Date(today.getFullYear(), today.getMonth() + 1, 1), l = new Date(today.getFullYear(), today.getMonth() + 2, 0); return labelled([dayN(f), dayN(l)], `in ${MONTHS[f.getMonth()][0].toUpperCase() + MONTHS[f.getMonth()].slice(1)} ${f.getFullYear()}`); }],
@@ -847,15 +851,21 @@
   const FILLER = new Set(["show", "shows", "event", "events", "party", "parties", "gig", "gigs", "music", "in", "on", "near", "me", "houston", "whats", "what", "is", "for", "any", "find", "edm", "electronic", "club", "clubs", "concert", "concerts", "happening", "going", "upcoming", "ticket", "tickets", "anything", "something", "good", "best", "fun", "to", "do", "out", "go", "where", "my", "dance", "dancing", "entry", "cover", "admission", "from", "things", "thing", "stuff", "an", "with"]);
   // what's being typed, without a joiner (or the start of the next word) dangling at the end: "house or", "house an", "sat & s"
   const typing = (v) => String(v).trim().replace(/^(.{3,}?)\s+(?:(?:and|or|&|-|\+)(?:\s+\S{1,2})?|an|o)$/i, "$1");
-  const negatable = (w) => w === "techno" || !!genreId(w) || D.genres.some((g) => norm(g.name).split(" ").includes(w));
+  const WDM = /^(sun|mon|tue|wed|thu|fri|sat|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/;
+  const placeWords = () => Object.values(D.venues).flatMap((v) => norm(`${v.name} ${v.area || ""}`).split(" ")).filter((x) => x.length > 3);
+  const negatable = (w) => w === "techno" || !!genreId(w) || D.genres.some((g) => norm(g.name).split(" ").includes(w)) || (w.length >= 3 && WDM.test(w)) || placeWords().includes(w);
+  // D22-01 / 02 / 12: what a left-out word removes: a genre (techno is the family; "ind" is Industrial), or any word of the show, its venue, area, weekday or month
+  const exGenres = (w) => (w === "techno" ? ["minimal", "industrial", "melodic"] : [genreId(w) || (w.length >= 3 ? (D.genres.find((g) => norm(g.name).split(" ").some((p) => p.startsWith(w))) || {}).id : "")].filter(Boolean));
+  const evWords = (e) => { const v = D.venues[e.venue] || {}, d = parseDate(e.date); return norm([e.title, e.subtitle || "", GE[e.genre].name, e.artist ? `${AR[e.artist].tag} ${AR[e.artist].name}` : "", v.name || "", v.area || "", d.toLocaleDateString("en-US", { weekday: "long" }), d.toLocaleDateString("en-US", { month: "long" })].join(" ")).split(" "); };
+  const leaves = (w, e) => exGenres(w).includes(e.genre) || evWords(e).some((x) => x === w || (w.length >= 3 && WDM.test(w) && x.slice(0, 3) === w.slice(0, 3) && x.startsWith(w)));
   function searchAll(q) {
     q = String(q).replace(/(?:<=?|≤)\s*\$?\s*(\d+)/g, " under $$$1").replace(/\$?\s*(\d+)\s*(?:dollars|bucks)?\s+(?:or|and)\s+(?:less|under|cheaper|below|lower)\b/gi, "under $$$1")
-      .replace(/\b(?:not|without|except|no)\s+([a-z]+)\b/gi, (all, w) => (negatable(w.toLowerCase()) ? ` -${w}` : all)).replace(/\s+/g, " ").trim();
+      .replace(/\b(?:not|without|except|no)\s+(?:(?:at|on|in)\s+)?([a-z]+)\b/gi, (all, w) => (negatable(w.toLowerCase()) ? ` -${w}` : all)).replace(/\bcoming (?=(?:sun|mon|tue|wed|thu|fri|sat))/gi, "this ").replace(/\s+/g, " ").trim();
     const excl = []; q = q.replace(/(^|\s)-([a-z]+)\b/gi, (_, s, w) => { excl.push(w.toLowerCase()); return s; }).trim();
     const r = excl.length && !q ? { events: upcomingEvents().map((e) => ({ ...e, _score: 1 })), artists: [], genres: [], venues: [], help: [], terms: [], when: "", range: null, allBut: true } : searchCore(q);
     if (excl.length) {
-      const out = (gid, ...txt) => excl.some((w) => genreId(w) === gid || txt.some((t) => norm(t || "").split(" ").includes(w)));
-      r.events = (r.events || []).filter((e) => !out(e.genre, GE[e.genre].name, e.title, e.artist ? AR[e.artist].tag : "")); r.artists = (r.artists || []).filter((a) => !out(a.genre, a.tag, a.name)); r.genres = (r.genres || []).filter((g) => !out(g.id, g.name)); r.excluded = excl;
+      const out = (gid, ...txt) => excl.some((w) => exGenres(w).includes(gid) || txt.some((t) => norm(t || "").split(" ").includes(w)));
+      const n0 = (r.events || []).length; r.events = (r.events || []).filter((e) => !excl.some((w) => leaves(w, e))); if (n0 && r.events.length === n0) r.exclNone = true; r.artists = (r.artists || []).filter((a) => !out(a.genre, a.tag, a.name)); r.genres = (r.genres || []).filter((g) => !out(g.id, g.name)); r.excluded = excl.map((w) => (w !== "techno" && !genreId(w) && exGenres(w).length === 1 && !placeWords().includes(w) ? GE[exGenres(w)[0]].name : w));
     }
     const age = /\bunder ?21s?\b/i.test(q) ? "Shows open to under-21s: 18+ and all ages" : /\b(?:under ?18s?|kids?|children|minors?|family(?: friendly)?)\b/i.test(q) ? "All-ages shows" : "";
     if (age && (r.events || []).length) r.ageNote = age;
@@ -871,6 +881,7 @@
       const isOr = / or /.test(lq); let parts = lq.split(/ or /).map((p) => p.trim()).filter(Boolean), qual = "";
       if (parts.length < 2) parts = /^between /.test(lq) ? [] : lq.split(/ (?:and|&) /).map((p) => p.trim()).filter(Boolean);
       if (parts.length < 2 && /^(?:(?:sun|mon|tue|wed|thu|fri|sat)[a-z]*,? ?){2,}$/.test(lq)) parts = lq.split(/,? /).filter(Boolean);
+      if (parts.length < 2 && /[,/]/.test(lq)) { const ps = lq.split(/\s*[,/]\s*/).filter(Boolean); if (ps.length > 1 && ps.every(genreish)) parts = ps; }
       if (parts.length > 1) {
         const last = parts[parts.length - 1].split(" ");
         if (!dateish(parts[parts.length - 1])) for (let k = 1; k < last.length; k++) { const tail = last.slice(k).join(" "), r = searchAll(tail); if ((r.range || r.cap != null) && !(r.terms || []).length) { qual = tail; parts[parts.length - 1] = last.slice(0, k).join(" "); break; } }
@@ -879,10 +890,12 @@
         if (!isOr && !parts.every((p) => genreish(p) || dateish(p))) parts = [];
       }
       if (parts.length > 1) {
-        const seen = new Set(), rs = parts.map((p) => searchAll(qual ? `${p} ${qual}` : p)), qr = qual ? searchAll(qual) : null;
-        const events = rs.flatMap((r) => r.events || []).filter((e) => !seen.has(e.id) && seen.add(e.id)).sort(qr && qr.cap != null ? (a, b) => a.price - b.price || sortByDate(a, b) : sortByDate);
+        parts = parts.map((p) => { if ((searchAll(p).events || []).length) return p; const sg = suggest(p); return sg && (searchAll(sg).events || []).length ? sg.toLowerCase() : p; });
+        const seen = new Set(), rs = parts.map((p) => searchAll(qual ? `${p} ${qual}` : p)), qr = qual ? searchAll(qual) : null, cheap = (qr && qr.cap != null) || rs.some((r) => r.cap != null);
+        const events = rs.flatMap((r) => r.events || []).filter((e) => !seen.has(e.id) && seen.add(e.id)).sort(cheap ? (a, b) => a.price - b.price || sortByDate(a, b) : sortByDate);
+        const unionEmpty = parts.filter((p, i) => !(rs[i].events || []).length && !(searchAll(p).events || []).length);
         const pool = parts.flatMap((p) => searchAll(p).events || []).filter((e, i, a) => a.findIndex((x) => x.id === e.id) === i).sort(sortByDate);
-        return { events, artists: [], genres: [], venues: [], help: [], terms: [], when: events.length ? "" : qual, range: null, qrange: qr && qr.range, ucap: qr && qr.cap != null ? qr.cap : null, unionPool: pool, union: parts.map((p) => (p === "dnb" ? "drum and bass" : p)), unionWhen: qr && qr.range ? qr.range.label : qr && qr.cap != null ? `at $${qr.cap} or less` : "" };
+        return { events, artists: [], genres: [], venues: [], help: [], terms: [], when: events.length ? "" : qual, range: null, unionEmpty, qrange: qr && qr.range, ucap: qr && qr.cap != null ? qr.cap : null, unionPool: pool, union: parts.map((p) => (p === "dnb" ? "drum and bass" : p)), unionWhen: qr && qr.range ? qr.range.label : qr && qr.cap != null ? `at $${qr.cap} or less` : "" };
       } }
     // dates are read before the rest is normalised, so "12/25" keeps its slash
     const titleHit = (() => { const nq = norm(q); return nq.includes(" ") && /[a-z]{3}/.test(nq) && upcomingEvents().some((e) => norm(`${e.title} ${e.subtitle || ""}`).includes(nq)); })();
@@ -898,6 +911,11 @@
     const nth = (mo, wd, n, y0) => { const pick = (y) => { if (n > 0) { const d = new Date(y, mo, 1); d.setDate(1 + ((wd - d.getDay() + 7) % 7) + (n - 1) * 7); return d; } const d = new Date(y, mo + 1, 0); d.setDate(d.getDate() - ((d.getDay() - wd + 7) % 7)); return d; };
       let d = pick(y0 ? +y0 : today.getFullYear()); if (!y0 && dayN(d) < -30) d = pick(today.getFullYear() + 1); return `${mo + 1}/${d.getDate()}/${d.getFullYear()}`; };
     if (!titleHit) rest = rest.replace(/\bthanksgiving(?: day)?(?: (20\d\d))?\b/, (_, y) => nth(10, 4, 4, y)).replace(/\bmemorial day(?: (20\d\d))?\b/, (_, y) => nth(4, 1, -1, y)).replace(/\blabou?r day(?: (20\d\d))?\b/, (_, y) => nth(8, 1, 1, y));
+    if (!titleHit) rest = rest.replace(/\b(?:(?:the )?(week|weekend) of )?(\d{1,2})\/(\d{1,2})(?:\/(20\d\d))?(?: (week|weekend))?\b/, (all, w1, mo, da, y, w2) => { const w = w1 || w2; if (!w) return all;
+      let d = new Date(y ? +y : today.getFullYear(), mo - 1, +da); if (!y && dayN(d) < -3) d = new Date(today.getFullYear() + 1, mo - 1, +da);
+      const a = new Date(d), b = new Date(d); if (w === "week") { a.setDate(d.getDate() - 3); b.setDate(d.getDate() + 3); } else { let off = (5 - d.getDay() + 7) % 7; if (off > 3) off -= 7; a.setDate(d.getDate() + off); b.setDate(d.getDate() + off + 2); }
+      if (dayN(b) < 0) return "yesterday"; // the whole span has passed: say so
+      const f = (x) => `${x.getMonth() + 1}/${x.getDate()}/${x.getFullYear()}`; return `${f(a)} until ${f(b)}`; });
     let when = "", badDate = "", badPast = false, cap = null, clash = "";
     { const pm = /\b(?:under|below|less than|max)\s*\$?\s*(\d+)\s*(?:dollars|bucks)?\b|\b(cheap(?:est)?|budget)\b|\$\s*(\d+)\b|\b(\d+)\s*(?:dollars|bucks)\b/.exec(String(q).toLowerCase()); if (pm && (pm[2] || pm[3] || pm[4] || /\$|dollars|bucks/.test(pm[0]) || !["18", "21"].includes(pm[1]))) { cap = pm[2] ? 25 : +(pm[1] || pm[3] || pm[4]); rest = rest.replace(/\b(?:under|below|less than|max) (\d+)(?: dollars| bucks)?\b|\bcheap(?:est)?\b|\bbudget\b|\b(\d+) (?:dollars|bucks)\b/, " ").trim(); if (pm[3]) rest = rest.replace(new RegExp(`\\b${pm[3]}\\b`), " ").trim(); } }
     // D18-07: past words, and spans around a date ("after christmas", "before jan 10", "dec 10 until dec 20")
@@ -961,7 +979,8 @@
     return { events, artists, genres, venues, help, terms, when, range, badDate, badPast, folded };
   }
   // nothing on a date: which date, and the next show after it that matches the rest of the words
-  function dateAnswer(r) {
+  function dateAnswer(r0) {
+    const r = { ...r0, terms: (r0.terms || []).filter((w) => !/^\d+$/.test(w)) };
     if (r.union) { const rg = r.qrange, from = localISO(new Date(today.getTime() + Math.max(0, rg ? rg[0] : 0) * 864e5)), names = r.union.map((p) => { const g = genreId(p); return g ? GE[g].name : `“${p}”`; }).join(" or ");
       const next = (r.unionPool || []).filter((e) => r.ucap == null || e.price <= r.ucap).find((e) => e.date >= from) || null, day = (rg && rg.label) || r.when || "";
       return { rest: "", none: false, next, day, from, title: `No ${names}${r.ucap != null ? ` at $${r.ucap} or less` : ""}${day ? ` ${day}` : " coming up"}` }; }
@@ -1083,7 +1102,7 @@
     box.setAttribute("aria-label", "Suggestions");
     $(".header-search").addEventListener("focusout", (e) => { if (!e.currentTarget.contains(e.relatedTarget)) close(); });
     box.addEventListener("click", (e) => { const a = e.target.closest(".ta-all:not(.ta-clear)"); if (a && input.value.trim()) try { sessionStorage.setItem("ht:typed", input.value.trim()); } catch (err) { /* storage blocked */ } });
-    $(".header-search form").addEventListener("submit", (e) => { if (!input.value.trim()) { e.preventDefault(); return; } try { sessionStorage.setItem("ht:typed", input.value.trim()); } catch (err) { /* storage blocked */ } });
+    $(".header-search form").addEventListener("submit", (e) => { if (!input.value.trim()) { e.preventDefault(); return; } input.value = typing(input.value) || input.value.trim(); try { sessionStorage.setItem("ht:typed", input.value.trim()); } catch (err) { /* storage blocked */ } });
   }
 
   /* Global delegated interactions */
@@ -1125,11 +1144,11 @@
     const fb = e.target.closest("[data-follow]");
     if (fb && AR[fb.dataset.follow]) {
       e.preventDefault();
-      const id = fb.dataset.follow, on = !isFollowing(id);
+      const id = fb.dataset.follow, on = !isFollowing(id), at = (state.follows || []).indexOf(id);
       state.follows = on ? [...(state.follows || []), id] : state.follows.filter((x) => x !== id);
       save();
       $$(`[data-follow="${id}"]`).forEach((b) => b.setAttribute("aria-pressed", on));
-      const refollow = () => { state.follows = [...(state.follows || []).filter((x) => x !== id), id]; save(); $$(`[data-follow="${id}"]`).forEach((b) => b.setAttribute("aria-pressed", "true")); document.dispatchEvent(new CustomEvent("ht:follow", { detail: { id, on: true } })); setTimeout(() => toast(`Following ${AR[id].name} again`), 50); return document.contains(fb) ? fb : $(`[data-follow="${id}"]`); };
+      const refollow = () => { const l = (state.follows || []).filter((x) => x !== id); l.splice(at < 0 ? l.length : Math.min(at, l.length), 0, id); state.follows = l; save(); $$(`[data-follow="${id}"]`).forEach((b) => b.setAttribute("aria-pressed", "true")); document.dispatchEvent(new CustomEvent("ht:follow", { detail: { id, on: true } })); setTimeout(() => toast(`Following ${AR[id].name} again`), 50); return document.contains(fb) ? fb : $(`[data-follow="${id}"]`); };
       const here = document.body.dataset.page === "account";
       toast(on ? `Following ${AR[id].name}${here ? "" : ": see them under Account"}` : `Unfollowed ${AR[id].name}`, on ? (here ? null : { href: "account.html#following", label: "View" }) : { label: "Undo", onClick: refollow });
       document.dispatchEvent(new CustomEvent("ht:follow", { detail: { id, on } }));
@@ -1161,7 +1180,7 @@
     document.dispatchEvent(new CustomEvent("ht:change", { detail: { remote: true } }));
   });
 
-  const fadeTabs = () => $$(".tabs, .chip-row.scroll, .gn-switch-in, .ar-rise").forEach((t) => { const can = t.scrollWidth > t.clientWidth + 1; t.classList.toggle("can-scroll", can); t.classList.toggle("at-end", !can || t.scrollLeft + t.clientWidth >= t.scrollWidth - 4); });
+  const fadeTabs = () => $$(".tabs, .chip-row.scroll, .gn-switch-in, .ar-rise").forEach((t) => { const can = t.scrollWidth > t.clientWidth + 1; t.classList.toggle("can-scroll", can); t.classList.toggle("at-end", !can || t.scrollLeft + t.clientWidth >= t.scrollWidth - 4); t.classList.toggle("past-start", can && t.scrollLeft > 4); });
   let fadeT = 0; const fadeSoon = () => { clearTimeout(fadeT); fadeT = setTimeout(fadeTabs, 60); };
   document.addEventListener("scroll", (e) => { if (e.target.classList && e.target.matches && e.target.matches(".tabs, .chip-row.scroll, .gn-switch-in, .ar-rise")) fadeSoon(); }, true);
   window.addEventListener("resize", fadeSoon);
@@ -1198,7 +1217,7 @@
         if (rel) { sessionStorage.removeItem("ht:released"); toast(rel.msg, { label: "Undo", onClick: () => { const m = mergeBack(rel.before, rel.after); state.orders = m.orders; save(); try { sessionStorage.setItem("ht:spots-back", m.msg); if (rel.oid) sessionStorage.setItem("ht:after-release", rel.oid); } catch (e) { /* storage blocked */ } location.reload(); } }); }
         { const back = sessionStorage.getItem("ht:spots-back"); if (back) { sessionStorage.removeItem("ht:spots-back"); toast(back); } }
       } catch (e) { /* storage blocked */ }
-      try { if (sessionStorage.getItem("ht:erased")) { sessionStorage.removeItem("ht:erased"); toast("Everything saved on this device was erased"); } } catch (e) { /* storage blocked */ }
+      try { if (sessionStorage.getItem("ht:erased")) { sessionStorage.removeItem("ht:erased"); toast("Everything saved in this browser was erased"); } } catch (e) { /* storage blocked */ }
     };
     document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", go) : go();
   }

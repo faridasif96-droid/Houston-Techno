@@ -25,7 +25,7 @@ HT.page((main) => {
   try { const m = sessionStorage.getItem("ht:buy-note"); if (m) { sessionStorage.removeItem("ht:buy-note"); setTimeout(() => HT.toast(m), 400); } } catch (err) { /* storage blocked */ }
   if (buyId && !room) {
     document.title = "Most per show — Houston Techno";
-    main.innerHTML = `<div class="nf"><h1 class="page-title">You have 10 for this show</h1><p>${esc(EV[buyId].title)}, ${day(EV[buyId].date)}. 10 is the most per show, counting tickets you hold and tickets in your cart.</p><div class="nf-actions"><a class="btn btn-primary" href="orders.html#t-${buyId}">Your tickets</a>${HT.cart.count() ? `<a class="btn btn-ghost" href="cart.html">Go to your cart</a>` : ""}</div></div>`;
+    main.innerHTML = `<div class="nf"><h1 class="page-title">${HT.orders.heldFor(buyId) ? "You have 10 for this show" : "Your cart has 10 for this show"}</h1><p>${esc(EV[buyId].title)}, ${day(EV[buyId].date)}. 10 is the most per show, counting tickets you hold and tickets in your cart.</p><div class="nf-actions">${HT.orders.heldFor(buyId) ? `<a class="btn btn-primary" href="orders.html#t-${buyId}">Your tickets</a>${HT.cart.held(buyId) ? `<a class="btn btn-ghost" href="cart.html">Go to your cart</a>` : ""}` : `<a class="btn btn-primary" href="cart.html">Go to your cart</a>`}</div></div>`;
     return;
   }
   const askedQty = Math.floor(+params.get("qty")) || 1;
@@ -37,7 +37,7 @@ HT.page((main) => {
   const live = document.getElementById("cart-live") || Object.assign(document.body.appendChild(document.createElement("div")), { id: "cart-live", className: "sr-only" });
   live.setAttribute("aria-live", "polite"); live.setAttribute("role", "status");
   const say = (t) => { live.textContent = ""; setTimeout(() => (live.textContent = t), 30); };
-  const sayLine = (it) => { if (!it) return; const e = EV[it.eventId]; say(`${it.qty} ${e.price === 0 ? `spot${it.qty === 1 ? "" : "s"}` : `${HT.tierShort(e, it.tier)} ticket${it.qty === 1 ? "" : "s"}`} for ${e.title}${e.price ? `, ${money(tierPrice(e, it.tier) * it.qty)}` : ""}`); };
+  const sayLine = (it) => { if (!it) return; const e = EV[it.eventId]; say(`${it.qty} ${e.price === 0 ? `spot${it.qty === 1 ? "" : "s"}` : `${HT.tierShort(e, it.tier)} ticket${it.qty === 1 ? "" : "s"}`} for ${e.title}${e.price ? `, ${money(tierPrice(e, it.tier) * it.qty + HT.lineFee(e, it.qty))} with fees` : ""}`); };
   const setURL = (push) => { if (express) return; const url = step === "pay" ? "?step=pay" : location.pathname; if (push && step === "pay") history.pushState({ step }, "", url); else history.replaceState({ step }, "", url); };
   window.addEventListener("popstate", () => { if (express) return; const want = new URLSearchParams(location.search).get("step") === "pay" ? "pay" : "cart"; if (want === step) return; step = want; draw(); (main.querySelector(step === "pay" ? "#pay" : "#go-pay") || main.querySelector("h1"))?.focus(); });
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -187,7 +187,6 @@ HT.page((main) => {
       express[0].tier = xt.dataset.xt === "vip" ? "vip" : "ga";
       history.replaceState(history.state, "", `cart.html?buy=${linkId}&tier=${express[0].tier}&qty=${express[0].qty}`);
       draw(); sayLine(express[0]); main.querySelector("[data-xt]")?.focus();
-      HT.toast(`Switched to ${express[0].tier === "vip" ? "VIP" : "general admission"}`);
       return;
     }
     const xq = ev.target.closest("[data-xq]");
@@ -241,6 +240,8 @@ HT.page((main) => {
   // another tab changed the cart: show what will really be bought
   const snap = () => JSON.stringify([HT.state().cart, HT.state().cart.map((i) => HT.orders.heldFor(i.eventId))]);
   let seen = snap(), seenCart = JSON.stringify(HT.state().cart);
+  const heldMap = () => { const m = {}; HT.state().orders.filter((o) => o.status === "upcoming").forEach((o) => o.items.forEach((i) => (m[i.eventId] = (m[i.eventId] || 0) + i.qty))); return m; };
+  let heldWas = heldMap(), heldDiff = [];
   document.addEventListener("ht:change", (e) => {
     const now = snap(), nowCart = JSON.stringify(HT.state().cart);
     if (placing) return;
@@ -249,6 +250,7 @@ HT.page((main) => {
     if (!e.detail || !e.detail.remote || express) { seen = now; seenCart = nowCart; document.querySelectorAll(".toast[data-kind='cart-remote']").forEach((t) => t.remove()); return; }
     if (now === seen) return; // another tab saved something else: nothing to redraw
     seen = now; const onlyHeld = nowCart === seenCart; seenCart = nowCart;
+    { const m = heldMap(); heldDiff = [...new Set([...Object.keys(m), ...Object.keys(heldWas)])].filter((id) => (m[id] || 0) !== (heldWas[id] || 0) && EV[id]).map((id) => [id, m[id] || 0]); heldWas = m; }
     // keep what was typed, the error messages and where the keyboard was
     const errs = [...main.querySelectorAll(".field-err")].map((p) => [p.id, p.textContent]), focusId = document.activeElement && document.activeElement.id;
     const fa = document.activeElement, fr = fa && fa.closest && fa.closest(".cart-item"), fKey = fr && fr.querySelector("h3 a")?.getAttribute("href") + "|" + fr.querySelector(".tier-tag")?.textContent,
@@ -261,7 +263,8 @@ HT.page((main) => {
     if (focusId) main.querySelector(`#${focusId}`)?.focus({ preventScroll: true });
     document.querySelectorAll(".toast[data-kind='cart-remote']").forEach((t) => t.remove());
     const n = HT.cart.count(), tot = HT.cart.totals().total;
-    HT.toast(onlyHeld ? `What you hold changed in another tab${main.querySelector(".line-err[data-live]") ? ": see the marked line" : ""}` : n ? `Your cart changed in another tab: now ${mixLabel(HT.cart.items(), n, HT.cart.items().every((i) => EV[i.eventId] && EV[i.eventId].price === 0) ? "spot" : "ticket")}${tot ? `, ${HT.money(tot)}` : ""}` : "Your cart was emptied in another tab").dataset.kind = "cart-remote";
+    const markedHere = heldDiff.some(([id]) => main.querySelector(`.line-err[data-live][data-ev="${id}"], [data-ev="${id}"] .line-err[data-live]`));
+    HT.toast(onlyHeld ? (markedHere ? "What you hold changed in another tab: see the marked line" : heldDiff.length === 1 ? `In another tab: you now hold ${heldDiff[0][1]} for ${EV[heldDiff[0][0]].title}` : "What you hold changed in another tab") : n ? `Your cart changed in another tab: now ${mixLabel(HT.cart.items(), n, HT.cart.items().every((i) => EV[i.eventId] && EV[i.eventId].price === 0) ? "spot" : "ticket")}${tot ? `, ${HT.money(tot)}` : ""}` : "Your cart was emptied in another tab").dataset.kind = "cart-remote";
   });
   // phones: the bottom bar hides while the summary's own button is on screen
   const watchDock = () => {

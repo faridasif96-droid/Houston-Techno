@@ -22,7 +22,7 @@ HT.page((main) => {
     free: qs("free") === "1" || qs("when") === "free",
     saved: qs("saved") === "1",
     genre: HT.genreFromLink(qs("genre")),
-    collection: D.collections.some((c) => c.id === qs("collection")) ? qs("collection") : "",
+    collection: D.collections.some((c) => c.id === qs("collection")) ? qs("collection") : (qs("collection") ? ((bad) => (setTimeout(() => HT.toast(`There's no collection “${bad}”, so every show is showing`), 400), ""))(String(qs("collection")).slice(0, 24)) : ""),
     ...(() => {
       const ok = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || "") && !isNaN(HT.parseDate(d)) && HT.localISO(HT.parseDate(d)) === d;
       const f = qs("from") === null && qs("to") !== null ? HT.localISO() : qs("from"), asked = f !== null || qs("to") !== null, last = all.length ? all[all.length - 1].date : f;
@@ -36,10 +36,9 @@ HT.page((main) => {
         if (qs("from") === null) return `Until ${mo(b)} ${b.getDate()}, ${b.getFullYear()}`;
         if (qs("to") === null) return `From ${mo(a)} ${a.getDate()}, ${a.getFullYear()}`;
         if (a.getFullYear() !== b.getFullYear()) return `${fmt(f, { month: "short", day: "numeric", year: "numeric" })} – ${fmt(t, { month: "short", day: "numeric", year: "numeric" })}`;
-        if (qs("to") === null) return `From ${mo(a)} ${a.getDate()}, ${a.getFullYear()}`;
         if (f === t) return `${mo(a)} ${a.getDate()}${yr}`;
         return a.getMonth() === b.getMonth() ? `${mo(a)} ${a.getDate()}–${b.getDate()}${yr}` : `${mo(a)} ${a.getDate()} – ${mo(b)} ${b.getDate()}${yr}`; })();
-      return { openTo: qs("to") === null, from: good ? f : "", to: good ? t : "", label: good ? (season ? `${season}: ${span}` : span) : "" };
+      return { openTo: qs("to") === null, openFrom: qs("from") === null, from: good ? f : "", to: good ? t : "", label: good ? (season ? `${season}: ${span}` : span) : "" };
     })(),
     sort: ["date", "price-asc", "price-desc", "az"].includes(qs("sort")) ? qs("sort") : "date",
     shown: Math.max(0, parseInt(qs("n"), 10) || 0),
@@ -113,7 +112,7 @@ HT.page((main) => {
     if (st.saved) p.set("saved", "1");
     if (st.genre) p.set("genre", st.genre);
     if (st.collection) p.set("collection", st.collection);
-    if (st.from) { p.set("from", st.from); if (!st.openTo) p.set("to", st.to); if (st.label) p.set("label", st.label); }
+    if (st.from) { if (!st.openFrom) p.set("from", st.from); if (!st.openTo) p.set("to", st.to); if (st.label) p.set("label", st.label); }
     if (st.sort !== "date") p.set("sort", st.sort);
     if (grew && st.shown > batch()) p.set("n", st.shown);
     const q = p.toString();
@@ -215,7 +214,7 @@ HT.page((main) => {
       <p>${onlySaved ? "Tap the heart on any show to keep it here." : "Remove a filter to see more."}</p>
       <div class="ev-empty-chips">${on.map(([k, l]) => `<button class="chip" type="button" data-drop="${k}" aria-label="Remove ${esc(l)}">${esc(l)} ${I.close || "×"}</button>`).join("")}${on.length > 1 ? `<button class="btn btn-ghost" type="button" data-reset>Clear all filters</button>` : ""}</div></div>`;
   }
-  const clearRange = () => { st.from = st.to = st.label = ""; st.openTo = false; main.querySelector("[data-range-clear]")?.remove(); };
+  const clearRange = () => { st.from = st.to = st.label = ""; st.openTo = st.openFrom = false; main.querySelector("[data-range-clear]")?.remove(); };
   // after a filter change, bring the top of the results back into view if the list was scrolled past
   const changed = () => { grew = false; st.shown = batch(); draw(); const up = main.querySelector("#upcoming"); if (up.getBoundingClientRect().top < 0) up.scrollIntoView({ block: "start" }); };
 
