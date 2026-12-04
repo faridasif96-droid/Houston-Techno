@@ -69,10 +69,10 @@ HT.page((main) => {
   const roster = main.querySelector("#roster"), meta = main.querySelector("#all .results-meta");
   // filter and sort live in the address bar, so Back and shared links keep them
   const okFilter = (f) => f === "all" || f === "following" || D.genres.some((g) => g.id === f);
-  const fq = (HT.qs("filter") || "").trim(), fqLow = fq.toLowerCase();
+  const fq = (HT.qs("filter") || HT.qs("genre") || "").trim(), fqLow = fq.toLowerCase();
   let filter = okFilter(fq) ? fq : fqLow === "following" || fqLow === "all" ? fqLow : fq ? HT.genreFromLink(fq) || "all" : "all", sort = ["next", "followers", "az"].includes(HT.qs("sort")) ? HT.qs("sort") : "next";
   const syncURL = () => { const p = new URLSearchParams(); if (filter !== "all") p.set("filter", filter); if (sort !== "next") p.set("sort", sort); history.replaceState(null, "", (p.toString() ? `?${p}` : location.pathname) + location.hash); };
-  if (HT.qs("filter") !== null || HT.qs("sort") !== null) syncURL();
+  if (HT.qs("filter") !== null || HT.qs("genre") !== null || HT.qs("sort") !== null) syncURL();
 
   function tile(a, size, span = 0) {
     const e = EV[a.id], g = GE[a.genre], up = e && HT.isUpcoming(e), going = up && HT.orders.heldFor(a.id);

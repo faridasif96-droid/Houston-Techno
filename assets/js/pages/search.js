@@ -120,7 +120,7 @@ HT.page((main) => {
       return;
     }
     if (!counts.all && HT.searchTerms(term).length > 1) {
-      const parts = HT.norm(term).split(" ").filter(Boolean).filter((w) => !["and", "the", "of", "a", "at", "on"].includes(w)).map((w) => [w, HT.searchAll(w).events.length]);
+      const parts = HT.norm(term).split(" ").filter(Boolean).filter((w) => !["and", "the", "of", "a", "at", "on", "in"].includes(w)).map((w) => [w, HT.searchAll(w).events.length]);
       if (parts.length > 1 && parts.every(([, n]) => n)) {
         results.innerHTML = `<div class="empty">${I.search}<h2>No show is all of “${esc(term)}”</h2><p>Each word finds shows on its own:</p><div class="chip-row chip-row-center">${parts.map(([w, n]) => `<a class="chip chip-light" href="search.html?q=${encodeURIComponent(w)}">${esc(w[0].toUpperCase() + w.slice(1))} · ${n}</a>`).join("")}</div></div>`;
         return;
@@ -134,8 +134,8 @@ HT.page((main) => {
       return;
     }
     const show = (k) => tab === "all" || tab === k;
-    const lim = (arr, n) => (tab === "all" ? arr.slice(0, n) : arr);
-    const more = (k, arr, n) => (tab === "all" && arr.length > n ? `<button type="button" class="link-arrow" data-tab="${k}">See all ${arr.length} ${k} ${I.arrowR}</button>` : "");
+    const lim = (arr, n) => (tab === "all" && kinds > 1 ? arr.slice(0, n) : arr);
+    const more = (k, arr, n) => (tab === "all" && kinds > 1 && arr.length > n ? `<button type="button" class="link-arrow" data-tab="${k}">See all ${arr.length} ${k} ${I.arrowR}</button>` : "");
     const groups = [
       ["events", r.events, () => `<div class="event-grid">${lim(r.events, 4).map(card).join("")}</div>${more("events", r.events, 4)}`],
       ["artists", r.artists, () => `<div class="artist-grid">${lim(r.artists, 4).map((a) => artistCard(a, { follow: true })).join("")}</div>${more("artists", r.artists, 4)}`],
@@ -149,7 +149,7 @@ HT.page((main) => {
     if (tab === "all") groups.sort((a, b) => exact(b[1]) - exact(a[1]));
     const was = r.artists.find((a) => (a.aka || []).some((n) => HT.searchTerms(n).join(" ") === HT.searchTerms(term).join(" ")));
     const fg = !was && r.folded && HT.genreId(r.folded);
-    results.innerHTML = (r.all ? `<p class="sx-renamed" role="status">Those words don't narrow it down, so here's every upcoming show.</p>` : r.cap != null ? `<p class="sx-renamed" role="status">Shows at $${r.cap} or less${r.range ? ` ${esc(r.range.label)}` : ""}, cheapest first.</p>` : "") + (r.clash ? `<p class="sx-renamed" role="status">${esc(r.clash)}, so here's that day.</p>` : "") + (was ? `<p class="sx-renamed" role="status">${esc(was.aka[0])} is now <a href="event.html?id=${was.slug}">${esc(was.name)}</a>.</p>` : fg ? `<p class="sx-renamed" role="status">${r.events.some((e) => e.genre === fg) || !r.terms.length ? "" : `These match “${esc(r.terms.join(" "))}”. `}${r.folded[0].toUpperCase() + r.folded.slice(1)} nights are listed under <a href="genre.html?g=${fg}">${HT.GE[fg].name}</a>.</p>` : "") + groups.filter(([k, arr]) => show(k) && arr.length).map(([k, , html]) => `<div class="result-group"><h2 class="sx-h">${TABS.find(([x]) => x === k)[1]}</h2>${html()}</div>`).join("");
+    results.innerHTML = (r.all ? `<p class="sx-renamed" role="status">Those words don't narrow it down, so here's every upcoming show.</p>` : r.cap != null ? `<p class="sx-renamed" role="status">Shows at $${r.cap} or less${r.range ? ` ${esc(r.range.label)}` : ""}, cheapest first.</p>` : "") + (r.clash ? `<p class="sx-renamed" role="status">${esc(r.clash)}, so here's that day.</p>` : r.range && r.cap == null && r.events.length ? `<p class="sx-renamed" role="status">Shows ${esc(r.range.label)}.</p>` : "") + (was ? `<p class="sx-renamed" role="status">${esc(was.aka[0])} is now <a href="event.html?id=${was.slug}">${esc(was.name)}</a>.</p>` : fg ? `<p class="sx-renamed" role="status">${r.events.some((e) => e.genre === fg) || !r.terms.length ? "" : `These match “${esc(r.terms.join(" "))}”. `}${r.folded[0].toUpperCase() + r.folded.slice(1)} nights are listed under <a href="genre.html?g=${fg}">${HT.GE[fg].name}</a>.</p>` : "") + groups.filter(([k, arr]) => show(k) && arr.length).map(([k, , html]) => `<div class="result-group"><h2 class="sx-h">${TABS.find(([x]) => x === k)[1]}</h2>${html()}</div>`).join("");
     results.querySelectorAll(".event-card .card-link, .artist-card .card-link").forEach((a) => (a.innerHTML = highlight(a.textContent, term)));
   }
 

@@ -29,11 +29,12 @@ HT.page((main) => {
   const months = [...new Set(all.map((e) => e.date.slice(0, 7)))];
   const askDay = /^\d{4}-\d{2}-\d{2}$/.test(HT.qs("day") || "") ? HT.qs("day") : "";
   let focusDay = askDay;
-  const want = askDay ? askDay.slice(0, 7) : HT.qs("m");
+  const mByName = (() => { const r = /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*(?:[ _-]?(20\d\d))?$/i.exec((HT.qs("m") || "").trim()); if (!r) return ""; const pad = String(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"].indexOf(r[1].toLowerCase()) + 1).padStart(2, "0"); return months.find((m) => m.endsWith(`-${pad}`) && (!r[2] || m.startsWith(r[2]))) || ""; })();
+  const want = askDay ? askDay.slice(0, 7) : mByName || HT.qs("m");
   let mi = Math.max(0, months.indexOf(months.includes(want) ? want : months[0]));
   if (!askDay && !HT.qs("m") && (genre || mine)) { const hit = months.findIndex((m) => events().some((e) => e.date.startsWith(m))); if (hit > 0) mi = hit; }
   {
-    const rawDay = HT.qs("day"), rawM = HT.qs("m"), okDay = askDay && HT.localISO(HT.parseDate(askDay)) === askDay;
+    const rawDay = HT.qs("day"), rawM = mByName || HT.qs("m"), okDay = askDay && HT.localISO(HT.parseDate(askDay)) === askDay;
     const here = () => fmt(`${months[mi]}-01`, { month: "long", year: "numeric" });
     let note = "";
     if (rawDay && !okDay) note = `That date isn't valid, so here's ${here()}`;
