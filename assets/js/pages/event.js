@@ -63,8 +63,6 @@ HT.page((main) => {
     <div class="detail ev-body">
       <div class="evb-buy">
         <div class="info-card">
-          <div class="row"><div><span class="label">Venue</span><div class="v">${esc(venueName(e.venue))}${D_area(e)}</div></div><a class="link-arrow self-end" target="_blank" rel="noopener" href="${HT.mapsUrl(e)}">Directions ${I.arrowR}</a></div>
-          ${HT.entryOf(e) ? `<p class="ev-entry"><span class="label">Entry</span> ${esc(HT.entryOf(e))} · <a href="help.html#door">At the door</a></p>` : ""}
           ${held ? `<a class="ev-going" href="orders.html#t-${e.id}"><span>You're going · ${held} ${free ? "spot" : "ticket"}${held === 1 ? "" : "s"}</span><span class="link-arrow">${free ? `See your spot${held === 1 ? "" : "s"}` : `Your ticket${held === 1 ? "" : "s"}`} ${I.arrowR}</span></a>` : ""}
           ${past ? `<div class="row"><p class="muted">This show has ended.</p></div>` : free && held >= 10 ? `<p class="ev-facts">10 spots is the most per show.</p><button type="button" class="btn btn-ghost btn-sm" id="release">Can't make it? Release your spots</button>` : free ? `
           <h2 class="sr-only">Reserve spots</h2>
@@ -89,15 +87,14 @@ HT.page((main) => {
           <p class="ev-facts">Refunds only if the show is cancelled or moved. <a href="help.html#refunds">How refunds work</a></p>`}
         </div>
       </div>
-      <div class="evb-more">
-        <div class="info-card ev-more">
-          ${a ? `<p class="lead">${esc(a.bio)}</p>` : ""}
-          <div class="about"><span class="label">About the show</span><p>${esc(e.about)}</p></div>
-        </div>
+      <div class="evb-more ev-flyer">
+        ${a ? `<figure class="evf-quote"><blockquote><p>${esc(a.bio)}</p></blockquote><figcaption>${esc(a.name)}${a.tag ? ` · ${esc(a.tag)}` : ""}</figcaption></figure>` : ""}
+        ${venueBlock()}
+        <div class="evf-about"><h2 class="label">About the show</h2><p>${esc(e.about)}</p></div>
       </div>
     </div>
     ${past || (free && held >= 10) ? "" : `<div class="ev-sticky"><div><strong>${free ? "Free" : `From ${money(tierPrice(e, "ga"))} <small>+ fee</small>`}</strong><span>${when} · ${HT.time(e.start)}</span></div><button type="button" class="btn btn-primary" data-jump>${free ? (held ? "Add spots" : "Reserve") : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></button></div>`}
-    ${related.length ? `<section class="section"><div class="section-head" data-reveal><h2 class="section-title">${s ? `If you like ${esc(a.name)}` : related.every((x) => x.genre === e.genre) ? `More ${g.name}` : "Nights like this"}</h2><a class="link-arrow" href="genre.html?g=${relG.id}">${relG.name} page ${I.arrowR}</a></div><div class="event-grid ev-related" data-stagger>${related.map((x) => eventCard(x, { buy: true, venue: true })).join("")}</div></section>` : ""}`;
+    ${related.length && s && HT.night ? soundsLike() : related.length ? `<section class="section"><div class="section-head" data-reveal><h2 class="section-title">${s ? `If you like ${esc(a.name)}` : related.every((x) => x.genre === e.genre) ? `More ${g.name}` : "Nights like this"}</h2><a class="link-arrow" href="genre.html?g=${relG.id}">${relG.name} page ${I.arrowR}</a></div><div class="event-grid ev-related" data-stagger>${related.map((x) => eventCard(x, { buy: true, venue: true })).join("")}</div></section>` : ""}`;
   // "More <genre>" shows the genre it's about on each card
   if (!s) main.querySelectorAll(".ev-related .event-card").forEach((c) => { const id = new URLSearchParams((c.querySelector('a[href*="event.html?id="]') || {}).search || "").get("id"), b = c.querySelector(".badge"); if (b && EV[id]) b.textContent = HT.GE[EV[id].genre].name; });
 
@@ -137,38 +134,98 @@ HT.page((main) => {
     const r = HT.night.run(e), t = HT.night.tonight(e), now = new Date(), mark = box.querySelector(".evn-now"), txt = box.querySelector(".evn-now-txt");
     box.classList.toggle("is-live", !!t);
     if (!t) { mark.hidden = true; const d = Math.round((HT.parseDate(e.date) - HT.parseDate(HT.localISO())) / 864e5);
+      const vw = main.querySelector(".evv-when"), msg = d > 13 ? `Doors ${HT.fmt(e.date, { month: "short", day: "numeric" })} · ${HT.night.hm(r.doors)}` : d > 1 ? `Doors in ${d} days · ${HT.night.hm(r.doors)}` : d === 1 ? `Doors tomorrow · ${HT.night.hm(r.doors)}` : ""; if (vw) vw.textContent = msg;
       txt.textContent = d > 13 ? `Doors ${HT.fmt(e.date, { month: "short", day: "numeric" })} · ${HT.night.hm(r.doors)}` : d > 1 ? `Doors in ${d} days · ${HT.night.hm(r.doors)}` : d === 1 ? `Doors tomorrow · ${HT.night.hm(r.doors)}` : ""; return; }
     const at = Math.max(0, Math.min(1, (now - r.doors) / (r.end - r.doors)));
     mark.hidden = now < r.doors; mark.style.left = `${(at * 100).toFixed(2)}%`;
-    txt.textContent = t.long;
+    txt.textContent = t.long; const vw = main.querySelector(".evv-when"); if (vw) vw.textContent = t.long;
   }
   nightNow(); setInterval(nightNow, 30000);
   posterWaves();
 
   /* The poster's waves (HT.night.waves) idle at the artist's tempo. Sound check takes them over: kick only for two
-     bars, the beat opens up, then on bar five (when the bass comes in) they hit a drop with the poster. */
+     bars, the beat opens up, then on bar five (when the bass comes in) they hit a drop with the poster.
+     Past the poster, a thin line under the header keeps the beat going; the "Sounds like" strips play their own. */
   function posterWaves() {
     const cv = main.querySelector(".evp-wave"), poster = main.querySelector(".ev-poster"), mode = HT.waveMode()[0];
     // the artist's colour, for the poster and the night strip below it
     if (HT.night) { const cv0 = HT.night.waveVoices([e], 1)[0]; main.style.setProperty("--wc", HT.night.waveCol(cv0)); main.style.setProperty("--wc2", HT.night.waveCol(cv0, 0.22)); }
-    if (!cv || !HT.night || mode === "off") { if (cv) cv.remove(); return; }
+    if (!HT.night || mode === "off") { main.querySelectorAll(".evp-wave, .evl-wave").forEach((c) => c.remove()); return; }
     const voices = HT.night.waveVoices([e], 1), v = voices[0];
     const calm = mode === "calm", idle = calm ? 0.22 : 0.34, reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let lvl = idle, playT = -1, dropped = false, wv = null;
-    const btn = main.querySelector("[data-check]");
-    const env = (t, dt) => {
-      const playing = !!btn && btn.getAttribute("aria-pressed") === "true", paused = !!document.querySelector(".np-check.is-paused");
-      if (!playing) { playT = -1; dropped = false; } else if (playT < 0) playT = 0;
-      if (playing && !paused) playT += dt;
-      const bar = 4 * 60 / v.bpm, x = playT - 0.08; // the loop starts 80 ms after the press
-      let target = idle;
-      if (playing) target = x < 2 * bar ? 0.75 : x < 4 * bar ? 1 : 1.35;
-      if (playing && !dropped && x >= 4 * bar) { dropped = true; wv && wv.flash(); poster.classList.remove("is-drop"); void poster.offsetWidth; poster.classList.add("is-drop"); }
-      poster.classList.toggle("is-live", playing && !paused);
-      lvl += (target - lvl) * Math.min(1, dt * 5);
-      return { amp: lvl * (calm ? 0.7 : 1), fm: 1, kick: playing ? (paused ? 0.15 : 1) : 0.5, beat: playing ? x : t };
-    };
-    wv = HT.night.waves(cv, voices, { env, observe: true, scale: 0.42, still: reduce ? 1.2 : null });
+    const btn = poster.querySelector("[data-check]"), bar = 4 * 60 / v.bpm;
+    // one clock for the sound check, read by whichever waves are drawing, so the poster and the line stay in step
+    const drops = [];
+    const clock = (() => { let playT = -1, lastS = 0, dropped = false;
+      return () => { const now = performance.now(), dt = lastS ? Math.min(0.25, (now - lastS) / 1000) : 0; lastS = now;
+        const playing = !!btn && btn.getAttribute("aria-pressed") === "true", paused = !!document.querySelector(".np-check.is-paused");
+        if (!playing) { playT = -1; dropped = false; } else if (playT < 0) playT = 0; else if (!paused) playT += dt;
+        const x = playT - 0.08; // the loop starts 80 ms after the press
+        if (playing && !dropped && x >= 4 * bar) { dropped = true; drops.forEach((f) => f()); }
+        return { playing, paused, x }; }; })();
+    const makeEnv = (onLive) => { let lvl = idle;
+      return (t, dt) => { const c = clock(); let target = idle;
+        if (c.playing) target = c.x < 2 * bar ? 0.75 : c.x < 4 * bar ? 1 : 1.35;
+        if (onLive) onLive(c.playing && !c.paused);
+        lvl += (target - lvl) * Math.min(1, dt * 5);
+        return { amp: lvl * (calm ? 0.7 : 1), fm: 1, kick: c.playing ? (c.paused ? 0.15 : 1) : 0.5, beat: c.playing ? c.x : t }; }; };
+    let wv = null;
+    if (cv) {
+      wv = HT.night.waves(cv, voices, { env: makeEnv((on) => poster.classList.toggle("is-live", on)), observe: true, scale: 0.42, still: reduce ? 1.2 : null });
+      drops.push(() => { wv && wv.flash(); poster.classList.remove("is-drop"); void poster.offsetWidth; poster.classList.add("is-drop"); });
+    }
+    // the beat line: once the poster has scrolled away, the artist's wave rides under the header
+    if (!reduce && window.IntersectionObserver) {
+      const line = document.createElement("div"); line.className = "ev-beat"; line.setAttribute("aria-hidden", "true");
+      line.innerHTML = `<canvas></canvas><span>${esc(v.name)} · ${v.bpm} BPM</span>`; line.style.setProperty("--wc", HT.night.waveCol(v)); document.body.appendChild(line);
+      let lw = null;
+      drops.push(() => lw && lw.flash());
+      const io = new IntersectionObserver(([en]) => { const on = !en.isIntersecting && en.boundingClientRect.top < 0;
+        line.classList.toggle("is-on", on);
+        if (on && !lw) lw = HT.night.waves(line.querySelector("canvas"), voices, { env: makeEnv(), scale: 0.5 });
+        else if (!on && lw) { lw.stop(); lw = null; } }, { rootMargin: `-${parseInt(getComputedStyle(document.documentElement).getPropertyValue("--header-h")) || 64}px 0px 0px 0px` });
+      io.observe(poster);
+    }
+    // "Sounds like": every strip a still frame of its artist; pressing its sound check sets it moving
+    main.querySelectorAll(".evl-item").forEach((li) => {
+      const c = li.querySelector(".evl-wave"), vs = HT.night.waveVoices([EV[li.dataset.voice] || e], 1); if (!c) return;
+      let cur = HT.night.waves(c, vs, { still: 1.3, scale: 0.4 });
+      const b = li.querySelector("[data-check]"); if (b) b.setAttribute("aria-label", `Sound check: ${b.dataset.name}`); // the label alone would read the same on every strip
+      if (!b || reduce) return;
+      new MutationObserver(() => { const on = b.getAttribute("aria-pressed") === "true"; li.classList.toggle("is-live", on); if (cur) cur.stop();
+        cur = on ? HT.night.waves(c, vs, { observe: true, scale: 0.4, env: (t) => ({ amp: 1, fm: 1, kick: 1, beat: t - 0.08 }) }) : HT.night.waves(c, vs, { still: 1.3, scale: 0.4 }); }).observe(b, { attributes: true, attributeFilter: ["aria-pressed"] });
+    });
+  }
+
+  // the venue as a place: a stylised street tile (not a real map) with a pin in your colour, the neighbourhood,
+  // the countdown to doors and the entry rules as chips
+  function venueBlock() {
+    const v = HT.D.venues[e.venue] || {}, entry = HT.entryOf(e);
+    const ico = { id: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2"/><circle cx="9" cy="12" r="2.2"/><path d="M14 10.5h4M14 13.5h3"/></svg>', clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>', bag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8.5h12l-1 11H7z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/></svg>', dot: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/></svg>' };
+    const chip = (r) => { const t = r.trim(); if (/^\d+\+$/.test(t)) return `<li class="evv-age"><b>${esc(t)}</b><span class="sr-only"> only</span></li>`;
+      return `<li>${/photo id/i.test(t) ? ico.id : /doors/i.test(t) ? ico.clock : /bag|backpack/i.test(t) ? ico.bag : ico.dot}<span>${esc(t.charAt(0).toUpperCase() + t.slice(1))}</span></li>`; };
+    return `<section class="ev-venue" aria-labelledby="evv-h">
+      <div class="evv-tile" aria-hidden="true"><span class="evv-pin"></span><span class="evv-area">${esc(v.area || "Houston")}</span></div>
+      <div class="evv-row"><div><span class="label">Venue</span><h2 class="evv-name" id="evv-h">${esc(venueName(e.venue))}</h2><p class="evv-when"></p></div><a class="link-arrow" target="_blank" rel="noopener" href="${HT.mapsUrl(e)}">Directions ${I.arrowR}</a></div>
+      ${entry ? `<ul class="evv-rules" aria-label="Entry rules">${entry.split("·").filter((x) => x.trim()).map(chip).join("")}</ul><a class="evv-door" href="help.html#door">What to expect at the door ${I.arrowR}</a>` : ""}
+    </section>`;
+  }
+  // nights that sound like this one, each drawn as its own wave strip, with what they share and a sound check
+  function soundsLike() {
+    const tex = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+    const why = (b, x) => { if (!b || !b.sig) return x.genre === e.genre ? `Also ${GE[x.genre].name}` : GE[x.genre].name; const d = b.sig.bpm - s.bpm;
+      return [b.sig.tex === s.tex ? "Same texture" : "", Math.abs(d) <= 1 ? "Same tempo" : `${Math.abs(d)} BPM ${d > 0 ? "faster" : "slower"}`].filter(Boolean).join(" · "); };
+    const item = (x) => { const b = x.artist ? AR[x.artist] : null, sig = b && b.sig;
+      return `<li class="evl-item" data-voice="${x.id}">
+        <canvas class="evl-wave" aria-hidden="true"></canvas>
+        <div class="evl-meta"><span class="evl-k">${why(b, x)}</span><a class="evl-name" href="event.html?id=${b && b.slug ? b.slug : x.id}">${esc(x.title)}</a><span class="evl-sub">${sig ? `${sig.bpm} BPM · ${tex(sig.tex)} · ` : ""}${fmt(x.date, { weekday: "short", month: "short", day: "numeric" })} · ${esc(venueName(x.venue))}</span></div>
+        ${b ? HT.night.checkBtn(b) : ""}
+      </li>`; };
+    return `<section class="section ev-like" aria-labelledby="evl-h"><div class="section-head" data-reveal><h2 class="section-title" id="evl-h">Sounds like ${esc(a.name)}</h2><a class="link-arrow" href="genre.html?g=${relG.id}">${relG.name} page ${I.arrowR}</a></div>
+      <ul class="evl-list">
+        <li class="evl-item is-self" data-voice="${e.id}"><canvas class="evl-wave" aria-hidden="true"></canvas><div class="evl-meta"><span class="evl-k">This show</span><strong class="evl-name">${esc(a.name)}</strong><span class="evl-sub">${s.bpm} BPM · ${tex(s.tex)}</span></div></li>
+        ${related.map(item).join("")}
+      </ul></section>`;
   }
 
   function D_area(ev) { const v = HT.D.venues[ev.venue]; return v && v.area ? `, ${esc(v.area)}` : ", Houston"; }
