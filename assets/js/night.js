@@ -43,8 +43,8 @@
       const date = card.querySelector(".date");
       card.classList.toggle("is-tonight", !!t);
       if (!date) return;
-      if (t) { if (!date.dataset.was) date.dataset.was = date.textContent; date.textContent = t.label; date.classList.add("tn-label"); }
-      else if (date.dataset.was) { date.textContent = date.dataset.was; delete date.dataset.was; date.classList.remove("tn-label"); }
+      if (t) { if (!date.dataset.was) date.dataset.was = date.textContent; date.textContent = t.label; date.classList.add("tn-label"); date.classList.toggle("tn-live", t.state !== "soon"); }
+      else if (date.dataset.was) { date.textContent = date.dataset.was; delete date.dataset.was; date.classList.remove("tn-label", "tn-live"); }
     });
   }
 
