@@ -29,7 +29,7 @@ HT.page((main) => {
     <div class="confirm-card">
       <div class="check">${I.check}</div>
       <h1 tabindex="-1">${title}</h1>
-      <p class="cf-lede">${head}. <span class="nowrap">${free ? "Reservation" : "Order"} ${esc(order.id)}</span>${free ? "" : ` · ${money(HT.orders.total(order))} total, incl. ${money(HT.orders.fees(order))} booking fee`}.</p>
+      <p class="cf-lede">${head}. <span class="nowrap">${free ? "Reservation" : "Order"} ${esc(order.id)}</span>${free ? "" : ` · ${money(HT.orders.total(order))} total, incl. ${money(HT.orders.fees(order))} booking fee${order.card ? `, paid with ${esc(order.card.brand)} ending ${esc(order.card.last4)}` : ""}`}.</p>
       <div class="cf-actions">
         <a class="btn btn-primary btn-lg btn-block" href="orders.html${shows.length === 1 ? `#t-${first.id}` : ""}">${free ? `See your ${tickets === 1 ? "spot" : "spots"}` : "Go to your tickets"}</a>
         <div class="cf-sub">

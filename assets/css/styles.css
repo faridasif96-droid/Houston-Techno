@@ -2703,3 +2703,20 @@ img[src*="e-echo-chamber"] { object-position: 62% center; }
 /* the sound check's player bar: the genre player's look, plus a line for how far through the loop it is */
 .np-prog { position: absolute; left: 14px; right: 14px; bottom: 0; height: 2px; border-radius: 1px; background: rgba(255, 255, 255, .08); overflow: hidden; }
 .np-prog i { display: block; height: 100%; background: var(--coral); transform-origin: 0 50%; transform: scaleX(0); }
+
+/* Review: the demo card form */
+.co-card { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: var(--s-3); }
+.co-card legend { padding: 0; margin-bottom: var(--s-1); float: left; width: 100%; }
+.co-card legend + * { clear: both; }
+.co-demo { padding: 10px 12px; border-radius: var(--r-sm); background: var(--surface-2); border: 1px dashed var(--line-strong); font-size: var(--fs-sm); color: var(--text-soft); text-wrap: pretty; }
+.co-demo strong { color: var(--text); }
+.co-card .field { gap: 6px; min-width: 0; }
+.co-card .input { width: 100%; font-variant-numeric: tabular-nums; }
+.cc-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+.cc-row .cc-zip { grid-column: 1 / -1; }
+.cc-wrap { position: relative; }
+.cc-num { position: relative; }
+.cc-num .cc-wrap { position: static; }
+.cc-num .input { letter-spacing: .02em; }
+.cc-brand { position: absolute; right: 0; top: -1px; padding: 1px 8px; border-radius: 6px; font-size: var(--fs-xs); font-weight: 700; letter-spacing: .02em; color: var(--bg); background: var(--coral); opacity: 0; transition: opacity var(--dur-2); pointer-events: none; }
+.cc-brand.is-on { opacity: 1; }

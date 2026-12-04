@@ -49,7 +49,10 @@ HT.page((main) => {
   const totalsOf = (lines) => lines.reduce((t, i) => { const e = EV[i.eventId], sub = tierPrice(e, i.tier) * i.qty, fee = HT.lineFee(e, i.qty); return { sub: t.sub + sub, fee: t.fee + fee, total: t.total + sub + fee }; }, { sub: 0, fee: 0, total: 0 });
   const tag = (e, tier) => `${HT.tierShort(e, tier)}${e.price === 0 ? "" : ` · ${money(tierPrice(e, tier))}`}${tier === "vip" ? '<span class="tt-long"> · fast entry + lounge</span>' : ""}`;
 
+  // card details live only in the fields (and in memory across a redraw): never saved, never sent
+  let cardKeep = null;
   function draw() {
+    const cf = main.querySelector(".co-card"); cardKeep = cf ? [...cf.querySelectorAll("input")].map((x) => [x.id, x.value, x.getAttribute("aria-invalid")]) : cardKeep;
     const lines = linesNow(), count = lines.reduce((s, i) => s + i.qty, 0);
     shownLines = lines.map(({ eventId, tier, qty }) => ({ eventId, tier, qty }));
     if (!lines.length) {
@@ -106,14 +109,14 @@ HT.page((main) => {
         <form class="co-form" id="co" novalidate>
           <p class="co-note">By ${free ? "reserving" : "buying"} you agree to the <a href="help.html#terms" target="_blank" rel="noopener">venue's entry rules<span class="sr-only"> (opens in a new tab)</span></a>.${free ? "" : " Refunds only if a show is cancelled or moved."}</p>
           ${(() => { const nm = HT.state().profile.name; return `<p class="co-where"><span class="co-where-i" aria-hidden="true">${I.ticket}</span><span>Saved to <a href="orders.html">Tickets</a> on this device${nm ? `, in the name of <strong>${esc(nm)}</strong>. Bring photo ID that matches. <a href="account.html#profile">Change name</a>` : `. <a href="account.html#profile">Add your name</a> so it matches your photo ID.`}</span></p>`; })()}
+          ${free ? "" : cardFields()}
           <div class="co-sum">${summaryRows(t)}</div>
           <button class="btn btn-primary btn-lg btn-block" id="pay">${free ? `Reserve ${count} spot${count === 1 ? "" : "s"}` : `Place order · ${money(t.total)}`}</button>
-          ${free ? "" : `<p class="sum-note">Demo: no card is charged.</p>`}
         </form>`}
       </section>
     </div>${!paying && !express ? savedRow(lines) : ""}`;
     main.querySelectorAll(".line-err[data-live]").forEach((p) => { const id = p.querySelector("[data-fit]").dataset.fit; main.querySelectorAll(".cart-item").forEach((row) => { const it = HT.state().cart[+row.dataset.idx]; if (!it || it.eventId !== id) return; row.classList.add("is-over"); row.querySelectorAll(".qty button, [data-rm]").forEach((b) => b.setAttribute("aria-describedby", p.id)); }); });
-    if (paying) bindPay();
+    if (paying) { bindPay(); bindCard(); }
   }
   // a show in the cart is on tonight: say so, and when doors open
   function tonightNote(lines) {
@@ -147,6 +150,67 @@ HT.page((main) => {
       </li>`).join("")}</ul>
     </section>`;
   }
+  /* ---------- Demo card form ----------
+     Looks and checks like a real checkout; nothing typed is stored or sent. The order keeps only the brand and last 4 digits. */
+  const digits = (v) => v.replace(/\D/g, "");
+  const brandOf = (n) => (/^3[47]/.test(n) ? "Amex" : /^4/.test(n) ? "Visa" : /^(5[1-5]|2[2-7])/.test(n) ? "Mastercard" : /^(6011|65|64[4-9])/.test(n) ? "Discover" : "");
+  const luhn = (n) => { let s = 0; for (let i = 0; i < n.length; i++) { let d = +n[n.length - 1 - i]; if (i % 2) { d *= 2; if (d > 9) d -= 9; } s += d; } return s % 10 === 0; };
+  const field = (id, label, attrs, extra = "") => `<div class="field cc-${id}"><label for="cc-${id}">${label}</label><div class="cc-wrap"><input class="input" id="cc-${id}" ${attrs} aria-describedby="e-cc-${id}">${extra}</div><p class="field-err" id="e-cc-${id}"></p></div>`;
+  function cardFields() {
+    return `<fieldset class="co-card">
+      <legend class="co-h">Payment</legend>
+      <p class="co-demo"><strong>Demo checkout.</strong> Use 4242 4242 4242 4242, any future date and any 3-digit code. Nothing you type here is saved or sent.</p>
+      ${field("name", "Name on card", `autocomplete="cc-name" autocapitalize="words" spellcheck="false" value="${esc(HT.state().profile.name || "")}"`)}
+      ${field("num", "Card number", `inputmode="numeric" autocomplete="cc-number" placeholder="1234 1234 1234 1234" maxlength="23" spellcheck="false"`, `<span class="cc-brand" aria-live="polite"></span>`)}
+      <div class="cc-row">
+        ${field("exp", "Expiry", `inputmode="numeric" autocomplete="cc-exp" placeholder="MM / YY" maxlength="7"`)}
+        ${field("cvc", "Security code", `inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4"`)}
+        ${field("zip", "Billing postcode", `autocomplete="postal-code" maxlength="10" spellcheck="false"`)}
+      </div>
+    </fieldset>`;
+  }
+  // what's wrong with a field, or "" when it's fine
+  function cardError(id, v) {
+    const n = digits(main.querySelector("#cc-num")?.value || ""), amex = brandOf(n) === "Amex";
+    if (id === "name") return v.trim().length < 2 ? "Enter the name on the card" : "";
+    if (id === "num") { const d = digits(v); return !d ? "Enter your card number" : d.length < (amex ? 15 : 16) || (amex && d.length > 15) ? "That card number is too short" : !luhn(d) ? "That card number isn't valid. Check the digits" : ""; }
+    if (id === "exp") { const d = digits(v); if (d.length < 4) return "Enter the expiry as MM / YY"; const m = +d.slice(0, 2), y = 2000 + +d.slice(2, 4), now = new Date(); if (m < 1 || m > 12) return "The month must be 01 to 12"; return y < now.getFullYear() || (y === now.getFullYear() && m < now.getMonth() + 1) ? "This card has expired" : y > now.getFullYear() + 20 ? "Check the year" : ""; }
+    if (id === "cvc") { const d = digits(v); return d.length !== (amex ? 4 : 3) ? `Enter the ${amex ? "4" : "3"}-digit code ${amex ? "on the front" : "on the back"} of the card` : ""; }
+    if (id === "zip") return /^[A-Za-z0-9][A-Za-z0-9 -]{2,9}$/.test(v.trim()) ? "" : "Enter your billing postcode";
+    return "";
+  }
+  function showCardError(id) {
+    const inp = main.querySelector(`#cc-${id}`), msg = cardError(id, inp.value);
+    main.querySelector(`#e-cc-${id}`).textContent = msg;
+    if (msg) inp.setAttribute("aria-invalid", "true"); else inp.removeAttribute("aria-invalid");
+    return !msg;
+  }
+  // every field checked at once; the first one that's wrong gets focus
+  function cardOk() {
+    const box = main.querySelector(".co-card"); if (!box) return true;
+    const bad = ["name", "num", "exp", "cvc", "zip"].filter((id) => !showCardError(id));
+    if (bad.length) { main.querySelector(`#cc-${bad[0]}`).focus(); HT.toast(bad.length === 1 ? "Check the marked card detail" : `Check the ${bad.length} marked card details`); }
+    return !bad.length;
+  }
+  const cardSummary = () => { const n = digits(main.querySelector("#cc-num")?.value || ""); return n ? { brand: brandOf(n) || "Card", last4: n.slice(-4) } : null; };
+  function bindCard() {
+    const box = main.querySelector(".co-card"); if (!box) return;
+    if (cardKeep) cardKeep.forEach(([id, v, inv]) => { const x = box.querySelector(`#${id}`); if (!x) return; x.value = v; if (inv) showCardError(id.slice(3)); });
+    const num = box.querySelector("#cc-num"), exp = box.querySelector("#cc-exp"), cvc = box.querySelector("#cc-cvc"), brand = box.querySelector(".cc-brand");
+    const fmtNum = () => { const d = digits(num.value).slice(0, brandOf(digits(num.value)) === "Amex" ? 15 : 19), b = brandOf(d);
+      num.value = b === "Amex" ? [d.slice(0, 4), d.slice(4, 10), d.slice(10)].filter(Boolean).join(" ") : d.replace(/(.{4})/g, "$1 ").trim();
+      brand.textContent = b; brand.classList.toggle("is-on", !!b); cvc.maxLength = b === "Amex" ? 4 : 3; };
+    num.addEventListener("input", () => { const at = num.selectionStart, before = num.value.slice(0, at).replace(/\D/g, "").length; fmtNum(); let i = 0, seen = 0; while (i < num.value.length && seen < before) { if (/\d/.test(num.value[i])) seen++; i++; } num.setSelectionRange(i, i); });
+    exp.addEventListener("input", (e) => { let d = digits(exp.value); if (/^[2-9]/.test(d)) d = "0" + d; d = d.slice(0, 4); /* "4" means April: 04 */ exp.value = d.length > 2 ? `${d.slice(0, 2)} / ${d.slice(2)}` : d.length === 2 && e.inputType !== "deleteContentBackward" ? `${d} / ` : d; });
+    cvc.addEventListener("input", () => { cvc.value = digits(cvc.value).slice(0, cvc.maxLength); });
+    fmtNum();
+    // a field is checked once you leave it, and again as you fix it
+    box.querySelectorAll("input").forEach((x) => {
+      const id = x.id.slice(3);
+      x.addEventListener("blur", () => { if (x.value) showCardError(id); });
+      x.addEventListener("input", () => { if (x.getAttribute("aria-invalid")) showCardError(id); });
+    });
+  }
   function summaryRows(t) {
     if (t.total === 0) return `<div class="t"><span>Total</span><strong>Free</strong></div>`;
     return `<div class="r"><span>Tickets</span><strong>${money(t.sub)}</strong></div>
@@ -165,6 +229,8 @@ HT.page((main) => {
       e.preventDefault();
       const btn = main.querySelector("#pay");
       if (btn.disabled || btn.getAttribute("aria-disabled") === "true") return;
+      if (!cardOk()) return;
+      const card = cardSummary();
       btn.setAttribute("aria-disabled", "true"); btn.disabled = false; btn.textContent = "Placing your order…"; btn.setAttribute("aria-busy", "true"); placing = true;
       HT.toast("Placing your order…");
       const lines = JSON.parse(JSON.stringify(express || shownLines));
@@ -174,7 +240,7 @@ HT.page((main) => {
       main.querySelectorAll(".back-btn").forEach((b) => { b.setAttribute("aria-disabled", "true"); b.setAttribute("tabindex", "-1"); b.style.pointerEvents = "none"; });
       setTimeout(() => {
         const id = HT.orders.place(lines, { fromCart: !express, strict: true });
-        if (id) { location.href = `confirmation.html?order=${id}`; return; }
+        if (id) { if (card) { const o = HT.state().orders.find((x) => x.id === id); if (o) { o.card = card; HT.save(); } } location.href = `confirmation.html?order=${id}`; return; }
         // BF5-11: a buy-now that no longer fits goes back through the limit check; the cart redraws with what's real
         if (express) { const hold = HT.orders.heldFor(buyId), left = Math.max(0, 10 - hold - HT.cart.held(buyId)); note(left ? `Nothing was charged. You now hold ${hold} for ${EV[buyId].title}, so ${left} more fit${left === 1 ? "s" : ""}` : `Nothing was charged. You already have 10 for ${EV[buyId].title}`); location.replace(`cart.html?buy=${linkId}&tier=${express[0].tier}&qty=${left || 1}`); return; }
         const over = [...new Set(lines.map((l) => l.eventId))].filter((id) => HT.orders.heldFor(id) + lines.filter((l) => l.eventId === id).reduce((t, l) => t + l.qty, 0) > 10).map((id) => EV[id].title);
