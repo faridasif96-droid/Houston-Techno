@@ -2916,3 +2916,25 @@ a.evl-name:hover { color: var(--coral); }
 }
 /* a long show name steps down a size, so it shares its row with the night box */
 .detail h1.is-long { font-size: clamp(30px, 3vw, 44px); line-height: 1.08; text-wrap: balance; }
+/* ticket types share the row evenly, whatever the length of the show's name on the stub */
+.tier.tstub { min-width: 0; }
+.tiers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 640px) { .tiers { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .ev-head h1 { flex: none; } }
+@media (min-width: 641px) {
+  /* a one-word name never breaks mid-word to make room for the night box: the box moves under it instead */
+  .ev-head h1 { word-break: normal; overflow-wrap: normal; min-width: min-content; }
+}
+@media (min-width: 1121px) {
+  .detail > div:last-child > .badge { vertical-align: top; }
+  .detail h1:not(.is-long) { font-size: clamp(44px, 3.6vw, 64px); }
+}
+@media (min-width: 641px) {
+  /* the total and the buttons share one row; the fee line wraps under the total instead of pushing the buttons down */
+  .detail .buy-row { flex-wrap: nowrap; }
+  .detail .buy-row > div:first-child { flex: 1 1 0; min-width: 0; }
+  .detail .buy-row .buy-btns { flex: none; flex-wrap: nowrap; }
+}
+/* a narrow ticket box stacks the two ticket types instead of squeezing their names */
+.detail .qty-tier { container-type: inline-size; }
+@container (max-width: 400px) { .detail .tiers { grid-template-columns: minmax(0, 1fr); } }
