@@ -38,7 +38,8 @@ HT.page((main) => {
   // SA4-13: the contents list shows where you're reading
   if ("IntersectionObserver" in window) {
     const links = new Map([...main.querySelectorAll(".help-toc a")].map((a) => [a.hash.slice(1), a]));
-    const io = new IntersectionObserver((ens) => ens.forEach((en) => { if (!en.isIntersecting) return; links.forEach((a) => a.removeAttribute("aria-current")); links.get(en.target.id)?.setAttribute("aria-current", "true"); const sel = main.querySelector("#help-jump"); if (sel) sel.value = en.target.id; }), { rootMargin: "-20% 0px -70% 0px" });
+    const io = new IntersectionObserver((ens) => ens.forEach((en) => { if (!en.isIntersecting) return; links.forEach((a) => a.removeAttribute("aria-current")); links.get(en.target.id)?.setAttribute("aria-current", "true"); const sel = main.querySelector("#help-jump"); if (sel) sel.value = en.target.id; }), { rootMargin: "0px 0px -60% 0px" });
+    { const first = [...links.values()][0]; if (first && ![...links.values()].some((a) => a.hasAttribute("aria-current"))) first.setAttribute("aria-current", "true"); }
     main.querySelectorAll(".help-body > [id]").forEach((sec) => io.observe(sec));
   }
   if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t) openFold(t); }

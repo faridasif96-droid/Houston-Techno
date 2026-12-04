@@ -57,10 +57,11 @@ HT.page((main) => {
     const box = main.querySelector("#cf-left");
     box.innerHTML = `<p tabindex="-1">Removed from your cart.</p>`; box.querySelector("p").focus();
     HT.toast("Removed from your cart", { label: "Undo", onClick: () => {
-      const keep = HT.state().cart.filter((i) => !before.includes(i)); HT.state().cart = [...before, ...keep]; HT.save(); HT.updateBadges();
+      const key = (i) => `${i.eventId}/${i.tier}`, had = new Set(before.map(key)); HT.state().cart = [...before, ...HT.state().cart.filter((i) => !had.has(key(i)))]; HT.save(); HT.updateBadges();
       box.innerHTML = `<p tabindex="-1">Put back in your cart.</p>`; return box.querySelector("p");
     } });
   });
+  document.addEventListener("ht:change", (ev) => { if (!ev.detail || !ev.detail.remote) return; const box = main.querySelector("#cf-left"); if (box && box.querySelector("button") && !HT.cart.items().some((i) => boughtIds.has(i.eventId))) box.innerHTML = `<p>Your cart changed in another tab, so there's nothing left to tidy here.</p>`; });
   main.querySelector("#cf-release")?.addEventListener("click", () => HT.releaseSpots(first.id, () => { if (HT.state().orders.some((x) => x.id === order.id && x.status === "upcoming")) { try { sessionStorage.setItem("ht:after-release", order.id); } catch (err) { /* storage blocked */ } location.reload(); } else location.replace(`event.html?id=${first.id}`); }, { orderId: order.id, handoff: true }));
   const skip = () => { if (!intro || intro.classList.contains("done")) return; intro.classList.add("done"); setTimeout(() => { intro.remove(); reveal(); }, 200); document.removeEventListener("keydown", skip); };
   if (intro && !matchMedia("(prefers-reduced-motion: reduce)").matches) {

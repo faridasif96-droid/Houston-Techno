@@ -31,7 +31,7 @@ HT.page((main) => {
           <h2 class="sx-h" id="tk-next-h" tabindex="-1">Your next show</h2>
           <p class="tk-when">${until(next.s.e)}</p>
           <div class="tk-next-actions">
-            <button type="button" class="btn btn-ghost btn-sm" data-cal="${next.s.eventId}">${I.calendar} <span class="cal-long">Add to calendar</span><span class="cal-short" aria-hidden="true">Calendar</span></button>
+            <button type="button" class="btn btn-ghost btn-sm" data-cal="${next.s.eventId}" aria-label="Add to calendar">${I.calendar} <span class="cal-long">Add to calendar</span><span class="cal-short">Calendar</span></button>
             <a class="btn btn-ghost btn-sm" href="${HT.mapsUrl(next.s.e)}" target="_blank" rel="noopener">${I.pin} Directions</a>
             ${next.s.e.price === 0 ? `<button type="button" class="btn btn-ghost btn-sm" data-release="${next.s.eventId}">Release ${next.qty === 1 ? "your spot" : "your spots"}</button>` : ""}
           </div>
@@ -135,6 +135,14 @@ HT.page((main) => {
   window.addEventListener("hashchange", openFromHash);
   if (open) requestAnimationFrame(openFromHash);
   // another tab placed or released something: the list shows what's real
-  let seenOrders = JSON.stringify(HT.state().orders);
-  document.addEventListener("ht:change", (ev) => { const now = JSON.stringify(HT.state().orders); if (now === seenOrders) return; seenOrders = now; if (ev.detail && ev.detail.remote && !document.querySelector(".dialog-backdrop")) { draw(); HT.toast("Your tickets changed in another tab"); } });
+  const seenKey = () => JSON.stringify([HT.state().orders, HT.cart.count()]);
+  let seenOrders = seenKey(), pending = false;
+  const catchUp = () => { pending = false; seenOrders = seenKey(); draw(); HT.toast("Your tickets changed in another tab"); };
+  document.addEventListener("ht:change", (ev) => {
+    if (!ev.detail || !ev.detail.remote) { seenOrders = seenKey(); return; }
+    if (seenKey() === seenOrders) return;
+    if (document.querySelector(".dialog-backdrop")) { pending = true; return; }
+    catchUp();
+  });
+  new MutationObserver(() => { if (pending && !document.querySelector(".dialog-backdrop")) catchUp(); }).observe(document.body, { childList: true });
 });

@@ -164,18 +164,19 @@ HT.page((main) => {
         const st = data && data.restore;
         if (!st || typeof st !== "object" || !Array.isArray(st.orders) || !Array.isArray(st.cart)) { HT.toast("That file isn't a Houston Techno download, so nothing changed"); return; }
         // only shows this site still lists come back; anything else is left out and said so
-        const okItem = (i) => i && HT.EV[i.eventId] && Number.isFinite(i.qty) && i.qty > 0;
+        const okItem = (i) => i && HT.EV[i.eventId] && Number.isInteger(i.qty) && i.qty > 0 && i.qty <= 10;
+        const readable = (o) => o && typeof o.id === "string" && Array.isArray(o.items) && o.items.length && o.items.every((i) => i && typeof i.eventId === "string" && Number.isInteger(i.qty) && i.qty > 0 && i.qty <= 10);
         const orders = st.orders.filter((o) => o && typeof o.id === "string" && Array.isArray(o.items) && o.items.length && o.items.every(okItem));
         const clean = { ...st, orders, cart: st.cart.filter(okItem), wishlist: Array.isArray(st.wishlist) ? st.wishlist.filter((id) => HT.EV[id]) : [], follows: Array.isArray(st.follows) ? st.follows : [] };
         if (!clean.profile || typeof clean.profile !== "object") clean.profile = HT.state().profile;
         if (!clean.prefs || typeof clean.prefs !== "object") clean.prefs = HT.state().prefs;
         HT.tidy(clean);
-        const dropped = st.orders.length - orders.length;
+        const unread = st.orders.filter((o) => !readable(o)).length, dropped = st.orders.length - orders.length - unread;
         const held = (list) => list.filter((o) => o.status === "upcoming").reduce((a, o) => a + o.items.filter((i) => HT.EV[i.eventId] && HT.isUpcoming(HT.EV[i.eventId])).reduce((t, i) => t + i.qty, 0), 0);
         const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
         const fileT = held(clean.orders), nowT = held(HT.state().orders), fileS = clean.wishlist.length, nowS = (HT.state().wishlist || []).length;
         const from = /^\d{4}-\d\d-\d\d/.test(data.exported || "") ? HT.fmt(data.exported.slice(0, 10), { month: "long", day: "numeric", year: "numeric" }) : "";
-        const body = `The file${from ? ` from ${from}` : ""} has ${plural(fileT, "upcoming ticket")} and ${plural(fileS, "saved show")}. This browser has ${plural(nowT, "upcoming ticket")} and ${plural(nowS, "saved show")} now, and they're replaced.${fileT < nowT ? ` You'd have ${plural(nowT - fileT, "ticket")} fewer.` : ""}${dropped ? ` ${plural(dropped, "order")} for shows no longer listed ${dropped === 1 ? "is" : "are"} left out.` : ""}`;
+        const body = `The file${from ? ` from ${from}` : ""} has ${plural(fileT, "upcoming ticket")} and ${plural(fileS, "saved show")}. This browser has ${plural(nowT, "upcoming ticket")} and ${plural(nowS, "saved show")} now, and they're replaced.${fileT < nowT ? ` You'd have ${plural(nowT - fileT, "ticket")} fewer.` : ""}${dropped ? ` ${plural(dropped, "order")} for shows no longer listed ${dropped === 1 ? "is" : "are"} left out.` : ""}${unread ? ` ${plural(unread, "order")} we couldn't read ${unread === 1 ? "is" : "are"} left out.` : ""}`;
         const cur = HT.state(), fp = clean.profile || {}, cp = cur.profile || {};
         const pastNow = HT.state().orders.filter((o) => o.status !== "upcoming").length, pastFile = clean.orders.filter((o) => o.status !== "upcoming").length;
         const fNow = (HT.state().follows || []).length, fFile = clean.follows.length;
@@ -197,7 +198,7 @@ HT.page((main) => {
       const n = held.reduce((t, x) => t + x.qty, 0), first = held.map((x) => x.e).sort(HT.sortByDate)[0];
       const stakes = n ? `You'll lose ${n} ticket${n === 1 ? "" : "s"} for ${held.length} upcoming show${held.length === 1 ? "" : "s"}${first ? `, including ${first.title} on ${HT.fmt(first.date, { month: "short", day: "numeric" })}` : ""}. ` : "";
       const inCart = HT.cart.count(), cartLine = inCart ? `${n ? "Also " : "You'll lose "}${inCart} ticket${inCart === 1 ? "" : "s"} in your cart. ` : "";
-      if (await HT.confirmDialog({ title: "Erase everything in this browser?", body: `${stakes}${cartLine}Your profile, saved shows, follows, orders, sound level and Friday email go too. This can't be undone unless you've downloaded a copy.`, ok: "Erase data", danger: true })) {
+      if (await HT.confirmDialog({ title: "Erase everything in this browser?", body: `${stakes}${cartLine}Your profile, saved shows, follows, orders, sound level and Friday email go too. This can't be undone unless you've downloaded a copy.`, ok: "Erase data", danger: true, extra: `<p class="dlg-extra"><button type="button" class="link-btn" data-dl-first>Download my data first</button></p>` })) {
         // an empty record, not a missing one: a missing record would bring the starter data back
         try { localStorage.removeItem("ht-volume"); localStorage.removeItem("ht-muted"); } catch (err) {}
         try { localStorage.setItem("houston-techno:v1", JSON.stringify({ cart: [], wishlist: [], orders: [], follows: [], recent: [], profile: { name: "", email: "", bio: "" }, prefs: {} })); } catch (err) {}
@@ -247,11 +248,16 @@ HT.page((main) => {
     pane.querySelectorAll("[data-pref]").forEach((sw) => sw.setAttribute("aria-checked", !!s.prefs[sw.dataset.pref]));
     const nl = pane.querySelector("#nl-desc"), to = s.prefs.newsletterEmail || s.profile.email;
     if (nl) nl.textContent = `New shows every Friday${to ? `, to ${to}` : ". Add your email in Profile first"}.`;
-    if (!e.detail || !e.detail.remote || isDirty() || pane.contains(document.activeElement) || shown() === lastShown) return;
-    main.querySelector("#un").textContent = s.profile.name || "Your account"; main.querySelector("#ue").innerHTML = mail(s.profile.email); main.querySelector("#ue").title = s.profile.email || ""; main.querySelector("#av").textContent = initials();
+    if (!e.detail || !e.detail.remote) return;
+    if (!isDirty()) { main.querySelector("#un").textContent = s.profile.name || "Your account"; main.querySelector("#ue").innerHTML = mail(s.profile.email); main.querySelector("#ue").title = s.profile.email || ""; main.querySelector("#av").textContent = initials(); }
+    if (shown() === lastShown) return;
+    if (isDirty() || pane.contains(document.activeElement)) { remoteWaiting = true; return; }
     draw(false, true);
   });
+  let remoteWaiting = false;
+  pane.addEventListener("focusout", () => setTimeout(() => { if (remoteWaiting && !pane.contains(document.activeElement) && !isDirty()) { remoteWaiting = false; draw(false, true); } }, 0));
+  document.addEventListener("click", (ev) => { if (ev.target.closest("[data-dl-first]")) { HT.downloadData(); HT.toast("Your data was saved as a file"); } });
   // SA15-05: a link or typed address to another tab opens that tab
-  window.addEventListener("hashchange", () => { let h = location.hash.slice(1); h = OLD[h] || h; if (h === "help") { location.replace("help.html"); return; } if (tabs.some(([k]) => k === h) && h !== cur) { cur = h; draw(); } });
+  window.addEventListener("hashchange", () => { let h = location.hash.slice(1); h = OLD[h] || h; if (h === "help") { location.replace("help.html"); return; } if (tabs.some(([k]) => k === h) && h !== cur) { cur = h; draw(); } else history.replaceState(null, "", `#${cur}`); });
   draw();
 });

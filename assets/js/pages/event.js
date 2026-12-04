@@ -90,7 +90,7 @@ HT.page((main) => {
   { const key = () => `${HT.orders.heldFor(e.id)}/${HT.cart.held(e.id)}`; let was = key();
     document.addEventListener("ht:change", (ev) => { if (!ev.detail || !ev.detail.remote || key() === was || document.querySelector(".dialog-backdrop")) { was = key(); return; }
       try { sessionStorage.setItem("ht:ev-note", `Updated: your tickets or cart for ${e.title} changed in another tab`); } catch (err) { /* storage blocked */ }
-      const u = new URL(location.href); if (typeof qty === "number" && qty > 1) u.searchParams.set("qty", qty); location.replace(u); });
+      const u = new URL(location.href); if (qty > 1) u.searchParams.set("qty", qty); else u.searchParams.delete("qty"); if (tier === "vip") u.searchParams.set("tier", "vip"); else u.searchParams.delete("tier"); location.replace(u); });
     try { const m = sessionStorage.getItem("ht:ev-note"); if (m) { sessionStorage.removeItem("ht:ev-note"); setTimeout(() => HT.toast(m), 300); } } catch (err) { /* storage blocked */ } }
   main.querySelector("#release")?.addEventListener("click", () => HT.releaseSpots(e.id, () => location.reload(), { handoff: true }));
   if (past || (free && held >= 10)) return;
@@ -135,7 +135,7 @@ HT.page((main) => {
     main.querySelector("#reserve").addEventListener("click", (ev) => {
       const btn = ev.currentTarget; btn.disabled = true; btn.textContent = "Reserving…";
       const had = HT.orders.heldFor(e.id), id = HT.orders.place([{ eventId: e.id, tier: "ga", qty }]);
-      if (!id) { btn.disabled = false; update(); HT.toast(`You already have 10 spots for ${e.title}, the most per show`, { href: `orders.html#t-${e.id}`, label: "Your spots" }); return; }
+      if (!id) { try { sessionStorage.setItem("ht:ev-note", `You already have 10 spots for ${e.title}, the most per show`); } catch (err) { /* storage blocked */ } location.replace(location.href); return; }
       const got = HT.orders.heldFor(e.id) - had;
       if (got < qty) try { sessionStorage.setItem("ht:short", String(qty - got)); } catch (err) { /* storage blocked */ }
       location.href = `confirmation.html?order=${id}`;

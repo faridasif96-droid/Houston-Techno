@@ -7,6 +7,7 @@ HT.page((main) => {
   { const was = HT.qs("was"); if (/^(acid|detroit)$/.test(was || "") && GE[HT.qs("g")] && OLD[was] === HT.qs("g")) { history.replaceState(null, "", `genre.html?g=${HT.qs("g")}`); setTimeout(() => HT.toast(`${was[0].toUpperCase() + was.slice(1)} nights are listed under ${GE[HT.qs("g")].name} now`), 400); } }
   { const raw = (HT.qs("g") || "").trim().toLowerCase(), hit = !GE[HT.qs("g")] && raw && HT.D.genres.find((x) => x.id === raw || x.name.toLowerCase() === raw || x.name.toLowerCase().replace(/[^a-z]/g, "") === raw.replace(/[^a-z]/g, ""));
     if (hit) { location.replace(`genre.html?g=${hit.id}`); return; } }
+  { const raw = (HT.qs("g") || "").trim(); if (raw && !GE[raw] && raw.toLowerCase() !== "techno") { const gid = HT.guessGenre(raw.replace(/[-_]+/g, " ")); if (gid) { history.replaceState(null, "", `genre.html?g=${gid}`); setTimeout(() => HT.toast(`Showing ${GE[gid].name} for “${raw.slice(0, 24)}”`), 400); } } }
   const g = GE[HT.qs("g")];
   // "techno" is a family, not one genre: show all of it
   if (!g && (HT.qs("g") || "").toLowerCase() === "techno") { location.replace("search.html?q=techno"); return; }
@@ -137,6 +138,6 @@ HT.page((main) => {
     HT.save();
     const on = following();
     fb.setAttribute("aria-pressed", on);
-    HT.toast(on ? `Following ${g.name}` : `Unfollowed ${g.name}`, on ? null : { label: "Undo", onClick: () => { fb.click(); return fb; } });
+    HT.toast(on ? `Following ${g.name}` : `Unfollowed ${g.name}`, on ? null : { label: "Undo", onClick: () => { s.follows = [...s.follows.filter((x) => x !== g.id), g.id]; HT.save(); fb.setAttribute("aria-pressed", "true"); setTimeout(() => HT.toast(`Following ${g.name} again`), 50); return fb; } });
   });
 });

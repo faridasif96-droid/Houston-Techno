@@ -28,6 +28,12 @@ HT.page((main) => {
     const refocus = () => { const hearts = [...grid.querySelectorAll("[data-wish]")]; (hearts[Math.min(pos, hearts.length - 1)] || main).focus({ preventScroll: true }); };
     if (card) { card.classList.add("removing"); setTimeout(() => { draw(); refocus(); }, 300); } else draw();
   });
-  document.addEventListener("ht:change", (e) => { if (e.detail && e.detail.remote) draw(); });
+  const shownKey = () => JSON.stringify([HT.state().wishlist, HT.state().wishlist.map((id) => HT.orders.heldFor(id))]);
+  let lastKey = shownKey();
+  document.addEventListener("ht:change", (e) => {
+    const k = shownKey(); if (k === lastKey) return; lastKey = k; if (!e.detail || !e.detail.remote) return;
+    const fid = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.wish;
+    draw(); if (fid) (main.querySelector(`[data-wish="${fid}"]`) || main.querySelector("[data-wish]") || main).focus({ preventScroll: true });
+  });
   draw();
 });
