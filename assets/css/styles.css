@@ -2785,3 +2785,52 @@ img[src*="e-echo-chamber"] { object-position: 62% center; }
 }
 @media (max-width: 820px) { .ev-poster { margin: var(--s-2) calc(var(--gutter) * -1) 0; border-radius: 0; min-height: max(480px, calc(100svh - var(--header-h) - 210px)); } }
 @media (prefers-reduced-motion: reduce) { .evp-img { animation: none; } .ev-poster.is-drop::after, .ev-poster.is-drop .evp-title { animation: none; } }
+
+/* Event: ticket types as stubs. The ticket on the left, a perforation, the tear-off on the right.
+   The notches are cut with a mask on .ts-body, so the lift shadow sits on the button around it. */
+.tiers { gap: var(--s-4); }
+.tier.tstub { --tear: 78px; position: relative; isolation: isolate; display: block; padding: 0; border: 0; border-radius: 0; background: none; text-align: left; color: var(--text); transition: transform .35s var(--ease-out), filter .35s var(--ease-out); }
+.tstub .ts-body, .tstub .ts-ghost { --notch: radial-gradient(circle 9px at calc(100% - var(--tear)) 0, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle 9px at calc(100% - var(--tear)) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat; -webkit-mask: var(--notch); mask: var(--notch); border-radius: var(--r); }
+.tstub .ts-body { position: relative; display: flex; min-height: 112px; background: var(--bg-2); border: 1px solid var(--line-strong); transition: border-color var(--dur-2), background-color var(--dur-2); }
+.tstub .ts-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 14px var(--s-4); }
+.tstub .ts-k { font-family: var(--font-label); font-size: var(--fs-xs); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tstub strong { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-lg); line-height: 1.15; margin-top: 2px; }
+.tstub .ts-price { font-weight: 700; font-size: var(--fs-md); color: var(--text); font-variant-numeric: tabular-nums; }
+.tstub .ts-perk { font-size: var(--fs-sm); color: var(--muted); margin-top: auto; padding-top: 4px; }
+.tstub .ts-tear { flex: none; width: var(--tear); display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 10px; border-left: 2px dashed var(--line-strong); }
+.tstub .ts-admit { font-family: var(--font-label); font-weight: 700; font-size: var(--fs-xs); letter-spacing: .12em; text-transform: uppercase; color: var(--text-soft); text-align: center; line-height: 1.2; }
+.tstub .ts-n { display: block; font-family: var(--font-display); font-weight: 400; font-size: 28px; letter-spacing: 0; line-height: 1; color: var(--text); font-variant-numeric: tabular-nums; }
+.tstub .ts-bars { display: flex; align-items: flex-end; gap: 2px; height: 26px; }
+.tstub .ts-bars i { width: 2px; height: var(--h); background: var(--text-soft); border-radius: 1px; }
+.tstub:hover .ts-body { border-color: var(--text-soft); }
+.tstub[aria-pressed="true"] { transform: translateY(-4px) rotate(-1.2deg); filter: drop-shadow(0 14px 18px rgba(0, 0, 0, .55)); z-index: 1; }
+.tstub[aria-pressed="true"] .ts-body { border-color: var(--coral); background: linear-gradient(var(--coral-tint-1), var(--coral-tint-1)), var(--bg-2); }
+.tstub[aria-pressed="true"] .ts-tear { border-left-color: var(--coral); }
+.tstub[aria-pressed="true"] .ts-bars i { background: var(--coral); }
+/* more than one ticket: copies of the stub fan out behind the chosen one */
+.tstub .ts-ghost { position: absolute; inset: 0; z-index: -1; background: var(--surface); border: 1px solid var(--line-strong); opacity: 0; transition: opacity .25s, transform .35s var(--ease-out); }
+.tiers[data-qty="2"] .tstub[aria-pressed="true"] .ts-ghost:nth-child(1), .tiers[data-qty="3"] .tstub[aria-pressed="true"] .ts-ghost { opacity: 1; }
+.tstub[aria-pressed="true"] .ts-ghost:nth-child(1) { transform: translate(6px, 6px) rotate(2.4deg); }
+.tstub[aria-pressed="true"] .ts-ghost:nth-child(2) { transform: translate(12px, 11px) rotate(4.6deg); opacity: 0; }
+.tiers[data-qty="3"] .tstub[aria-pressed="true"] .ts-ghost:nth-child(2) { opacity: .7; }
+.tstub:focus-visible { outline: none; }
+.tstub:focus-visible .ts-body { outline: 2px solid var(--coral); outline-offset: -4px; }
+@media (max-width: 640px) { .tiers { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .tstub[aria-pressed="true"] { transform: none; } .tstub .ts-ghost { transform: none !important; } }
+
+/* Event: the night as a full-width strip under the poster */
+.ev-strip { margin-top: var(--s-6); padding: var(--s-5) 0 var(--s-2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.ev-strip .evn-head .label { font-size: var(--fs-sm); }
+.ev-strip .evn-now-txt { color: var(--wc, var(--coral)); font-family: var(--font-label); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; font-size: var(--fs-sm); }
+.ev-strip .evn-track { height: 16px; border-radius: 8px; margin-top: var(--s-5); }
+.ev-strip .evn-seg { border-radius: 8px; }
+.ev-strip .evn-show { background: linear-gradient(90deg, var(--wc, var(--coral)), var(--coral)); }
+.ev-strip .evn-doors { background: repeating-linear-gradient(90deg, var(--wc2, var(--coral-tint-3)) 0 4px, transparent 4px 9px); }
+.ev-strip .evn-now { top: -8px; bottom: -8px; }
+.evn-ticks { position: relative; height: 18px; margin: 6px 0 0; padding: 0; list-style: none; }
+.evn-ticks li { position: absolute; left: var(--x); transform: translateX(-50%); font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
+.evn-ticks li::before { content: ""; position: absolute; left: 50%; top: -10px; width: 1px; height: 6px; background: var(--line-strong); }
+.ev-strip .evn-marks { height: 64px; margin-top: var(--s-2); }
+.ev-strip .evn-marks strong { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-2xl); line-height: 1.05; }
+.ev-strip .evn-marks span { font-size: var(--fs-sm); font-family: var(--font-label); letter-spacing: .08em; text-transform: uppercase; max-width: 20ch; }
+@media (max-width: 640px) { .ev-strip .evn-marks strong { font-size: var(--fs-xl); } .evn-ticks li:nth-child(even) { visibility: hidden; } }

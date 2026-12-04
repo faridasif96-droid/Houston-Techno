@@ -59,6 +59,7 @@ HT.page((main) => {
         ${s ? `<div class="evp-side" aria-hidden="true"><b>${s.bpm}</b><span>BPM</span><span>${s.tex}</span></div>` : ""}
       </div>
     </section>
+    ${past || !HT.night ? "" : nightRun()}
     <div class="detail ev-body">
       <div class="evb-buy">
         <div class="info-card">
@@ -77,8 +78,8 @@ HT.page((main) => {
           <div class="qty-tier">
             <span class="label">Ticket type</span>
             <div class="tiers" role="group" aria-label="Ticket type">
-              <button type="button" class="tier" data-tier="ga" aria-pressed="true"><strong>General admission</strong><span class="sr-only">, </span><span>${money(tierPrice(e, "ga"))}</span></button>
-              <button type="button" class="tier" data-tier="vip" aria-pressed="false"><strong>VIP</strong><span class="sr-only">, </span><span>${money(tierPrice(e, "vip"))} · fast entry + lounge</span></button>
+              ${stubBtn("ga", "General admission", money(tierPrice(e, "ga")), "General entry", true)}
+              ${stubBtn("vip", "VIP", money(tierPrice(e, "vip")), "Fast entry + lounge", false)}
             </div>
             <div class="ev-qty-row"><span class="label" id="qty-l">Quantity</span>
               <div class="qty" role="group" aria-labelledby="qty-l"><button type="button" class="minus" data-q="-1" aria-label="One fewer ticket" disabled>−</button><output>1</output><button type="button" class="plus" data-q="1" aria-label="One more ticket">+</button></div></div>
@@ -89,7 +90,6 @@ HT.page((main) => {
         </div>
       </div>
       <div class="evb-more">
-        ${past || !HT.night ? "" : nightRun()}
         <div class="info-card ev-more">
           ${a ? `<p class="lead">${esc(a.bio)}</p>` : ""}
           <div class="about"><span class="label">About the show</span><p>${esc(e.about)}</p></div>
@@ -102,16 +102,29 @@ HT.page((main) => {
   if (!s) main.querySelectorAll(".ev-related .event-card").forEach((c) => { const id = new URLSearchParams((c.querySelector('a[href*="event.html?id="]') || {}).search || "").get("id"), b = c.querySelector(".badge"); if (b && EV[id]) b.textContent = HT.GE[EV[id].genre].name; });
 
   // the night as a line: doors, the show, close; a marker shows where tonight's show is right now
+  // a ticket type as a stub: the ticket on the left, the tear-off on the right with how many it admits
+  // and a small barcode; more than one ticket stacks ghost stubs behind the chosen one
+  function stubBtn(id, name, price, perk, on) {
+    let sd = [...(e.id + id)].reduce((n, c) => n + c.charCodeAt(0), 0);
+    const bars = Array.from({ length: 16 }, (_, i) => { sd = (sd * 9301 + 49297) % 233280; return `<i style="--h:${Math.round(35 + 65 * Math.abs(Math.sin(i / 16 * Math.PI * 2)) * (0.6 + 0.4 * sd / 233280))}%"></i>`; }).join("");
+    return `<button type="button" class="tier tstub" data-tier="${id}" aria-pressed="${on}">
+                <span class="ts-ghost" aria-hidden="true"></span><span class="ts-ghost" aria-hidden="true"></span>
+                <span class="ts-body"><span class="ts-main"><span class="ts-k" aria-hidden="true">${esc(e.title)}</span><strong>${name}</strong><span class="sr-only">, </span><span class="ts-price">${price}</span><span class="ts-perk"><span class="sr-only">, </span>${perk}</span></span>
+                <span class="ts-tear" aria-hidden="true"><span class="ts-admit">Admit <b class="ts-n">1</b></span><span class="ts-bars">${bars}</span></span></span>
+              </button>`;
+  }
   function nightRun() {
     const r = HT.night.run(e), total = r.end - r.doors, pc = (d) => `${(((d - r.doors) / total) * 100).toFixed(2)}%`, hm = HT.night.hm;
     const doorsLen = r.start - r.doors, roomy = doorsLen / total >= 0.2; // a short doors window has no room for its own label: it moves up beside the heading
-    return `<section class="info-card ev-night" aria-labelledby="ev-night-h">
+    const ticks = []; { const h0 = new Date(r.doors); h0.setMinutes(0, 0, 0); for (let h = new Date(+h0 + 36e5); h < r.end; h = new Date(+h + 36e5)) ticks.push(h); }
+    return `<section class="ev-night ev-strip" aria-labelledby="ev-night-h">
       <div class="evn-head"><h2 class="label" id="ev-night-h">The night${doorsLen > 0 && !roomy ? `<span class="evn-doors-k"> · doors ${hm(r.doors)}</span>` : ""}</h2><span class="evn-now-txt" aria-live="polite"></span></div>
       <div class="evn-track">
         ${doorsLen > 0 ? `<span class="evn-seg evn-doors" style="width:${pc(r.start)}"></span>` : ""}
         <span class="evn-seg evn-show" style="left:${pc(r.start)}"></span>
         <span class="evn-now" hidden><i></i></span>
       </div>
+      <ol class="evn-ticks" aria-hidden="true">${ticks.map((h) => `<li style="--x:${pc(h)}">${h.getHours() % 12 || 12}</li>`).join("")}</ol>
       <ol class="evn-marks">
         ${doorsLen > 0 && roomy ? `<li style="--x:0%"><strong>${hm(r.doors)}</strong><span>Doors</span></li>` : ""}
         <li style="--x:${pc(r.start)}" class="evn-first"><strong>${hm(r.start)}</strong><span>${a ? esc(a.name) : "Show starts"}</span></li>
@@ -123,7 +136,8 @@ HT.page((main) => {
     const box = main.querySelector(".ev-night"); if (!box) return;
     const r = HT.night.run(e), t = HT.night.tonight(e), now = new Date(), mark = box.querySelector(".evn-now"), txt = box.querySelector(".evn-now-txt");
     box.classList.toggle("is-live", !!t);
-    if (!t) { mark.hidden = true; txt.textContent = ""; return; }
+    if (!t) { mark.hidden = true; const d = Math.round((HT.parseDate(e.date) - HT.parseDate(HT.localISO())) / 864e5);
+      txt.textContent = d > 13 ? `Doors ${HT.fmt(e.date, { month: "short", day: "numeric" })} · ${HT.night.hm(r.doors)}` : d > 1 ? `Doors in ${d} days · ${HT.night.hm(r.doors)}` : d === 1 ? `Doors tomorrow · ${HT.night.hm(r.doors)}` : ""; return; }
     const at = Math.max(0, Math.min(1, (now - r.doors) / (r.end - r.doors)));
     mark.hidden = now < r.doors; mark.style.left = `${(at * 100).toFixed(2)}%`;
     txt.textContent = t.long;
@@ -135,9 +149,10 @@ HT.page((main) => {
      bars, the beat opens up, then on bar five (when the bass comes in) they hit a drop with the poster. */
   function posterWaves() {
     const cv = main.querySelector(".evp-wave"), poster = main.querySelector(".ev-poster"), mode = HT.waveMode()[0];
+    // the artist's colour, for the poster and the night strip below it
+    if (HT.night) { const cv0 = HT.night.waveVoices([e], 1)[0]; main.style.setProperty("--wc", HT.night.waveCol(cv0)); main.style.setProperty("--wc2", HT.night.waveCol(cv0, 0.22)); }
     if (!cv || !HT.night || mode === "off") { if (cv) cv.remove(); return; }
-    const voices = HT.night.waveVoices([e], 1), v = voices[0], col = HT.night.waveCol(v);
-    poster.style.setProperty("--wc", col); poster.style.setProperty("--wc2", HT.night.waveCol(v, 0.22));
+    const voices = HT.night.waveVoices([e], 1), v = voices[0];
     const calm = mode === "calm", idle = calm ? 0.22 : 0.34, reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let lvl = idle, playT = -1, dropped = false, wv = null;
     const btn = main.querySelector("[data-check]");
@@ -194,6 +209,7 @@ HT.page((main) => {
     qty = Math.min(qty, max);
     const barPrice = sticky && sticky.querySelector("strong");
     if (barPrice && touched) barPrice.textContent = free ? `${qty} spot${qty === 1 ? "" : "s"}` : `${tier === "vip" ? "VIP" : "GA"} × ${qty} · ${money(tierPrice(e, tier) * qty + HT.lineFee(e, qty))}`;
+    { const ts = main.querySelector(".tiers"); if (ts) { ts.dataset.qty = Math.min(qty, 3); ts.querySelectorAll(".tstub").forEach((b) => { b.querySelector(".ts-n").textContent = b.dataset.tier === tier ? qty : 1; }); } }
     out.textContent = qty; minus.disabled = qty <= 1; plus.disabled = qty >= max;
     if (qty === 10 && !held && !HT.cart.held(e.id) && !box.querySelector(".ev-limit")) box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status">10 is the most per show</p>`);
     if (free) { main.querySelector("#reserve").textContent = `Reserve ${qty}${held ? " more" : ""} spot${qty === 1 ? "" : "s"}`; return; }
