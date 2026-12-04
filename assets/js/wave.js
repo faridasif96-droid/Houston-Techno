@@ -41,7 +41,9 @@ window.HTWave = function (canvas, opts = {}) {
     }));
   }
 
-  const COLORS = quiet ? ["255,126,126", "255,126,126", "255,126,126"] : ["255,126,126", "255,126,126", "255,150,150"]; // coral, back to front (the quiet band: coral only)
+  // the visitor's wave colour (coral unless they picked another in Settings), back to front; the home terrain's front lines run a little lighter
+  const lighter = (rgb) => rgb.split(",").map((n) => Math.round(+n + (255 - n) * 0.15)).join(",");
+  const colors = () => { const c = (window.HTWaveRGB && window.HTWaveRGB()) || "255,126,126"; return quiet ? [c, c, c] : [c, c, lighter(c)]; };
 
   let lastDraw = 0;
   function frame(now) {
@@ -50,6 +52,7 @@ window.HTWave = function (canvas, opts = {}) {
     const t = ((now - t0) / 1000) * (quiet ? 0.45 : 1) * (opts.speed || 1);
     ptr.k += ((ptr.x > -999 ? 1 : 0) - ptr.k) * 0.06; // ease the pointer swell in and out
     ctx.clearRect(0, 0, w, h);
+    const COLORS = colors();
     const top = h * 0.16, bottom = h * 1.04, step = Math.max(3, Math.round(w / 320));
     const amp = quiet ? Math.min(h * 0.32, 70) : Math.min(h * 0.3, 240);
     for (const L of lines) {
@@ -98,6 +101,8 @@ window.HTWave = function (canvas, opts = {}) {
 
   build();
   start();
+  // a new colour from Settings (or another tab) shows at once, even on a still wave
+  document.addEventListener("ht:change", start);
 
   // Rebuild whenever the hero's size changes (fonts loading, resize, rotation) so the canvas never stretches
   const onSize = () => {

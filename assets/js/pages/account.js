@@ -69,6 +69,10 @@ HT.page((main) => {
         ${block("Genres", gs, genre, "You don't follow any genres yet. Follow one to keep it one tap away here.", `<ul class="acc-flist acc-suggest">${HT.D.genres.filter((g) => !follows().includes(g.id)).sort((a, b) => HT.upcomingEvents().filter((e) => e.genre === b.id).length - HT.upcomingEvents().filter((e) => e.genre === a.id).length).slice(0, 4).map((g) => genre(g).replace('aria-pressed="true"', 'aria-pressed="false"')).join("")}</ul>`)}`;
     },
     settings: () => `${head("Settings")}
+      <div class="panel" data-reveal><h2 id="wave-h">Sound wave colour</h2>
+        <p class="acc-note" id="wave-d">The waves behind the top of every page, and across the home page.</p>
+        <div class="swatches" role="radiogroup" aria-labelledby="wave-h" aria-describedby="wave-d">${HT.WAVE_COLORS.map(([id, name, rgb]) => `<label class="swatch" style="--sw:rgb(${rgb})"><input type="radio" name="wave" value="${id}"${HT.waveColor()[0] === id ? " checked" : ""}><span class="swatch-wave" aria-hidden="true"></span><span class="swatch-name">${name}${id === "coral" ? `<small>Default</small>` : ""}</span></label>`).join("")}</div>
+      </div>
       <div class="panel" data-reveal><h2>Email</h2>
         <div class="setting-row"><div><strong>Friday email</strong><p id="nl-desc">New shows every Friday${(s.prefs.newsletterEmail || s.profile.email) ? `, to ${esc(s.prefs.newsletterEmail || s.profile.email)}` : ". Add your email in Profile first"}.</p></div><button class="switch" role="switch" aria-describedby="nl-desc" data-pref="newsletter" aria-checked="${!!s.prefs.newsletter}" aria-label="Friday email"></button></div>
       </div>
@@ -252,6 +256,14 @@ HT.page((main) => {
     e.preventDefault();
     cur = tabBtns[(to + tabBtns.length) % tabBtns.length].dataset.tab;
     draw(true);
+  });
+  // the sound-wave colour: saved as soon as it's picked, with an Undo
+  main.addEventListener("change", (e) => {
+    const r = e.target.closest('input[name="wave"]'); if (!r) return;
+    const was = HT.waveColor()[0];
+    const pick = (id) => { const st = HT.state(); if (id === "coral") delete st.prefs.wave; else st.prefs.wave = id; HT.save(); pane.querySelectorAll('input[name="wave"]').forEach((x) => { x.checked = x.value === HT.waveColor()[0]; }); };
+    pick(r.value);
+    HT.toast(`Sound waves are now ${HT.waveColor()[1].toLowerCase()}`, { label: "Undo", onClick: () => { pick(was); setTimeout(() => HT.toast(`Sound waves are back to ${HT.waveColor()[1].toLowerCase()}`), 50); const on = pane.querySelector('input[name="wave"]:checked'); if (on) on.focus(); return on; } });
   });
   main.addEventListener("click", (e) => {
     const t = e.target.closest("[data-tab]"); if (t) { cur = t.dataset.tab; draw(); return; }
