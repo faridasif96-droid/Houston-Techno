@@ -2538,7 +2538,7 @@ img[src*="e-echo-chamber"] { object-position: 62% center; }
 .event-card:hover::after, .ar-rc:hover::after, .ax-tile:hover::after, .genre-tile:hover::after { --ring: var(--card-hover); }
 
 /* ==========================================================================
-   The night: torn stubs, tonight, the night's run, your nights, fingerprints, the drop
+   The night: torn stubs, tonight, the night's run, your nights, the drop
    ========================================================================== */
 /* tickets: a perforation between the photo and the ticket; past tickets are torn there */
 .ticket .perf { position: absolute; top: -1px; left: 16px; right: 16px; border-top: 2px dashed var(--line-strong); pointer-events: none; transition: border-color var(--dur-2); }
@@ -2626,23 +2626,80 @@ img[src*="e-echo-chamber"] { object-position: 62% center; }
 .yn-line a:hover { text-decoration-color: var(--coral); }
 @media (max-width: 720px) { .yn-row { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--s-5); } .yn-n strong { font-size: var(--fs-3xl); } }
 
-/* genre fingerprints: each genre's own wave, drawn again on hover */
-.g-print { display: block; overflow: visible; }
-.g-print polyline { fill: none; stroke: var(--coral); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 0; }
-.gx-tile .g-print { width: 100%; height: 30px; margin-bottom: 6px; opacity: .85; }
-.genre-tile .g-print { position: absolute; right: 12px; top: 14px; width: 26%; height: 18px; opacity: .6; }
-.gx-tile:hover .g-print polyline, .gx-tile:focus-within .g-print polyline, .genre-tile:hover .g-print polyline, .genre-tile:focus-visible .g-print polyline { animation: gPrint 1.1s var(--ease-out) both; }
-@keyframes gPrint { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@media (max-width: 560px) { .gx-tile .g-print { height: 22px; margin-bottom: 2px; } }
-
 /* the drop: the logo's rings fire with it */
 .logo.is-dropping .logo-mark::before { animation: logoRing .7s var(--ease-out) both; }
 .logo.is-dropping .logo-mark::after { animation: logoRing .7s var(--ease-out) .12s both; }
 .logo.is-dropping svg { animation: logoThump .35s var(--ease-out) 2; color: var(--coral); }
 
 @media (prefers-reduced-motion: reduce) {
-  .ticket.tear-snap .media, .ticket.tear-snap .perf, .event-card.is-tonight::after, .event-card .date.tn-label::before, .tb-dot, .evn-now i, .g-print polyline { animation: none !important; }
+  .ticket.tear-snap .media, .ticket.tear-snap .perf, .event-card.is-tonight::after, .event-card .date.tn-label::before, .tb-dot, .evn-now i { animation: none !important; }
   .event-card.is-tonight::after { box-shadow: inset 0 0 0 2px var(--coral); }
 }
 .evn-marks li.evn-first { left: var(--x); }
 .evn-doors-k { text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--text-soft); }
+
+/* ==========================================================================
+   Cart and Review: tonight, the ticket preview, the door, where tickets go, saved shows
+   ========================================================================== */
+.cart-item.is-tonight { border-color: var(--coral-tint-3); box-shadow: inset 3px 0 0 var(--coral); }
+.ci-tonight { color: var(--coral); font-weight: 700; }
+.cart-tonight { display: flex; align-items: center; gap: 12px; margin: 0 0 var(--s-4); padding: 12px var(--s-4); border-radius: var(--r); background: var(--coral-tint-1); border: 1px solid var(--coral-tint-3); font-size: var(--fs-sm); color: var(--text-soft); text-wrap: pretty; }
+.cart-tonight strong { color: var(--text); }
+.cart-tonight .tb-dot { flex-shrink: 0; }
+/* Review: the ticket, then the door */
+.co-preview { margin-top: var(--s-6); }
+.co-h { font-family: var(--font-label); font-size: var(--fs-xs); font-weight: 700; letter-spacing: var(--track-label); text-transform: uppercase; color: var(--text-soft); margin: 0 0 var(--s-3); }
+.co-h + .co-stubs .ticket:first-child { margin-top: 0; }
+.co-stubs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: var(--s-4); }
+.co-stubs .ticket { margin-top: 0; }
+.co-stubs .ticket .media { height: 120px; }
+.co-stubs .ticket .tb::before, .co-stubs .ticket .tb::after { background: var(--bg); }
+.barcode.is-preview { opacity: .3; filter: blur(1.5px); }
+.co-preview .co-h:not(:first-child) { margin-top: var(--s-6); }
+.co-door { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-2); }
+.co-door li { display: flex; flex-direction: column; gap: 2px; padding: 12px var(--s-4); border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); }
+.co-door strong { font-weight: 600; }
+.co-door li > span { color: var(--text-soft); }
+.co-door-more { margin-top: var(--s-2); font-size: var(--fs-sm); }
+.co-door-more a { text-decoration: underline; text-underline-offset: 3px; color: var(--text-soft); }
+.co-door-more a:hover { color: var(--text); }
+.co-where { display: flex; gap: 10px; align-items: flex-start; font-size: var(--fs-sm); color: var(--text-soft); text-wrap: pretty; }
+.co-where-i { flex-shrink: 0; display: inline-flex; color: var(--coral); margin-top: 1px; }
+.co-where-i svg { width: 18px; height: 18px; }
+.co-where strong { color: var(--text); }
+.co-where a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--coral-tint-3); }
+.co-where a:hover { text-decoration-color: var(--coral); }
+/* from your wishlist */
+.cart-saved { margin-top: var(--s-6); }
+.cs-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
+.cs-item { position: relative; display: grid; grid-template-columns: 72px minmax(0, 1fr); grid-template-rows: auto auto; gap: 10px var(--s-3); padding: var(--s-3); border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); transition: border-color var(--dur-2), transform var(--dur-2) var(--ease-out); }
+.cs-item:hover { border-color: var(--card-hover); transform: translateY(-2px); }
+.cs-thumb { grid-row: 1 / 3; width: 72px; height: 72px; border-radius: var(--r-sm); overflow: hidden; }
+.cs-thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--dur-zoom) var(--ease-out); }
+.cs-item:hover .cs-thumb img { transform: scale(1.03); }
+.cs-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cs-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cs-txt span { font-size: var(--fs-sm); color: var(--text-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-item .btn { justify-self: start; align-self: end; }
+@media (max-width: 640px) { .cs-list { grid-template-columns: minmax(0, 1fr); } }
+/* two columns from 900px: the shows on the left, the summary beside them; lines take their compact shape */
+@media (min-width: 901px) and (max-width: 1120px) {
+  .cart-layout { grid-template-columns: minmax(0, 1fr) 340px; gap: var(--s-6); }
+  .summary { position: sticky; }
+  .cart-item { grid-template-columns: 88px minmax(0, 1fr) 44px; gap: var(--s-3) var(--s-4); padding: var(--s-4); }
+  .cart-item .thumb { width: 88px; height: 72px; }
+  .cart-item h3 { font-size: var(--fs-xl); }
+  .cart-item .qty { grid-column: 1 / 3; justify-self: start; }
+  .cart-item .line { grid-column: 3 / 4; grid-row: 2; text-align: right; min-width: 0; font-size: var(--fs-xl); justify-self: end; white-space: nowrap; }
+  .cart-item .trash { grid-column: 3; grid-row: 1; align-self: start; }
+  .cart-items.is-locked .cart-item { grid-template-columns: 88px minmax(0, 1fr) auto; grid-template-rows: auto auto; }
+  .cart-items.is-locked .cart-item > div:nth-child(2) { grid-column: 2 / -1; }
+  .cart-items.is-locked .cart-item > .qty, .cart-items.is-locked .cart-item > .qty-ro { grid-column: 2; grid-row: 2; justify-self: start; }
+  .cart-items.is-locked .cart-item > .line { grid-column: 3; grid-row: 2; }
+}
+@media (min-width: 901px) and (max-height: 899px) { .summary { position: sticky; top: calc(var(--header-h) + 16px); } }
+
+/* the sound check's player bar: the genre player's look, plus a line for how far through the loop it is */
+.np-prog { position: absolute; left: 14px; right: 14px; bottom: 0; height: 2px; border-radius: 1px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.np-prog i { display: block; height: 100%; background: var(--coral); transform-origin: 0 50%; transform: scaleX(0); }

@@ -1,7 +1,6 @@
 /* The night: small things that make the site feel live on a show night, and a few playful extras.
    - Tonight: a show on today breathes on its cards and gets a thin strip under the header ("Doors in 3h", "On now").
    - The night's run: doors, show, close as times, for the timeline on a show's page.
-   - Genre fingerprints: each genre's own wave shape, from its tempo and grit, on its tiles.
    - Sound check: a short synthesised loop at an artist's tempo and texture (only when pressed).
    - The drop: press Space on the home page and the waves spike, the logo pulses. */
 (function () {
@@ -73,35 +72,62 @@
     bar.remove(); document.querySelector("#main")?.focus({ preventScroll: true });
   });
 
-  /* ---------- Genre fingerprints ---------- */
-  // one line, its own shape: tempo sets how many peaks, grit how rough they are; the same every time
-  function print(g, w = 240, h = 36) {
-    if (!g || !g.sig) return "";
-    const bpm = g.sig.bpm.split(/[–-]/).map(Number), mid = (bpm[0] + (bpm[1] || bpm[0])) / 2, grit = g.sig.grit || 1;
-    let seed = [...g.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 2147483646, 11) + 1;
-    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const peaks = Math.round(mid / 22), ph = rnd() * 6.28, pts = [];
-    for (let i = 0, n = 120; i <= n; i++) {
-      const u = i / n, env = Math.sin(u * Math.PI) ** 0.8;
-      let y = Math.sin(u * peaks * Math.PI * 2 + ph) * (0.55 + 0.45 * Math.sin(u * 3.1 + ph));
-      y += (rnd() - 0.5) * 0.9 * Math.min(grit, 2.4) * (grit > 1.2 ? 1 : 0.4); // rough genres jag, smooth ones barely do
-      if (grit > 1.6 && i % 6 === 0) y *= 1.6; // broken, heavy genres kick
-      pts.push(`${(u * w).toFixed(1)},${(h / 2 - y * env * h * 0.42).toFixed(1)}`);
-    }
-    return `<svg class="g-print" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline pathLength="1" points="${pts.join(" ")}"/></svg>`;
-  }
-  function addPrints(root = document) {
-    root.querySelectorAll(".gx-tile[data-gid]:not(.has-print)").forEach((t) => { const g = HT.GE[t.dataset.gid]; if (!g || !g.sig) return; t.classList.add("has-print"); t.querySelector(".gx-name")?.insertAdjacentHTML("beforebegin", print(g)); });
-    root.querySelectorAll('.genre-tile:not(.has-print)').forEach((t) => { const id = new URLSearchParams((t.search || "")).get("g"), g = HT.GE[id]; if (!g || !g.sig) return; t.classList.add("has-print"); t.insertAdjacentHTML("beforeend", print(g, 160, 30)); });
-  }
-
   /* ---------- Sound check: a short loop at the artist's tempo and texture, made in the browser ---------- */
   const check = (() => {
-    let ctx = null, master = null, btn = null, endT = 0;
+    let ctx = null, master = null, btn = null, endT = 0, bar = null, t0 = 0, len = 0, raf = 0, paused = false;
     const playing = () => !!ctx;
+    // the player bar: the same one the genre previews use, with pause, stop, volume and how far through it is
+    const svgPause = '<svg class="np-i-pause" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg><svg class="np-i-play" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg>';
+    const svgVol = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="np-w1" d="M16 9.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="np-w2" d="M18.5 7a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="np-mx" d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+    function showBar(name) {
+      bar && bar.remove();
+      bar = document.createElement("div");
+      bar.className = "np np-check"; bar.setAttribute("role", "region"); bar.setAttribute("aria-label", "Sound check player");
+      bar.innerHTML = `<span class="np-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="np-txt" aria-live="polite"><span class="np-k">Sound check</span><span class="np-name">${esc(name)}</span></span>
+        <button type="button" class="np-btn" data-ck-toggle aria-label="Pause the sound check">${svgPause}</button>
+        <button type="button" class="np-btn np-x" data-ck-stop aria-label="Stop and close">${I.closeSm || I.close}</button>
+        <div class="np-vol"><button type="button" class="np-mute" data-ck-mute aria-pressed="false" aria-label="Mute">${svgVol}</button><input type="range" class="np-range" min="0" max="100" step="1" aria-label="Volume"><span class="np-vol-val" aria-hidden="true"></span></div>
+        <span class="np-prog" aria-hidden="true"><i></i></span>`;
+      document.body.appendChild(bar);
+      bar.querySelector("[data-ck-toggle]").addEventListener("click", pause);
+      bar.querySelector("[data-ck-stop]").addEventListener("click", () => { stop(); btn && document.contains(btn) && btn.focus({ preventScroll: true }); });
+      const range = bar.querySelector(".np-range");
+      range.addEventListener("input", () => HT.volume.set(range.value / 100));
+      bar.querySelector("[data-ck-mute]").addEventListener("click", () => HT.volume.toggleMute());
+      vol();
+      void bar.offsetWidth; bar.classList.add("is-in");
+      document.body.style.setProperty("--np-h", `${bar.offsetHeight}px`);
+      const prog = bar.querySelector(".np-prog i");
+      const step = () => { if (!ctx || !bar) return; prog.style.transform = `scaleX(${Math.min(1, Math.max(0, (ctx.currentTime - t0) / len))})`; raf = requestAnimationFrame(step); };
+      raf = requestAnimationFrame(step);
+    }
+    // the shared volume: the slider shows it, the loop follows it
+    function vol() {
+      if (ctx && master && !paused) { try { master.gain.setTargetAtTime(0.7 * HT.volume.level(), ctx.currentTime, 0.03); } catch (e) { /* closed */ } }
+      if (!bar) return;
+      const pct = Math.round(HT.volume.value() * 100), off = HT.volume.muted() || pct === 0, range = bar.querySelector(".np-range"), mute = bar.querySelector("[data-ck-mute]");
+      range.value = HT.volume.muted() ? 0 : pct; range.style.setProperty("--v", (HT.volume.muted() ? 0 : pct) + "%");
+      range.setAttribute("aria-valuetext", HT.volume.muted() ? "Muted" : `${pct} percent`);
+      bar.querySelector(".np-vol-val").textContent = HT.volume.muted() ? "Muted" : `${pct}%`;
+      mute.setAttribute("aria-pressed", off); mute.classList.toggle("is-off", off); mute.classList.toggle("is-quiet", !off && pct < 45);
+    }
+    document.addEventListener("ht:volume", vol);
+    // pausing freezes the loop where it is; play carries on from there
+    function pause() {
+      if (!ctx) return;
+      paused = !paused;
+      if (paused) { ctx.suspend(); clearTimeout(endT); } else { ctx.resume(); endT = setTimeout(() => stop(), Math.max(0, (t0 + len - ctx.currentTime) * 1000 + 200)); }
+      bar.classList.toggle("is-paused", paused);
+      bar.querySelector(".np-k").textContent = paused ? "Paused" : "Sound check";
+      bar.querySelector("[data-ck-toggle]").setAttribute("aria-label", paused ? "Play the sound check" : "Pause the sound check");
+    }
     function stop(quick) {
+      if (bar) { const b = bar; bar = null; cancelAnimationFrame(raf); b.classList.remove("is-in"); setTimeout(() => b.remove(), 250); }
+      paused = false;
       if (!ctx) return;
       const c = ctx, m = master; ctx = null; master = null; clearTimeout(endT);
+      if (c.state === "suspended") c.resume().catch(() => {});
       try { m.gain.cancelScheduledValues(c.currentTime); m.gain.setValueAtTime(m.gain.value, c.currentTime); m.gain.linearRampToValueAtTime(0, c.currentTime + (quick ? 0.05 : 0.25)); } catch (e) { /* closed */ }
       setTimeout(() => c.close().catch(() => {}), 400);
       if (btn) { btn.setAttribute("aria-pressed", "false"); btn.classList.remove("is-playing"); const l = btn.querySelector(".snd-label"); if (l) l.textContent = btn.dataset.label; }
@@ -112,7 +138,7 @@
       btn = b; ctx = new AC(); master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
       const lvl = HT.volume.level(); if (lvl === 0) HT.toast("Your volume is muted. Turn it up in the player to hear it.");
       master.gain.linearRampToValueAtTime(0.7 * lvl, ctx.currentTime + 0.05);
-      const bpm = +b.dataset.bpm || 128, tex = b.dataset.tex || "smooth", hue = +b.dataset.hue || 0, beat = 60 / bpm, t0 = ctx.currentTime + 0.08, bars = 8;
+      const bpm = +b.dataset.bpm || 128, tex = b.dataset.tex || "smooth", hue = +b.dataset.hue || 0, beat = 60 / bpm, bars = 8; t0 = ctx.currentTime + 0.08;
       const noise = ctx.createBuffer(1, ctx.sampleRate * 0.3, ctx.sampleRate); { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
       const kick = (t) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.13); g.gain.setValueAtTime(1, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.42); o.connect(g).connect(master); o.start(t); o.stop(t + 0.45); };
       const hat = (t, open, v = 0.25) => { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noise; f.type = "highpass"; f.frequency.value = 7500; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + (open ? 0.18 : 0.05)); s.connect(f).connect(g).connect(master); s.start(t); s.stop(t + 0.2); };
@@ -129,18 +155,19 @@
         if (build && tex === "dense" && s % 2 === 1) hat(t, false, 0.12);
         if (bar >= 4 && s % 4 === 2) bass(t, beat * 0.45, bar % 2 && s === 14 ? 3 : 0);
       }
-      const len = (bars * 4 * beat + 0.4) * 1000;
-      endT = setTimeout(() => stop(), len);
+      len = bars * 4 * beat;
+      endT = setTimeout(() => stop(), (len + 0.4) * 1000);
+      showBar(b.dataset.name || "This artist");
       b.setAttribute("aria-pressed", "true"); b.classList.add("is-playing");
       const l = b.querySelector(".snd-label"); if (l) l.textContent = "Stop sound check";
     }
     document.addEventListener("click", (ev) => { const b = ev.target.closest("[data-check]"); if (!b) return; if (playing() && btn === b) stop(); else { stop(true); start(b); } });
     document.addEventListener("ht:audio", (ev) => { if (ev.detail !== "check") stop(true); });
-    document.addEventListener("visibilitychange", () => { if (document.hidden) stop(true); });
+    document.addEventListener("visibilitychange", () => { if (document.hidden && ctx && !paused) pause(); });
     addEventListener("pagehide", () => stop(true));
     return { stop };
   })();
-  const checkBtn = (a) => (a && a.sig ? `<button class="snd-btn ev-check" type="button" data-check data-bpm="${a.sig.bpm}" data-tex="${a.sig.tex}" data-hue="${a.sig.hue}" data-label="Sound check · ${a.sig.bpm} BPM" aria-pressed="false"><span class="snd-ico" aria-hidden="true"><svg class="snd-i-play" viewBox="0 0 24 24" width="16" height="16"><path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg><span class="snd-eq"><i></i><i></i><i></i></span></span><span class="snd-label">Sound check · ${a.sig.bpm} BPM</span></button>` : "");
+  const checkBtn = (a) => (a && a.sig ? `<button class="snd-btn ev-check" type="button" data-check data-bpm="${a.sig.bpm}" data-tex="${a.sig.tex}" data-hue="${a.sig.hue}" data-name="${esc(a.name)} · ${a.sig.bpm} BPM" data-label="Sound check · ${a.sig.bpm} BPM" aria-pressed="false"><span class="snd-ico" aria-hidden="true"><svg class="snd-i-play" viewBox="0 0 24 24" width="16" height="16"><path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg><span class="snd-eq"><i></i><i></i><i></i></span></span><span class="snd-label">Sound check · ${a.sig.bpm} BPM</span></button>` : "");
 
   /* ---------- The drop: Space on the home page ---------- */
   function drop() {
@@ -157,10 +184,10 @@
 
   /* ---------- Keep it current ---------- */
   function tick() { strip(); markCards(); }
-  const mo = new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && !n.closest(".tonight-bar")) { markCards(n.parentElement || n); addPrints(n.parentElement || n); } });
-  const boot = () => { tick(); addPrints(); mo.observe(document.body, { childList: true, subtree: true }); setInterval(tick, 60000); };
+  const mo = new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && !n.closest(".tonight-bar")) markCards(n.parentElement || n); });
+  const boot = () => { tick(); mo.observe(document.body, { childList: true, subtree: true }); setInterval(tick, 60000); };
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 0)) : setTimeout(boot, 0);
   document.addEventListener("ht:change", () => strip());
 
-  HT.night = { run, tonight, liveShows, hm, print, checkBtn, check, drop };
+  HT.night = { run, tonight, liveShows, hm, checkBtn, check, drop };
 })();

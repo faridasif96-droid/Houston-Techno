@@ -77,12 +77,14 @@ HT.page((main) => {
           const sp = c.filter((i) => EV[i.eventId].price === 0).reduce((t, i) => t + i.qty, 0), tk = HT.cart.count() - sp;
           const stay = !c.length ? "" : inC && onlyThis && lim.includes("in your cart") ? `Those stay in <a href="cart.html">your cart</a>.` : `The ${[tk && `${tk} ticket${tk === 1 ? "" : "s"}`, sp && `${sp} spot${sp === 1 ? "" : "s"}`].filter(Boolean).join(" + ")} in <a href="cart.html">your cart</a> stay there.`;
           return lim || stay ? `<p class="cart-aside">${[lim, stay].filter(Boolean).join(" ")}</p>` : ""; })() : ""}
+        ${tonightNote(lines)}
         <h2 class="sr-only">${free ? "Spots" : "Tickets"} ${paying ? (free ? "you're reserving" : "you're buying") : "in your cart"}</h2>
         <div class="cart-items${editable ? "" : " is-locked"}">${lines.map((i, n) => {
           const e = EV[i.eventId], cont = n > 0 && lines[n - 1].eventId === i.eventId;
-          return `<div class="cart-item${cont ? " cont" : ""}" data-idx="${i.idx ?? ""}" data-ev="${e.id}">
+          const tn = HT.night && HT.night.tonight(e);
+          return `<div class="cart-item${cont ? " cont" : ""}${tn ? " is-tonight" : ""}" data-idx="${i.idx ?? ""}" data-ev="${e.id}">
             <a class="thumb" href="event.html?id=${e.id}" tabindex="-1" aria-hidden="true"><img src="${e.img}" alt=""></a>
-            <div><h3><a href="event.html?id=${e.id}"${cont ? ' tabindex="-1"' : ""}>${esc(e.title)}</a></h3><div class="sub"><span class="nowrap">${day(e.date)} · ${HT.time(e.start)}</span><span class="cart-venue"><span class="sep" aria-hidden="true"> · </span><span class="nowrap">${esc(venueName(e.venue))}</span></span></div><span class="tier-tag">${tag(e, i.tier)}</span>${express && e.price ? ` <button type="button" class="link-btn tier-switch" data-xt="${i.tier === "vip" ? "ga" : "vip"}">Switch to ${i.tier === "vip" ? "general admission" : "VIP"}</button>` : ""}${editable && lines.find((x) => x.eventId === e.id) === i ? (() => { const hd = HT.orders.heldFor(e.id), fit = Math.max(0, 10 - hd), two = lines.filter((x) => x.eventId === e.id).length > 1;
+            <div><h3><a href="event.html?id=${e.id}"${cont ? ' tabindex="-1"' : ""}>${esc(e.title)}</a></h3><div class="sub"><span class="nowrap">${tn ? `<span class="ci-tonight">${tn.label}</span> · ` : ""}${day(e.date)} · ${HT.time(e.start)}</span><span class="cart-venue"><span class="sep" aria-hidden="true"> · </span><span class="nowrap">${esc(venueName(e.venue))}</span></span></div><span class="tier-tag">${tag(e, i.tier)}</span>${express && e.price ? ` <button type="button" class="link-btn tier-switch" data-xt="${i.tier === "vip" ? "ga" : "vip"}">Switch to ${i.tier === "vip" ? "general admission" : "VIP"}</button>` : ""}${editable && lines.find((x) => x.eventId === e.id) === i ? (() => { const hd = HT.orders.heldFor(e.id), fit = Math.max(0, 10 - hd), two = lines.filter((x) => x.eventId === e.id).length > 1;
               const inC = HT.cart.held(e.id);
               if (hd + inC > 10) return `<p class="line-err" id="over-${i.idx}" data-live>${!fit ? "You already hold 10 for this show." : hd ? `You hold ${hd}, so ${fit} more ${fit === 1 ? "fits" : "fit"}; this cart has ${inC}${two ? " across both lines" : ""}.` : `10 is the most per show; this cart has ${inC}${two ? " across both lines" : ""}.`} <button type="button" class="link-btn" data-fit="${e.id}">${fit ? (two ? `Lower this show to ${fit}` : `Lower to ${fit}`) : "Remove"}</button></p>`;
               return !HT.cart.room(e.id) ? `<span class="cap-note">${hd ? `You hold ${hd}. ` : ""}10 is the most per show</span>` : ""; })() : ""}</div>
@@ -91,6 +93,7 @@ HT.page((main) => {
             ${editable ? `<button type="button" class="trash" data-rm aria-label="Remove ${e.price === 0 ? "spots" : HT.tierShort(e, i.tier)}, ${esc(e.title)}">${I.trash}</button>` : ""}
           </div>`;
         }).join("")}</div>
+        ${paying ? review(lines, free) : ""}
       </div>
       <div class="cart-dock"><div><strong>${free ? "Free" : money(t.total)}</strong><span>${mixLabel(lines, count, unit)}</span></div>${paying ? `<button type="submit" form="co" class="btn btn-primary">${free ? "Reserve" : "Place order"}</button>` : `<button type="button" class="btn btn-primary" data-go-pay>${free ? "Reserve" : "Review"}</button>`}</div>
       <section class="summary" id="summary" aria-labelledby="sum-h">
@@ -102,14 +105,47 @@ HT.page((main) => {
         <h2 id="sum-h">${free ? (count === 1 ? "Your spot" : "Your spots") : "Order summary"}</h2>
         <form class="co-form" id="co" novalidate>
           <p class="co-note">By ${free ? "reserving" : "buying"} you agree to the <a href="help.html#terms" target="_blank" rel="noopener">venue's entry rules<span class="sr-only"> (opens in a new tab)</span></a>.${free ? "" : " Refunds only if a show is cancelled or moved."}</p>
+          ${(() => { const nm = HT.state().profile.name; return `<p class="co-where"><span class="co-where-i" aria-hidden="true">${I.ticket}</span><span>Saved to <a href="orders.html">Tickets</a> on this device${nm ? `, in the name of <strong>${esc(nm)}</strong>. Bring photo ID that matches. <a href="account.html#profile">Change name</a>` : `. <a href="account.html#profile">Add your name</a> so it matches your photo ID.`}</span></p>`; })()}
           <div class="co-sum">${summaryRows(t)}</div>
           <button class="btn btn-primary btn-lg btn-block" id="pay">${free ? `Reserve ${count} spot${count === 1 ? "" : "s"}` : `Place order · ${money(t.total)}`}</button>
           ${free ? "" : `<p class="sum-note">Demo: no card is charged.</p>`}
         </form>`}
       </section>
-    </div>`;
+    </div>${!paying && !express ? savedRow(lines) : ""}`;
     main.querySelectorAll(".line-err[data-live]").forEach((p) => { const id = p.querySelector("[data-fit]").dataset.fit; main.querySelectorAll(".cart-item").forEach((row) => { const it = HT.state().cart[+row.dataset.idx]; if (!it || it.eventId !== id) return; row.classList.add("is-over"); row.querySelectorAll(".qty button, [data-rm]").forEach((b) => b.setAttribute("aria-describedby", p.id)); }); });
     if (paying) bindPay();
+  }
+  // a show in the cart is on tonight: say so, and when doors open
+  function tonightNote(lines) {
+    if (!HT.night) return "";
+    const t = [...new Set(lines.map((l) => l.eventId))].map((id) => HT.night.tonight(EV[id])).find(Boolean);
+    return t ? `<p class="cart-tonight"><span class="tb-dot" data-state="${t.state}" aria-hidden="true"></span><span><strong>${esc(t.e.title)} is tonight.</strong> ${t.state === "on" ? `It's on now, until ${HT.night.hm(t.end)}.` : t.state === "doors" ? `Doors are open; it starts at ${HT.night.hm(t.start)}.` : `Doors open at ${HT.night.hm(t.doors)}, so check out soon.`}</span></p>` : "";
+  }
+  // Review: the ticket you'll show at the door, and the rules at that door
+  function review(lines, free) {
+    const shows = HT.orders.shows({ items: lines.map(({ eventId, tier, qty }) => ({ eventId, tier, qty })) });
+    const rules = shows.filter((x) => HT.entryOf(x.e));
+    return `<section class="co-preview" aria-labelledby="co-prev-h">
+      <h2 class="co-h" id="co-prev-h">What you'll show at the door</h2>
+      <div class="co-stubs">${shows.map((x) => HT.ticketStub({ id: "", items: lines.filter((l) => l.eventId === x.eventId) }, x, { preview: true })).join("")}</div>
+      ${rules.length ? `<h2 class="co-h" id="co-door-h">At the door</h2>
+      <ul class="co-door" aria-labelledby="co-door-h">${rules.map((x) => { const tn = HT.night && HT.night.tonight(x.e); return `<li>${shows.length > 1 || tn ? `<strong>${esc(x.e.title)}${tn ? ` <span class="ci-tonight">Tonight</span>` : ""}</strong>` : ""}<span>${esc(HT.entryOf(x.e).replace(/^./, (c) => c.toUpperCase()))}</span></li>`; }).join("")}</ul>
+      <p class="co-door-more"><a href="help.html#door">What to expect at the door</a></p>` : ""}
+    </section>`;
+  }
+  // a few saved shows under the cart, each one tap from the cart
+  function savedRow(lines) {
+    const inCart = new Set(lines.map((l) => l.eventId));
+    const saved = HT.state().wishlist.map((id) => EV[id]).filter((e) => e && HT.isUpcoming(e) && !inCart.has(e.id) && e.price > 0 && HT.cart.room(e.id) > 0).sort(HT.sortByDate).slice(0, 4);
+    if (!saved.length) return "";
+    return `<section class="section cart-saved" aria-labelledby="cs-h">
+      <div class="section-head"><h2 class="section-title" id="cs-h">From your wishlist</h2><a class="link-arrow" href="wishlist.html">All saved shows ${I.arrowR}</a></div>
+      <ul class="cs-list">${saved.map((e) => `<li class="cs-item">
+        <a class="cs-thumb" href="event.html?id=${e.id}" tabindex="-1" aria-hidden="true"><img src="${e.img}" alt="" loading="lazy"></a>
+        <div class="cs-txt"><a class="cs-name" href="event.html?id=${e.id}">${esc(e.title)}</a><span>${day(e.date)} · ${esc(venueName(e.venue))}</span></div>
+        <button type="button" class="btn btn-ghost btn-sm" data-add-saved="${e.id}">Add · ${money(tierPrice(e, "ga"))}<span class="sr-only"> general admission ticket for ${esc(e.title)}</span></button>
+      </li>`).join("")}</ul>
+    </section>`;
   }
   function summaryRows(t) {
     if (t.total === 0) return `<div class="t"><span>Total</span><strong>Free</strong></div>`;
@@ -180,6 +216,15 @@ HT.page((main) => {
       step = "pay"; setURL(true); draw();
       { const sm = main.querySelector("#summary"), r = sm.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight * 0.6) sm.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" }); }
       main.querySelector("#pay")?.focus({ preventScroll: true });
+      return;
+    }
+    const addS = ev.target.closest("[data-add-saved]");
+    if (addS) {
+      const id = addS.dataset.addSaved, e = EV[id];
+      if (!HT.cart.add(id, 1, "ga")) { HT.toast(`${e.title}: 10 is the most per show`); return; }
+      draw(); HT.updateBadges();
+      const row = main.querySelector(`.cart-item[data-ev="${id}"]`); row && row.querySelector(".qty .plus, .qty button")?.focus();
+      HT.toast(`${e.title} added: 1 general admission ticket`, { label: "Undo", onClick: () => { const c = HT.state().cart, x = c.find((y) => y.eventId === id && y.tier === "ga"); if (x) { x.qty -= 1; if (x.qty <= 0) c.splice(c.indexOf(x), 1); } HT.save(); draw(); HT.updateBadges(); return main.querySelector(`[data-add-saved="${id}"]`) || main.querySelector("h1"); } });
       return;
     }
     if (ev.target.closest("[data-cart-back]")) { ev.preventDefault(); if (history.state && history.state.step === "pay") { history.back(); return; } step = "cart"; setURL(); draw(); main.querySelector("#go-pay")?.focus(); return; }
