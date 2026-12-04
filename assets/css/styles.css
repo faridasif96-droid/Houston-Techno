@@ -2191,7 +2191,6 @@ body.is-tinted .site-header, body.is-tinted .m-header { background: color-mix(in
   linear-gradient(90deg, color-mix(in srgb, var(--bg) 70%, transparent), transparent 70%),
   radial-gradient(80% 70% at 85% 20%, hsl(var(--hue, 0) var(--glow-s, calc(var(--sat, 0%) + 30%)) 45% / .28), transparent 70%); }
 .gn-moods { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; font-family: var(--font-label); font-size: var(--fs-sm); font-weight: 700; letter-spacing: var(--track-caps); text-transform: uppercase; color: var(--text); }
-.gn-moods .gn-bpm { color: var(--text-soft); }
 .gn-copy .gn-blurb { max-width: 520px; }
 .gn-copy h1 { font-size: var(--fs-d0); letter-spacing: var(--track-display); }
 .gn-copy > :nth-child(5) { animation-delay: 280ms; }
@@ -2300,10 +2299,9 @@ body[data-page="genre"] main > .page { padding-bottom: 80px; }
 /* tinted pages: the bars and toasts over the page share its hue */
 body.is-tinted .tabbar, body.is-tinted .ev-sticky, body.is-tinted .cart-dock { background: color-mix(in srgb, var(--bg) 96%, transparent); }
 
-/* genre hero: mood words keep together; the tempo starts a line cleanly if it wraps */
+/* genre hero: mood words keep together */
 .gn-mood-w { display: inline-flex; flex-wrap: wrap; align-items: center; }
 .gn-mood-w > span + span::before { content: ""; display: inline-block; width: 4px; height: 4px; margin: 0 var(--s-3); border-radius: 50%; vertical-align: middle; }
-.gn-moods > .gn-bpm::before { content: ""; width: 1px; height: 12px; margin: 0 14px; vertical-align: middle; background: var(--line-strong); }
 .gn-beat figcaption { margin-bottom: 6px; font-family: var(--font-label); font-size: var(--fs-xs); font-weight: 700; letter-spacing: var(--track-caps); text-transform: uppercase; color: var(--muted); }
 /* genres you've been to this visit carry a small mark */
 .gn-tab.is-seen::after { content: ""; position: absolute; top: 8px; right: 8px; width: 12px; height: 12px; background: var(--text-soft); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat; }
@@ -2323,9 +2321,8 @@ body.is-tinted .tabbar, body.is-tinted .ev-sticky, body.is-tinted .cart-dock { b
 .gn-beat-row i.on { background: hsl(var(--hue, 0) var(--chroma, 24%) 46%); }
 .gn-beat-row[data-row="kick"] i.on { background: hsl(var(--hue, 0) var(--chroma, 24%) 56%); }
 .gn-mood-w > span + span::before { background: hsl(var(--hue, 0) var(--chroma, 24%) 60%); }
-/* the tempo wraps as its own item, never behind a separator */
+/* the mood words keep a clear gap when they wrap */
 .gn-moods { column-gap: var(--s-4); }
-.gn-moods > .gn-bpm::before { display: none; }
 /* artists whose colour sits near coral: a quieter tint and a backdrop at natural saturation */
 body.is-tinted.near-coral .ev-backdrop::before { filter: blur(60px) brightness(.7); }
 /* Now playing takes the page's surface (tinted on artist and genre pages) */
