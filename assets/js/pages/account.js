@@ -69,8 +69,8 @@ HT.page((main) => {
         ${block("Genres", gs, genre, "You don't follow any genres yet. Follow one to keep it one tap away here.", `<ul class="acc-flist acc-suggest">${HT.D.genres.filter((g) => !follows().includes(g.id)).sort((a, b) => HT.upcomingEvents().filter((e) => e.genre === b.id).length - HT.upcomingEvents().filter((e) => e.genre === a.id).length).slice(0, 4).map((g) => genre(g).replace('aria-pressed="true"', 'aria-pressed="false"')).join("")}</ul>`)}`;
     },
     settings: () => `${head("Settings")}
-      <div class="panel" data-reveal><h2>Sound waves</h2>
-        <p class="acc-note">The waves behind the top of every page, and across the home page.</p>
+      <div class="panel" data-reveal><h2>Colour and waves</h2>
+        <p class="acc-note">Your colour runs through the whole site: buttons, coloured text, hover outlines, the logo's wave and the sound waves behind every page.</p>
         <h3 class="set-h" id="wave-h">Colour</h3>
         <div class="swatches" role="radiogroup" aria-labelledby="wave-h">${HT.WAVE_COLORS.map(([id, name, rgb]) => `<label class="swatch" style="--sw:rgb(${rgb})"><input type="radio" name="wave" value="${id}"${HT.waveColor()[0] === id ? " checked" : ""}><span class="swatch-wave" aria-hidden="true"></span><span class="swatch-name">${name}${id === "coral" ? `<small>Default</small>` : ""}</span></label>`).join("")}</div>
         <h3 class="set-h" id="wmode-h">Movement</h3>
@@ -270,7 +270,7 @@ HT.page((main) => {
   });
   // Settings choices (wave colour, wave movement, clock): saved as soon as they're picked, each with an Undo
   const CHOICES = {
-    wave: { def: "coral", now: () => HT.waveColor()[0], said: () => `Sound waves are now ${HT.waveColor()[1].toLowerCase()}`, back: () => `Sound waves are back to ${HT.waveColor()[1].toLowerCase()}` },
+    wave: { def: "coral", now: () => HT.waveColor()[0], said: () => `Your colour is now ${HT.waveColor()[1].toLowerCase()}`, back: () => `Your colour is back to ${HT.waveColor()[1].toLowerCase()}` },
     waveMode: { def: "full", now: () => HT.waveMode()[0], said: () => ({ full: "Sound waves are moving again", calm: "Sound waves are calm now", off: "Sound waves are off" })[HT.waveMode()[0]], back: () => ({ full: "Sound waves are back to full", calm: "Sound waves are back to calm", off: "Sound waves are off again" })[HT.waveMode()[0]] },
     clock: { def: "12", now: () => (HT.state().prefs.clock === "24" ? "24" : "12"), said: () => (HT.state().prefs.clock === "24" ? "Times now read 22:00" : "Times now read 10 PM"), back: () => (HT.state().prefs.clock === "24" ? "Times are back to 22:00" : "Times are back to 10 PM") },
   };

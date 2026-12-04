@@ -207,10 +207,22 @@
     return wrap;
   }
   const FRIDAY_ON = "You're on the Friday list. This preview sends no email";
-  // the sound-wave colour the visitor picks in Settings (coral is the default); wave.js asks for it on every frame
+  // the visitor's colour, picked in Settings (coral is the default): the site's one accent (buttons, coloured text, hover outlines, the logo's hover wave)
+  // and the sound waves; wave.js asks for it on every frame
   const WAVE_COLORS = [["coral", "Coral", "255,126,126"], ["amber", "Amber", "255,184,92"], ["acid", "Acid", "190,236,92"], ["teal", "Teal", "88,222,196"], ["ice", "Ice", "118,182,255"], ["violet", "Violet", "172,142,255"], ["magenta", "Magenta", "255,112,204"]];
   const waveColor = () => WAVE_COLORS.find((c) => c[0] === state.prefs.wave) || WAVE_COLORS[0];
   window.HTWaveRGB = () => waveColor()[2];
+  // the accent's hue, so page tints near it stay quiet and the accent keeps standing out
+  const accentHue = () => { const [r, g, b] = waveColor()[2].split(",").map((n) => n / 255), mx = Math.max(r, g, b), d = mx - Math.min(r, g, b); if (!d) return 0; const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return Math.round(((h * 60) + 360) % 360); };
+  // the chosen colour replaces coral everywhere the stylesheet uses it (coral itself clears back to the stylesheet's values)
+  const applyAccent = () => {
+    const root = document.documentElement.style, [id, , rgb] = waveColor(), keys = ["--coral", "--coral-hover", "--coral-tint-1", "--coral-tint-2", "--coral-tint-3", "--card-hover"];
+    if (id === "coral") { keys.forEach((k) => root.removeProperty(k)); return; }
+    const c = rgb.split(",").map(Number), hover = c.map((n) => Math.round(n + (255 - n) * 0.18)).join(", "), a = (x) => `rgba(${c.join(", ")}, ${x})`;
+    [`rgb(${c.join(", ")})`, `rgb(${hover})`, a(0.08), a(0.15), a(0.35), a(0.5)].forEach((v, i) => root.setProperty(keys[i], v));
+  };
+  applyAccent();
+  document.addEventListener("ht:change", applyAccent);
   // how much the waves move: full (the default), calm (slower and fainter) or off
   const WAVE_MODES = [["full", "Full", "Moving, as designed"], ["calm", "Calm", "Slower and fainter"], ["off", "Off", "No waves"]];
   const waveMode = () => WAVE_MODES.find((m) => m[0] === state.prefs.waveMode) || WAVE_MODES[0];
@@ -353,7 +365,7 @@
     if (inside && history.length > 1) { e.preventDefault(); history.back(); }
   });
   // a hue close enough to coral that tinting with it would compete with the accent
-  const nearCoral = (hue) => Math.min(hue, 360 - hue) <= 30;
+  const nearCoral = (hue) => { const d = Math.abs(hue - accentHue()) % 360; return Math.min(d, 360 - d) <= 30; }; // near the accent (coral unless the visitor picked another colour)
   const relDay = (iso) => { const n = Math.round((parseDate(iso) - today) / 864e5); return n === 0 ? "Tonight" : n === 1 ? "Tomorrow" : ""; };
   function eventCard(e, opts = {}) {
     const g = GE[e.genre];
