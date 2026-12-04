@@ -1,6 +1,6 @@
 /* Venue: one room on its own page. What's on there, who plays it, what to bring to the door, and the other rooms. */
 HT.page((main) => {
-  const { D, esc, I, eventCard, artistCard, upcomingEvents, fmt } = HT;
+  const { D, esc, I, eventCard, upcomingEvents, fmt } = HT;
   const id = HT.qs("v") || HT.qs("venue") || "";
   const v = D.venues[id];
   const all = upcomingEvents();
@@ -19,8 +19,6 @@ HT.page((main) => {
   // the genres heard here, most nights first
   const gCount = {}; shows.forEach((e) => { gCount[e.genre] = (gCount[e.genre] || 0) + 1; });
   const genres = Object.keys(gCount).filter((g) => HT.GE[g]).sort((a, b) => gCount[b] - gCount[a]);
-  // who plays it, soonest first
-  const artists = [...new Set(shows.filter((e) => e.artist && HT.AR[e.artist]).map((e) => e.artist))].map((a) => HT.AR[a]);
   const r = v.entry;
   const others = HT.busiestVenues(9).filter((x) => x !== id).slice(0, 8);
   const directions = HT.mapsUrl({ venue: id });
@@ -37,9 +35,8 @@ HT.page((main) => {
     <section class="ev-hero vn-hero">
       ${next ? `<div class="ev-hero-media" aria-hidden="true"><img src="${next.photo || next.img}" alt="" fetchpriority="high"></div>` : ""}
       <div class="hero-copy">
-        <span class="label">Venue · ${esc(v.area)}</span>
         <h1 class="ev-hero-h">${esc(v.name)}</h1>
-        <p>${shows.length ? `${shows.length} show${shows.length === 1 ? "" : "s"} coming up${genres.length ? `, mostly ${genres.slice(0, 2).map((g) => esc(HT.GE[g].name)).join(" and ")}` : ""}.${next ? `<span class="vn-next"> Next: ${esc(next.title)}, ${fmt(next.date, { weekday: "long", month: "long", day: "numeric" })}.</span>` : ""}` : "No shows announced here right now."}</p>
+        <p><span class="vn-area">${esc(v.area)}, Houston.</span> ${shows.length ? `${shows.length} show${shows.length === 1 ? "" : "s"} coming up${genres.length ? `, mostly ${genres.slice(0, 2).map((g) => esc(HT.GE[g].name)).join(" and ")}` : ""}.${next ? `<span class="vn-next"> Next: ${esc(next.title)}, ${fmt(next.date, { weekday: "long", month: "long", day: "numeric" })}.</span>` : ""}` : "No shows announced here right now."}</p>
         <div class="ev-hero-actions vn-actions">
           ${next ? `<a class="btn btn-primary btn-lg" href="event.html?id=${next.id}">${next.price === 0 ? "Reserve the next show" : `See the next show · ${HT.money(next.price)}`}</a>` : `<a class="btn btn-primary btn-lg" href="events.html">See every show</a>`}
           <a class="btn btn-ghost btn-lg" href="${directions}" target="_blank" rel="noopener">Directions</a>
@@ -51,18 +48,14 @@ HT.page((main) => {
     ${r ? `<section class="vn-door" aria-labelledby="vn-door-h">
       <h2 class="label" id="vn-door-h">At the door</h2>
       <ul class="evv-rules">${rules}</ul>
+      <p class="vn-door-note">Rules can change, so check with ${esc(v.name)} before you go.</p>
       <a class="evv-door" href="help.html#door">What to expect at the door ${I.arrowR}</a>
     </section>` : ""}
 
     ${shows.length ? `<section class="section" aria-labelledby="vn-shows-h">
       <div class="section-head"><h2 class="section-title" id="vn-shows-h">Coming up at ${esc(v.name)}</h2><span class="results-meta">${shows.length} show${shows.length === 1 ? "" : "s"}</span></div>
-      <div class="ev-results"><div class="event-grid">${shows.map((e) => eventCard(e, { quiet: true, h: "h3", rel: true })).join("")}</div></div>
+      <div class="ev-results"><div class="event-grid vn-grid" style="--cols:${[4, 3, 2].find((c) => shows.length <= c || shows.length % c !== 1) || 4}">${shows.map((e) => eventCard(e, { quiet: true, h: "h3", rel: true })).join("")}</div></div>
     </section>` : `<section class="section vn-empty"><h2 class="section-title">Nothing on here yet</h2><p class="section-sub">New shows are announced every Friday.</p><a class="btn btn-ghost" href="events.html">See every show</a></section>`}
-
-    ${artists.length ? `<section class="section" aria-labelledby="vn-artists-h">
-      <div class="section-head"><h2 class="section-title" id="vn-artists-h">Playing here</h2></div>
-      <div class="artist-grid">${artists.slice(0, 4).map((a) => artistCard(a)).join("")}</div>
-    </section>` : ""}
 
     ${others.length ? `<section class="section" aria-labelledby="vn-others-h">
       <div class="section-head"><h2 class="section-title" id="vn-others-h">Other venues</h2></div>

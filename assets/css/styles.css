@@ -3088,3 +3088,29 @@ a.evl-name:hover { color: var(--coral); }
 .nx-menu a small { flex: none; font-variant-numeric: tabular-nums; }
 .nx-menu .nav-genres-all { margin-top: auto; padding-top: 0; border-radius: var(--r-sm); justify-content: flex-start; }
 .nx-col > a:nth-last-child(2) { margin-bottom: var(--s-2); }
+
+/* All venues: area chips, the photo says whose it is, and a compact row per venue on phones */
+.vns-areas { margin: calc(var(--s-5) * -1) 0 var(--s-6); }
+.vns-areas .chip span { margin-left: 6px; opacity: .6; font-variant-numeric: tabular-nums; }
+.vn-card[hidden] { display: none; }
+.vn-up { max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vn-count { margin: calc(var(--s-2) * -1) 0 0; font-size: var(--fs-sm); color: var(--muted); }
+.vn-card dd a { padding-block: 12px; margin-block: -12px; } /* a 44px tap target that keeps the line height */
+@media (max-width: 640px) {
+  .vns-page .ag-grid { gap: var(--s-3); }
+  .vn-card { display: grid; grid-template-columns: 96px minmax(0, 1fr); border-radius: var(--r); }
+  .vn-card .ag-media { aspect-ratio: auto; height: 100%; min-height: 112px; }
+  .vn-card .ag-media::after, .vn-card .vn-up { display: none; }
+  .vn-card .ag-body { padding: var(--s-3) var(--s-4); gap: 6px; }
+  .vn-card .ag-top { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .vn-card .ag-name { font-size: var(--fs-xl); }
+  .vn-card .vn-count { margin: 0; }
+  .vn-card .ag-facts { padding-top: 0; border-top: 0; }
+  .vn-card .ag-facts > div:not(:first-child), .vn-card .ag-actions { display: none; }
+  .vn-card .ag-facts > div { grid-template-columns: 40px minmax(0, 1fr); }
+}
+/* Venue page: the door note, and no lone card on the last row */
+.vn-door-note { margin: 0; flex-basis: 100%; order: 3; font-size: var(--fs-sm); color: var(--muted); }
+.vn-door .evv-door { order: 2; }
+.vn-area { color: var(--text); }
+@media (min-width: 1121px) { .vn-grid { grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); } }
