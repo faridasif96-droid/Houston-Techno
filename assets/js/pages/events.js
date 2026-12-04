@@ -45,6 +45,12 @@ HT.page((main) => {
     shown: Math.max(0, parseInt(qs("n"), 10) || 0),
   };
 
+  function heroWhy() {
+    if (!hero.artist) return "";
+    const r = D.rising && D.rising[hero.artist], show = r && r.reasons.find(([k]) => k === "show");
+    const f = AR[hero.artist].followers, n = f >= 1000 ? `${(f / 1000).toFixed(1).replace(/\.0$/, "")}k` : f;
+    return `<p class="ev-hero-why"><span class="ev-hero-dot" aria-hidden="true"></span>${show ? esc(show[1]) : `${n} people follow ${esc(AR[hero.artist].name)}`}</p>`;
+  }
   main.innerHTML = `
     <h1 class="sr-only">Events</h1>
     <section class="ev-hero"${filteredView() || st.sort !== "date" ? " hidden" : ""}>
@@ -52,6 +58,7 @@ HT.page((main) => {
       <div class="hero-copy">
         <span class="badge badge-solid">${soon.length && hero.artist ? "Big show soon" : "Coming up"}</span>
         <h2 class="ev-hero-h">${esc(heroTitle)}</h2>
+        ${heroWhy()}
         <p>${esc(heroWhen)} · ${HT.time(hero.start)} at ${esc(HT.venueName(hero.venue))}${D.venues[hero.venue] ? `, ${esc(D.venues[hero.venue].area)}` : ""}. ${esc((hero.about || "").split(/(?<=\.)\s/)[0])}</p>
         <div class="ev-hero-actions"><a class="btn btn-primary btn-lg" href="event.html?id=${hero.id}">${hero.price === 0 ? "Reserve a free spot" : `<span class="ev-cta-long">Get tickets · </span>${HT.money(hero.price)}<span class="ev-cta-short"> · Tickets</span>`}</a>${HT.heartBtn(hero.id, heroTitle)}</div>
       </div>
@@ -86,7 +93,9 @@ HT.page((main) => {
   const cols = () => { const g = grid.querySelector(".event-grid"); const n = g ? getComputedStyle(g).gridTemplateColumns.split(" ").filter(Boolean).length : 0; return n || (phone.matches ? 1 : Math.max(1, Math.floor((grid.clientWidth + 24) / (280 + 24)))); };
   const batch = () => (cols() > 1 ? cols() * 2 : 10);
   let grew = st.shown > 0; // only "Show more" (or a shared link that had it) puts n in the address
-  if (!st.shown) st.shown = batch();
+  // the first view is four rows (about two months); each Show more adds two
+  const first = () => (cols() > 1 ? cols() * 4 : 12);
+  if (!st.shown) st.shown = first();
 
   function filtered() {
     const list = all.filter((e) => {
@@ -116,7 +125,7 @@ HT.page((main) => {
     if (st.collection) p.set("collection", st.collection);
     if (st.from) { if (!st.openFrom) p.set("from", st.from); if (!st.openTo) p.set("to", st.to); if (st.label) p.set("label", st.label); }
     if (st.sort !== "date") p.set("sort", st.sort);
-    if (grew && st.shown > batch()) p.set("n", st.shown);
+    if (grew && st.shown > first()) p.set("n", st.shown);
     const q = p.toString();
     history.replaceState(null, "", `${location.pathname}${q ? `?${q}` : ""}${location.hash}`);
   }
@@ -170,10 +179,10 @@ HT.page((main) => {
     if (st.sort !== "date") return `<div class="event-grid">${items.map(card).join("")}</div>`;
     const groups = [];
     items.forEach((e) => { const k = groupOf(e), g = groups[groups.length - 1]; if (g && g.k === k) g.items.push(e); else groups.push({ k, items: [e] }); });
-    const total = (k) => lastList.filter((e) => groupOf(e) === k).length + (k === heroGroup ? 1 : 0);
-    return groups.map((g) => `<section class="ev-group" aria-label="${esc(g.k)}"><div class="ev-group-head"><h3>${esc(g.k)}</h3><span>${total(g.k)} show${total(g.k) === 1 ? "" : "s"}${g.k === heroGroup ? " · 1 above" : ""}</span></div><div class="event-grid">${g.items.map(card).join("")}</div></section>`).join("");
+    const total = (k) => lastList.filter((e) => groupOf(e) === k).length;
+    return groups.map((g) => `<section class="ev-group" aria-label="${esc(g.k)}"><div class="ev-group-head"><h3>${esc(g.k)}</h3><span>${total(g.k)} show${total(g.k) === 1 ? "" : "s"}</span></div><div class="event-grid">${g.items.map(card).join("")}</div></section>`).join("");
   }
-  let lastList = [], heroGroup = "";
+  let lastList = [];
   function draw() {
     const list = filtered(), n = cols();
     planGroups(list);
@@ -184,9 +193,6 @@ HT.page((main) => {
     lastList = list;
     { const h = main.querySelector(".ev-hero"); if (h) h.hidden = filteredView() || st.sort !== "date"; }
     const heroOut = !filteredView() && st.sort === "date" && HT.isUpcoming(hero) && HT.parseDate(hero.date).getTime() - t0 <= 45 * dayMs ? 1 : 0;
-    // the hero counts in the group its month ended up in below ("This month" when the week joined the month)
-    const hd = HT.parseDate(hero.date), twin = list.find((x) => { const d = HT.parseDate(x.date); return d.getMonth() === hd.getMonth() && d.getFullYear() === hd.getFullYear(); });
-    heroGroup = heroOut ? (twin ? groupOf(twin) : rawGroup(hero)) : "";
     meta.textContent = `${list.length + heroOut} event${list.length + heroOut === 1 ? "" : "s"}${st.from && st.label ? ` · ${st.label}` : ""}`;
     grid.innerHTML = list.length ? render(list.slice(0, shown)) : emptyState();
     grid.dataset.shown = shown;
@@ -219,7 +225,7 @@ HT.page((main) => {
   }
   const clearRange = () => { st.from = st.to = st.label = ""; st.openTo = st.openFrom = false; main.querySelector("[data-range-clear]")?.remove(); };
   // after a filter change, bring the top of the results back into view if the list was scrolled past
-  const changed = () => { grew = false; st.shown = batch(); draw(); const up = main.querySelector("#upcoming"); if (up.getBoundingClientRect().top < 0) up.scrollIntoView({ block: "start" }); };
+  const changed = () => { grew = false; st.shown = first(); draw(); const up = main.querySelector("#upcoming"); if (up.getBoundingClientRect().top < 0) up.scrollIntoView({ block: "start" }); };
 
   main.addEventListener("click", (e) => {
     const w = e.target.closest("[data-when]");
@@ -249,7 +255,7 @@ HT.page((main) => {
   });
   // the batch follows the column count when the window is resized
   let lastCols = 0;
-  new ResizeObserver(() => { const n = cols(); if (n !== lastCols) { lastCols = n; st.shown = Math.max(st.shown, batch()); draw(); } }).observe(grid);
+  new ResizeObserver(() => { const n = cols(); if (n !== lastCols) { lastCols = n; st.shown = Math.max(st.shown, grew ? batch() : first()); draw(); } }).observe(grid);
 
   // with Saved on, un-saving a show takes it off the list
   document.addEventListener("ht:wish", () => { if (st.saved) draw(); });
@@ -257,7 +263,7 @@ HT.page((main) => {
   draw();
   // the first batch was a guess before the grid existed: now measure it
   lastCols = cols();
-  if (!grew && st.shown !== batch()) { st.shown = batch(); draw(); }
+  if (!grew && st.shown !== first()) { st.shown = first(); draw(); }
   const nav = performance.getEntriesByType("navigation")[0];
   function filteredView() { return !!(st.collection || st.genre || st.from || st.free || st.saved || st.when !== "all"); }
   if ((filteredView() || location.hash === "#upcoming") && !(nav && nav.type === "back_forward")) setTimeout(() => main.querySelector("#upcoming").scrollIntoView(), 60);
