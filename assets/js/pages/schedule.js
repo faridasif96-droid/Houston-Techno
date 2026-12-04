@@ -31,6 +31,7 @@ HT.page((main) => {
   let focusDay = askDay;
   const want = askDay ? askDay.slice(0, 7) : HT.qs("m");
   let mi = Math.max(0, months.indexOf(months.includes(want) ? want : months[0]));
+  if (!askDay && !HT.qs("m") && (genre || mine)) { const hit = months.findIndex((m) => events().some((e) => e.date.startsWith(m))); if (hit > 0) mi = hit; }
   {
     const rawDay = HT.qs("day"), rawM = HT.qs("m"), okDay = askDay && HT.localISO(HT.parseDate(askDay)) === askDay;
     const here = () => fmt(`${months[mi]}-01`, { month: "long", year: "numeric" });
@@ -38,10 +39,12 @@ HT.page((main) => {
     if (rawDay && !okDay) note = `That date isn't valid, so here's ${here()}`;
     else if (okDay && askDay < HT.localISO()) note = `${fmt(askDay, { weekday: "short", month: "short", day: "numeric", year: "numeric" })} has passed, so here's ${here()}`;
     else if (okDay && !months.includes(want)) note = `No shows in ${fmt(`${want}-01`, { month: "long", year: "numeric" })} yet, so here's ${here()}`;
+    else if (okDay && genre && all.some((e) => e.date === askDay) && !events().some((e) => e.date === askDay)) note = `No ${HT.GE[genre].name} on ${fmt(askDay, { weekday: "short", month: "short", day: "numeric" })}`;
     else if (okDay && !all.some((e) => e.date === askDay)) note = `No shows on ${fmt(askDay, { weekday: "short", month: "short", day: "numeric" })}`;
     else if (!rawDay && rawM && /^\d{4}-\d{2}$/.test(rawM) && rawM < HT.localISO().slice(0, 7)) note = `${fmt(`${rawM}-01`, { month: "long", year: "numeric" })} has passed, so here's ${here()}`;
     else if (!rawDay && rawM && !months.includes(rawM)) note = /^\d{4}-\d{2}$/.test(rawM) ? `No shows in ${fmt(`${rawM}-01`, { month: "long", year: "numeric" })} yet, so here's ${here()}` : `That month isn't valid, so here's ${here()}`;
     if (note) setTimeout(() => HT.toast(note), 400);
+    if (rawDay && (!okDay || askDay < HT.localISO() || !months.includes(want))) { focusDay = ""; const p = new URLSearchParams(location.search); p.delete("day"); history.replaceState(null, "", p.toString() ? `?${p}` : location.pathname); }
   }
   const mLabel = (m, o) => fmt(`${m}-01`, o);
 

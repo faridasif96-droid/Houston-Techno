@@ -31,7 +31,7 @@ HT.page((main) => {
         <div class="hh-copy">
           <h1 id="hh-title">Find your <span class="coral">sound</span> in Houston's underground</h1>
           <p class="hh-lede">Discover rising artists and genres you haven't heard yet, and see who's playing next.</p>
-          <div class="hh-actions"><a class="btn btn-primary btn-lg hh-cta" href="events.html">Plan your next night out ${I.arrowR}</a><a class="hh-alt" href="artists.html">or meet the artists ${I.arrowR}</a></div>
+          <div class="hh-actions"><a class="btn btn-primary btn-lg hh-cta" href="events.html"><span>Plan <span class="hh-long">your next</span><span class="hh-short">a</span> night out</span>${I.arrowR}</a><a class="hh-alt" href="artists.html">or meet the artists ${I.arrowR}</a></div>
         </div>
         <aside class="upnext" aria-labelledby="un-title" aria-roledescription="carousel">
           <div class="upnext-head"><h2 id="un-title"><span class="live-dot"></span>Up next in Houston</h2><button type="button" class="un-pause" aria-pressed="false" aria-label="Pause the show rotation"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect class="p1" x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect class="p2" x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><path class="pl" d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg></button><a class="link-arrow" href="schedule.html">Calendar ${I.arrowR}</a></div>
@@ -153,9 +153,6 @@ HT.page((main) => {
     });
   });
   // the row scrolls on narrow screens; the fade at the edge goes once you reach the end
-  const gxRow = main.querySelector(".gx-row"), gxWrap = gxRow.parentElement;
-  const gxEdge = () => gxWrap.classList.toggle("at-end", gxRow.scrollLeft + gxRow.clientWidth >= gxRow.scrollWidth - 4);
-  gxRow.addEventListener("scroll", gxEdge, { passive: true }); new ResizeObserver(gxEdge).observe(gxRow); gxEdge();
 
   /* ---------- Coming up: agenda by season ---------- */
   const ag = main.querySelector(".ag"), agTabs = main.querySelector(".ag-tabs");

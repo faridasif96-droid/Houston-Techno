@@ -2,6 +2,7 @@ HT.page((main) => {
   const { esc, I, AR, GE, D, fmt, venueName, followBtn } = HT;
   const s = HT.state();
   const initials = () => s.profile.name.split(/\s+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "HT";
+  const mail = (m) => (m ? esc(m).replace("@", "@<wbr>") : "Add your details below");
   const tabs = [["profile", "Profile"], ["following", "Following"], ["settings", "Settings"]];
   // older links still land in the right place
   const OLD = { security: "settings", payments: "settings", support: "help" };
@@ -21,7 +22,7 @@ HT.page((main) => {
 
   main.innerHTML = `<div class="account">
     <aside class="acc-side">
-      <div class="acc-user"><div class="avatar" id="av" aria-hidden="true">${initials()}</div><div><strong id="un">${esc(s.profile.name) || "Your account"}</strong><span id="ue" title="${esc(s.profile.email)}">${esc(s.profile.email) || "Add your details below"}</span></div></div>
+      <div class="acc-user"><div class="avatar" id="av" aria-hidden="true">${initials()}</div><div><strong id="un">${esc(s.profile.name) || "Your account"}</strong><span id="ue" title="${esc(s.profile.email)}">${mail(s.profile.email)}</span></div></div>
       <div class="acc-nav" role="tablist" aria-orientation="vertical" aria-label="Account sections">${tabs.map(([k, l]) => `<button role="tab" id="tab-${k}" aria-controls="pane" data-tab="${k}">${l}</button>`).join("")}</div>
       <nav class="acc-links" aria-label="Your lists"><a href="orders.html">Tickets <span>${I.chevR}</span></a><a href="wishlist.html">Wishlist <span>${I.chevR}</span></a><a href="help.html">Help <span>${I.chevR}</span></a></nav>
     </aside>
@@ -61,7 +62,7 @@ HT.page((main) => {
       const genre = (g) => { const n = HT.upcomingEvents().filter((e) => e.genre === g.id).length; return `<li class="acc-f">
         <img src="${g.thumb}" alt="" loading="lazy">
         <div class="acc-f-txt"><a class="acc-f-link" href="genre.html?g=${g.id}">${esc(g.name)}</a><span>${n} upcoming show${n === 1 ? "" : "s"}</span></div>
-        <button class="ar-follow acc-fbtn" type="button" data-gfollow="${g.id}" aria-pressed="true"><span class="on">Following</span><span class="off">Follow</span><span class="sr-only"> ${esc(g.name)}</span></button></li>`; };
+        <button class="ar-follow acc-fbtn" type="button" data-gfollow="${g.id}" aria-pressed="true"><span class="on" aria-hidden="true">Following</span><span class="off" aria-hidden="true">Follow</span><span class="sr-only">Follow ${esc(g.name)}</span></button></li>`; };
       const block = (title, list, render, empty, suggest = "") => `<section class="acc-fblock" data-reveal><h2 class="acc-h2">${title} <span>${list.length}</span></h2>${list.length ? `<ul class="acc-flist">${list.map(render).join("")}</ul>` : `<p class="acc-empty"><span>${empty}</span></p>`}${list.length < 3 && suggest.includes("<li") ? `${list.length ? `<p class="acc-note acc-more">More to follow</p>` : ""}${suggest}` : ""}</section>`;
       return `${head("Following")}
         ${block("Artists", as, artist, `You don't follow any artists yet. A few to start with, or <a href="artists.html">see all artists</a>.`, `<ul class="acc-flist acc-suggest">${HT.D.artists.filter((a) => nextOf(a) && !follows().includes(a.id)).sort((a, b) => HT.sortByDate(nextOf(a), nextOf(b))).slice(0, 4).map(artist).join("")}</ul>`)}
@@ -79,11 +80,14 @@ HT.page((main) => {
       </div>`,
   };
 
-  function draw(focus) {
+  const shown = () => JSON.stringify([s.profile, s.prefs, s.follows, s.orders, s.wishlist]);
+  let lastShown = "";
+  function draw(focus, quiet) {
+    lastShown = shown();
     pane.innerHTML = views[cur]();
     tabBtns.forEach((b) => { const on = b.dataset.tab === cur; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
     pane.setAttribute("aria-labelledby", `tab-${cur}`);
-    pane.classList.remove("page-enter"); void pane.offsetWidth; pane.classList.add("page-enter");
+    if (!quiet) { pane.classList.remove("page-enter"); void pane.offsetWidth; pane.classList.add("page-enter"); }
     HT.reveal(pane);
     if (cur === "profile") bindProfile();
     if (cur === "settings") bindSettings();
@@ -98,7 +102,7 @@ HT.page((main) => {
   function placeLinks() {
     const nav = main.querySelector(".acc-nav"), links = main.querySelector(".acc-links");
     nav.setAttribute("aria-orientation", stacked.matches ? "horizontal" : "vertical");
-    if (stacked.matches) pane.after(links); else nav.before(links);
+    pane.after(links);
   }
   stacked.addEventListener("change", placeLinks);
   let pdraft = {}, erasing = false, inside = false;
@@ -143,7 +147,7 @@ HT.page((main) => {
       if (name === s.profile.name && email === s.profile.email && b === s.profile.bio) { pdraft = {}; keepDraft(); showDirty(); HT.toast("Nothing to save, your details are up to date"); return; }
       s.profile = { name, email, bio: b };
       HT.save();
-      main.querySelector("#un").textContent = name; main.querySelector("#ue").textContent = email; main.querySelector("#ue").title = email; main.querySelector("#av").textContent = initials();
+      main.querySelector("#un").textContent = name; main.querySelector("#ue").innerHTML = mail(email); main.querySelector("#ue").title = email; main.querySelector("#av").textContent = initials();
       pdraft = {}; keepDraft(); showDirty();
       HT.toast("Profile saved");
     });
@@ -165,6 +169,7 @@ HT.page((main) => {
         const clean = { ...st, orders, cart: st.cart.filter(okItem), wishlist: Array.isArray(st.wishlist) ? st.wishlist.filter((id) => HT.EV[id]) : [], follows: Array.isArray(st.follows) ? st.follows : [] };
         if (!clean.profile || typeof clean.profile !== "object") clean.profile = HT.state().profile;
         if (!clean.prefs || typeof clean.prefs !== "object") clean.prefs = HT.state().prefs;
+        HT.tidy(clean);
         const dropped = st.orders.length - orders.length;
         const held = (list) => list.filter((o) => o.status === "upcoming").reduce((a, o) => a + o.items.filter((i) => HT.EV[i.eventId] && HT.isUpcoming(HT.EV[i.eventId])).reduce((t, i) => t + i.qty, 0), 0);
         const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
@@ -174,11 +179,13 @@ HT.page((main) => {
         const cur = HT.state(), fp = clean.profile || {}, cp = cur.profile || {};
         const pastNow = HT.state().orders.filter((o) => o.status !== "upcoming").length, pastFile = clean.orders.filter((o) => o.status !== "upcoming").length;
         const fNow = (HT.state().follows || []).length, fFile = clean.follows.length;
-        const also = [pastFile < pastNow && plural(pastNow - pastFile, "past receipt"), fFile < fNow && plural(fNow - fFile, "follow")].filter(Boolean);
+        const cartNow = HT.state().cart.reduce((t, i) => t + i.qty, 0), cartFile = clean.cart.reduce((t, i) => t + i.qty, 0);
+        const also = [pastFile < pastNow && plural(pastNow - pastFile, "past receipt"), fFile < fNow && plural(fNow - fFile, "follow"), cartNow && cartFile !== cartNow && `the ${plural(cartNow, "ticket")} in your cart${cartFile ? ` (the file's cart has ${cartFile})` : ""}`].filter(Boolean);
+        const nl = !!(clean.prefs && clean.prefs.newsletter) !== !!(HT.state().prefs || {}).newsletter ? ` The Friday email turns ${clean.prefs.newsletter ? "on" : "off"}.` : "";
         const lose = also.length ? ` You'd also lose ${also.join(" and ")}.` : "";
         const nm = fp.name && fp.name !== cp.name, em = fp.email && fp.email !== cp.email;
         const who = nm && em ? ` Your name and email become ${fp.name}, ${fp.email}.` : nm ? ` Your name becomes ${fp.name}.` : em ? ` Your email becomes ${fp.email}.` : "";
-        HT.confirmDialog({ title: "Restore from this file?", body: body + lose + who + " You can undo this for a few seconds after.", ok: "Restore", danger: true }).then((yes) => {
+        HT.confirmDialog({ title: "Restore from this file?", body: body + lose + nl + who + " You can undo this for a few seconds after.", ok: "Restore", danger: true }).then((yes) => {
           if (!yes) return;
           try { sessionStorage.setItem("ht:pre-restore", localStorage.getItem("houston-techno:v1") || ""); localStorage.setItem("houston-techno:v1", JSON.stringify(clean)); sessionStorage.setItem("ht:restored", "1"); sessionStorage.removeItem("ht:profile-draft"); } catch (err) { HT.toast("This browser blocked saving, so nothing changed"); return; }
           location.reload();
@@ -214,7 +221,7 @@ HT.page((main) => {
     const t = e.target.closest("[data-tab]"); if (t) { cur = t.dataset.tab; draw(); return; }
     const p = e.target.closest("[data-pref]");
     if (p && p.dataset.pref === "newsletter" && !s.prefs.newsletter && !(s.prefs.newsletterEmail || s.profile.email)) { HT.toast("Add your email in Profile first, then turn this on"); return; }
-    if (p) { s.prefs[p.dataset.pref] = !s.prefs[p.dataset.pref]; HT.save(); p.setAttribute("aria-checked", s.prefs[p.dataset.pref]); const k = p.dataset.pref; HT.toast(s.prefs.newsletter ? "You're on the Friday list. This preview sends no email" : "Friday email turned off", { label: "Undo", onClick: () => { s.prefs[k] = !s.prefs[k]; HT.save(); const sw = pane.querySelector(`[data-pref="${k}"]`); sw?.setAttribute("aria-checked", s.prefs[k]); setTimeout(() => HT.toast(k === "newsletter" ? (s.prefs[k] ? "You'll get the Friday email" : "Friday email turned off") : "Setting put back"), 50); return sw; } }); return; }
+    if (p) { s.prefs[p.dataset.pref] = !s.prefs[p.dataset.pref]; HT.save(); p.setAttribute("aria-checked", s.prefs[p.dataset.pref]); const k = p.dataset.pref; HT.toast(s.prefs.newsletter ? HT.FRIDAY_ON : "Friday email turned off", { label: "Undo", onClick: () => { s.prefs[k] = !s.prefs[k]; HT.save(); const sw = pane.querySelector(`[data-pref="${k}"]`); sw?.setAttribute("aria-checked", s.prefs[k]); setTimeout(() => HT.toast(k === "newsletter" ? (s.prefs[k] ? HT.FRIDAY_ON : "Friday email turned off") : "Setting put back"), 50); return sw; } }); return; }
     const g = e.target.closest("[data-gfollow]");
     if (g) {
       const id = g.dataset.gfollow, on = !follows().includes(id);
@@ -240,9 +247,11 @@ HT.page((main) => {
     pane.querySelectorAll("[data-pref]").forEach((sw) => sw.setAttribute("aria-checked", !!s.prefs[sw.dataset.pref]));
     const nl = pane.querySelector("#nl-desc"), to = s.prefs.newsletterEmail || s.profile.email;
     if (nl) nl.textContent = `New shows every Friday${to ? `, to ${to}` : ". Add your email in Profile first"}.`;
-    if (!e.detail || !e.detail.remote || isDirty() || pane.contains(document.activeElement)) return;
-    main.querySelector("#un").textContent = s.profile.name || "Your account"; main.querySelector("#ue").textContent = s.profile.email || "Add your details below"; main.querySelector("#ue").title = s.profile.email || ""; main.querySelector("#av").textContent = initials();
-    draw();
+    if (!e.detail || !e.detail.remote || isDirty() || pane.contains(document.activeElement) || shown() === lastShown) return;
+    main.querySelector("#un").textContent = s.profile.name || "Your account"; main.querySelector("#ue").innerHTML = mail(s.profile.email); main.querySelector("#ue").title = s.profile.email || ""; main.querySelector("#av").textContent = initials();
+    draw(false, true);
   });
+  // SA15-05: a link or typed address to another tab opens that tab
+  window.addEventListener("hashchange", () => { let h = location.hash.slice(1); h = OLD[h] || h; if (h === "help") { location.replace("help.html"); return; } if (tabs.some(([k]) => k === h) && h !== cur) { cur = h; draw(); } });
   draw();
 });

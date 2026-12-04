@@ -20,6 +20,9 @@ HT.page((main) => {
   if (buyId && EV[buyId].price === 0) { location.replace(`event.html?id=${buyId}`); return; }
   // BF303: a buy-now link never goes past 10 per show (tickets you hold and tickets in your cart count)
   const room = buyId ? Math.max(0, 10 - HT.orders.heldFor(buyId) - HT.cart.held(buyId)) : 10;
+  // a message for after the reload (a failed or changed Buy now)
+  const note = (m) => { try { sessionStorage.setItem("ht:buy-note", m); } catch (err) { /* storage blocked */ } };
+  try { const m = sessionStorage.getItem("ht:buy-note"); if (m) { sessionStorage.removeItem("ht:buy-note"); setTimeout(() => HT.toast(m), 400); } } catch (err) { /* storage blocked */ }
   if (buyId && !room) {
     document.title = "Most per show — Houston Techno";
     main.innerHTML = `<div class="nf"><h1 class="page-title">You have 10 for this show</h1><p>${esc(EV[buyId].title)}, ${day(EV[buyId].date)}. 10 is the most per show, counting tickets you hold and tickets in your cart.</p><div class="nf-actions"><a class="btn btn-primary" href="orders.html#t-${buyId}">Your tickets</a>${HT.cart.count() ? `<a class="btn btn-ghost" href="cart.html">Go to your cart</a>` : ""}</div></div>`;
@@ -28,7 +31,7 @@ HT.page((main) => {
   const askedQty = Math.floor(+params.get("qty")) || 1;
   const linkId = buyId && asked && EV[buyId].artist && HT.AR[EV[buyId].artist].slug === String(asked).toLowerCase() ? String(asked).toLowerCase() : buyId;
   let capNote = askedQty > room; // the "set to 10" note is about the link, so it shows until the stepper is used
-  const express = buyId ? [{ eventId: buyId, tier: params.get("tier") === "vip" ? "vip" : "ga", qty: Math.max(1, Math.min(room, Math.floor(+params.get("qty")) || 1)) }] : null;
+  const express = buyId ? [{ eventId: buyId, tier: (params.get("tier") || "").toLowerCase() === "vip" ? "vip" : "ga", qty: Math.max(1, Math.min(room, Math.floor(+params.get("qty")) || 1)) }] : null;
   if (express) history.replaceState(history.state, "", `cart.html?buy=${linkId}&tier=${express[0].tier}&qty=${express[0].qty}`);
   let step = express || params.get("step") === "pay" ? "pay" : "cart";
   const setURL = (push) => { if (express) return; const url = step === "pay" ? "?step=pay" : location.pathname; if (push && step === "pay") history.pushState({ step }, "", url); else history.replaceState({ step }, "", url); };
@@ -55,7 +58,7 @@ HT.page((main) => {
     const t = totalsOf(lines), free = t.total === 0, paying = step === "pay";
     const editable = !paying && !express, expressQty = !!express;
     const unit = free ? "spot" : "ticket";
-    const heading = paying ? (free ? "Reserve" : "Checkout") : "Cart";
+    const heading = paying ? (free ? "Reserve" : "Review") : "Cart";
     document.title = `${heading} — Houston Techno`;
     if (express) document.querySelectorAll('a[href="cart.html"][aria-current]').forEach((a) => a.removeAttribute("aria-current"));
     const back = paying ? (express ? HT.backBtn(`event.html?id=${buyId}&tier=${express[0].tier}&qty=${express[0].qty}`, "Back to the show", "data-local") : HT.backBtn("cart.html", "Back to cart", "data-local data-cart-back")) : HT.backBtn("events.html");
@@ -77,12 +80,12 @@ HT.page((main) => {
           </div>`;
         }).join("")}</div>
       </div>
-      <div class="cart-dock"><div><strong>${free ? "Free" : money(t.total)}</strong><span>${mixLabel(lines, count, unit)}</span></div>${paying ? `<button type="submit" form="co" class="btn btn-primary">${free ? "Reserve" : "Place order"}</button>` : `<button type="button" class="btn btn-primary" data-go-pay>${free ? "Reserve" : "Checkout"}</button>`}</div>
+      <div class="cart-dock"><div><strong>${free ? "Free" : money(t.total)}</strong><span>${mixLabel(lines, count, unit)}</span></div>${paying ? `<button type="submit" form="co" class="btn btn-primary">${free ? "Reserve" : "Place order"}</button>` : `<button type="button" class="btn btn-primary" data-go-pay>${free ? "Reserve" : "Review"}</button>`}</div>
       <section class="summary" id="summary" aria-labelledby="sum-h">
         ${!paying ? `
         <h2 id="sum-h">Order summary</h2>
         ${summaryRows(t)}
-        <button type="button" class="btn btn-primary btn-lg btn-block" id="go-pay" data-go-pay>${free ? "Continue to reserve" : "Continue to checkout"}</button>
+        <button type="button" class="btn btn-primary btn-lg btn-block" id="go-pay" data-go-pay>${free ? "Continue to reserve" : "Continue to review"}</button>
         ${free ? "" : `<p class="sum-note">Refunds if a show is cancelled or moved. <a href="help.html#refunds">How refunds work</a></p>`}` : `
         <h2 id="sum-h">${free ? (count === 1 ? "Your spot" : "Your spots") : "Order summary"}</h2>
         <form class="co-form" id="co" novalidate>
@@ -124,9 +127,12 @@ HT.page((main) => {
         const id = HT.orders.place(lines, { fromCart: !express, strict: true });
         if (id) { location.href = `confirmation.html?order=${id}`; return; }
         // BF5-11: a buy-now that no longer fits goes back through the limit check; the cart redraws with what's real
-        if (express) { const left = Math.max(0, 10 - HT.orders.heldFor(buyId) - HT.cart.held(buyId)); location.replace(`cart.html?buy=${buyId}&tier=${express[0].tier}&qty=${left || 1}`); return; }
+        if (express) { const hold = HT.orders.heldFor(buyId), left = Math.max(0, 10 - hold - HT.cart.held(buyId)); note(left ? `Nothing was charged. You now hold ${hold} for ${EV[buyId].title}, so ${left} more fit${left === 1 ? "s" : ""}` : `Nothing was charged. You already have 10 for ${EV[buyId].title}`); location.replace(`cart.html?buy=${buyId}&tier=${express[0].tier}&qty=${left || 1}`); return; }
         const over = [...new Set(lines.map((l) => l.eventId))].filter((id) => HT.orders.heldFor(id) + lines.filter((l) => l.eventId === id).reduce((t, l) => t + l.qty, 0) > 10).map((id) => EV[id].title);
-        placing = false; draw(); HT.toast(`Nothing was charged. ${over.length ? `${over.join(" and ")} went past 10 per show` : "Some tickets went past 10 per show"}, so check your cart and try again.`);
+        document.querySelectorAll(".toast").forEach((t) => { if (t.dataset.msg === "Placing your order…") t.remove(); });
+        placing = false; step = "cart"; setURL(); draw();
+        { const bad = [...main.querySelectorAll(".cart-item")].find((c) => over.includes(c.querySelector("h3")?.textContent)); bad?.classList.add("is-over"); (bad?.querySelector(".qty .minus") || main.querySelector("h1"))?.focus(); }
+        HT.toast(`Nothing was charged. ${over.length ? `${over.join(" and ")} went past 10 per show` : "Some tickets went past 10 per show"}, so check your cart and try again.`);
       }, 600);
     });
   }
@@ -197,6 +203,7 @@ HT.page((main) => {
   document.addEventListener("ht:change", (e) => {
     const now = JSON.stringify(HT.state().cart);
     if (placing) return;
+    if (express && e.detail && e.detail.remote) { const left = Math.max(0, 10 - HT.orders.heldFor(buyId) - HT.cart.held(buyId)); if (left !== room) { note(`Changed in another tab: ${left ? `you can buy ${left} more for ${EV[buyId].title}` : `you have 10 for ${EV[buyId].title}`}`); location.replace(`cart.html?buy=${linkId}&tier=${express[0].tier}&qty=${Math.max(1, Math.min(express[0].qty, left))}`); } return; }
     if (!e.detail || !e.detail.remote || express) { seen = now; return; }
     if (now === seen) return; // another tab saved something else: nothing to redraw
     seen = now;

@@ -40,9 +40,21 @@
   let state;
   try { state = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch (e) { state = fresh(); }
   state = { ...fresh(), ...(state && typeof state === "object" ? state : {}) };
-  { const f0 = fresh(); for (const k of Object.keys(f0)) if (Array.isArray(f0[k]) !== Array.isArray(state[k]) || typeof state[k] !== typeof f0[k] || state[k] === null) state[k] = f0[k]; }
-  state.orders = state.orders.filter((o) => o && typeof o.id === "string" && Array.isArray(o.items) && o.items.length && o.items.every((i) => i && typeof i.eventId === "string" && Number.isFinite(i.qty) && i.qty >= 0));
-  state.cart = state.cart.filter((i) => i && typeof i.eventId === "string" && Number.isFinite(i.qty) && i.qty > 0);
+  // every saved record goes through one check: wrong shapes fall back to safe values instead of breaking a page
+  function tidy(st) {
+    const f0 = fresh(); for (const k of Object.keys(f0)) if (Array.isArray(f0[k]) !== Array.isArray(st[k]) || typeof st[k] !== typeof f0[k] || st[k] === null) st[k] = f0[k];
+    st.orders = st.orders.filter((o) => o && typeof o.id === "string" && Array.isArray(o.items) && o.items.length && o.items.every((i) => i && typeof i.eventId === "string" && Number.isFinite(i.qty) && i.qty >= 0));
+    st.cart = st.cart.filter((i) => i && typeof i.eventId === "string" && Number.isFinite(i.qty) && i.qty > 0);
+    const str = (x) => (typeof x === "string" ? x : "");
+    st.profile = { name: str(st.profile.name), email: str(st.profile.email), bio: str(st.profile.bio) };
+    st.prefs = Object.fromEntries(Object.entries(st.prefs).filter(([, v]) => typeof v === "boolean" || typeof v === "string"));
+    if ("newsletter" in st.prefs) st.prefs.newsletter = st.prefs.newsletter === true;
+    st.recent = st.recent.filter((x) => typeof x === "string").slice(0, 8);
+    st.wishlist = st.wishlist.filter((x) => typeof x === "string");
+    st.follows = [...new Set(st.follows.filter((x) => typeof x === "string" && (D.artists.some((a) => a.id === x) || D.genres.some((g) => g.id === x))))];
+    return st;
+  }
+  tidy(state);
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* private mode */ } document.dispatchEvent(new CustomEvent("ht:change")); };
 
   /* ---------------- Lookups + formatting ---------------- */
@@ -138,7 +150,7 @@
       state.orders.unshift({ id, items: JSON.parse(JSON.stringify(items.map(({ eventId, qty, tier }) => ({ eventId, qty, tier })))), status: "upcoming", placed: localISO(), total: Math.round(total * 100) / 100 });
       if (fromCart) {
         if (!lines) state.cart = [];
-        else items.forEach((l) => { const i = state.cart.findIndex((c) => c.eventId === l.eventId && c.tier === l.tier); if (i > -1) state.cart.splice(i, 1); });
+        else items.forEach((l) => { const i = state.cart.findIndex((c) => c.eventId === l.eventId && c.tier === l.tier); if (i < 0) return; state.cart[i].qty -= l.qty; if (state.cart[i].qty <= 0) state.cart.splice(i, 1); });
       }
       save();
       try { sessionStorage.setItem("ht:just-placed", id); } catch (e) { /* storage blocked */ }
@@ -191,11 +203,14 @@
     if (!wrap) { wrap = document.createElement("div"); wrap.className = "toast-wrap"; wrap.setAttribute("role", "status"); wrap.setAttribute("aria-live", "polite"); document.body.appendChild(wrap); }
     return wrap;
   }
+  const FRIDAY_ON = "You're on the Friday list. This preview sends no email";
   let liveUndo = null; // the newest Undo still on screen
   document.addEventListener("keydown", (e) => {
     if (!liveUndo || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z" || e.shiftKey) return;
     if (!document.contains(liveUndo.toast) || liveUndo.toast.classList.contains("out")) { liveUndo = null; return; }
-    if (e.target.closest && e.target.closest("input, textarea, [contenteditable]") && (e.target.value || e.target.isContentEditable)) return; // a field with text keeps its own undo
+    if (document.querySelector(".dialog-backdrop")) return; // a dialog is in charge
+    const field = e.target.closest && e.target.closest("input, textarea, [contenteditable]");
+    if (field && (e.target.value || e.target.isContentEditable || field !== liveUndo.field || field.value !== liveUndo.fieldVal)) return; // a field the visitor has typed in keeps its own undo
     e.preventDefault(); liveUndo();
   });
   // F6 moves between the newest message with an action (Undo) and the player, from anywhere
@@ -231,7 +246,7 @@
     };
     act.toast = t;
     if (link && link.onClick) t.querySelector("button").addEventListener("click", act);
-    if (undo) { liveUndo = act; t.addEventListener("animationend", () => { if (t.classList.contains("out") && liveUndo === act) liveUndo = null; }); }
+    if (undo) { liveUndo = act; act.field = document.activeElement; act.fieldVal = document.activeElement && document.activeElement.value; t.addEventListener("animationend", () => { if (t.classList.contains("out") && liveUndo === act) liveUndo = null; }); }
     // an action (Undo) stays 10 seconds, and waits while it's hovered or focused
     const life = link && link.onClick ? 10000 : 3200;
     let timer = setTimeout(out, life);
@@ -265,6 +280,7 @@
     });
   }
   // release the spots for a free show: confirm, then an Undo; after() redraws the page
+  const mergeBack = (before) => { const prev = JSON.parse(before), ids = new Set(prev.map((o) => o.id)); return [...state.orders.filter((o) => !ids.has(o.id) && !o.released), ...prev]; };
   function releaseSpots(id, after, opts = {}) {
     const ev = EV[id], mine = opts.orderId && state.orders.find((o) => o.id === opts.orderId);
     const n = mine ? mine.items.filter((i) => i.eventId === id).reduce((s, i) => s + i.qty, 0) : orders.heldFor(id);
@@ -279,7 +295,7 @@
       after && after();
       const refocus = () => { if (document.activeElement === document.body || !document.activeElement) (opts.focus && opts.focus() || $("#main"))?.focus({ preventScroll: true }); };
       refocus(); requestAnimationFrame(refocus);
-      toast(msg, { label: "Undo", onClick: () => { state.orders = JSON.parse(before); save(); after && after(); return opts.focus && opts.focus(); } });
+      toast(msg, { label: "Undo", onClick: () => { state.orders = mergeBack(before); save(); after && after(); return opts.focus && opts.focus(); } });
       return true;
     });
   }
@@ -314,9 +330,9 @@
       <div class="media"><img src="${e.img}" alt="" loading="lazy"><span class="badge">${esc(e.artist ? AR[e.artist].tag : g.name)}</span>${heartBtn(e.id, e.title)}</div>
       <div class="body">
         <div class="row"><${opts.h || "h3"}><a class="card-link" href="event.html?id=${e.id}">${esc(e.title)}</a></${opts.h || "h3"}><span class="date">${(opts.rel && relDay(e.date)) || `${fmt(e.date, { weekday: "short" })}, ${fmtShort(e.date)}`}</span></div>
-        ${opts.venue ? `<p class="desc" style="-webkit-line-clamp:1"><span class="card-time">${time(e.start)}</span> · ${esc(venueName(e.venue))}${e.artist && e.subtitle ? ` · ${esc(e.subtitle)}` : ""}</p>` : `<p class="desc">${esc(e.blurb)}</p>`}
+        ${opts.venue ? `<p class="desc desc-1"><span class="card-time">${time(e.start)}</span> · ${esc(venueName(e.venue))}${e.artist && e.subtitle ? ` · ${esc(e.subtitle)}` : ""}</p>` : `<p class="desc">${esc(e.blurb)}</p>`}
         ${opts.quiet ? `<div class="foot">${held ? `<span class="going">You're going · ${held} ${unit}${held === 1 ? "" : "s"}</span>` : `<span class="price">${e.price === 0 ? "Free" : money(e.price)}</span>`}<span class="card-go" aria-hidden="true">${I.arrowR}</span></div>` : ""}
-        ${opts.buy && !isUpcoming(e) ? `<div class="foot"><span class="price muted">Ended</span></div>` : opts.buy ? (opts.going ? `<div class="foot"><span class="going">You're going · ${opts.going} ${unit}${opts.going === 1 ? "" : "s"}</span><a class="btn btn-ghost btn-sm" href="orders.html#t-${e.id}">Your ${unit}${opts.going === 1 ? "" : "s"}<span class="sr-only"> for ${esc(e.title)}</span></a></div>` : `<div class="foot"><span class="price">${e.price === 0 ? "Free" : money(e.price)}</span><a class="btn btn-ghost btn-sm" href="event.html?id=${e.id}">${e.price === 0 ? "Reserve" : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></a></div>`) : ""}
+        ${opts.buy && !isUpcoming(e) ? `<div class="foot"><span class="price muted">Ended</span></div>` : opts.buy ? (opts.going ? `<div class="foot"><span class="going"><span class="g-long">You're going · ${opts.going} ${unit}${opts.going === 1 ? "" : "s"}</span><span class="g-short" aria-hidden="true">Going · ${opts.going}</span></span><a class="btn btn-ghost btn-sm" href="orders.html#t-${e.id}">Your ${unit}${opts.going === 1 ? "" : "s"}<span class="sr-only"> for ${esc(e.title)}</span></a></div>` : `<div class="foot"><span class="price">${e.price === 0 ? "Free" : money(e.price)}</span><a class="btn btn-ghost btn-sm" href="event.html?id=${e.id}">${e.price === 0 ? "Reserve" : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></a></div>`) : ""}
       </div>
     </article>`;
   }
@@ -338,7 +354,7 @@
       <div class="media"><img src="${e.img}" alt=""></div>
       <div class="tb">
         <span class="k">${fmt(e.date, { weekday: "long", month: "long", day: "numeric" })} · ${time(e.start)}</span>
-        <${opts.h || "h3"} class="nm">${esc(e.title)}</${opts.h || "h3"}>
+        <p class="nm">${esc(e.title)}</p>
         <div class="grid">
           <div><span class="label">Venue</span><strong>${esc(venueName(e.venue))}</strong></div>
           <div><span class="label">${e.price === 0 ? "Spots" : "Tickets"}</span><strong>${(it.tiers || [it]).map((x) => `${x.qty} × ${(it.tiers || []).length > 1 ? tierShort(e, x.tier) : seatOf(e, x.tier)}`).join(" · ")}</strong></div>
@@ -521,7 +537,7 @@
   function artistCard(a, opts = {}) {
     return `<article class="artist-card">
       <div class="media"><img src="${a.img}" alt="" loading="lazy">${followBtn(a, "ar-follow-sm")}</div>
-      <div class="body">${opts.isNew ? '<span class="badge badge-solid" style="align-self:flex-start">New</span>' : ""}
+      <div class="body">${opts.isNew ? '<span class="badge badge-solid self-start">New</span>' : ""}
         <h3><a class="card-link" href="event.html?id=${a.id}">${esc(a.name)}</a></h3>
         <div class="meta"><span class="g">${esc(a.tag)}</span><span class="f">${opts.about ? `${a.followers >= 1000 ? `${(a.followers / 1000).toFixed(1).replace(/\.0$/, "")}k` : a.followers} followers` : EV[a.id] && isUpcoming(EV[a.id]) ? `${fmt(EV[a.id].date, { weekday: "short", month: "short", day: "numeric" })} · ${esc(venueName(EV[a.id].venue))}` : "No show announced"}</span></div>
       </div></article>`;
@@ -631,7 +647,7 @@
       if (!isEmail(input.value)) { err.textContent = emailError(input.value); input.setAttribute("aria-invalid", "true"); input.focus(); return; }
       state.prefs = { ...(state.prefs || {}), newsletter: true, newsletterEmail: input.value.trim() }; shown = true; save();
       slot.innerHTML = newsBlock(true); const done = slot.firstElementChild; done.tabIndex = -1; done.focus();
-      toast("You're signed up for the Friday email");
+      toast(FRIDAY_ON);
     });
     slot.addEventListener("input", (e) => { if (!e.target.matches("[data-news] input")) return; e.target.removeAttribute("aria-invalid"); slot.querySelector(".ft-news-err").textContent = ""; });
     // the switch in Settings (or an Undo) changes it: the footer follows, either way
@@ -689,7 +705,7 @@
   // Search: every word must start a word somewhere ("house" doesn't match "Warehouse"),
   // "&" and "and" are the same, genre nicknames work, and dates, weekdays and "free" match too.
   const norm = (v) => String(v).toLowerCase().replace(/&/g, " and ").replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
-  const ALIASES = [[/\br15\b/g, "r 15"], [/\b(dnb|d n b|d and b|drum n bass|drum and base|drum bass)\b/g, "drum and bass"], [/\bmelodic\b(?! techno)/g, "melodic techno"]];
+  const ALIASES = [[/\br15\b/g, "r 15"], [/\b(dnb|d n b|d and b|drum n bass|drum and base|drum bass)\b/g, "drum and bass"], [/\bmelodic\b(?! techno)/g, "melodic techno"], [/\bst\b/g, "saint"]];
   const searchTerms = (q) => { let n = norm(q); ALIASES.forEach(([re, to]) => (n = n.replace(re, to))); return n ? n.split(" ") : []; };
   // score a set of [text, weight] fields; 0 unless every word matches somewhere
   function scoreOf(terms, fields, name) {
@@ -698,7 +714,8 @@
     let total = 0;
     for (const t of terms) {
       let best = 0;
-      for (const [ws, w] of words) if (w > best && ws.some((x) => x.startsWith(t) && !(x === "houston" && t.length < 6))) best = w;
+      const hit = (u) => { for (const [ws, w] of words) if (w > best && ws.some((x) => x.startsWith(u) && !(x === "houston" && u.length < 6))) best = w; };
+      hit(t); if (!best && t.length > 3 && t.endsWith("s")) hit(t.slice(0, -1));
       if (!best) return 0;
       total += best;
     }
@@ -708,8 +725,8 @@
   // Help answers, so a search for "refund" or "age" lands on the answer
   const HELP = [
     ["tickets", "Your tickets", "ticket tickets barcode door scan print phone where"],
-    ["door", "At the door", "age id 18 21 doors door time bag bags entry rules arrive"],
-    ["transfer", "Sending a ticket to a friend", "transfer send friend give share ticket"],
+    ["door", "At the door", "age id 18 21 under doors door time bag bags entry rules arrive parking park"],
+    ["transfer", "Going with friends", "friend friends group together arrive transfer send"],
     ["lost-phone", "Lost or dead phone", "lost phone dead battery stolen ticket door"],
     ["fees", "Fees", "fee fees booking charge price cost total vip lounge tier ticket types general admission ga"],
     ["refunds", "Refunds and changes", "refund refunds money back cancel cancelled moved change postponed"],
@@ -742,13 +759,27 @@
   const MO_RE = "(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*";
   const YR_RE = "(?:[ /](20\\d\\d|'?\\d\\d))?";
   const TIME_WORDS = [
-    [/\btonight\b/, () => labelled([0, 0], "tonight")], [/\btomorrow\b/, () => labelled([1, 1], "tomorrow")],
+    [/\b(tonight|today)\b/, (m) => labelled([0, 0], m[1])], [/\btomorrow\b/, () => labelled([1, 1], "tomorrow")],
+    [/\bthis month\b/, () => labelled([0, dayN(new Date(today.getFullYear(), today.getMonth() + 1, 0))], "this month")],
+    [/\bnext month\b/, () => { const f = new Date(today.getFullYear(), today.getMonth() + 1, 1), l = new Date(today.getFullYear(), today.getMonth() + 2, 0); return labelled([dayN(f), dayN(l)], `in ${MONTHS[f.getMonth()][0].toUpperCase() + MONTHS[f.getMonth()].slice(1)} ${f.getFullYear()}`); }],
+    // the home page's seasons: Winter is Dec to Feb, and belongs to the year it ends in
+    [/\b(?:this |next )?(winter|spring|summer|fall|autumn)(?: (20\d\d))?\b/, (m) => {
+      const name = m[1] === "autumn" ? "fall" : m[1], start = { winter: 11, spring: 2, summer: 5, fall: 8 }[name];
+      const span = (y) => { const f = new Date(name === "winter" ? y - 1 : y, start, 1); return [f, new Date(f.getFullYear(), f.getMonth() + 3, 0)]; };
+      let y = m[2] ? +m[2] : today.getFullYear(); let [f, l] = span(y);
+      if (!m[2] && l < today) [f, l] = span(++y);
+      const nm = name[0].toUpperCase() + name.slice(1), lab = `${nm} ${y}`;
+      if (l < today) return { bad: `${lab} has passed`, past: true };
+      return labelled([Math.max(0, dayN(f)), dayN(l)], `in ${lab}`);
+    }],
+    [/\bweekend after next\b/, () => { const wd = today.getDay(), a = (wd === 6 ? -1 : wd === 0 ? -2 : 5 - wd) + 14; return labelled([a, a + 2], "the weekend after next"); }],
+    [/\b(?:mid ?week|week ?nights?)\b/, () => Object.assign(labelled([0, 55], "midweek (Mon–Thu) in the next 8 weeks"), { days: [1, 2, 3, 4] })],
     [/\bnext weekend\b/, () => { const wd = today.getDay(), a = (wd === 6 ? -1 : wd === 0 ? -2 : 5 - wd) + 7; return labelled([a, a + 2], "next weekend"); }],
-    [/\b(this )?weekend\b/, () => { const wd = today.getDay(), a = wd === 6 ? -1 : wd === 0 ? -2 : 5 - wd; return labelled([Math.max(0, a), a + 2], "this weekend"); }],
+    [/\b(this )?weekends?\b/, () => { const wd = today.getDay(), a = wd === 6 ? -1 : wd === 0 ? -2 : 5 - wd; return labelled([Math.max(0, a), a + 2], "this weekend"); }],
     [/\bnext week\b/, () => { const toMon = ((8 - today.getDay()) % 7) || 7; return labelled([toMon, toMon + 6], "next week"); }],
     [/\bthis week\b/, () => labelled([0, 6 - ((today.getDay() + 6) % 7)], "this week")],
     // "this friday", "next saturday", "friday night" (a bare "friday" still means every Friday)
-    [/\b(this|next|on) (sun|mon|tue|wed|thu|fri|sat)[a-z]*(?: night)?\b|\b(sun|mon|tue|wed|thu|fri|sat)[a-z]* night\b/, (m) => {
+    [/\b(this|next|on) (sun(?:day)?|mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs(?:day)?)?|fri(?:day)?|sat(?:urday)?)(?! (?:the )?\d)(?: night)?\b|\b(sun(?:day)?|mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs(?:day)?)?|fri(?:day)?|sat(?:urday)?) night\b/, (m) => {
       const want = DAYS.findIndex((d) => d.startsWith(m[2] || m[3])); let n = (want - today.getDay() + 7) % 7;
       if (m[1] === "next") n += n === 0 ? 7 : today.getDay() < want ? 7 : 0;
       return labelled([n, n], `on ${fmt(localISO(new Date(today.getTime() + n * 864e5)), { weekday: "short", month: "short", day: "numeric" })}`);
@@ -760,9 +791,18 @@
       return oneDate(MO.indexOf(m[1] || m[4]), +(m[2] || m[3]), yearOf(m[5]), m[0]);
     }],
     [/\b(\d{1,2})\/(\d{1,2})(?:\/(20\d\d|\d\d))?\b/, (m) => {
+      if (!+m[1] || !+m[2]) return null; // "2.0" is a version number, not a date
       let mo = +m[1] - 1, day = +m[2];
       if (+m[1] > 12 && +m[2] <= 12) { mo = +m[2] - 1; day = +m[1]; } // 25/12 is the 25th of December
       return oneDate(mo, day, yearOf(m[3]), m[0]);
+    }],
+    [/\b(?:(sun|mon|tue|wed|thu|fri|sat)[a-z]* (?:the )?(\d{1,2})(?:st|nd|rd|th)?|(?:the )?(\d{1,2})(?:st|nd|rd|th))\b/, (m) => {
+      const day = +(m[2] || m[3]), want = m[1] ? DAYS.findIndex((x) => x.startsWith(m[1])) : -1;
+      if (day < 1 || day > 31) return { bad: `${m[0]} isn't a date` };
+      let d = null;
+      for (let k = 0; k < 28 && !d; k++) { const c = new Date(today.getFullYear(), today.getMonth() + k, day); if (c.getDate() === day && c >= today && (want < 0 || c.getDay() === want)) d = c; }
+      if (!d) return { bad: `No ${DAYS[want] || "day"} the ${ord(day)} soon` };
+      const n = dayN(d); return labelled([n, n], `on ${fmt(localISO(d), { weekday: "short", month: "short", day: "numeric" })}`);
     }],
     // a month on its own, with or without a year: "december", "jan 2027"
     [new RegExp(`\\b(${MONTHS.join("|")}|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)(?: (20\\d\\d))?\\b`), (m) => {
@@ -779,11 +819,16 @@
       return labelled([Math.max(0, dayN(new Date(y, 0, 1))), dayN(last)], `in ${y}`);
     }],
   ];
+  const FILLER = new Set(["show", "shows", "event", "events", "party", "parties", "gig", "gigs", "music", "in", "on", "near", "me", "houston", "whats", "what", "is", "for", "any", "find", "edm", "electronic", "club", "clubs", "concert", "concerts", "happening", "going"]);
   function searchAll(q) {
     // dates are read before the rest is normalised, so "12/25" keeps its slash
     let range = null, rest = String(q).toLowerCase().replace(/&/g, " and ").replace(/(\d)[.-](?=\d)/g, "$1/").replace(/['’](?=\d\d\b)/g, "").replace(/['’]/g, "").replace(/[^a-z0-9/]+/g, " ").trim();
     const yr = (y) => (y ? `/${y}` : "");
-    rest = rest.replace(/\b(?:christmas|xmas) eve(?: (20\d\d))?\b/, (_, y) => "12/24" + yr(y)).replace(/\b(?:christmas|xmas)(?: day)?(?: (20\d\d))?\b/, (_, y) => "12/25" + yr(y)).replace(/\b(?:nye|new years eve|new year s eve)(?: (20\d\d))?\b/, (_, y) => "12/31" + yr(y)).replace(/\bnew years?(?: day)?(?: (20\d\d))?\b/, (_, y) => "1/1" + yr(y)).replace(/\bhalloween(?: (20\d\d))?\b/, (_, y) => "10/31" + yr(y));
+    rest = rest.replace(/\b(?:christmas|xmas) eve(?: (20\d\d))?\b/, (_, y) => "12/24" + yr(y)).replace(/\b(?:christmas|xmas)(?: day)?(?: (20\d\d))?\b/, (_, y) => "12/25" + yr(y)).replace(/\b(?:nye|new years eve|new year s eve)(?: (20\d\d))?\b/, (_, y) => "12/31" + yr(y)).replace(/\bnew years?(?: day)?(?: (20\d\d))?\b/, (_, y) => "1/1" + yr(y)).replace(/\bhalloween(?: (20\d\d))?\b/, (_, y) => "10/31" + yr(y)).replace(/\bvalentines?(?: day)?(?: (20\d\d))?\b/, (_, y) => "2/14" + yr(y)).replace(/\b(?:july 4th|independence day)(?: (20\d\d))?\b/, (_, y) => "7/4" + yr(y));
+    // holidays that move: the nth (or last, n = -1) weekday of a month, this year's or next
+    const nth = (mo, wd, n, y0) => { const pick = (y) => { if (n > 0) { const d = new Date(y, mo, 1); d.setDate(1 + ((wd - d.getDay() + 7) % 7) + (n - 1) * 7); return d; } const d = new Date(y, mo + 1, 0); d.setDate(d.getDate() - ((d.getDay() - wd + 7) % 7)); return d; };
+      let d = pick(y0 ? +y0 : today.getFullYear()); if (!y0 && dayN(d) < -30) d = pick(today.getFullYear() + 1); return `${mo + 1}/${d.getDate()}/${d.getFullYear()}`; };
+    rest = rest.replace(/\bthanksgiving(?: day)?(?: (20\d\d))?\b/, (_, y) => nth(10, 4, 4, y)).replace(/\bmemorial day(?: (20\d\d))?\b/, (_, y) => nth(4, 1, -1, y)).replace(/\blabou?r day(?: (20\d\d))?\b/, (_, y) => nth(8, 1, 1, y));
     let when = "", badDate = "", badPast = false;
     for (const [re, fn] of TIME_WORDS) { const m = rest.match(re); if (m) { range = fn(m); if (range && range.bad) { badDate = range.bad; badPast = !!range.past; range = null; rest = rest.replace(re, " ").trim(); break; } if (!range) continue; when = m[0]; rest = rest.replace(re, " ").trim(); break; } }
     if (range || badDate) rest = rest.replace(/\b(night|nights|evening|nite)\b/g, " ").trim();
@@ -791,8 +836,11 @@
     rest = norm(rest);
     if (folded) { const others = rest.replace(new RegExp(`\\b${folded}\\b`, "g"), " ").replace(/\s+/g, " ").trim(); rest = others || (folded === "acid" ? "drum and bass" : "melodic techno"); }
     let terms = searchTerms(rest);
+    const typedSome = terms.length > 0;
+    terms = terms.filter((w) => !FILLER.has(w));
     if (terms.every((w) => ["and", "the", "of", "a", "at"].includes(w))) terms = [];
-    const inRange = (e) => { if (!range) return true; const n = Math.round((parseDate(e.date) - today) / 864e5); return n >= range[0] && n <= range[1]; };
+    const inRange = (e) => { if (!range) return true; const n = Math.round((parseDate(e.date) - today) / 864e5); return n >= range[0] && n <= range[1] && (!range.days || range.days.includes(parseDate(e.date).getDay())); };
+    if (!terms.length && !range && !badDate && typedSome && searchTerms(rest).every((w) => FILLER.has(w) || ["and", "the", "of", "a", "at"].includes(w))) return { events: upcomingEvents().map((e) => ({ ...e, _score: 1 })), artists: [], genres: [], venues: [], help: [], terms: [], when: "", range: null, all: true };
     if (!terms.length && range) {
       const events = upcomingEvents().filter(inRange).map((e) => ({ ...e, _score: 1 }));
       return { events, artists: [], genres: [], venues: [], terms: [], when, range };
@@ -807,7 +855,8 @@
         [`${fmt(e.date, { month: "long" })} ${fmt(e.date, { weekday: "long" })}`, 2], [e.price === 0 ? "free" : "", 3]];
     }, (e) => e.title, sortByDate).filter(inRange);
     const onlyVenue = (e) => { const v = D.venues[e.venue] || {}; return scoreOf(terms, [[e.title, 5], [e.artist ? (AR[e.artist].aka || []).join(" ") : "", 4], [e.subtitle || "", 4], [GE[e.genre].name, 3], [e.artist ? AR[e.artist].tag : "", 3], [family(e.genre), 2]], e.title) === 0 && !!v.name; };
-    events.sort((x, y) => y._exact - x._exact || onlyVenue(x) - onlyVenue(y) || sortByDate(x, y));
+    const foldTo = folded && genreId(folded);
+    events.sort((x, y) => y._exact - x._exact || (foldTo ? (y.genre === foldTo) - (x.genre === foldTo) : 0) || onlyVenue(x) - onlyVenue(y) || sortByDate(x, y));
     const artists = rank(D.artists.map((x) => ({ ...x })), (x) => [[x.name, 5], [(x.aka || []).join(" "), 4], [x.tag, 3], [GE[x.genre].name, 2], [family(x.genre), 2]], (x) => x.name, (x, y) => y.followers - x.followers);
     const genres = rank(D.genres.map((x) => ({ ...x })), (g) => [[g.name, 5], [family(g.id), 3]], (g) => g.name, () => 0);
     const venues = rank(Object.entries(D.venues).map(([id, v]) => ({ id, ...v })), (v) => [[v.name, 5], [v.area, 3]], (v) => v.name, () => 0);
@@ -827,12 +876,31 @@
   }
   // a genre from a link, whatever its case or spelling ("HOUSE", "melodic techno", "drum-and-bass")
   const genreId = (raw) => { const k = String(raw || "").trim().toLowerCase(), flat = k.replace(/[^a-z]/g, ""); if (!k) return ""; const g = D.genres.find((x) => x.id === k || x.name.toLowerCase() === k || x.name.toLowerCase().replace(/[^a-z]/g, "") === flat || x.id.replace(/[^a-z]/g, "") === flat) || ({ drumandbass: GE.dnb, melodictechno: GE.melodic, acid: GE.dnb, detroit: GE.melodic }[flat]); return g ? g.id : ""; };
+  const lev = (x, y) => { const d = Array.from({ length: x.length + 1 }, (_, i) => [i]); for (let j = 1; j <= y.length; j++) d[0][j] = j; for (let i = 1; i <= x.length; i++) for (let j = 1; j <= y.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1)); return d[x.length][y.length]; };
+  // the name someone probably meant: artists, their old names and styles, genres, venues
+  function suggest(term) {
+    const t = String(term).toLowerCase().replace(/\s+/g, ""); if (t.length < 3) return null;
+    const names = [...new Set([...D.artists.map((a) => a.name), ...D.artists.flatMap((a) => a.aka || []), ...D.artists.map((a) => a.tag), ...D.genres.map((g) => g.name), ...D.genres.flatMap((g) => g.name.split(/[^A-Za-z]+/).filter((p) => p.length > 3)), ...Object.values(D.venues).map((v) => v.name)])];
+    let best = null, score = Infinity;
+    names.forEach((n) => { const sc = lev(t, n.toLowerCase().replace(/\s+/g, "")); if (sc < score) { score = sc; best = n; } });
+    return score <= Math.max(2, Math.floor(t.length / 3)) ? best : null;
+  }
+  // a genre from a word that isn't quite one: a style ("dub" is Dub House, so House), or a typo ("melodik")
+  function guessGenre(raw) {
+    const w = norm(raw); if (!w) return "";
+    const exact = genreId(w); if (exact) return exact;
+    const byTag = w.length >= 3 && w !== "techno" && D.artists.find((a) => norm(a.tag).split(" ").includes(w) || norm(a.tag) === w);
+    if (byTag) return byTag.genre;
+    const f = w.replace(/ /g, ""); if (f.length < 4) return "";
+    const g = D.genres.find((x) => lev(f, norm(x.name).replace(/ /g, "")) <= 2) || D.genres.find((x) => [x.id, ...norm(x.name).split(" ").filter((p) => p.length > 3)].some((p) => lev(f, p) <= 2));
+    return g ? g.id : "";
+  }
   // the same, and a note when the link named a folded or unknown genre
   const genreFromLink = (raw) => {
     const k = String(raw || "").trim(); if (!k) return "";
     const id = genreId(k), was = k.toLowerCase();
     if (id && /^(acid|detroit)$/.test(was)) setTimeout(() => toast(`${was[0].toUpperCase() + was.slice(1)} nights are listed under ${GE[id].name} now`), 400);
-    else if (!id) setTimeout(() => toast(`There's no genre “${k.slice(0, 24)}”, so every genre is showing`), 400);
+    else if (!id) { const g = guessGenre(k); if (g) { setTimeout(() => toast(`Showing ${GE[g].name} for “${k.slice(0, 24)}”`), 400); return g; } setTimeout(() => toast(`There's no genre “${k.slice(0, 24)}”, so every genre is showing`), 400); }
     return id;
   };
   // a mistyped link or name ("kinetk"): the show whose id or title is within two letters
@@ -860,6 +928,8 @@
         ...r.venues.slice(0, 2).map((v) => ({ href: `search.html?venue=${v.id}`, img: null, ico: I.venue, t: v.name, s: `Venue · ${v.area}` })),
         ...(r.help || []).slice(0, 2).map((h) => ({ href: `help.html#${h.id}`, img: null, ico: I.wave, t: h.t, s: "Help" })),
       ];
+      const fg = r.folded && genreId(r.folded);
+      if (fg && !rows.some((x) => x.href === `genre.html?g=${fg}`)) rows.unshift({ href: `genre.html?g=${fg}`, img: GE[fg].thumb, t: GE[fg].name, s: `Genre · ${r.folded} nights are listed here` });
       const nq = norm(q).replace(/ /g, ""), aq = searchTerms(q).join("");
       const fit = (x) => { const t = norm(x.t).replace(/ /g, ""), ta = searchTerms(x.t).join(""); return t === nq || ta === aq ? 2 : x.s === "Genre" && (t.startsWith(nq) || ta.startsWith(aq)) ? 1 : 0; };
       rows.sort((a, b) => fit(b) - fit(a));
@@ -874,9 +944,11 @@
         const nx = r.badPast && upcomingEvents()[0];
         rows.push(nx ? { href: `event.html?id=${nx.id}`, img: nx.img, t: r.badDate, s: `Next: ${nx.artist ? AR[nx.artist].name : nx.title}, ${fmt(nx.date, { month: "short", day: "numeric" })}` } : { href: "schedule.html", img: null, ico: I.cal, t: r.badDate, s: "See the schedule" });
       }
-      if (!rows.length) { const w = norm(q).replace(/ /g, ""), gd = (x, y) => { const d = Array.from({ length: x.length + 1 }, (_, i) => [i]); for (let j = 1; j <= y.length; j++) d[0][j] = j; for (let i = 1; i <= x.length; i++) for (let j = 1; j <= y.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1)); return d[x.length][y.length]; };
-        const g = w.length >= 4 && D.genres.find((x) => [x.id, ...x.name.toLowerCase().split(/[^a-z]+/).filter((p) => p.length > 3)].some((p) => gd(w, p) <= 2));
-        if (g) rows.push({ href: `genre.html?g=${g.id}`, img: g.thumb, t: g.name, s: "Genre · did you mean this?" }); }
+      if (!rows.length && r.terms.length > 1) { const parts = r.terms.filter((w) => !["and", "the", "of", "a", "at"].includes(w)).map((w) => [w, searchAll(w).events.length]);
+        if (parts.length > 1 && parts.every(([, n]) => n)) parts.forEach(([w, n]) => rows.push({ href: `search.html?q=${encodeURIComponent(w)}`, img: null, ico: I.search, t: w[0].toUpperCase() + w.slice(1), s: `No show has every word · ${n} show${n === 1 ? "" : "s"}` })); }
+      if (!rows.length) { const sg = suggest(q), g = sg && D.genres.find((x) => x.name === sg || (sg !== "Techno" && x.name.split(/[^A-Za-z]+/).includes(sg)));
+        if (g) rows.push({ href: `genre.html?g=${g.id}`, img: g.thumb, t: g.name, s: "Genre · did you mean this?" });
+        else if (sg) rows.push({ href: `search.html?q=${encodeURIComponent(sg)}`, img: null, ico: I.search, t: sg, s: "Did you mean this?" }); }
       if (!rows.length) { const near = closestEvent(q); if (near) rows.push({ href: `event.html?id=${near.id}`, img: near.img, t: near.artist ? AR[near.artist].name : near.title, s: "Did you mean this?" }); }
       box.innerHTML = (rows.length ? rows.map((x, i) => `<a role="option" id="ta-opt-${i}" tabindex="-1" aria-selected="false" aria-label="${esc(`${x.t}, ${x.s}`)}" href="${x.href}">${x.img ? `<img src="${x.img}" alt="">` : `<span class="ta-ico">${x.ico || I.venue}</span>`}<span><span class="ta-title">${highlight(x.t, q)}</span><span class="ta-sub">${esc(x.s)}</span></span></a>`).join("") : `<div class="ta-empty" role="presentation">No quick matches for “${esc(q)}”</div>`) + `<a class="ta-all" role="option" id="ta-opt-all" tabindex="-1" aria-selected="false" href="search.html?q=${encodeURIComponent(q)}">See all results ${I.arrowR}</a>`;
       const live = $("#ta-live"); if (live) { clearTimeout(live.t); live.t = setTimeout(() => (live.textContent = rows.length ? `${rows.length} suggestion${rows.length === 1 ? "" : "s"}, use the arrow keys` : "No quick matches"), 400); }
@@ -977,7 +1049,7 @@
   document.addEventListener("ht:change", updateBadges);
   window.addEventListener("storage", (e) => {
     if (e.key !== KEY) return;
-    try { const next = e.newValue === null ? { ...fresh(), cart: [], wishlist: [], orders: [], follows: [], recent: [], profile: { name: "", email: "", bio: "" }, prefs: {} } : { ...fresh(), ...JSON.parse(e.newValue) }; Object.keys(state).forEach((k) => delete state[k]); Object.assign(state, next); } catch (_) { /* keep what we have */ }
+    try { const next = e.newValue === null ? { ...fresh(), cart: [], wishlist: [], orders: [], follows: [], recent: [], profile: { name: "", email: "", bio: "" }, prefs: {} } : tidy({ ...fresh(), ...JSON.parse(e.newValue) }); Object.keys(state).forEach((k) => delete state[k]); Object.assign(state, next); } catch (_) { /* keep what we have */ }
     updateBadges();
     $$("[data-wish]").forEach((b) => b.setAttribute("aria-pressed", wish.has(b.dataset.wish)));
     $$("[data-follow]").forEach((b) => b.setAttribute("aria-pressed", isFollowing(b.dataset.follow)));
@@ -1019,7 +1091,7 @@
       }
       try {
         const rel = JSON.parse(sessionStorage.getItem("ht:released") || "null");
-        if (rel) { sessionStorage.removeItem("ht:released"); toast(rel.msg, { label: "Undo", onClick: () => { state.orders = JSON.parse(rel.before); save(); try { sessionStorage.setItem("ht:restored", "1"); if (rel.oid) sessionStorage.setItem("ht:after-release", rel.oid); } catch (e) { /* storage blocked */ } location.reload(); } }); }
+        if (rel) { sessionStorage.removeItem("ht:released"); toast(rel.msg, { label: "Undo", onClick: () => { state.orders = mergeBack(rel.before); save(); try { sessionStorage.setItem("ht:restored", "1"); if (rel.oid) sessionStorage.setItem("ht:after-release", rel.oid); } catch (e) { /* storage blocked */ } location.reload(); } }); }
         if (sessionStorage.getItem("ht:restored")) { sessionStorage.removeItem("ht:restored"); toast("Your spots are back"); }
       } catch (e) { /* storage blocked */ }
       try { if (sessionStorage.getItem("ht:erased")) { sessionStorage.removeItem("ht:erased"); toast("Everything saved on this device was erased"); } } catch (e) { /* storage blocked */ }
@@ -1028,5 +1100,5 @@
   }
 
   const risingArtists = (n = 4) => D.artists.filter((a) => D.rising && D.rising[a.id] && isUpcoming(EV[a.id])).sort((a, b) => D.rising[b.id].growth - D.rising[a.id].growth).slice(0, n);
-  window.HT = { srcset: HT_srcset, genreId, genreFromLink, dateAnswer, relDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, ticketStub, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, searchAll, reveal, page: pageInit, updateBadges };
+  window.HT = { srcset: HT_srcset, tidy, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, ticketStub, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, searchAll, reveal, page: pageInit, updateBadges };
 })();

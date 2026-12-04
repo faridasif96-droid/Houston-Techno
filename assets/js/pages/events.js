@@ -32,7 +32,10 @@ HT.page((main) => {
       else if (asked && !good) note = "Those dates aren't valid, so here's every show";
       if (note) setTimeout(() => HT.toast(note), 400);
       const season = (/^(Winter|Spring|Summer|Fall)\b/.exec(qs("label") || "") || [])[1];
-      const span = good ? `${fmt(f, { month: "short", day: "numeric" })} – ${fmt(t, { month: "short", day: "numeric" })}` : "";
+      const span = !good ? "" : (() => { const a = HT.parseDate(f), b = HT.parseDate(t), mo = (d) => d.toLocaleDateString("en-US", { month: "short" }), yr = `, ${b.getFullYear()}`;
+        if (a.getFullYear() !== b.getFullYear()) return `${fmt(f, { month: "short", day: "numeric", year: "numeric" })} – ${fmt(t, { month: "short", day: "numeric", year: "numeric" })}`;
+        if (f === t) return `${mo(a)} ${a.getDate()}${yr}`;
+        return a.getMonth() === b.getMonth() ? `${mo(a)} ${a.getDate()}–${b.getDate()}${yr}` : `${mo(a)} ${a.getDate()} – ${mo(b)} ${b.getDate()}${yr}`; })();
       return { from: good ? f : "", to: good ? t : "", label: good ? (season ? `${season}: ${span}` : span) : "" };
     })(),
     sort: ["date", "price-asc", "price-desc", "az"].includes(qs("sort")) ? qs("sort") : "date",
@@ -41,7 +44,7 @@ HT.page((main) => {
 
   main.innerHTML = `
     <h1 class="sr-only">Events</h1>
-    <section class="ev-hero"${st.genre || st.from || st.collection || st.free ? " hidden" : ""}>
+    <section class="ev-hero"${filteredView() ? " hidden" : ""}>
       <div class="ev-hero-media" aria-hidden="true"><img src="${hero.img}" alt=""></div>
       <div class="hero-copy">
         <span class="badge badge-solid">${soon.length && hero.artist ? "Big show soon" : "Coming up"}</span>
@@ -175,6 +178,7 @@ HT.page((main) => {
     if (st.sort === "date" && shown > 0) { const k = groupOf(list[shown - 1]); while (shown < list.length && groupOf(list[shown]) === k) shown++; }
     if (grew) st.shown = shown; // the address records what's on screen
     lastList = list;
+    { const h = main.querySelector(".ev-hero"); if (h) h.hidden = filteredView(); }
     const heroOut = !filteredView() && HT.isUpcoming(hero) && HT.parseDate(hero.date).getTime() - t0 <= 45 * dayMs ? 1 : 0;
     // the hero counts in the group its month ended up in below ("This month" when the week joined the month)
     const hd = HT.parseDate(hero.date), twin = list.find((x) => { const d = HT.parseDate(x.date); return d.getMonth() === hd.getMonth() && d.getFullYear() === hd.getFullYear(); });

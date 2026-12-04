@@ -15,7 +15,7 @@ HT.page((main) => {
   if (a && a.slug && a.slug !== a.id && HT.qs("id") !== a.slug) { const u = new URL(location.href); u.searchParams.set("id", a.slug); history.replaceState(history.state, "", u); }
   document.title = `${e.title} — Houston Techno`;
   const free = e.price === 0, past = !HT.isUpcoming(e);
-  let tier = HT.qs("tier") === "vip" ? "vip" : "ga", qty = Math.max(1, Math.min(10, Math.floor(+HT.qs("qty")) || 1));
+  let tier = (HT.qs("tier") || "").toLowerCase() === "vip" ? "vip" : "ga", qty = Math.max(1, Math.min(10, Math.floor(+HT.qs("qty")) || 1));
   const s = a && a.sig;
   // a headliner's show lists the nights that sound most like it (same texture, close tempo), whatever the genre
   const near = (b) => (b.genre === a.genre ? 0 : 20) + (b.sig.tex === s.tex ? 0 : 8) + (Math.abs(b.sig.bpm - s.bpm) > 10 ? 30 : Math.abs(b.sig.bpm - s.bpm));
@@ -50,7 +50,7 @@ HT.page((main) => {
         <p class="ev-sub">${a && e.subtitle ? `${esc(e.subtitle)} · ` : ""}${when} · ${HT.time(e.start)}–${HT.time(e.end)}</p>
 
         <div class="info-card">
-          <div class="row"><div><span class="label">Venue</span><div class="v">${esc(venueName(e.venue))}${D_area(e)}</div></div><a class="link-arrow" style="align-self:flex-end" target="_blank" rel="noopener" href="${HT.mapsUrl(e)}">Directions ${I.arrowR}</a></div>
+          <div class="row"><div><span class="label">Venue</span><div class="v">${esc(venueName(e.venue))}${D_area(e)}</div></div><a class="link-arrow self-end" target="_blank" rel="noopener" href="${HT.mapsUrl(e)}">Directions ${I.arrowR}</a></div>
           ${HT.entryOf(e) ? `<p class="ev-entry"><span class="label">Entry</span> ${esc(HT.entryOf(e))} · <a href="help.html#door">At the door</a></p>` : ""}
           ${held ? `<a class="ev-going" href="orders.html#t-${e.id}"><span>You're going · ${held} ${free ? "spot" : "ticket"}${held === 1 ? "" : "s"}</span><span class="link-arrow">${free ? `See your spot${held === 1 ? "" : "s"}` : `Your ticket${held === 1 ? "" : "s"}`} ${I.arrowR}</span></a>` : ""}
           ${past ? `<div class="row"><p class="muted">This show has ended.</p></div>` : free && held >= 10 ? `<p class="ev-facts">10 spots is the most per show.</p><button type="button" class="btn btn-ghost btn-sm" id="release">Can't make it? Release your spots</button>` : free ? `
@@ -87,6 +87,11 @@ HT.page((main) => {
 
   function D_area(ev) { const v = HT.D.venues[ev.venue]; return v && v.area ? `, ${esc(v.area)}` : ", Houston"; }
 
+  { const key = () => `${HT.orders.heldFor(e.id)}/${HT.cart.held(e.id)}`; let was = key();
+    document.addEventListener("ht:change", (ev) => { if (!ev.detail || !ev.detail.remote || key() === was || document.querySelector(".dialog-backdrop")) { was = key(); return; }
+      try { sessionStorage.setItem("ht:ev-note", `Updated: your tickets or cart for ${e.title} changed in another tab`); } catch (err) { /* storage blocked */ }
+      const u = new URL(location.href); if (typeof qty === "number" && qty > 1) u.searchParams.set("qty", qty); location.replace(u); });
+    try { const m = sessionStorage.getItem("ht:ev-note"); if (m) { sessionStorage.removeItem("ht:ev-note"); setTimeout(() => HT.toast(m), 300); } } catch (err) { /* storage blocked */ } }
   main.querySelector("#release")?.addEventListener("click", () => HT.releaseSpots(e.id, () => location.reload(), { handoff: true }));
   if (past || (free && held >= 10)) return;
   const out = main.querySelector(".qty output"), minus = main.querySelector('[data-q="-1"]'), plus = main.querySelector('[data-q="1"]'), total = main.querySelector("#total");
@@ -128,8 +133,11 @@ HT.page((main) => {
   if (free) {
     // a free show: one tap, straight into Tickets
     main.querySelector("#reserve").addEventListener("click", (ev) => {
-      ev.currentTarget.disabled = true; ev.currentTarget.textContent = "Reserving…";
-      const id = HT.orders.place([{ eventId: e.id, tier: "ga", qty }]);
+      const btn = ev.currentTarget; btn.disabled = true; btn.textContent = "Reserving…";
+      const had = HT.orders.heldFor(e.id), id = HT.orders.place([{ eventId: e.id, tier: "ga", qty }]);
+      if (!id) { btn.disabled = false; update(); HT.toast(`You already have 10 spots for ${e.title}, the most per show`, { href: `orders.html#t-${e.id}`, label: "Your spots" }); return; }
+      const got = HT.orders.heldFor(e.id) - had;
+      if (got < qty) try { sessionStorage.setItem("ht:short", String(qty - got)); } catch (err) { /* storage blocked */ }
       location.href = `confirmation.html?order=${id}`;
     });
   } else {
@@ -142,7 +150,7 @@ HT.page((main) => {
       if (atLimit()) main.querySelector(".ev-limit")?.focus();
     });
     // buy now: a checkout for just this show; anything already in the cart stays there
-    main.querySelector("#buy").addEventListener("click", () => { location.href = `cart.html?buy=${e.id}&tier=${tier}&qty=${qty}`; });
+    main.querySelector("#buy").addEventListener("click", () => { location.href = `cart.html?buy=${a && a.slug ? a.slug : e.id}&tier=${tier}&qty=${qty}`; });
   }
   // phones: a bar with the price and a button stays at the bottom until the ticket box is on screen
   const sticky = main.querySelector(".ev-sticky"), box = main.querySelector(".qty-tier");

@@ -40,22 +40,9 @@ HT.page((main) => {
     const key = (x) => HT.searchTerms(x).join(" "), seen = new Set();
     const list = s.recent.filter((r) => { const k = key(r); if (seen.has(k)) return false; seen.add(k); return true; });
     recentEl.innerHTML = list.length && !q && !venue ? `<div class="recent-head"><span class="label">Recent searches</span><button type="button" data-clear-recent>Clear</button></div>
-      <div class="chip-row">${list.map((r) => `<span class="chip chip-light" style="padding-right:6px"><button type="button" data-term="${esc(r)}">${I.history}${esc(r)}</button><button type="button" class="rm" data-rm="${esc(r)}" aria-label="Remove ${esc(r)} from recent searches">${I.closeSm}</button></span>`).join("")}</div>` : "";
+      <div class="chip-row">${list.map((r) => `<span class="chip chip-light chip-pair"><button type="button" data-term="${esc(r)}">${I.history}${esc(r)}</button><button type="button" class="rm" data-rm="${esc(r)}" aria-label="Remove ${esc(r)} from recent searches">${I.closeSm}</button></span>`).join("")}</div>` : "";
   }
-  // a small edit-distance check for "did you mean"
-  function lev(a, b) {
-    const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
-    for (let j = 1; j <= b.length; j++) d[0][j] = j;
-    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    return d[a.length][b.length];
-  }
-  function suggestion(term) {
-    const t = term.toLowerCase().replace(/\s+/g, "");
-    const names = [...new Set([...D.artists.map((a) => a.name), ...D.artists.flatMap((a) => a.aka || []), ...D.artists.map((a) => a.tag), ...D.genres.map((g) => g.name), ...D.genres.flatMap((g) => g.name.split(/[^A-Za-z]+/).filter((p) => p.length > 3)), ...Object.values(D.venues).map((v) => v.name)])];
-    let best = null, score = Infinity;
-    names.forEach((n) => { const sc = lev(t, n.toLowerCase().replace(/\s+/g, "")); if (sc < score) { score = sc; best = n; } });
-    return score <= Math.max(2, Math.floor(t.length / 3)) ? best : null;
-  }
+  const suggestion = HT.suggest;
   const say = (text) => { clearTimeout(say.t); say.t = setTimeout(() => { status.textContent = text; }, 500); };
   const card = (e) => eventCard(e, { venue: true, quiet: true, h: "h3", rel: true });
 
@@ -134,7 +121,7 @@ HT.page((main) => {
     if (!counts.all && HT.searchTerms(term).length > 1) {
       const parts = HT.searchTerms(term).filter((w) => !["and", "the", "of", "a", "at", "on"].includes(w)).map((w) => [w, HT.searchAll(w).events.length]);
       if (parts.length > 1 && parts.every(([, n]) => n)) {
-        results.innerHTML = `<div class="empty">${I.search}<h2>No show is all of “${esc(term)}”</h2><p>Each word finds shows on its own:</p><div class="chip-row" style="justify-content:center">${parts.map(([w, n]) => `<a class="chip chip-light" href="search.html?q=${encodeURIComponent(w)}">${esc(w[0].toUpperCase() + w.slice(1))} · ${n}</a>`).join("")}</div></div>`;
+        results.innerHTML = `<div class="empty">${I.search}<h2>No show is all of “${esc(term)}”</h2><p>Each word finds shows on its own:</p><div class="chip-row chip-row-center">${parts.map(([w, n]) => `<a class="chip chip-light" href="search.html?q=${encodeURIComponent(w)}">${esc(w[0].toUpperCase() + w.slice(1))} · ${n}</a>`).join("")}</div></div>`;
         return;
       }
     }
@@ -142,7 +129,7 @@ HT.page((main) => {
       const sug = suggestion(term);
       results.innerHTML = `<div class="empty">${I.search}<h2>No results for “${esc(term)}”</h2>
         <p>${sug ? `Did you mean <button class="sx-sug" type="button" data-term="${esc(sug)}">${esc(sug)}</button>?` : (HT.searchTerms(term).every((w) => ["and", "the", "of", "a", "at"].includes(w)) ? "Try a name, a genre, a venue or a day like “saturday" : "Check the spelling, or try a genre, a venue, an artist or a day like “saturday")+"”."}</p>
-        <div class="chip-row" style="justify-content:center">${D.genres.map((g) => `<a class="chip chip-light" href="genre.html?g=${g.id}">${g.name}</a>`).join("")}</div></div>`;
+        <div class="chip-row chip-row-center">${D.genres.map((g) => `<a class="chip chip-light" href="genre.html?g=${g.id}">${g.name}</a>`).join("")}</div></div>`;
       return;
     }
     const show = (k) => tab === "all" || tab === k;
@@ -161,7 +148,7 @@ HT.page((main) => {
     if (tab === "all") groups.sort((a, b) => exact(b[1]) - exact(a[1]));
     const was = r.artists.find((a) => (a.aka || []).some((n) => HT.searchTerms(n).join(" ") === HT.searchTerms(term).join(" ")));
     const fg = !was && r.folded && HT.genreId(r.folded);
-    results.innerHTML = (was ? `<p class="sx-renamed" role="status">${esc(was.aka[0])} is now <a href="event.html?id=${was.slug}">${esc(was.name)}</a>.</p>` : fg ? `<p class="sx-renamed" role="status">${r.folded[0].toUpperCase() + r.folded.slice(1)} nights are listed under <a href="genre.html?g=${fg}">${HT.GE[fg].name}</a>.</p>` : "") + groups.filter(([k, arr]) => show(k) && arr.length).map(([k, , html]) => `<div class="result-group"><h2 class="sx-h">${TABS.find(([x]) => x === k)[1]}</h2>${html()}</div>`).join("");
+    results.innerHTML = (was ? `<p class="sx-renamed" role="status">${esc(was.aka[0])} is now <a href="event.html?id=${was.slug}">${esc(was.name)}</a>.</p>` : fg ? `<p class="sx-renamed" role="status">${r.events.some((e) => e.genre === fg) || !r.terms.length ? "" : `These match “${esc(r.terms.join(" "))}”. `}${r.folded[0].toUpperCase() + r.folded.slice(1)} nights are listed under <a href="genre.html?g=${fg}">${HT.GE[fg].name}</a>.</p>` : "") + groups.filter(([k, arr]) => show(k) && arr.length).map(([k, , html]) => `<div class="result-group"><h2 class="sx-h">${TABS.find(([x]) => x === k)[1]}</h2>${html()}</div>`).join("");
     results.querySelectorAll(".event-card .card-link, .artist-card .card-link").forEach((a) => (a.innerHTML = highlight(a.textContent, term)));
   }
 

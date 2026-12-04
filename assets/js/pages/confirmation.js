@@ -9,14 +9,14 @@ HT.page((main) => {
   const tickets = HT.orders.tickets(order), free = HT.orders.total(order) === 0;
   // the celebration plays once, straight after checkout, not on every reload
   let isNew = false, afterRelease = false;
-  let added = 0;
-  try { afterRelease = sessionStorage.getItem("ht:after-release") === order.id; sessionStorage.removeItem("ht:after-release"); isNew = sessionStorage.getItem("ht:just-placed") === order.id; sessionStorage.removeItem("ht:just-placed"); added = isNew ? +sessionStorage.getItem("ht:added") || 0 : 0; sessionStorage.removeItem("ht:added"); } catch (e) { /* storage blocked */ }
+  let added = 0, short = 0;
+  try { afterRelease = sessionStorage.getItem("ht:after-release") === order.id; sessionStorage.removeItem("ht:after-release"); isNew = sessionStorage.getItem("ht:just-placed") === order.id; sessionStorage.removeItem("ht:just-placed"); added = isNew ? +sessionStorage.getItem("ht:added") || 0 : 0; sessionStorage.removeItem("ht:added"); short = +sessionStorage.getItem("ht:short") || 0; sessionStorage.removeItem("ht:short"); } catch (e) { /* storage blocked */ }
   // a "buy now" can leave the same show sitting in the cart: offer to clear it
   const boughtIds = new Set(shows.map((x) => x.eventId));
   const leftover = isNew ? HT.cart.items().filter((i) => boughtIds.has(i.eventId)).map((i) => ({ ...i, e: HT.EV[i.eventId] })) : [];
   const when = (e) => fmt(e.date, { weekday: "short", month: "short", day: "numeric" });
   const rel = (e) => { const n = Math.round((HT.parseDate(e.date) - HT.parseDate(HT.localISO())) / 864e5); return n === 0 ? "tonight" : n === 1 ? "tomorrow" : when(e); };
-  const head = (added ? `${added} more spot${added === 1 ? "" : "s"} added, ${tickets} in all. ` : "") + (shows.length === 1 ? `See you ${rel(first)} at ${esc(venueName(first.venue))}` : `You're going to ${shows.length} shows`);
+  const head = (added ? `${added} more spot${added === 1 ? "" : "s"} added, ${tickets} in all. ` : "") + (short ? `${short} didn't fit: 10 is the most per show. ` : "") + (shows.length === 1 ? `See you ${rel(first)} at ${esc(venueName(first.venue))}` : `You're going to ${shows.length} shows`);
   const words = free ? ["You're", "on", "the", "list!"] : ["Your", `ticket${tickets === 1 ? "" : "s"}`, tickets === 1 ? "is" : "are", "in!"];
   const title = free ? (tickets === 1 ? "Spot reserved" : "Spots reserved") : tickets === 1 ? "Ticket confirmed" : "Tickets confirmed";
   document.title = `${title} — Houston Techno`;
