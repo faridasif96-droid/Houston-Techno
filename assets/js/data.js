@@ -4,7 +4,7 @@
 (function () {
   // artist and event photos are JPEG (artists from the design file); everything else is WebP
   // photos carry a version so browsers fetch a replaced photo instead of showing a cached old one (bump when photos change)
-  const PHOTO_V = "20261204a";
+  const PHOTO_V = "20261204b";
   const img = (n) => (/^(a|e)-/.test(n) ? `assets/img/${n}.jpg?v=${PHOTO_V}` : `assets/img/${n}.webp`);
 
   const venues = {
@@ -273,12 +273,12 @@
   ];
 
   // artists whose image is cover art rather than a photo of the performer, or too small for a big frame
-  const coverArt = [], smallPhoto = ["hwoev", "sonicflux", "staticdrift"];
+  const coverArt = [], smallPhoto = ["hwoev", "staticdrift"];
   artists.forEach((a) => { a.cover = coverArt.includes(a.id); a.smallPhoto = smallPhoto.includes(a.id) || a.cover; });
   // renamed artists keep their old names for search and old links; slug is the name as it reads in a link
   const formerly = { echowave: "EchoWave", pulsewave: "PulseWave", electrowave: "ElectroWave", beatwave: "BeatWave", sonicflux: "SonicFlux", retropulse: "RetroPulse", v1b3: "V1B3" };
   // where each photo's subject sits, so every crop keeps the face in frame
-  const focus = { "electrowave": "50% 42%", "synth": "62% 40%", "sqenix": "55% 36%", "pulsewave": "40% 28%", "sonicflow": "50% 42%", "cyberpulse": "46% 32%", "rhythmnest": "40% 56%", "djzane": "55% 42%", "beatwave": "60% 36%", "darkmatter": "42% 32%", "staticdrift": "50% 35%", "qausar": "52% 36%", "echowave": "40% 35%", "hwoev": "55% 40%", "retropulse": "72% 35%", "voidwalker": "50% 52%", "v1b3": "55% 28%", "novalink": "50% 38%", "lunarorbit": "40% 47%", "ac1d": "70% 30%" }; // keyed by photo file (a-<file>.jpg)
+  const focus = { "sonicflux": "48% 30%", "electrowave": "50% 42%", "synth": "62% 40%", "sqenix": "55% 36%", "pulsewave": "40% 28%", "sonicflow": "50% 42%", "cyberpulse": "46% 32%", "rhythmnest": "40% 56%", "djzane": "55% 42%", "beatwave": "60% 36%", "darkmatter": "42% 32%", "staticdrift": "50% 35%", "qausar": "52% 36%", "echowave": "40% 35%", "hwoev": "55% 40%", "retropulse": "72% 35%", "voidwalker": "50% 52%", "v1b3": "55% 28%", "novalink": "50% 38%", "lunarorbit": "40% 47%", "ac1d": "70% 30%" }; // keyed by photo file (a-<file>.jpg)
   artists.forEach((a) => { a.aka = formerly[a.id] ? [formerly[a.id]] : []; a.slug = a.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); a.focus = focus[(a.img.match(/a-([a-z0-9]+)/) || [])[1]] || ""; });
   // each headliner's identity on their show page: tempo (the page-top wave's pace), the texture of the sound
   // (jagged · smooth · dense · sparse · round: sets the photo's frame and the wave's grain), the photo's tone,
@@ -290,7 +290,7 @@
     djzane: [126, "sparse", "night", 5, 36],
     rhythmnest: [124, "round", "cold", 215, 34],
     darkmatter: [140, "round", "glow", 330, 36],
-    sonicflux: [135, "dense", "mono", 250, 22],
+    sonicflux: [135, "dense", "night", 250, 22],
     voidwalker: [128, "sparse", "warm", 18, 40],
     lunarorbit: [120, "smooth", "night", 355, 30],
     novalink: [128, "smooth", "cold", 170, 32],
