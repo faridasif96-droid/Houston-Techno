@@ -219,7 +219,7 @@
   // F6 moves between the newest message with an action (Undo) and the player, from anywhere, then back
   let f6from = null;
   document.addEventListener("keydown", (e) => {
-    if (e.key !== "F6") return;
+    if (e.key !== "F6" || document.querySelector(".dialog-backdrop")) return;
     const stops = [$$(".toast:not(.out) :is(a, button)").pop(), $(".np.is-in [data-np-toggle]")].filter(Boolean); if (!stops.length) return;
     const i = stops.findIndex((x) => x === document.activeElement);
     if (i < 0) f6from = document.activeElement;
@@ -234,19 +234,21 @@
     e.preventDefault(); box.focus();
   });
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-  function toast(msg, link) {
+  function toast(msg, link, key) {
     const wrap = toastWrap();
     const t = document.createElement("div");
     t.className = "toast"; t.dataset.msg = msg;
+    if (key) { t.dataset.key = key; [...wrap.children].forEach((x) => { if (x.dataset.key === key && !x.classList.contains("out")) { if (liveUndo && liveUndo.toast === x) liveUndo = null; x.remove(); } }); }
     [...wrap.children].forEach((x) => { if ((x.dataset.msg === msg || x.dataset.msg === msg.replace(/ again$/, "")) && !x.classList.contains("out")) { if (liveUndo && liveUndo.toast === x) liveUndo = null; x.remove(); } });
     const undo = link && link.onClick && link.label === "Undo";
     t.innerHTML = `<span class="dot"></span><span>${esc(msg)}</span>${link ? (link.onClick ? `<button type="button"${undo ? ` aria-keyshortcuts="${isMac ? "Meta+Z" : "Control+Z"}"` : ""}>${esc(link.label)}${undo ? ` <kbd class="toast-kbd" aria-hidden="true">${isMac ? "⌘Z" : "Ctrl+Z"}</kbd>` : ""}</button>` : `<a href="${link.href}">${esc(link.label)}</a>`) : ""}`;
     if (undo) wrap.querySelectorAll(".toast-kbd").forEach((k) => { k.closest("button")?.removeAttribute("aria-keyshortcuts"); k.remove(); });
     wrap.appendChild(t);
     while (wrap.children.length > 3) { const kids = [...wrap.children], old = kids.find((x) => x !== t && !x.querySelector("button")) || kids[0]; if (liveUndo && liveUndo.toast === old) liveUndo = null; old.remove(); }
-    const out = () => { if (t.classList.contains("out")) return; t.classList.add("out"); t.addEventListener("animationend", () => t.remove(), { once: true }); setTimeout(() => t.remove(), 600); };
+    const out = () => { if (t.classList.contains("out")) return; if (t.contains(document.activeElement) || !$$(".toast:not(.out)").some((x) => x !== t)) f6from = null; t.classList.add("out"); t.addEventListener("animationend", () => t.remove(), { once: true }); setTimeout(() => t.remove(), 600); };
     const act = () => {
       if (liveUndo === act) liveUndo = null;
+      f6from = null;
       const had = t.contains(document.activeElement), back = link.onClick(); out();
       if (had || document.activeElement === document.body) (back && back.focus ? back : $("#main"))?.focus({ preventScroll: !!(back && back.focus) });
     };
@@ -257,7 +259,7 @@
     const life = link ? 10000 : 3200;
     let timer = setTimeout(out, life);
     const hold = () => clearTimeout(timer), go = () => { clearTimeout(timer); if (t.contains(document.activeElement) || t.matches(":hover")) return; timer = setTimeout(out, 2500); };
-    t.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); out(); const b = f6from && f6from.isConnected ? f6from : $("#main"); f6from = null; b?.focus({ preventScroll: b && b.id === "main" }); } });
+    t.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); const b = f6from && f6from.isConnected ? f6from : $("#main"); f6from = null; out(); b?.focus({ preventScroll: b && b.id === "main" }); } });
     t.addEventListener("mouseenter", hold); t.addEventListener("mouseleave", go);
     t.addEventListener("focusin", hold); t.addEventListener("focusout", () => setTimeout(go, 0));
     return t;
@@ -621,7 +623,7 @@
       <span class="m-right"><a class="m-btn m-wish" href="wishlist.html" aria-label="Wishlist"${navCur("wishlist")}>${I.heart}<span class="count-badge wish-count"></span></a><a class="m-btn m-cart" href="cart.html" aria-label="Cart"${navCur("cart")}>${I.bag}<span class="count-badge cart-count"></span></a></span>
     </header>`;
   }
-  const newsBlock = (signed) => (signed ? `<p class="ft-news-done">You're on the list for new shows every Friday. This preview sends no email. <a href="account.html#settings">Change in Settings</a></p>` : `<form class="ft-news" data-news novalidate>
+  const newsBlock = (signed) => (signed ? `<p class="ft-news-done">You're on the list for new shows every Friday${(state.prefs || {}).newsletterEmail || (state.profile || {}).email ? `, at ${esc((state.prefs || {}).newsletterEmail || state.profile.email)}` : ""}. This preview sends no email. <a href="account.html#settings">Change in Settings</a></p>` : `<form class="ft-news" data-news novalidate>
           <label for="ft-email">New shows every Friday, straight to your inbox</label>
           <div class="ft-news-row"><input id="ft-email" class="input" type="email" name="email" autocomplete="email" placeholder="you@example.com" required aria-describedby="ft-news-err"><button class="btn btn-primary btn-sm" type="submit">Sign up</button></div>
           <p class="ft-news-err field-err" id="ft-news-err" role="alert"></p>
@@ -666,8 +668,10 @@
       e.preventDefault();
       const input = form.querySelector("input"), err = form.querySelector(".ft-news-err");
       if (!isEmail(input.value)) { err.textContent = emailError(input.value); input.setAttribute("aria-invalid", "true"); input.focus(); return; }
-      state.prefs = { ...(state.prefs || {}), newsletter: true, newsletterEmail: input.value.trim() }; shown = true; save();
-      slot.innerHTML = newsBlock(true); const done = slot.firstElementChild; done.tabIndex = -1; done.setAttribute("role", "status"); done.focus();
+      const before = { ...(state.prefs || {}) }, addr = input.value.trim();
+      state.prefs = { ...(state.prefs || {}), newsletter: true, newsletterEmail: addr }; shown = true; save();
+      slot.innerHTML = newsBlock(true); const done = slot.firstElementChild; done.tabIndex = -1; done.focus();
+      toast(`The Friday email goes to ${addr}. This preview sends no email`, { label: "Undo", onClick: () => { const p = state.prefs || {}; if (!p.newsletter || p.newsletterEmail !== addr) { setTimeout(() => toast("Not undone: the Friday email changed in another tab"), 50); return null; } state.prefs = before; shown = !!before.newsletter; save(); slot.innerHTML = newsBlock(shown); setTimeout(() => toast("Friday email signup undone"), 50); return slot.querySelector("input") || slot.querySelector("a"); } }, "friday");
     });
     slot.addEventListener("input", (e) => { if (!e.target.matches("[data-news] input")) return; e.target.removeAttribute("aria-invalid"); slot.querySelector(".ft-news-err").textContent = ""; });
     // the switch in Settings (or an Undo) changes it: the footer follows, either way
@@ -848,7 +852,7 @@
       return labelled([Math.max(0, dayN(new Date(y, 0, 1))), dayN(last)], `in ${y}`);
     }],
   ];
-  const FILLER = new Set(["show", "shows", "event", "events", "party", "parties", "gig", "gigs", "music", "in", "on", "near", "me", "houston", "whats", "what", "is", "for", "any", "find", "edm", "electronic", "club", "clubs", "concert", "concerts", "happening", "going", "upcoming", "ticket", "tickets", "anything", "something", "good", "best", "fun", "to", "do", "out", "go", "where", "my", "dance", "dancing", "entry", "cover", "admission", "from", "things", "thing", "stuff", "an", "with"]);
+  const FILLER = new Set(["show", "shows", "event", "events", "party", "parties", "gig", "gigs", "music", "in", "on", "near", "me", "houston", "whats", "what", "is", "for", "any", "find", "edm", "electronic", "club", "clubs", "concert", "concerts", "happening", "going", "upcoming", "ticket", "tickets", "anything", "something", "good", "best", "fun", "to", "do", "out", "go", "where", "my", "dance", "dancing", "entry", "cover", "admission", "from", "things", "thing", "stuff", "an", "with", "looking", "want", "wanna", "i", "im", "raves", "sets", "set", "lineup", "lineups", "djs"]);
   // what's being typed, without a joiner (or the start of the next word) dangling at the end: "house or", "house an", "sat & s"
   const typing = (v) => String(v).trim().replace(/^(.{3,}?)\s+(?:(?:and|or|&|-|\+)(?:\s+\S{1,2})?|an|o)$/i, "$1");
   const WDM = /^(sun|mon|tue|wed|thu|fri|sat|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/;
@@ -860,6 +864,7 @@
   const leaves = (w, e) => exGenres(w).includes(e.genre) || evWords(e).some((x) => x === w || (w.length >= 3 && WDM.test(w) && x.slice(0, 3) === w.slice(0, 3) && x.startsWith(w)));
   function searchAll(q) {
     q = String(q).replace(/(?:<=?|≤)\s*\$?\s*(\d+)/g, " under $$$1").replace(/\$?\s*(\d+)\s*(?:dollars|bucks)?\s+(?:or|and)\s+(?:less|under|cheaper|below|lower)\b/gi, "under $$$1")
+      .replace(/\b(or|and)(?:\s+\1\b)+/gi, "$1").replace(/^\s*(?:or|and)\s+|\s+(?:or|and)\s*$/gi, " ")
       .replace(/\b(?:not|without|except|no)\s+(?:(?:at|on|in)\s+)?([a-z]+)\b/gi, (all, w) => (negatable(w.toLowerCase()) ? ` -${w}` : all)).replace(/\bcoming (?=(?:sun|mon|tue|wed|thu|fri|sat))/gi, "this ").replace(/\s+/g, " ").trim();
     const excl = []; q = q.replace(/(^|\s)-([a-z]+)\b/gi, (_, s, w) => { excl.push(w.toLowerCase()); return s; }).trim();
     const r = excl.length && !q ? { events: upcomingEvents().map((e) => ({ ...e, _score: 1 })), artists: [], genres: [], venues: [], help: [], terms: [], when: "", range: null, allBut: true } : searchCore(q);
@@ -888,6 +893,8 @@
         const lead = /^(this|next) /.exec(parts[0]); if (lead) parts = parts.map((p, i) => (i && WD.test(p) && !/^(this|next) /.test(p) ? `${lead[1]} ${p}` : p));
         const unit = /\b(weekend|week|month)\b/.exec(parts[0]); parts = parts.map((p, i) => (i && unit && /^next$/.test(p) ? `next ${unit[1]}` : p));
         if (!isOr && !parts.every((p) => genreish(p) || dateish(p))) parts = [];
+        if (isOr && parts.length > 1 && !dateish(parts[0]) && parts.slice(1).every(dateish)) { const w0 = parts[0].split(" ");
+          for (let k = 1; k < w0.length; k++) if (dateish(w0.slice(k).join(" "))) { const head = w0.slice(0, k).join(" "); parts = parts.map((p, i) => (i ? `${head} ${p}` : p)); break; } }
       }
       if (parts.length > 1) {
         parts = parts.map((p) => { if ((searchAll(p).events || []).length) return p; const sg = suggest(p); return sg && (searchAll(sg).events || []).length ? sg.toLowerCase() : p; });
@@ -906,14 +913,17 @@
       .replace(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)([a-z]*) (\d{1,2})(?:st|nd|rd|th)? ?(?:-|–|to|thru|through|until|till|til) ?(?:(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* )?(\d{1,2})(?:st|nd|rd|th)?\b(?! ?(?:\/|20\d\d))/, (_, m1, s1, d1, m2, d2) => { const MS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], k = MS.indexOf(m1.slice(0, 3)); return `${m1}${s1} ${d1} until ${m2 || (+d2 < +d1 ? MS[(k + 1) % 12] : m1 + s1)} ${d2}`; })
       .replace(/^(?:from )?(.+?) (?:to|through|thru|till|til|until) (.+)$/, (all, a, b) => (/^from /.test(all) || /\d/.test(a + b) || [a, b].every((x) => /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*$/.test(x)) ? `${a} until ${b}` : all)).replace(/\bafter (.+?) (?:and )?before (.+)$/, "$1 until $2").replace(/\bbetween (.+?) and (.+)$/, "$1 until $2").replace(/&/g, " and ").replace(/(\d)[.-](?=\d)/g, "$1/").replace(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)([a-z]*)\s*['’](\d\d)\b/g, "$1$2 20$3").replace(/['’](?=\d\d\b)/g, "").replace(/['’]/g, "").replace(/[^a-z0-9/]+/g, " ").trim();
     const yr = (y) => (y ? `/${y}` : "");
-    if (!titleHit) rest = rest.replace(/\b(?:christmas|xmas) eve(?: (20\d\d))?\b/, (_, y) => "12/24" + yr(y)).replace(/\b(?:christmas|xmas)(?: day)?(?: (20\d\d))?\b/, (_, y) => "12/25" + yr(y)).replace(/\b(?:nye|new years eve|new year s eve)(?: (20\d\d))?\b/, (_, y) => "12/31" + yr(y)).replace(/\bnew years?(?: day)?(?: (20\d\d))?\b/, (_, y) => "1/1" + yr(y)).replace(/\bhalloween(?: (20\d\d))?\b/, (_, y) => "10/31" + yr(y)).replace(/\bvalentines?(?: day)?(?: (20\d\d))?\b/, (_, y) => "2/14" + yr(y)).replace(/\b(?:july 4th|fourth of july|independence day)(?: (20\d\d))?\b/, (_, y) => "7/4" + yr(y)).replace(/\bspring break\b/, "march");
+    if (!titleHit) rest = rest.replace(/\b(?:christmas|x ?mas) eve(?: (20\d\d))?\b/, (_, y) => "12/24" + yr(y)).replace(/\b(?:christmas|x ?mas)(?: day)?(?: (20\d\d))?\b/, (_, y) => "12/25" + yr(y)).replace(/\bnew years? weekend\b/, "nye weekend").replace(/\b(?:nye|ny eve|new years eve|new year s eve)(?: (20\d\d))?\b/, (_, y) => "12/31" + yr(y)).replace(/\bnew years? day(?: (20\d\d))?\b/, (_, y) => "1/1" + yr(y))
+      .replace(/\bnew years?(?: (20\d\d))?\b/, (_, y) => { const ny = y ? +y : today.getMonth() === 0 && today.getDate() === 1 ? today.getFullYear() : today.getFullYear() + 1; return `12/31/${ny - 1} until 1/1/${ny}`; }).replace(/\bhalloween(?: (20\d\d))?\b/, (_, y) => "10/31" + yr(y)).replace(/\bvalentines?(?: day)?(?: (20\d\d))?\b/, (_, y) => "2/14" + yr(y)).replace(/\b(?:july 4th|fourth of july|independence day)(?: (20\d\d))?\b/, (_, y) => "7/4" + yr(y)).replace(/\bspring break\b/, "march");
     // holidays that move: the nth (or last, n = -1) weekday of a month, this year's or next
     const nth = (mo, wd, n, y0) => { const pick = (y) => { if (n > 0) { const d = new Date(y, mo, 1); d.setDate(1 + ((wd - d.getDay() + 7) % 7) + (n - 1) * 7); return d; } const d = new Date(y, mo + 1, 0); d.setDate(d.getDate() - ((d.getDay() - wd + 7) % 7)); return d; };
       let d = pick(y0 ? +y0 : today.getFullYear()); if (!y0 && dayN(d) < -30) d = pick(today.getFullYear() + 1); return `${mo + 1}/${d.getDate()}/${d.getFullYear()}`; };
-    if (!titleHit) rest = rest.replace(/\bthanksgiving(?: day)?(?: (20\d\d))?\b/, (_, y) => nth(10, 4, 4, y)).replace(/\bmemorial day(?: (20\d\d))?\b/, (_, y) => nth(4, 1, -1, y)).replace(/\blabou?r day(?: (20\d\d))?\b/, (_, y) => nth(8, 1, 1, y));
+    if (!titleHit) rest = rest.replace(/\bthanksgiving(?: day)?(?: (20\d\d))?\b/, (_, y) => nth(10, 4, 4, y)).replace(/\bmemorial day(?: (20\d\d))?\b/, (_, y) => nth(4, 1, -1, y)).replace(/\blabou?r day(?: (20\d\d))?\b/, (_, y) => nth(8, 1, 1, y)).replace(/\b(?:mlk|martin luther king(?: jr)?)(?: day)?(?: (20\d\d))?\b/, (_, y) => nth(0, 1, 3, y));
+    // D23-03: "week of dec 14" reads as "week of 12/14"
+    if (!titleHit) rest = rest.replace(/\b(week|weekend) of (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* (\d{1,2})(?:st|nd|rd|th)?\b/, (_, w, m, d) => `${w} of ${["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"].indexOf(m) + 1}/${d}`);
     if (!titleHit) rest = rest.replace(/\b(?:(?:the )?(week|weekend) of )?(\d{1,2})\/(\d{1,2})(?:\/(20\d\d))?(?: (week|weekend))?\b/, (all, w1, mo, da, y, w2) => { const w = w1 || w2; if (!w) return all;
       let d = new Date(y ? +y : today.getFullYear(), mo - 1, +da); if (!y && dayN(d) < -3) d = new Date(today.getFullYear() + 1, mo - 1, +da);
-      const a = new Date(d), b = new Date(d); if (w === "week") { a.setDate(d.getDate() - 3); b.setDate(d.getDate() + 3); } else { let off = (5 - d.getDay() + 7) % 7; if (off > 3) off -= 7; a.setDate(d.getDate() + off); b.setDate(d.getDate() + off + 2); }
+      const a = new Date(d), b = new Date(d); if (w === "week") { const back = (d.getDay() + 6) % 7; a.setDate(d.getDate() - back); b.setDate(d.getDate() - back + 6); } else if (d.getDay() === 4) { b.setDate(d.getDate() + 3); } else if (d.getDay() === 1) { a.setDate(d.getDate() - 3); } else { let off = (5 - d.getDay() + 7) % 7; if (off > 3) off -= 7; a.setDate(d.getDate() + off); b.setDate(d.getDate() + off + 2); }
       if (dayN(b) < 0) return "yesterday"; // the whole span has passed: say so
       const f = (x) => `${x.getMonth() + 1}/${x.getDate()}/${x.getFullYear()}`; return `${f(a)} until ${f(b)}`; });
     let when = "", badDate = "", badPast = false, cap = null, clash = "";
@@ -949,6 +959,7 @@
     terms = terms.filter((w) => !FILLER.has(w));
     if (terms.every((w) => ["and", "the", "of", "a", "at"].includes(w))) terms = [];
     else terms = terms.filter((w) => !["the", "of", "a", "at", "on"].includes(w));
+    if (terms.includes("dj") && (range || cap !== null || terms.length > 1) && terms.every((w) => w === "dj" || (w.length >= 3 && WDM.test(w)))) terms = terms.filter((w) => w !== "dj");
     const inRange = (e) => { if (cap !== null && e.price > cap) return false; if (!range) return true; const n = Math.round((parseDate(e.date) - today) / 864e5); return n >= range[0] && n <= range[1] && (!range.days || range.days.includes(parseDate(e.date).getDay())); };
     if (!terms.length && cap === null && !range && !badDate && typedSome && searchTerms(rest).every((w) => FILLER.has(w) || ["and", "the", "of", "a", "at"].includes(w))) return { events: upcomingEvents().map((e) => ({ ...e, _score: 1 })), artists: [], genres: [], venues: [], help: [], terms: [], when: "", range: null, all: true };
     if (!terms.length && cap !== null && !range) return { events: upcomingEvents().filter(inRange).sort((a, b) => a.price - b.price || sortByDate(a, b)).map((e) => ({ ...e, _score: 1 })), artists: [], genres: [], venues: [], help: [], terms: [], when: "", range: null, cap };
@@ -987,13 +998,16 @@
     const rest = (r.terms || []).join(" ");
     const from = localISO(new Date(today.getTime() + Math.max(0, r.range ? r.range[0] : 0) * 864e5));
     const pool = rest ? searchAll(rest).events : upcomingEvents(), none = !!rest && !pool.length, capped = (l) => (r.cap == null ? l : l.filter((e) => e.price <= r.cap));
-    const next = capped(none ? upcomingEvents() : pool).find((e) => e.date >= from) || null;
+    const wdm = /\b(sun|mon|tue|wed|thu|fri|sat)/.exec(r.when || ""), wkend = !wdm && /\bweekend\b/.test(r.when || "");
+    const W = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], onDay = (e) => { const g = parseDate(e.date).getDay(); return wdm ? W[g] === wdm[1] : wkend ? [5, 6, 0].includes(g) : true; };
+    const next = capped(none ? upcomingEvents() : pool).find((e) => e.date >= from && onDay(e)) || null;
+    const wd = wdm ? ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][W.indexOf(wdm[1])] : wkend ? "weekend" : "";
     const day = (r.range && r.range.label) || r.when, money = r.cap != null ? `at $${r.cap} or less ` : "";
-    return { rest, none, next, day, from, title: none ? `Nothing matches “${rest}”` : `Nothing ${money}${rest ? `matching “${rest}” ` : ""}${day || "coming up"}`.replace(/\s+$/, "") };
+    return { rest, none, next, day, from, wd, title: none ? `Nothing matches “${rest}”` : `Nothing ${money}${rest ? `matching “${rest}” ` : ""}${day || "coming up"}`.replace(/\s+$/, "") };
   }
   // a genre from a link, whatever its case or spelling ("HOUSE", "melodic techno", "drum-and-bass")
   const genreId = (raw) => { const k = String(raw || "").trim().toLowerCase(), flat = k.replace(/[^a-z]/g, ""); if (!k) return ""; const g = D.genres.find((x) => x.id === k || x.name.toLowerCase() === k || x.name.toLowerCase().replace(/[^a-z]/g, "") === flat || x.id.replace(/[^a-z]/g, "") === flat) || ({ drumandbass: GE.dnb, drumnbass: GE.dnb, dnb: GE.dnb, dandb: GE.dnb, melodictechno: GE.melodic, acid: GE.dnb, detroit: GE.melodic, hardtechno: GE.industrial, hardstyle: GE.industrial, harddance: GE.industrial, psytrance: GE.trance }[flat]); return g ? g.id : ""; };
-  const lev = (x, y) => { const d = Array.from({ length: x.length + 1 }, (_, i) => [i]); for (let j = 1; j <= y.length; j++) d[0][j] = j; for (let i = 1; i <= x.length; i++) for (let j = 1; j <= y.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1)); return d[x.length][y.length]; };
+  const lev = (x, y) => { const d = Array.from({ length: x.length + 1 }, (_, i) => [i]); for (let j = 1; j <= y.length; j++) d[0][j] = j; for (let i = 1; i <= x.length; i++) for (let j = 1; j <= y.length; j++) { d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1)); if (i > 1 && j > 1 && x[i - 1] === y[j - 2] && x[i - 2] === y[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1); } return d[x.length][y.length]; };
   // the name someone probably meant: artists, their old names and styles, genres, venues
   function suggest(term) {
     const t = String(term).toLowerCase().replace(/\s+/g, ""); if (t.length < 4) return null;
@@ -1001,6 +1015,7 @@
     let best = null, score = Infinity;
     names.forEach((n) => { const sc = lev(t, n.toLowerCase().replace(/\s+/g, "")); if (sc < score) { score = sc; best = n; } });
     if (best && best !== "Techno" && !D.genres.some((g) => g.name === best)) { const full = D.genres.find((g) => g.name.split(/[^A-Za-z]+/).includes(best)); if (full) best = full.name; }
+    if (best && score >= 2 && best.toLowerCase()[0] !== t[0]) return null;
     return score <= Math.max(2, Math.floor(t.length / 3)) ? best : null;
   }
   // a genre from a word that isn't quite one: a style ("dub" is Dub House, so House), or a typo ("melodik")
@@ -1018,15 +1033,14 @@
     const k = String(raw || "").trim(); if (!k) return "";
     const id = genreId(k), was = k.toLowerCase();
     if (!id && (/^techno( music)?$/.test(was.replace(/[-_+]+/g, " ")) || lev(was.replace(/[^a-z]/g, ""), "techno") <= 2)) { location.replace("search.html?q=techno"); return ""; }
-    if (id && /^(acid|detroit)$/.test(was)) setTimeout(() => toast(`${was[0].toUpperCase() + was.slice(1)} nights are listed under ${GE[id].name} now`), 400);
+    if (id && /^(acid|detroit|hard ?techno|hardstyle|hard ?dance|psy ?trance)$/.test(was.replace(/[-_+]+/g, " "))) { const w = was.replace(/[-_+]+/g, " "); setTimeout(() => toast(`${w[0].toUpperCase() + w.slice(1)} nights are listed under ${GE[id].name}`), 400); }
     else if (!id) { const g = guessGenre(k); if (g) { setTimeout(() => toast(`Showing ${GE[g].name} for “${k.slice(0, 24)}”`), 400); return g; } setTimeout(() => toast(`There's no genre “${k.slice(0, 24)}”, so every genre is showing`), 400); }
     return id;
   };
   // a mistyped link or name ("kinetk"): the show whose id or title is within two letters
   function closestEvent(q) {
     const a = norm(q).replace(/ /g, ""); if (a.length < 3) return null;
-    const dist = (x, y) => { const d = Array.from({ length: x.length + 1 }, (_, i) => [i]); for (let j = 1; j <= y.length; j++) d[0][j] = j;
-      for (let i = 1; i <= x.length; i++) for (let j = 1; j <= y.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1)); return d[x.length][y.length]; };
+    const dist = lev;
     let best = null, bd = 3;
     upcomingEvents().forEach((e) => [e.id, e.title, ...(e.artist && AR[e.artist].aka ? AR[e.artist].aka : [])].forEach((t) => { const k = dist(a, norm(t).replace(/ /g, "")); if (k < bd) { bd = k; best = e; } }));
     return best;
@@ -1101,7 +1115,7 @@
     box.addEventListener("click", (e) => { if (!e.target.closest("[data-clear-recent]")) return; e.preventDefault(); const was = (state.recent || []).slice(); state.recent = []; save(); close(); input.focus(); toast("Recent searches cleared", { label: "Undo", onClick: () => { state.recent = was; save(); setTimeout(() => { toast("Recent searches are back"); if (document.activeElement === input) input.dispatchEvent(new FocusEvent("focus")); }, 60); return input; } }); });
     box.setAttribute("aria-label", "Suggestions");
     $(".header-search").addEventListener("focusout", (e) => { if (!e.currentTarget.contains(e.relatedTarget)) close(); });
-    box.addEventListener("click", (e) => { const a = e.target.closest(".ta-all:not(.ta-clear)"); if (a && input.value.trim()) try { sessionStorage.setItem("ht:typed", input.value.trim()); } catch (err) { /* storage blocked */ } });
+    box.addEventListener("click", (e) => { const a = e.target.closest(".ta-all:not(.ta-clear)"); if (a && input.value.trim()) try { sessionStorage.setItem("ht:typed", typing(input.value) || input.value.trim()); } catch (err) { /* storage blocked */ } });
     $(".header-search form").addEventListener("submit", (e) => { if (!input.value.trim()) { e.preventDefault(); return; } input.value = typing(input.value) || input.value.trim(); try { sessionStorage.setItem("ht:typed", input.value.trim()); } catch (err) { /* storage blocked */ } });
   }
 
@@ -1150,7 +1164,7 @@
       $$(`[data-follow="${id}"]`).forEach((b) => b.setAttribute("aria-pressed", on));
       const refollow = () => { const l = (state.follows || []).filter((x) => x !== id); l.splice(at < 0 ? l.length : Math.min(at, l.length), 0, id); state.follows = l; save(); $$(`[data-follow="${id}"]`).forEach((b) => b.setAttribute("aria-pressed", "true")); document.dispatchEvent(new CustomEvent("ht:follow", { detail: { id, on: true } })); setTimeout(() => toast(`Following ${AR[id].name} again`), 50); return document.contains(fb) ? fb : $(`[data-follow="${id}"]`); };
       const here = document.body.dataset.page === "account";
-      toast(on ? `Following ${AR[id].name}${here ? "" : ": see them under Account"}` : `Unfollowed ${AR[id].name}`, on ? (here ? null : { href: "account.html#following", label: "View" }) : { label: "Undo", onClick: refollow });
+      toast(on ? `Following ${AR[id].name}${here ? "" : ": see them under Account"}` : `Unfollowed ${AR[id].name}`, on ? (here ? null : { href: "account.html#following", label: "View" }) : { label: "Undo", onClick: refollow }, `follow:${id}`);
       document.dispatchEvent(new CustomEvent("ht:follow", { detail: { id, on } }));
       return;
     }
@@ -1161,7 +1175,7 @@
       const id = w.dataset.wish, on = wish.toggle(id), name = EV[id]?.title || id;
       $$(`[data-wish="${id}"]`).forEach((b) => { b.setAttribute("aria-pressed", on); b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); });
       const undo = () => { if (!wish.has(id)) { state.wishlist = prevList.includes(id) ? prevList.filter((x) => state.wishlist.includes(x) || x === id) : [...state.wishlist, id]; save(); bump(".wish-count"); } $$(`[data-wish="${id}"]`).forEach((b) => b.setAttribute("aria-pressed", "true")); document.dispatchEvent(new CustomEvent("ht:wish", { detail: { id, on: true } })); setTimeout(() => toast(`${name} saved again`), 50); return document.contains(w) ? w : $(`[data-wish="${id}"]`); };
-      toast(on ? `${name} saved to your wishlist` : `${name} removed from wishlist`, on ? { href: "wishlist.html", label: "View" } : { label: "Undo", onClick: undo });
+      toast(on ? `${name} saved to your wishlist` : `${name} removed from wishlist`, on ? { href: "wishlist.html", label: "View" } : { label: "Undo", onClick: undo }, `wish:${id}`);
       document.dispatchEvent(new CustomEvent("ht:wish", { detail: { id, on } }));
       return;
     }
@@ -1180,9 +1194,9 @@
     document.dispatchEvent(new CustomEvent("ht:change", { detail: { remote: true } }));
   });
 
-  const fadeTabs = () => $$(".tabs, .chip-row.scroll, .gn-switch-in, .ar-rise").forEach((t) => { const can = t.scrollWidth > t.clientWidth + 1; t.classList.toggle("can-scroll", can); t.classList.toggle("at-end", !can || t.scrollLeft + t.clientWidth >= t.scrollWidth - 4); t.classList.toggle("past-start", can && t.scrollLeft > 4); });
+  const fadeTabs = () => $$(".tabs, .ag-tabs, .chip-row.scroll, .gn-switch-in, .ar-rise").forEach((t) => { const can = t.scrollWidth > t.clientWidth + 1; t.classList.toggle("can-scroll", can); t.classList.toggle("at-end", !can || t.scrollLeft + t.clientWidth >= t.scrollWidth - 4); t.classList.toggle("past-start", can && t.scrollLeft > 4); });
   let fadeT = 0; const fadeSoon = () => { clearTimeout(fadeT); fadeT = setTimeout(fadeTabs, 60); };
-  document.addEventListener("scroll", (e) => { if (e.target.classList && e.target.matches && e.target.matches(".tabs, .chip-row.scroll, .gn-switch-in, .ar-rise")) fadeSoon(); }, true);
+  document.addEventListener("scroll", (e) => { if (e.target.classList && e.target.matches && e.target.matches(".tabs, .ag-tabs, .chip-row.scroll, .gn-switch-in, .ar-rise")) fadeSoon(); }, true);
   window.addEventListener("resize", fadeSoon);
   new MutationObserver(fadeSoon).observe(document.documentElement, { childList: true, subtree: true });
 

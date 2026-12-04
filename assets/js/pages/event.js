@@ -89,13 +89,14 @@ HT.page((main) => {
 
   function D_area(ev) { const v = HT.D.venues[ev.venue]; return v && v.area ? `, ${esc(v.area)}` : ", Houston"; }
 
+  let evNoted = false; // a cross-tab note is about to be shown: the limit line shouldn't say it again
   { const key = () => `${HT.orders.heldFor(e.id)}/${HT.cart.held(e.id)}`; let was = key();
     document.addEventListener("ht:change", (ev) => { if (!ev.detail || !ev.detail.remote || key() === was || document.querySelector(".dialog-backdrop")) { was = key(); return; }
-      const fit = Math.max(0, 10 - HT.orders.heldFor(e.id) - HT.cart.held(e.id)), was2 = qty; if (fit && qty > fit) qty = fit;
+      const fit = Math.max(0, 10 - HT.orders.heldFor(e.id) - HT.cart.held(e.id)), was2 = qty; if (fit && qty > fit) qty = fit; if (!fit) qty = 1;
       const a = document.activeElement, fsel = !a || !main.contains(a) ? "" : a.matches("[data-q]") ? `[data-q="${a.dataset.q}"]` : a.matches("[data-tier]") ? `[data-tier="${a.dataset.tier}"]` : a.id ? `#${a.id}` : "";
       try { sessionStorage.setItem("ht:ev-note", `Your tickets or cart for ${e.title} changed in another tab${!fit ? ": 10 is the most per show, so no more fit" : qty < was2 ? `: ${fit} more fit${fit === 1 ? "s" : ""}, so this is set to ${fit}` : ""}`); if (fsel) sessionStorage.setItem("ht:ev-focus", fsel); } catch (err) { /* storage blocked */ }
       const u = new URL(location.href); if (qty > 1) u.searchParams.set("qty", qty); else u.searchParams.delete("qty"); if (tier === "vip") u.searchParams.set("tier", "vip"); else u.searchParams.delete("tier"); location.replace(u); });
-    try { const m = sessionStorage.getItem("ht:ev-note"); if (m) { sessionStorage.removeItem("ht:ev-note"); setTimeout(() => HT.toast(m), 300); } { const fv = sessionStorage.getItem("ht:ev-focus"); if (fv) { sessionStorage.removeItem("ht:ev-focus"); setTimeout(() => { const t = main.querySelector(fv === "reserve" ? "#reserve" : fv); (t && !t.disabled && t.offsetParent ? t : main.querySelector(".ev-limit[tabindex]") || main.querySelector('[data-tier][aria-pressed="true"]') || main.querySelector("#reserve"))?.focus({ preventScroll: true }); }, 50); } } } catch (err) { /* storage blocked */ } }
+    try { const m = sessionStorage.getItem("ht:ev-note"); if (m) { evNoted = true; sessionStorage.removeItem("ht:ev-note"); setTimeout(() => HT.toast(m), 300); } { const fv = sessionStorage.getItem("ht:ev-focus"); if (fv) { sessionStorage.removeItem("ht:ev-focus"); setTimeout(() => { const t = main.querySelector(fv === "reserve" ? "#reserve" : fv); (t && !t.disabled && t.offsetParent ? t : (/^\[data-q/.test(fv) && [...main.querySelectorAll("[data-q]")].find((b) => !b.disabled && b.offsetParent)) || main.querySelector(".ev-limit[tabindex]") || main.querySelector('[data-tier][aria-pressed="true"]') || main.querySelector("#reserve"))?.focus({ preventScroll: true }); }, 50); } } } catch (err) { /* storage blocked */ } }
   main.querySelector("#release")?.addEventListener("click", () => HT.releaseSpots(e.id, () => location.reload(), { handoff: true }));
   if (past || (free && held >= 10)) return;
   const out = main.querySelector(".qty output"), minus = main.querySelector('[data-q="-1"]'), plus = main.querySelector('[data-q="1"]'), total = main.querySelector("#total");
@@ -162,9 +163,8 @@ HT.page((main) => {
   const sticky = main.querySelector(".ev-sticky"), box = main.querySelector(".qty-tier");
   const show = (on) => {
     sticky.classList.toggle("is-on", on); sticky.inert = !on;
-    const phone = on && matchMedia("(max-width: 1120px)").matches;
-    document.body.classList.toggle("has-sticky", phone);
-    document.body.style.setProperty("--dock", phone ? `${sticky.offsetHeight}px` : "0px");
+    document.body.classList.toggle("has-sticky", on);
+    document.documentElement.style.setProperty("--dock", on ? `${sticky.offsetHeight}px` : "0px");
   };
   show(false);
   // the bar shows until the Buy / Reserve row is fully on screen above the tab bar (where there is one),
@@ -172,7 +172,9 @@ HT.page((main) => {
   const buyRow = main.querySelector(".buy-row"), tabbar = document.querySelector(".tabbar");
   const covered = () => (tabbar && getComputedStyle(tabbar).display !== "none" ? tabbar.offsetHeight : 0);
   let last = null;
-  const check = () => { const on = !atLimit() && buyRow.getBoundingClientRect().bottom > innerHeight - covered(); if (on !== last) { last = on; show(on); } };
+  const wide = matchMedia("(min-width: 821px)"), buyBtn = main.querySelector("#buy, #reserve") || buyRow;
+  // wide screens: only while the Buy button is wholly below the fold, so the bar never sits on top of it
+  const check = () => { const on = !atLimit() && (wide.matches && !covered() ? buyBtn.getBoundingClientRect().top >= innerHeight : buyRow.getBoundingClientRect().bottom > innerHeight - covered()); if (on !== last) { last = on; show(on); } };
   addEventListener("scroll", check, { passive: true }); addEventListener("resize", () => { check(); if (last !== null) show(last); }); check();
   sticky.querySelector("[data-jump]").addEventListener("click", () => {
     if (atLimit()) { location.href = HT.cart.held(e.id) ? "cart.html" : `orders.html#t-${e.id}`; return; }
@@ -182,6 +184,7 @@ HT.page((main) => {
     scrollBy({ top: dy, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     (main.querySelector('[data-tier][aria-pressed="true"]') || main.querySelector("#reserve")).focus({ preventScroll: true });
   });
-  if (tier === "vip") main.querySelector('[data-tier="vip"]')?.click();
+  if (tier === "vip") main.querySelectorAll("[data-tier]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.tier === "vip"));
   update();
+  if (evNoted) main.querySelectorAll(".ev-limit[role]").forEach((p) => p.removeAttribute("role"));
 });

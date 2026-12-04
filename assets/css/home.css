@@ -239,8 +239,6 @@
 /* the season tabs fade at the edge on phones */
 .ag-tabs-wrap { position: relative; }
 @media (max-width: 820px) {
-  .ag-tabs-wrap::after { content: ""; position: absolute; top: 0; bottom: 8px; right: calc(var(--gutter) * -1); width: 48px; pointer-events: none; background: linear-gradient(90deg, transparent, var(--bg) 85%); transition: opacity var(--dur-2); }
-  .ag-tabs-wrap.at-end::after { opacity: 0; }
   /* phones: start time joins the venue line, and the venue wraps instead of being cut */
   .ag-time-inline { display: inline; color: var(--text); }
   .ag-info span.ag-where { white-space: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }

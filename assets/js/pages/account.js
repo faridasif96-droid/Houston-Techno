@@ -102,7 +102,7 @@ HT.page((main) => {
   function placeLinks() {
     const nav = main.querySelector(".acc-nav"), links = main.querySelector(".acc-links");
     nav.setAttribute("aria-orientation", stacked.matches ? "horizontal" : "vertical");
-    if (stacked.matches) pane.after(links); else pane.before(links);
+    pane.after(links);
   }
   stacked.addEventListener("change", placeLinks);
   let pdraft = {}, erasing = false, inside = false;
@@ -154,9 +154,12 @@ HT.page((main) => {
       pdraft = {}; keepDraft(); showDirty();
       const savedP = { ...s.profile };
       HT.toast(nlMoved && s.prefs.newsletter ? `Profile saved. The Friday email now goes to ${email}` : "Profile saved", { label: "Undo", onClick: () => { const p = HT.state().profile, ks = Object.keys(savedP).filter((k) => savedP[k] !== prevP[k]);
-        if (nlMoved && ks.includes("email") && p.email === savedP.email && (HT.state().prefs || {}).newsletterEmail === email) HT.state().prefs = { ...HT.state().prefs, newsletterEmail: prevNl };
         if (ks.some((k) => p[k] !== savedP[k])) { setTimeout(() => HT.toast("Not undone: your details changed in another tab"), 50); return pane.querySelector("#f-name"); }
-        ks.forEach((k) => (p[k] = prevP[k])); HT.save(); if (cur === "profile") draw(); setTimeout(() => HT.toast(ks.length === 1 ? `Your ${ks[0]} is back as it was` : ks.length === 3 ? "Your details are back as they were" : `Your ${ks.join(" and ")} are back as they were`), 50); return pane.querySelector("#f-name"); } });
+        ks.forEach((k) => (p[k] = prevP[k]));
+        const nlBack = nlMoved && ks.includes("email") && (HT.state().prefs || {}).newsletterEmail === email; if (nlBack) HT.state().prefs = { ...HT.state().prefs, newsletterEmail: prevNl };
+        HT.save(); if (cur === "profile") draw();
+        const names = ks.map((k) => (k === "email" && nlBack ? "email and Friday email address" : k));
+        setTimeout(() => HT.toast(ks.length === 3 ? `Your details${nlBack ? " and Friday email address" : ""} are back as they were` : names.length === 1 && !nlBack ? `Your ${names[0]} is back as it was` : `Your ${names.join(" and ")} are back as they were`), 50); return pane.querySelector("#f-name"); } });
     });
   }
 
@@ -171,10 +174,12 @@ HT.page((main) => {
         const st = data && data.restore;
         if (!st || typeof st !== "object" || !Array.isArray(st.orders) || !Array.isArray(st.cart)) { HT.toast("That file isn't a Houston Techno download, so nothing changed. Pick the .json file that Download my data saved", { label: "Choose again", onClick: () => { file.click(); return pane.querySelector("#import"); } }); return; }
         // only shows this site still lists come back; anything else is left out and said so
+        const capped = st.orders.reduce((t, o) => t + (o && Array.isArray(o.items) ? o.items.filter((i) => i && Number.isInteger(i.qty) && i.qty > 10).length : 0), 0) + st.cart.filter((i) => i && Number.isInteger(i.qty) && i.qty > 10).length;
         st.orders = st.orders.map((o) => (o && Array.isArray(o.items) ? { ...o, items: o.items.map((i) => (i && Number.isInteger(i.qty) && i.qty > 10 ? { ...i, qty: 10 } : i)) } : o));
         const okItem = (i) => i && HT.EV[i.eventId] && Number.isInteger(i.qty) && i.qty > 0 && i.qty <= 10;
         const readable = (o) => o && typeof o.id === "string" && Array.isArray(o.items) && o.items.length && o.items.every((i) => i && typeof i.eventId === "string" && Number.isInteger(i.qty) && i.qty > 0 && i.qty <= 10);
-        const ids = new Set(); let dup = 0; st.orders = st.orders.filter((o) => { if (!o || typeof o.id !== "string") return true; if (ids.has(o.id)) { dup++; return false; } ids.add(o.id); return true; });
+        const ids = new Set(), good = new Set(st.orders.filter(readable).map((o) => o.id)); let dup = 0;
+        st.orders = st.orders.filter((o) => { if (!o || typeof o.id !== "string") return true; if (ids.has(o.id) || (good.has(o.id) && !readable(o))) { dup++; return false; } ids.add(o.id); return true; });
         const orders = st.orders.filter((o) => o && typeof o.id === "string" && Array.isArray(o.items) && o.items.length && o.items.every(okItem));
         const clean = { ...st, orders, cart: st.cart.filter((i) => i && HT.EV[i.eventId] && Number.isInteger(i.qty) && i.qty > 0).map((i) => ({ ...i, qty: Math.min(10, i.qty) })), wishlist: Array.isArray(st.wishlist) ? st.wishlist.filter((id) => HT.EV[id]) : [], follows: Array.isArray(st.follows) ? st.follows : [] };
         if (!clean.profile || typeof clean.profile !== "object") clean.profile = HT.state().profile;
@@ -187,8 +192,11 @@ HT.page((main) => {
         const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
         const fileT = held(clean.orders), nowT = held(HT.state().orders), fileS = clean.wishlist.length, nowS = (HT.state().wishlist || []).filter((id) => HT.EV[id]).length;
         const from = /^\d{4}-\d\d-\d\d/.test(data.exported || "") ? HT.fmt(data.exported.slice(0, 10), { month: "long", day: "numeric", year: "numeric" }) : "";
-        const prefOf = (x) => { const p = { ...(x.prefs || {}) }; if (!p.newsletter) delete p.newsletterEmail; return p; };
-        const pick = (x) => JSON.stringify([x.orders, x.cart, [...(x.wishlist || [])].sort(), [...(x.follows || [])].sort(), x.profile, prefOf(x)]);
+        const nlTo = (x) => ((x.prefs || {}).newsletterEmail || (x.profile || {}).email || "");
+        const prefOf = (x) => { const p = { ...(x.prefs || {}) }; if (p.newsletter) p.newsletterEmail = nlTo(x); else delete p.newsletterEmail; return p; };
+        const byId = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+        const tickets = (x) => JSON.stringify([[...(x.orders || [])].sort(byId), (x.cart || []).map((i) => JSON.stringify(i)).sort()]);
+        const pick = (x) => JSON.stringify([tickets(x), [...(x.wishlist || [])].sort(), [...(x.follows || [])].sort(), x.profile, prefOf(x)]);
         { const left = [dropped && `${plural(dropped, "order")} for shows no longer listed`, unread && `${plural(unread, "order")} we couldn't read`, dup && `${plural(dup, "repeated order")}`].filter(Boolean);
           if (pick(clean) === pick(HT.tidy(JSON.parse(JSON.stringify(HT.state()))))) { HT.toast(`This file matches what's here, so nothing would change${left.length ? ` (${left.join(" and ")} in it ${left.length === 1 && /^1 /.test(left[0]) ? "was" : "were"} left out)` : ""}`); return; } }
         const body = [from && `From ${from}.`, nowT !== fileT && `Tickets: ${nowT} now, ${fileT} after.`, nowS !== fileS && `Saved shows: ${nowS} now, ${fileS} after.`, dropped && `${plural(dropped, "order")} for shows no longer listed left out.`, unread && `${plural(unread, "order")} we couldn't read left out.`].filter(Boolean).join("\n");
@@ -197,18 +205,23 @@ HT.page((main) => {
         const fNow = (HT.state().follows || []).length, fFile = clean.follows.length;
         const cartNow = HT.state().cart.reduce((t, i) => t + i.qty, 0), cartFile = clean.cart.reduce((t, i) => t + i.qty, 0);
         const also = [pastFile < pastNow && plural(pastNow - pastFile, "past receipt"), fFile < fNow && plural(fNow - fFile, "follow"), cartNow && cartFile !== cartNow && `the ${plural(cartNow, "ticket")} in your cart${cartFile ? ` (the file's cart has ${cartFile})` : ""}`].filter(Boolean);
-        const nl = !!(clean.prefs && clean.prefs.newsletter) !== !!(HT.state().prefs || {}).newsletter ? ` The Friday email turns ${clean.prefs.newsletter ? "on" : "off"}.` : clean.prefs && clean.prefs.newsletter && (clean.prefs.newsletterEmail || "") !== ((HT.state().prefs || {}).newsletterEmail || "") ? ` The Friday email goes to ${clean.prefs.newsletterEmail || (clean.profile || {}).email || "your profile email"}.` : "";
+        const nl = !!(clean.prefs && clean.prefs.newsletter) !== !!(HT.state().prefs || {}).newsletter ? ` The Friday email turns ${clean.prefs.newsletter ? "on" : "off"}.` : clean.prefs && clean.prefs.newsletter && nlTo(clean) !== nlTo(HT.state()) ? ` The Friday email goes to ${nlTo(clean) || "your profile email"}.` : "";
         const wNow = new Set((HT.state().wishlist || []).filter((id) => HT.EV[id])), wFile = new Set(clean.wishlist), wAdd = [...wFile].filter((id) => !wNow.has(id)).length, wDrop = [...wNow].filter((id) => !wFile.has(id)).length;
         const sv = nowS === fileS && (wAdd || wDrop) ? `Saved shows change: ${wAdd} added, ${wDrop} removed.` : "";
-        const ordersDiffer = JSON.stringify([clean.orders, clean.cart]) !== JSON.stringify([HT.state().orders, HT.state().cart]);
+        const ordersDiffer = tickets(clean) !== tickets(HT.state());
+        // SA23-09: say what the order difference is when it's a status or a ticket type
+        const nowById = new Map(HT.state().orders.map((o) => [o.id, o]));
+        const stCh = clean.orders.filter((o) => nowById.has(o.id) && nowById.get(o.id).status !== o.status).length;
+        const tyCh = [...new Set(clean.orders.filter((o) => nowById.has(o.id) && JSON.stringify(o.items.map((i) => [i.eventId, i.tier])) !== JSON.stringify(nowById.get(o.id).items.map((i) => [i.eventId, i.tier]))).flatMap((o) => o.items.map((i) => HT.EV[i.eventId].title)))];
+        const named = [stCh && `Status changes for ${plural(stCh, "order")}.`, tyCh.length && `Ticket types change for ${tyCh.slice(0, 2).join(" and ")}${tyCh.length > 2 ? ` and ${tyCh.length - 2} more` : ""}.`].filter(Boolean).join(" ");
         const lose = (also.length ? ` Also gone: ${also.join(", ")}.` : "") + (!cartNow && cartFile ? ` Your cart gets the file's ${plural(cartFile, "ticket")}.` : "");
         const nm = fp.name && fp.name !== cp.name, em = fp.email && fp.email !== cp.email;
         const who = nm && em ? ` Your name and email become ${fp.name}, ${fp.email}.` : nm ? ` Your name becomes ${fp.name}.` : em ? ` Your email becomes ${fp.email}.` : "";
         const fl = fFile !== fNow ? `Follows: ${fNow} now, ${fFile} after.` : JSON.stringify([...(HT.state().follows || [])].sort()) !== JSON.stringify([...clean.follows].sort()) ? "Some of the artists and genres you follow change." : "";
         const bi = (fp.bio || "") !== (cp.bio || "") ? "Your bio changes." : "";
         const said = [body, lose, nl, who, fl, bi, sv].some((x) => x.trim() && !/^From [^\n]*$/.test(x.trim()));
-        const other = said || !ordersDiffer ? "" : "Some ticket or order details differ from what's here.";
-        HT.confirmDialog({ title: "Restore from this file?", body: [body, dup ? `${plural(dup, "repeated order")} left out.` : "", sv, lose, nl, who, fl, bi, other, "You can undo this for a few seconds after."].map((x) => x.trim()).filter(Boolean).join("\n"), ok: "Restore", danger: true }).then((yes) => {
+        const other = !ordersDiffer ? "" : named || (said ? "" : "Some ticket or order details differ from what's here.");
+        HT.confirmDialog({ title: "Restore from this file?", body: [body, dup ? `${plural(dup, "repeated order")} left out.` : "", capped ? `${capped === 1 ? "1 line was" : `${capped} lines were`} over 10 per show, so ${capped === 1 ? "it's" : "they're"} set to 10.` : "", sv, lose, nl, who, fl, bi, other, "You can undo this for a few seconds after."].map((x) => x.trim()).filter(Boolean).join("\n"), ok: "Restore", danger: true }).then((yes) => {
           if (!yes) return;
           try { sessionStorage.setItem("ht:pre-restore", localStorage.getItem("houston-techno:v1") || ""); localStorage.setItem("houston-techno:v1", JSON.stringify(clean)); sessionStorage.setItem("ht:restored", "1"); sessionStorage.removeItem("ht:profile-draft"); } catch (err) { HT.toast("This browser blocked saving, so nothing changed"); return; }
           location.reload();

@@ -98,7 +98,8 @@ HT.page((main) => {
     // a free reservation can be released (and the release undone)
     const rel = e.target.closest("[data-release]");
     if (rel) {
-      HT.releaseSpots(rel.dataset.release, () => { open = null; draw(); }, { focus: () => main.querySelector(`#tt-${tab}`) });
+      const rid = rel.dataset.release, rowOf = () => open && main.querySelector(`.order[data-key="${CSS.escape(open)}"]`);
+      HT.releaseSpots(rid, () => { draw(); if (open && !rowOf()) { open = null; draw(); } }, { focus: () => main.querySelector(`[data-release="${CSS.escape(rid)}"]`) || rowOf()?.querySelector("[data-toggle]") || main.querySelector(`#tt-${tab}`) });
       return;
     }
     const c = e.target.closest("[data-cal]");

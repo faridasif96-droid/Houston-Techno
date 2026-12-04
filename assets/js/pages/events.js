@@ -25,8 +25,9 @@ HT.page((main) => {
     collection: D.collections.some((c) => c.id === qs("collection")) ? qs("collection") : (qs("collection") ? ((bad) => (setTimeout(() => HT.toast(`There's no collection “${bad}”, so every show is showing`), 400), ""))(String(qs("collection")).slice(0, 24)) : ""),
     ...(() => {
       const ok = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || "") && !isNaN(HT.parseDate(d)) && HT.localISO(HT.parseDate(d)) === d;
-      const f = qs("from") === null && qs("to") !== null ? HT.localISO() : qs("from"), asked = f !== null || qs("to") !== null, last = all.length ? all[all.length - 1].date : f;
-      const t = qs("to") === null && ok(f) ? last : qs("to"), now = HT.localISO();
+      let f = qs("from") === null && qs("to") !== null ? HT.localISO() : qs("from"); const asked = f !== null || qs("to") !== null, last = all.length ? all[all.length - 1].date : f;
+      let t = qs("to") === null && ok(f) ? last : qs("to"), now = HT.localISO();
+      if (ok(f) && ok(t) && f > t && qs("from") !== null && qs("to") !== null) { [f, t] = [t, f]; setTimeout(() => HT.toast("Those dates were the wrong way round, so they're swapped"), 400); }
       let good = ok(f) && ok(t) && f <= t, note = "";
       if (good && t < now) { good = false; note = "Those dates have passed, so here's every show"; }
       else if (asked && !good) note = "Those dates aren't valid, so here's every show";
@@ -63,6 +64,7 @@ HT.page((main) => {
         <button class="chip ev-filter-toggle" type="button" aria-expanded="false" aria-controls="ev-more-filters">Filters<span class="ev-filter-n" hidden></span></button>
         <div class="chip-row scroll" role="group" aria-label="Dates" data-dates>
           ${st.from ? `<button class="chip is-active" type="button" data-range-clear aria-label="Showing ${esc(st.label || "selected dates")}. Remove this filter">${esc(st.label || "Selected dates")} ${I.close || "×"}</button>` : ""}
+          ${st.collection ? `<button class="chip is-active" type="button" data-coll-clear aria-label="Showing ${esc(D.collections.find((c) => c.id === st.collection).name)}. Remove this filter">${esc(D.collections.find((c) => c.id === st.collection).name)} ${I.close || "×"}</button>` : ""}
           ${WHEN.map(([k, l]) => `<button class="chip" type="button" data-when="${k}" aria-pressed="false">${l}</button>`).join("")}
         </div>
         </div>
@@ -198,6 +200,7 @@ HT.page((main) => {
     const n2 = [st.genre, st.collection, st.free, st.saved].filter(Boolean).length, badge = main.querySelector(".ev-filter-n");
     badge.hidden = !n2; badge.textContent = n2;
     main.querySelector(".ev-filter-toggle").setAttribute("aria-label", n2 ? `Filters, ${n2} on` : "Filters");
+    if (!st.collection) main.querySelector("[data-coll-clear]")?.remove();
     syncUrl();
   }
   // nothing matches: name each filter that's on, so one tap removes the one in the way
@@ -221,6 +224,7 @@ HT.page((main) => {
   main.addEventListener("click", (e) => {
     const w = e.target.closest("[data-when]");
     if (w) { st.when = w.dataset.when; clearRange(); changed(); return; }
+    if (e.target.closest("[data-coll-clear]")) { st.collection = ""; main.querySelector("[data-coll-clear]")?.remove(); changed(); main.querySelector("[data-when]").focus(); return; }
     if (e.target.closest("[data-range-clear]")) { clearRange(); changed(); main.querySelector("[data-when]").focus(); return; }
     if (e.target.closest("[data-free]")) { st.free = !st.free; changed(); return; }
     if (e.target.closest("[data-saved]")) { st.saved = !st.saved; changed(); return; }
