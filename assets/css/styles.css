@@ -2908,3 +2908,9 @@ a.evl-name:hover { color: var(--coral); }
   .detail > div:last-child > .info-card { align-self: stretch; }
   .evf-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* wide screens: the name and tickets ride up beside the breadcrumb, so Buy now sits in the first view */
+@media (min-width: 1121px) {
+  .detail > div:last-child { align-self: start; margin-top: calc(-1 * (var(--btn-h) + var(--s-5))); }
+  .detail .ph-col { align-self: center; }
+  .detail .info-card { margin-top: var(--s-4); }
+}
