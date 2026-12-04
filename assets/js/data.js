@@ -76,7 +76,7 @@
       related: ["dnb", "melodic", "minimal"],
     },
     {
-      id: "melodic", name: "Melodic Techno", thumb: img("g-detroit-thumb"), hero: img("g-detroit-hero"), mobile: img("m-detroit"), pill: img("pill-detroit"),
+      id: "melodic", name: "Melodic Techno", thumb: "assets/img/g-melodic-lights-thumb.jpg", hero: "assets/img/g-melodic-lights-hero.jpg", mobile: img("m-detroit"), pill: img("pill-detroit"),
       blurb: "Techno with its heart on its sleeve. Soaring synth leads, cinematic builds and emotional breakdowns over a steady, driving pulse: the sound filling the biggest rooms in the world right now.",
       related: ["trance", "minimal", "house"],
     },
