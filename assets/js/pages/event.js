@@ -43,7 +43,7 @@ HT.page((main) => {
     <div class="top-row">${HT.backBtn(`genre.html?g=${g.id}`)}<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><a href="genre.html?g=${g.id}">${g.name}</a><span>›</span><span aria-current="page">${esc(e.title)}</span></nav></div>
     ${s ? `<div class="ev-backdrop" aria-hidden="true" style="--bd:url('${new URL((e.photo || e.img).replace(".jpg", "-sm.jpg"), location.href).href}')"></div>` : ""}
     <div class="detail"${s ? ` data-look="${s.look}" data-frame="${s.tex}"` : ""}>
-      <div class="ph-col"><div class="photo"><img src="${e.photo || e.img}" alt="${esc(e.title)}"${a && a.focus ? ` style="object-position:${a.focus}"` : ""}>${HT.heartBtn(e.id, e.title)}</div></div>
+      <div class="ph-col"><div class="photo"><img src="${e.photo || e.img}" alt="${esc(e.title)}"${a && a.focus ? ` style="object-position:${a.focus}"` : ""}>${HT.heartBtn(e.id, e.title)}${HT.shareBtn(`event.html?id=${e.id}`, e.title, `${e.title} · ${fmt(e.date, { weekday: "short", month: "short", day: "numeric" })} at ${venueName(e.venue)}`)}</div></div>
       <div data-reveal>
         <a class="badge badge-solid" href="genre.html?g=${g.id}">${a ? (a.tag === g.name ? g.name : `${esc(a.tag)} · ${g.name}`) : `${g.name} night`}<span class="sr-only">, more shows like this</span></a>
         <div class="ev-head"><h1${e.title.length > 14 ? ' class="is-long"' : ""}>${esc(e.title)}</h1></div>
@@ -192,7 +192,7 @@ HT.page((main) => {
       return `<li>${/photo id/i.test(t) ? ico.id : /doors/i.test(t) ? ico.clock : /bag|backpack/i.test(t) ? ico.bag : ico.dot}<span>${esc(t.charAt(0).toUpperCase() + t.slice(1))}</span></li>`; };
     return `<section class="ev-venue" aria-labelledby="evv-h">
       <div class="evv-tile" aria-hidden="true"><span class="evv-pin"></span><span class="evv-area">${esc(v.area || "Houston")}</span></div>
-      <div class="evv-row"><div><span class="label">Venue</span><h2 class="evv-name" id="evv-h">${esc(venueName(e.venue))}</h2><p class="evv-when"></p></div><a class="link-arrow" target="_blank" rel="noopener" href="${HT.mapsUrl(e)}">Directions ${I.arrowR}</a></div>
+      <div class="evv-row"><div><span class="label">Venue</span><h2 class="evv-name" id="evv-h"><a href="venue.html?v=${e.venue}">${esc(venueName(e.venue))}</a></h2><p class="evv-when"></p></div><a class="link-arrow" target="_blank" rel="noopener" href="${HT.mapsUrl(e)}">Directions ${I.arrowR}</a></div>
       ${entry ? `<ul class="evv-rules" aria-label="Entry rules">${entry.split("·").filter((x) => x.trim()).map(chip).join("")}</ul><a class="evv-door" href="help.html#door">What to expect at the door ${I.arrowR}</a>` : ""}
     </section>`;
   }

@@ -3036,3 +3036,34 @@ a.evl-name:hover { color: var(--coral); }
 }
 /* Schedule: a shorter calendar on laptops, so the first nights show in the first view */
 @media (min-width: 821px) { .sc-day { min-height: 72px; } }
+
+/* Share: the same round button as the heart, beside it on an event's photo */
+.share-btn svg { width: 18px; height: 18px; }
+.share-btn svg path { fill: none !important; stroke: var(--text); }
+.share-btn:hover svg path { stroke: var(--coral); }
+/* it takes the heart's place in every photo frame, one button to its left */
+.detail .photo .share-btn { translate: -56px 0; }
+.detail .photo .share-btn svg { width: 20px; height: 20px; }
+
+/* Venue page: the events hero, then the door, the shows, who plays and the other rooms */
+.vn-page { row-gap: var(--s-8, 64px); }
+.vn-page > .breadcrumb { margin-bottom: calc(var(--s-8, 64px) * -1 + 12px); }
+.vn-hero .label { color: var(--coral); }
+.vn-hero:not(:has(.ev-hero-media)) { grid-template-columns: minmax(0, 1fr); }
+.vn-actions { flex-wrap: wrap; }
+.vn-actions .share-btn { flex: none; }
+.vn-door { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-4); padding: var(--s-4) var(--s-5); border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.vn-door h2 { margin: 0; margin-right: var(--s-2); }
+.vn-door .evv-door { margin-left: auto; }
+.vn-others { flex-wrap: wrap; }
+.vn-other { gap: 8px; }
+.vn-other span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.vn-empty { align-items: flex-start; }
+.evv-name a { color: inherit; text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size var(--dur-2) var(--ease-out); }
+.evv-name a:hover { background-size: 100% 1px; }
+@media (max-width: 640px) {
+  .vn-door { padding: var(--s-4); }
+  .vn-door .evv-door { margin-left: 0; }
+  .vn-actions .btn { flex: 1 1 auto; }
+  .vn-next { display: none; }
+}
