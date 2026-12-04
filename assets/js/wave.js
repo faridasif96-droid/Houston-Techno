@@ -47,10 +47,13 @@ window.HTWave = function (canvas, opts = {}) {
 
   let lastDraw = 0;
   function frame(now) {
+    const mode = (window.HTWaveMode && window.HTWaveMode()) || "full";
+    if (mode === "off") { ctx.clearRect(0, 0, w, h); return; } // off in Settings: nothing drawn, and no frames until it's turned back on
+    const calm = mode === "calm"; // calm: slower, fainter, no pointer swell
     if (quiet && now - lastDraw < 50) { if (!still && visible) raf = requestAnimationFrame(frame); return; } // about 20 fps is plenty for a faint band
     lastDraw = now;
-    const t = ((now - t0) / 1000) * (quiet ? 0.45 : 1) * (opts.speed || 1);
-    ptr.k += ((ptr.x > -999 ? 1 : 0) - ptr.k) * 0.06; // ease the pointer swell in and out
+    const t = ((now - t0) / 1000) * (quiet ? 0.45 : 1) * (opts.speed || 1) * (calm ? 0.35 : 1);
+    ptr.k += ((ptr.x > -999 && !calm ? 1 : 0) - ptr.k) * 0.06; // ease the pointer swell in and out
     ctx.clearRect(0, 0, w, h);
     const COLORS = colors();
     const top = h * 0.16, bottom = h * 1.04, step = Math.max(3, Math.round(w / 320));
@@ -83,11 +86,11 @@ window.HTWave = function (canvas, opts = {}) {
       ctx.fill();
       const rgb = COLORS[p > 0.66 ? 2 : p > 0.33 ? 1 : 0];
       if (!quiet && p > 0.45) {
-        ctx.strokeStyle = "rgba(" + rgb + "," + (0.14 * p).toFixed(3) + ")";
+        ctx.strokeStyle = "rgba(" + rgb + "," + (0.14 * p * (calm ? 0.5 : 1)).toFixed(3) + ")";
         ctx.lineWidth = 5;
         ctx.stroke();
       }
-      ctx.strokeStyle = "rgba(" + rgb + "," + (quiet ? 0.06 + 0.3 * p : 0.22 + 0.78 * p).toFixed(3) + ")";
+      ctx.strokeStyle = "rgba(" + rgb + "," + ((quiet ? 0.06 + 0.3 * p : 0.22 + 0.78 * p) * (calm ? 0.5 : 1)).toFixed(3) + ")";
       ctx.lineWidth = quiet ? 1 : p > 0.8 ? 1.7 : 1.25;
       ctx.stroke();
     }

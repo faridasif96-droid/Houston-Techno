@@ -75,8 +75,8 @@
   // a date with a day in it gets its year when it isn't this year ("Jun 15, 2027"), so next year never reads as past
   // a date with a day in it says its year whenever it isn't this year ("Thu, Jul 22, 2027")
   const fmt = (iso, o) => { const d = parseDate(iso); return d.toLocaleDateString("en-US", o && o.day && o.month && !o.year && d.getFullYear() !== today.getFullYear() ? { ...o, year: "numeric" } : o); };
-  // times read the American way: "22:00" -> "10 PM", "21:30" -> "9:30 PM"
-  const time = (t) => { if (!t) return ""; const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""}\u00a0${h < 12 ? "AM" : "PM"}`; };
+  // times read the American way: "22:00" -> "10 PM", "21:30" -> "9:30 PM"; or "22:00" on the 24-hour clock picked in Settings
+  const time = (t) => { if (!t) return ""; const [h, m] = t.split(":").map(Number); if (state.prefs.clock === "24") return `${String(h).padStart(2, "0")}:${String(m || 0).padStart(2, "0")}`; return `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""}\u00a0${h < 12 ? "AM" : "PM"}`; };
   const fmtShort = (iso) => fmt(iso, { month: "short", day: "numeric" });
   // the moment a Houston wall-clock time happens, as a real instant (America/Chicago, daylight saving included)
   const houstonDate = (iso, t = "00:00") => {
@@ -211,6 +211,12 @@
   const WAVE_COLORS = [["coral", "Coral", "255,126,126"], ["amber", "Amber", "255,184,92"], ["acid", "Acid", "190,236,92"], ["teal", "Teal", "88,222,196"], ["ice", "Ice", "118,182,255"], ["violet", "Violet", "172,142,255"], ["magenta", "Magenta", "255,112,204"]];
   const waveColor = () => WAVE_COLORS.find((c) => c[0] === state.prefs.wave) || WAVE_COLORS[0];
   window.HTWaveRGB = () => waveColor()[2];
+  // how much the waves move: full (the default), calm (slower and fainter) or off
+  const WAVE_MODES = [["full", "Full", "Moving, as designed"], ["calm", "Calm", "Slower and fainter"], ["off", "Off", "No waves"]];
+  const waveMode = () => WAVE_MODES.find((m) => m[0] === state.prefs.waveMode) || WAVE_MODES[0];
+  window.HTWaveMode = () => waveMode()[0];
+  // the genres the visitor follows are their favourites: they lead the genre lists (otherwise the order is kept)
+  const byFavourite = (list) => { const f = state.follows || []; return list.slice().sort((a, b) => (f.includes(b.id) ? 1 : 0) - (f.includes(a.id) ? 1 : 0)); };
   let liveUndo = null; // the newest Undo still on screen
   document.addEventListener("keydown", (e) => {
     if (!liveUndo || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z" || e.shiftKey) return;
@@ -1241,5 +1247,5 @@
   }
 
   const risingArtists = (n = 4) => D.artists.filter((a) => D.rising && D.rising[a.id] && isUpcoming(EV[a.id])).sort((a, b) => D.rising[b.id].growth - D.rising[a.id].growth).slice(0, n);
-  window.HT = { WAVE_COLORS, waveColor, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, ticketStub, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, searchAll, reveal, page: pageInit, updateBadges };
+  window.HT = { WAVE_COLORS, waveColor, WAVE_MODES, waveMode, byFavourite, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, ticketStub, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, searchAll, reveal, page: pageInit, updateBadges };
 })();

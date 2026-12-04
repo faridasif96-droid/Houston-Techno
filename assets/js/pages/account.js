@@ -69,9 +69,20 @@ HT.page((main) => {
         ${block("Genres", gs, genre, "You don't follow any genres yet. Follow one to keep it one tap away here.", `<ul class="acc-flist acc-suggest">${HT.D.genres.filter((g) => !follows().includes(g.id)).sort((a, b) => HT.upcomingEvents().filter((e) => e.genre === b.id).length - HT.upcomingEvents().filter((e) => e.genre === a.id).length).slice(0, 4).map((g) => genre(g).replace('aria-pressed="true"', 'aria-pressed="false"')).join("")}</ul>`)}`;
     },
     settings: () => `${head("Settings")}
-      <div class="panel" data-reveal><h2 id="wave-h">Sound wave colour</h2>
-        <p class="acc-note" id="wave-d">The waves behind the top of every page, and across the home page.</p>
-        <div class="swatches" role="radiogroup" aria-labelledby="wave-h" aria-describedby="wave-d">${HT.WAVE_COLORS.map(([id, name, rgb]) => `<label class="swatch" style="--sw:rgb(${rgb})"><input type="radio" name="wave" value="${id}"${HT.waveColor()[0] === id ? " checked" : ""}><span class="swatch-wave" aria-hidden="true"></span><span class="swatch-name">${name}${id === "coral" ? `<small>Default</small>` : ""}</span></label>`).join("")}</div>
+      <div class="panel" data-reveal><h2>Sound waves</h2>
+        <p class="acc-note">The waves behind the top of every page, and across the home page.</p>
+        <h3 class="set-h" id="wave-h">Colour</h3>
+        <div class="swatches" role="radiogroup" aria-labelledby="wave-h">${HT.WAVE_COLORS.map(([id, name, rgb]) => `<label class="swatch" style="--sw:rgb(${rgb})"><input type="radio" name="wave" value="${id}"${HT.waveColor()[0] === id ? " checked" : ""}><span class="swatch-wave" aria-hidden="true"></span><span class="swatch-name">${name}${id === "coral" ? `<small>Default</small>` : ""}</span></label>`).join("")}</div>
+        <h3 class="set-h" id="wmode-h">Movement</h3>
+        <div class="swatches opts-3" role="radiogroup" aria-labelledby="wmode-h">${HT.WAVE_MODES.map(([id, name, note]) => `<label class="swatch" data-mode="${id}" style="--sw:rgb(${HT.waveColor()[2]})"><input type="radio" name="waveMode" value="${id}"${HT.waveMode()[0] === id ? " checked" : ""}><span class="swatch-wave" aria-hidden="true"></span><span class="swatch-name">${name}<small>${note}</small></span></label>`).join("")}</div>
+      </div>
+      <div class="panel" data-reveal><h2 id="fav-h">Your genres</h2>
+        <p class="acc-note" id="fav-d">The genres you follow come first in Browse by genre on the home page, and in search.</p>
+        <div class="chip-row fav-chips" role="group" aria-labelledby="fav-h" aria-describedby="fav-d">${D.genres.map((g) => `<button type="button" class="chip" data-gfollow="${g.id}" aria-pressed="${follows().includes(g.id)}">${g.name}</button>`).join("")}</div>
+      </div>
+      <div class="panel" data-reveal><h2 id="clock-h">Times</h2>
+        <p class="acc-note" id="clock-d">How show times read across the site.</p>
+        <div class="swatches opts-2" role="radiogroup" aria-labelledby="clock-h" aria-describedby="clock-d">${[["12", "12-hour", "10 PM"], ["24", "24-hour", "22:00"]].map(([id, name, ex]) => `<label class="swatch"><input type="radio" name="clock" value="${id}"${(s.prefs.clock === "24" ? "24" : "12") === id ? " checked" : ""}><span class="swatch-name">${name}<small>${ex}</small></span></label>`).join("")}</div>
       </div>
       <div class="panel" data-reveal><h2>Email</h2>
         <div class="setting-row"><div><strong>Friday email</strong><p id="nl-desc">New shows every Friday${(s.prefs.newsletterEmail || s.profile.email) ? `, to ${esc(s.prefs.newsletterEmail || s.profile.email)}` : ". Add your email in Profile first"}.</p></div><button class="switch" role="switch" aria-describedby="nl-desc" data-pref="newsletter" aria-checked="${!!s.prefs.newsletter}" aria-label="Friday email"></button></div>
@@ -257,13 +268,22 @@ HT.page((main) => {
     cur = tabBtns[(to + tabBtns.length) % tabBtns.length].dataset.tab;
     draw(true);
   });
-  // the sound-wave colour: saved as soon as it's picked, with an Undo
+  // Settings choices (wave colour, wave movement, clock): saved as soon as they're picked, each with an Undo
+  const CHOICES = {
+    wave: { def: "coral", now: () => HT.waveColor()[0], said: () => `Sound waves are now ${HT.waveColor()[1].toLowerCase()}`, back: () => `Sound waves are back to ${HT.waveColor()[1].toLowerCase()}` },
+    waveMode: { def: "full", now: () => HT.waveMode()[0], said: () => ({ full: "Sound waves are moving again", calm: "Sound waves are calm now", off: "Sound waves are off" })[HT.waveMode()[0]], back: () => ({ full: "Sound waves are back to full", calm: "Sound waves are back to calm", off: "Sound waves are off again" })[HT.waveMode()[0]] },
+    clock: { def: "12", now: () => (HT.state().prefs.clock === "24" ? "24" : "12"), said: () => (HT.state().prefs.clock === "24" ? "Times now read 22:00" : "Times now read 10 PM"), back: () => (HT.state().prefs.clock === "24" ? "Times are back to 22:00" : "Times are back to 10 PM") },
+  };
+  const syncChoices = () => {
+    Object.keys(CHOICES).forEach((k) => pane.querySelectorAll(`input[name="${k}"]`).forEach((x) => { x.checked = x.value === CHOICES[k].now(); }));
+    pane.querySelectorAll('[name="waveMode"]').forEach((x) => x.closest(".swatch").style.setProperty("--sw", `rgb(${HT.waveColor()[2]})`)); // the movement samples wear the chosen colour
+  };
   main.addEventListener("change", (e) => {
-    const r = e.target.closest('input[name="wave"]'); if (!r) return;
-    const was = HT.waveColor()[0];
-    const pick = (id) => { const st = HT.state(); if (id === "coral") delete st.prefs.wave; else st.prefs.wave = id; HT.save(); pane.querySelectorAll('input[name="wave"]').forEach((x) => { x.checked = x.value === HT.waveColor()[0]; }); };
+    const r = e.target.closest("input[type=radio]"), c = r && CHOICES[r.name]; if (!c) return;
+    const k = r.name, was = c.now();
+    const pick = (id) => { const st = HT.state(); if (id === c.def) delete st.prefs[k]; else st.prefs[k] = id; HT.save(); syncChoices(); };
     pick(r.value);
-    HT.toast(`Sound waves are now ${HT.waveColor()[1].toLowerCase()}`, { label: "Undo", onClick: () => { pick(was); setTimeout(() => HT.toast(`Sound waves are back to ${HT.waveColor()[1].toLowerCase()}`), 50); const on = pane.querySelector('input[name="wave"]:checked'); if (on) on.focus(); return on; } });
+    HT.toast(c.said(), { label: "Undo", onClick: () => { pick(was); setTimeout(() => HT.toast(c.back()), 50); const on = pane.querySelector(`input[name="${k}"]:checked`); if (on) on.focus(); return on; } }, `choice:${k}`);
   });
   main.addEventListener("click", (e) => {
     const t = e.target.closest("[data-tab]"); if (t) { cur = t.dataset.tab; draw(); return; }
@@ -295,6 +315,7 @@ HT.page((main) => {
         try { if (pick(localStorage.getItem("houston-techno:v1")) !== pick(restoredAs)) { setTimeout(() => HT.toast("Not undone: another tab changed your data since the restore", { label: "Undo anyway", onClick: back }), 50); return; } localStorage.setItem("houston-techno:v1", pre); sessionStorage.setItem("ht:unrestored", "1"); } catch (err) { /* storage blocked */ } location.reload(); } } : null); pane.focus({ preventScroll: true }); }, 300); }
   try { if (sessionStorage.getItem("ht:unrestored")) { sessionStorage.removeItem("ht:unrestored"); setTimeout(() => { HT.toast("Restore undone: your data is back as it was"); pane.focus({ preventScroll: true }); }, 300); } } catch (err) { /* storage blocked */ } } catch (err) { /* storage blocked */ }
   document.addEventListener("ht:change", (e) => {
+    syncChoices();
     pane.querySelectorAll("[data-pref]").forEach((sw) => sw.setAttribute("aria-checked", !!s.prefs[sw.dataset.pref]));
     const nl = pane.querySelector("#nl-desc"), to = s.prefs.newsletterEmail || s.profile.email;
     if (nl) nl.textContent = `New shows every Friday${to ? `, to ${to}` : ". Add your email in Profile first"}.`;

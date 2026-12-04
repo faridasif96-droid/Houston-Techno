@@ -2,6 +2,7 @@
    a genre grid with previews and a seasonal agenda. Rising artists and the sound map live on the Artists page. */
 HT.page((main) => {
   const { D, AR, GE, EV, esc, upcomingEvents, fmtShort, fmt, venueName, money, I } = HT;
+  const favs = (HT.state().follows || []).filter((id) => D.genres.some((g) => g.id === id)); // followed genres lead Browse by genre
   const upcoming = upcomingEvents();
   const queue = upcoming.slice(0, 4);
   const countFor = (g) => upcoming.filter((e) => e.genre === g).length;
@@ -49,16 +50,16 @@ HT.page((main) => {
     <div class="page home-body">
 
       <section class="section" aria-labelledby="genres-title">
-        <div class="section-head"><div><h2 class="section-title" id="genres-title">Browse by genre</h2><p class="section-sub">Six sounds, busiest first. Jump into any of them.</p></div><a class="link-arrow" href="events.html#upcoming">All shows ${I.arrowR}</a></div>
+        <div class="section-head"><div><h2 class="section-title" id="genres-title">Browse by genre</h2><p class="section-sub">${favs.length ? `The ${favs.length === 1 ? "genre" : "genres"} you follow first, then the busiest.` : "Six sounds, busiest first. Jump into any of them."}</p></div><a class="link-arrow" href="events.html#upcoming">All shows ${I.arrowR}</a></div>
         <div class="gx-row-wrap"><div class="gx-row">
-          ${D.genres.slice().sort((x, y) => countFor(y.id) - countFor(x.id)).map((g) => {
+          ${HT.byFavourite(D.genres.slice().sort((x, y) => countFor(y.id) - countFor(x.id))).map((g) => {
             const names = D.artists.filter((a) => a.genre === g.id).sort((a, b) => b.followers - a.followers).slice(0, 2).map((a) => a.name);
             const nx = upcoming.find((e) => e.genre === g.id);
             return `<div class="gx-tile" data-gid="${g.id}" data-who="${esc(names.join(" and "))}" data-next="${nx ? fmt(nx.date, { weekday: "long", month: "long", day: "numeric" }) : ""}">
               <img src="${g.thumb || g.hero}" alt="" loading="lazy">
               <span class="gx-eq" aria-hidden="true"><i></i><i></i><i></i></span>
               <h3 class="gx-name"><a class="gx-link" href="genre.html?g=${g.id}">${g.name}</a></h3>
-              <span class="gx-meta">${g.sig ? `<span class="gx-mood">${g.sig.moods[0]} ·</span>` : ""}<span>${countFor(g.id)} shows</span></span>
+              <span class="gx-meta">${favs.includes(g.id) ? `<span class="gx-fav">Following ·</span>` : ""}${g.sig ? `<span class="gx-mood">${g.sig.moods[0]} ·</span>` : ""}<span>${countFor(g.id)} shows</span></span>
               <button type="button" class="gx-play" data-sound="${g.id}" aria-pressed="false" aria-label="Hear ${g.name}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path class="gxp-play" d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/><g class="gxp-pause" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></g></svg></button>
             </div>`;
           }).join("")}
