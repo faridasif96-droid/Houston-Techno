@@ -2528,3 +2528,11 @@ img[src*="e-echo-chamber"] { object-position: 62% center; }
 .swatch:has(input:checked) { border-color: var(--sw); background: color-mix(in srgb, var(--sw) 9%, transparent); }
 .swatch:has(input:checked) .swatch-name { color: var(--text); }
 .swatch:has(input:focus-visible) { outline: 2px solid var(--text); outline-offset: 2px; }
+
+/* photo cards: the resting line and the hover outline sit on a layer above the photo, so the zooming photo can't cover the top half of the ring */
+.event-card, .ar-rc, .ax-tile, .genre-tile { outline-color: transparent; }
+.genre-tile { position: relative; }
+.event-card::after, .ar-rc::after, .ax-tile::after, .genre-tile::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 var(--ring-w, 1px) var(--ring, var(--line)); transition: box-shadow var(--dur-2); }
+.genre-tile::after { --ring-w: 2px; --ring: transparent; }
+.event-card:hover, .ar-rc:hover, .ax-tile:hover, .genre-tile:hover { outline-color: transparent; }
+.event-card:hover::after, .ar-rc:hover::after, .ax-tile:hover::after, .genre-tile:hover::after { --ring: var(--card-hover); }
