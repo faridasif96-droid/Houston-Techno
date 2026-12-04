@@ -116,7 +116,6 @@ HT.page((main) => {
   function aboutFacts() {
     const r = HT.night && HT.night.run(e), hrs = r ? Math.round((r.end - r.start) / 36e5) : 0, f = [];
     if (hrs) f.push([`${hrs}h`, "Set"]);
-    if (s) f.push([`${s.bpm}`, "BPM"], [s.tex.charAt(0).toUpperCase() + s.tex.slice(1), "Texture"]);
     if (a && a.followers) f.push([a.followers >= 1000 ? `${(a.followers / 1000).toFixed(1).replace(/\.0$/, "")}k` : `${a.followers}`, "Followers"]);
     return f.length > 1 ? `<dl class="evf-facts">${f.map(([v, k]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : "";
   }
