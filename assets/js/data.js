@@ -209,7 +209,7 @@
     E("ascend-live", "Ascend Live", "melodic", "2027-09-18", "smart-financial", 75, "e-ascend", "20:00", "01:00"),
     E("trance-vibes", "Trance Vibes Festival", "trance", "2027-07-03", "skyline", 60, "g-trance-tex", "16:00", "02:00"),
     E("harmony-haven", "Harmony Haven", "trance", "2027-08-28", "jade-garden", 0, "e-harmony-haven", "17:00", "23:00"),
-    E("magic-of-trance", "Magic of Trance Show", "trance", "2027-09-25", "harmony-center", 75, "tr-1", "20:00", "02:00"),
+    E("magic-of-trance", "Magic of Trance Show", "trance", "2027-09-25", "harmony-center", 75, "e-magic-trance", "20:00", "02:00"),
     E("minimal-mondays", "Minimal Mondays", "minimal", "2027-01-04", "numbers", 15, "m-minimal", "21:00", "01:00"),
     // cards use a landscape crop (stage over the crowd); the event page shows the full photo
     Object.assign(E("reduction", "Reduction: Winter Edition", "minimal", "2026-12-12", "the-silo", 18, "e-reduction-card"), { photo: img("e-reduction") }),
