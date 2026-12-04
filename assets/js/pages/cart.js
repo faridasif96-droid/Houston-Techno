@@ -159,7 +159,7 @@ HT.page((main) => {
   function cardFields() {
     return `<fieldset class="co-card">
       <legend class="co-h">Payment</legend>
-      <p class="co-demo"><strong>Demo checkout.</strong> Use 4242 4242 4242 4242, any future date and any 3-digit code. Nothing you type here is saved or sent.</p>
+      <p class="co-demo"><strong>Demo checkout: card details are optional.</strong> Place the order as it is, or try the form with 4242 4242 4242 4242, any future date and any 3-digit code. Nothing you type here is saved or sent.</p>
       ${field("name", "Name on card", `autocomplete="cc-name" autocapitalize="words" spellcheck="false" value="${esc(HT.state().profile.name || "")}"`)}
       ${field("num", "Card number", `inputmode="numeric" autocomplete="cc-number" placeholder="1234 1234 1234 1234" maxlength="23" spellcheck="false"`, `<span class="cc-brand" aria-live="polite"></span>`)}
       <div class="cc-row">
@@ -186,13 +186,15 @@ HT.page((main) => {
     return !msg;
   }
   // every field checked at once; the first one that's wrong gets focus
+  // optional on the demo: left blank, the order goes through; once you start on a card, it's checked like a real one
   function cardOk() {
     const box = main.querySelector(".co-card"); if (!box) return true;
+    if (["num", "exp", "cvc", "zip"].every((id) => !main.querySelector(`#cc-${id}`).value.trim())) { box.querySelectorAll("input").forEach((x) => { x.removeAttribute("aria-invalid"); main.querySelector(`#e-${x.id}`).textContent = ""; }); return true; }
     const bad = ["name", "num", "exp", "cvc", "zip"].filter((id) => !showCardError(id));
     if (bad.length) { main.querySelector(`#cc-${bad[0]}`).focus(); HT.toast(bad.length === 1 ? "Check the marked card detail" : `Check the ${bad.length} marked card details`); }
     return !bad.length;
   }
-  const cardSummary = () => { const n = digits(main.querySelector("#cc-num")?.value || ""); return n ? { brand: brandOf(n) || "Card", last4: n.slice(-4) } : null; };
+  const cardSummary = () => { const n = digits(main.querySelector("#cc-num")?.value || ""); return n.length >= 13 ? { brand: brandOf(n) || "Card", last4: n.slice(-4) } : null; };
   function bindCard() {
     const box = main.querySelector(".co-card"); if (!box) return;
     if (cardKeep) cardKeep.forEach(([id, v, inv]) => { const x = box.querySelector(`#${id}`); if (!x) return; x.value = v; if (inv) showCardError(id.slice(3)); });
