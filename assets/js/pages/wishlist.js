@@ -14,7 +14,8 @@ HT.page((main) => {
     const upcoming = saved.filter(HT.isUpcoming).sort(HT.sortByDate), ended = saved.filter((e) => !HT.isUpcoming(e));
     main.querySelector("#count").textContent = saved.length ? `${saved.length} show${saved.length === 1 ? "" : "s"} saved, soonest first` : "";
     grid.innerHTML = saved.length ? [...upcoming, ...ended].map((e) => eventCard(e, { buy: true, venue: true, h: "h2", going: HT.orders.heldFor(e.id) })).join("")
-      : `<div class="cart-empty" style="grid-column:1/-1"><p>No saved shows yet. Tap the heart on any show to keep it here.</p><a class="btn btn-primary" href="events.html">Browse events</a></div>`;
+      : `<div class="cart-empty wl-empty"><p>No saved shows yet. Tap the heart on any show to keep it here.</p><a class="btn btn-primary" href="events.html">Browse events</a></div>${HT.upcomingEvents().slice(0, 3).map((e) => eventCard(e, { venue: true, h: "h2" })).join("")}`;
+    main.querySelector(".center").hidden = !saved.length;
     grid.setAttribute("data-stagger", "");
     HT.reveal(grid);
   }
@@ -27,5 +28,6 @@ HT.page((main) => {
     const refocus = () => { const hearts = [...grid.querySelectorAll("[data-wish]")]; (hearts[Math.min(pos, hearts.length - 1)] || main).focus({ preventScroll: true }); };
     if (card) { card.classList.add("removing"); setTimeout(() => { draw(); refocus(); }, 300); } else draw();
   });
+  document.addEventListener("ht:change", (e) => { if (e.detail && e.detail.remote) draw(); });
   draw();
 });

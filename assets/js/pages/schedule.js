@@ -30,6 +30,17 @@ HT.page((main) => {
   const askDay = /^\d{4}-\d{2}-\d{2}$/.test(HT.qs("day") || "") ? HT.qs("day") : "";
   const want = askDay ? askDay.slice(0, 7) : HT.qs("m");
   let mi = Math.max(0, months.indexOf(months.includes(want) ? want : months[0]));
+  {
+    const rawDay = HT.qs("day"), rawM = HT.qs("m"), okDay = askDay && HT.localISO(HT.parseDate(askDay)) === askDay;
+    const here = () => fmt(`${months[mi]}-01`, { month: "long", year: "numeric" });
+    let note = "";
+    if (rawDay && !okDay) note = `That date isn't valid, so here's ${here()}`;
+    else if (okDay && askDay < HT.localISO()) note = `${fmt(askDay, { weekday: "short", month: "short", day: "numeric", year: "numeric" })} has passed, so here's ${here()}`;
+    else if (okDay && !months.includes(want)) note = `No shows in ${fmt(`${want}-01`, { month: "long", year: "numeric" })} yet, so here's ${here()}`;
+    else if (okDay && !all.some((e) => e.date === askDay)) note = `No shows on ${fmt(askDay, { weekday: "short", month: "short", day: "numeric" })}`;
+    else if (!rawDay && rawM && !months.includes(rawM)) note = /^\d{4}-\d{2}$/.test(rawM) ? `No shows in ${fmt(`${rawM}-01`, { month: "long", year: "numeric" })} yet, so here's ${here()}` : `That month isn't valid, so here's ${here()}`;
+    if (note) setTimeout(() => HT.toast(note), 400);
+  }
   const mLabel = (m, o) => fmt(`${m}-01`, o);
 
   main.innerHTML = `

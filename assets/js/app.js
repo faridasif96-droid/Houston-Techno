@@ -18,7 +18,7 @@
     bag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 10V7a3 3 0 0 1 6 0v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
     calendar: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4m8-4v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
     home: '<svg viewBox="0 0 30 30" aria-hidden="true"><path fill="currentColor" d="M15 1.5c.43 0 .85.15 1.18.43l11.5 9.6c.43.36.69.9.69 1.47V26a2.5 2.5 0 0 1-2.5 2.5H19a1.5 1.5 0 0 1-1.5-1.5v-7h-5v7a1.5 1.5 0 0 1-1.5 1.5H4.13A2.5 2.5 0 0 1 1.63 26V13c0-.57.26-1.1.69-1.47l11.5-9.6c.33-.28.75-.43 1.18-.43Zm0 3.42L4.63 13.6v11.9H9.5v-7A1.5 1.5 0 0 1 11 17h8a1.5 1.5 0 0 1 1.5 1.5v7h4.87V13.6L15 4.92Z"/></svg>',
-    pin: '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M13.33 6.67c0 3.33-3.69 6.8-4.93 7.87a.67.67 0 0 1-.8 0C6.36 13.47 2.67 10 2.67 6.67a5.33 5.33 0 0 1 10.66 0Z" fill="none" stroke="#FF7E7E" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="6.67" r="2" fill="none" stroke="#FF7E7E" stroke-width="1.8"/></svg>',
+    pin: '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M13.33 6.67c0 3.33-3.69 6.8-4.93 7.87a.67.67 0 0 1-.8 0C6.36 13.47 2.67 10 2.67 6.67a5.33 5.33 0 0 1 10.66 0Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="6.67" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
     arrowR: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8h10m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     chevR: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     chevL: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m15 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -220,6 +220,7 @@
     [...wrap.children].forEach((x) => { if (x.dataset.msg === msg && !x.classList.contains("out")) { if (liveUndo && liveUndo.toast === x) liveUndo = null; x.remove(); } });
     const undo = link && link.onClick && link.label === "Undo";
     t.innerHTML = `<span class="dot"></span><span>${esc(msg)}</span>${link ? (link.onClick ? `<button type="button"${undo ? ` aria-keyshortcuts="${isMac ? "Meta+Z" : "Control+Z"}"` : ""}>${esc(link.label)}${undo ? ` <kbd class="toast-kbd" aria-hidden="true">${isMac ? "⌘Z" : "Ctrl+Z"}</kbd>` : ""}</button>` : `<a href="${link.href}">${esc(link.label)}</a>`) : ""}`;
+    if (undo) wrap.querySelectorAll(".toast-kbd").forEach((k) => { k.closest("button")?.removeAttribute("aria-keyshortcuts"); k.remove(); });
     wrap.appendChild(t);
     while (wrap.children.length > 3) { const kids = [...wrap.children], old = kids.find((x) => x !== t && !x.querySelector("button")) || kids[0]; if (liveUndo && liveUndo.toast === old) liveUndo = null; old.remove(); }
     const out = () => { if (t.classList.contains("out")) return; t.classList.add("out"); t.addEventListener("animationend", () => t.remove(), { once: true }); setTimeout(() => t.remove(), 600); };
@@ -274,7 +275,7 @@
       const k = yes === true ? n : yes;
       const before = orders.release(id, k, mine ? mine.id : null), msg = `${k === n ? (n === 1 ? "Spot" : "Spots") : `${k} ${k === 1 ? "spot" : "spots"}`} for ${ev.title} released`;
       // a page that reloads or moves on hands the message (and its Undo) to the next page
-      if (opts.handoff) { try { sessionStorage.setItem("ht:released", JSON.stringify({ msg, before })); } catch (e) { /* storage blocked */ } after && after(); return true; }
+      if (opts.handoff) { try { sessionStorage.setItem("ht:released", JSON.stringify({ msg, before, oid: opts.orderId || "" })); } catch (e) { /* storage blocked */ } after && after(); return true; }
       after && after();
       const refocus = () => { if (document.activeElement === document.body || !document.activeElement) (opts.focus && opts.focus() || $("#main"))?.focus({ preventScroll: true }); };
       refocus(); requestAnimationFrame(refocus);
@@ -462,14 +463,14 @@
         if (actx.state === "suspended") actx.resume();
       } catch (e) { return; }
       pill.classList.add("has-scope");
-      const c = cv.getContext("2d"), buf = new Uint8Array(analyser.fftSize);
+      const c = cv.getContext("2d"), buf = new Uint8Array(analyser.fftSize), ink = getComputedStyle(document.documentElement).getPropertyValue("--coral").trim() || "#FF7E7E";
       cancelAnimationFrame(scopeRaf);
       const draw = () => {
         if (!pill || !document.contains(cv)) return;
         analyser.getByteTimeDomainData(buf);
         c.clearRect(0, 0, cv.width, cv.height); c.beginPath();
         for (let i = 0; i < buf.length; i += 4) { const x = (i / (buf.length - 1)) * cv.width, y = (buf[i] / 255) * cv.height; i ? c.lineTo(x, y) : c.moveTo(x, y); }
-        c.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--coral").trim() || "#FF7E7E"; c.lineWidth = 2; c.stroke();
+        c.strokeStyle = ink; c.lineWidth = 2; c.stroke();
         if (!audio.paused) scopeRaf = requestAnimationFrame(draw);
       };
       draw();
@@ -688,7 +689,7 @@
   // Search: every word must start a word somewhere ("house" doesn't match "Warehouse"),
   // "&" and "and" are the same, genre nicknames work, and dates, weekdays and "free" match too.
   const norm = (v) => String(v).toLowerCase().replace(/&/g, " and ").replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
-  const ALIASES = [[/\br15\b/g, "r 15"], [/\b(dnb|d n b|d and b|drum n bass|drum and base|drum bass)\b/g, "drum and bass"], [/\bmelodic\b(?! techno)/g, "melodic techno"]];
+  const ALIASES = [[/\br15\b/g, "r 15"], [/\b(dnb|d n b|d and b|drum n bass|drum and base|drum bass)\b/g, "drum and bass"], [/\bmelodic\b(?! techno)/g, "melodic techno"], [/\bacid\b/g, "drum and bass"], [/\bdetroit\b/g, "melodic techno"]];
   const searchTerms = (q) => { let n = norm(q); ALIASES.forEach(([re, to]) => (n = n.replace(re, to))); return n ? n.split(" ") : []; };
   // score a set of [text, weight] fields; 0 unless every word matches somewhere
   function scoreOf(terms, fields, name) {
@@ -771,12 +772,20 @@
       if (last < today) return { bad: `${label} has passed`, past: true };
       return labelled([Math.max(0, dayN(first)), dayN(last)], `in ${label}`);
     }],
+    [/\b(20\d\d)\b/, (m) => {
+      const y = +m[1], last = new Date(y, 11, 31);
+      if (last < today) return { bad: `${y} has passed`, past: true };
+      return labelled([Math.max(0, dayN(new Date(y, 0, 1))), dayN(last)], `in ${y}`);
+    }],
   ];
   function searchAll(q) {
     // dates are read before the rest is normalised, so "12/25" keeps its slash
     let range = null, rest = String(q).toLowerCase().replace(/&/g, " and ").replace(/(\d)[.-](?=\d)/g, "$1/").replace(/['’](?=\d\d\b)/g, "").replace(/['’]/g, "").replace(/[^a-z0-9/]+/g, " ").trim();
+    rest = rest.replace(/\b(christmas|xmas) eve\b/, "12/24").replace(/\b(christmas|xmas)( day)?\b/, "12/25").replace(/\b(nye|new years eve|new year s eve)\b/, "12/31").replace(/\bnew years?( day)?\b/, "1/1").replace(/\bhalloween\b/, "10/31");
     let when = "", badDate = "", badPast = false;
     for (const [re, fn] of TIME_WORDS) { const m = rest.match(re); if (m) { range = fn(m); if (range && range.bad) { badDate = range.bad; badPast = !!range.past; range = null; rest = rest.replace(re, " ").trim(); break; } if (!range) continue; when = m[0]; rest = rest.replace(re, " ").trim(); break; } }
+    if (range || badDate) rest = rest.replace(/\b(night|nights|evening|nite)\b/g, " ").trim();
+    const folded = (/\b(acid|detroit)\b/.exec(norm(q)) || [])[1] || "";
     rest = norm(rest);
     let terms = searchTerms(rest);
     if (terms.every((w) => ["and", "the", "of", "a", "at"].includes(w))) terms = [];
@@ -793,14 +802,16 @@
       const v = D.venues[e.venue] || {};
       return [[e.title, 5], [e.artist ? (AR[e.artist].aka || []).join(" ") : "", 4], [e.subtitle || "", 4], [GE[e.genre].name, 3], [e.artist ? AR[e.artist].tag : "", 3], [family(e.genre), 2], [v.name || "", 2], [v.area || "", 1],
         [`${fmt(e.date, { month: "long" })} ${fmt(e.date, { weekday: "long" })}`, 2], [e.price === 0 ? "free" : "", 3]];
-    }, (e) => e.title, sortByDate).filter(inRange).sort((x, y) => y._exact - x._exact || sortByDate(x, y));
+    }, (e) => e.title, sortByDate).filter(inRange);
+    const onlyVenue = (e) => { const v = D.venues[e.venue] || {}; return scoreOf(terms, [[e.title, 5], [e.artist ? (AR[e.artist].aka || []).join(" ") : "", 4], [e.subtitle || "", 4], [GE[e.genre].name, 3], [e.artist ? AR[e.artist].tag : "", 3], [family(e.genre), 2]], e.title) === 0 && !!v.name; };
+    events.sort((x, y) => y._exact - x._exact || onlyVenue(x) - onlyVenue(y) || sortByDate(x, y));
     const artists = rank(D.artists.map((x) => ({ ...x })), (x) => [[x.name, 5], [(x.aka || []).join(" "), 4], [x.tag, 3], [GE[x.genre].name, 2], [family(x.genre), 2]], (x) => x.name, (x, y) => y.followers - x.followers);
     const genres = rank(D.genres.map((x) => ({ ...x })), (g) => [[g.name, 5], [family(g.id), 3]], (g) => g.name, () => 0);
     const venues = rank(Object.entries(D.venues).map(([id, v]) => ({ id, ...v })), (v) => [[v.name, 5], [v.area, 3]], (v) => v.name, () => 0);
     // with a time word, only shows answer the question ("house this weekend")
     if (range) return { events, artists: [], genres: [], venues: [], terms, when, range };
     const help = HELP.map(([id, t, k]) => ({ id, t, _score: scoreOf(terms, [[t, 5], [k, 3]], t) })).filter((h) => h._score > 0).sort((a, b) => b._score - a._score);
-    return { events, artists, genres, venues, help, terms, when, range, badDate, badPast };
+    return { events, artists, genres, venues, help, terms, when, range, badDate, badPast, folded };
   }
   // nothing on a date: which date, and the next show after it that matches the rest of the words
   function dateAnswer(r) {
@@ -841,21 +852,25 @@
       const r = searchAll(q);
       const rows = [
         ...r.artists.slice(0, 4).map((a) => { const was = (a.aka || []).find((n) => norm(n).replace(/ /g, "") === norm(q).replace(/ /g, "")); return { href: `event.html?id=${a.id}`, img: a.img, t: a.name, s: was ? `Artist · formerly ${was}` : `Artist · ${a.tag}` }; }),
-        ...r.genres.slice(0, 2).map((g) => ({ href: `genre.html?g=${g.id}`, img: g.thumb, t: g.name, s: "Genre" })),
+        ...r.genres.slice(0, 2).map((g) => ({ href: `genre.html?g=${g.id}`, img: g.thumb, t: g.name, s: r.folded && genreId(r.folded) === g.id ? `Genre · ${r.folded} nights are listed here` : "Genre" })),
         ...r.events.filter((e) => !r.artists.slice(0, 4).some((a) => a.id === e.id)).slice(0, r.when || !r.artists.length ? 4 : 2).map((e) => ({ href: `event.html?id=${e.id}`, img: e.img, t: e.title, s: `${fmt(e.date, { weekday: "short", month: "short", day: "numeric" })} · ${venueName(e.venue)}` })),
         ...r.venues.slice(0, 2).map((v) => ({ href: `search.html?venue=${v.id}`, img: null, ico: I.venue, t: v.name, s: `Venue · ${v.area}` })),
         ...(r.help || []).slice(0, 2).map((h) => ({ href: `help.html#${h.id}`, img: null, ico: I.wave, t: h.t, s: "Help" })),
       ];
-      const nq = norm(q).replace(/ /g, "");
-      const fit = (x) => { const t = norm(x.t).replace(/ /g, ""); return t === nq ? 2 : x.s === "Genre" && t.startsWith(nq) ? 1 : 0; };
+      const nq = norm(q).replace(/ /g, ""), aq = searchTerms(q).join("");
+      const fit = (x) => { const t = norm(x.t).replace(/ /g, ""), ta = searchTerms(x.t).join(""); return t === nq || ta === aq ? 2 : x.s === "Genre" && (t.startsWith(nq) || ta.startsWith(aq)) ? 1 : 0; };
       rows.sort((a, b) => fit(b) - fit(a));
       rows.splice(6);
       // nothing found: offer the nearest show name, as the search page does
       if (!rows.length && r.when && r.range) {
         const a = dateAnswer(r);
         if (a.next) rows.push({ href: `event.html?id=${a.next.id}`, img: a.next.img, t: a.next.artist ? AR[a.next.artist].name : a.next.title, s: `${a.title} · next ${fmt(a.next.date, { month: "short", day: "numeric" })}` });
+        else rows.push({ href: "schedule.html", img: null, ico: I.cal, t: a.title, s: "Nothing announced after that yet" });
       }
-      if (!rows.length && r.badDate) rows.push({ href: "schedule.html", img: null, ico: I.cal, t: r.badDate, s: "See the schedule" });
+      if (!rows.length && r.badDate) {
+        const nx = r.badPast && upcomingEvents()[0];
+        rows.push(nx ? { href: `event.html?id=${nx.id}`, img: nx.img, t: nx.artist ? AR[nx.artist].name : nx.title, s: `${r.badDate} · next ${fmt(nx.date, { month: "short", day: "numeric" })}` } : { href: "schedule.html", img: null, ico: I.cal, t: r.badDate, s: "See the schedule" });
+      }
       if (!rows.length) { const near = closestEvent(q); if (near) rows.push({ href: `event.html?id=${near.id}`, img: near.img, t: near.artist ? AR[near.artist].name : near.title, s: "Did you mean this?" }); }
       box.innerHTML = (rows.length ? rows.map((x, i) => `<a role="option" id="ta-opt-${i}" tabindex="-1" aria-selected="false" aria-label="${esc(`${x.t}, ${x.s}`)}" href="${x.href}">${x.img ? `<img src="${x.img}" alt="">` : `<span class="ta-ico">${x.ico || I.venue}</span>`}<span><span class="ta-title">${highlight(x.t, q)}</span><span class="ta-sub">${esc(x.s)}</span></span></a>`).join("") : `<div class="ta-empty" role="presentation">No quick matches for “${esc(q)}”</div>`) + `<a class="ta-all" role="option" id="ta-opt-all" tabindex="-1" aria-selected="false" href="search.html?q=${encodeURIComponent(q)}">See all results ${I.arrowR}</a>`;
       const live = $("#ta-live"); if (live) { clearTimeout(live.t); live.t = setTimeout(() => (live.textContent = rows.length ? `${rows.length} suggestion${rows.length === 1 ? "" : "s"}, use the arrow keys` : "No quick matches"), 400); }
@@ -884,7 +899,7 @@
       else if (e.key === "Escape") close();
     });
     document.addEventListener("click", (e) => { if (!e.target.closest(".header-search")) close(); });
-    box.addEventListener("click", (e) => { if (!e.target.closest("[data-clear-recent]")) return; e.preventDefault(); state.recent = []; save(); close(); input.focus(); const live = $("#ta-live"); if (live) live.textContent = "Recent searches cleared"; });
+    box.addEventListener("click", (e) => { if (!e.target.closest("[data-clear-recent]")) return; e.preventDefault(); const was = (state.recent || []).slice(); state.recent = []; save(); close(); input.focus(); toast("Recent searches cleared", { label: "Undo", onClick: () => { state.recent = was; save(); return input; } }); });
     box.setAttribute("aria-label", "Suggestions");
     $(".header-search").addEventListener("focusout", (e) => { if (!e.currentTarget.contains(e.relatedTarget)) close(); });
     $(".header-search form").addEventListener("submit", (e) => { if (!input.value.trim()) { e.preventDefault(); return; } try { sessionStorage.setItem("ht:typed", input.value.trim()); } catch (err) { /* storage blocked */ } });
@@ -958,8 +973,16 @@
     if (e.key !== KEY) return;
     try { const next = { ...fresh(), ...JSON.parse(e.newValue) }; Object.keys(state).forEach((k) => delete state[k]); Object.assign(state, next); } catch (_) { /* keep what we have */ }
     updateBadges();
+    $$("[data-wish]").forEach((b) => b.setAttribute("aria-pressed", wish.has(b.dataset.wish)));
+    $$("[data-follow]").forEach((b) => b.setAttribute("aria-pressed", isFollowing(b.dataset.follow)));
     document.dispatchEvent(new CustomEvent("ht:change", { detail: { remote: true } }));
   });
+
+  const fadeTabs = () => $$(".tabs").forEach((t) => { const can = t.scrollWidth > t.clientWidth + 1; t.classList.toggle("can-scroll", can); t.classList.toggle("at-end", !can || t.scrollLeft + t.clientWidth >= t.scrollWidth - 4); });
+  let fadeT = 0; const fadeSoon = () => { clearTimeout(fadeT); fadeT = setTimeout(fadeTabs, 60); };
+  document.addEventListener("scroll", (e) => { if (e.target.classList && e.target.classList.contains("tabs")) fadeSoon(); }, true);
+  window.addEventListener("resize", fadeSoon);
+  new MutationObserver(fadeSoon).observe(document.documentElement, { childList: true, subtree: true });
 
   /* Content no longer fades in on scroll (taste rule: no scroll-reveal on cards or sections).
      The hero enters once on load via CSS; reveal() stays as a no-op so page scripts keep working. */
@@ -989,7 +1012,7 @@
       }
       try {
         const rel = JSON.parse(sessionStorage.getItem("ht:released") || "null");
-        if (rel) { sessionStorage.removeItem("ht:released"); toast(rel.msg, { label: "Undo", onClick: () => { state.orders = JSON.parse(rel.before); save(); try { sessionStorage.setItem("ht:restored", "1"); } catch (e) { /* storage blocked */ } location.reload(); } }); }
+        if (rel) { sessionStorage.removeItem("ht:released"); toast(rel.msg, { label: "Undo", onClick: () => { state.orders = JSON.parse(rel.before); save(); try { sessionStorage.setItem("ht:restored", "1"); if (rel.oid) sessionStorage.setItem("ht:after-release", rel.oid); } catch (e) { /* storage blocked */ } location.reload(); } }); }
         if (sessionStorage.getItem("ht:restored")) { sessionStorage.removeItem("ht:restored"); toast("Your spots are back"); }
       } catch (e) { /* storage blocked */ }
       try { if (sessionStorage.getItem("ht:erased")) { sessionStorage.removeItem("ht:erased"); toast("Everything saved on this device was erased"); } } catch (e) { /* storage blocked */ }

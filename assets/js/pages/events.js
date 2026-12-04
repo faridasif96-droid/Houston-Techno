@@ -23,7 +23,7 @@ HT.page((main) => {
     saved: qs("saved") === "1",
     genre: HT.genreFromLink(qs("genre")),
     collection: D.collections.some((c) => c.id === qs("collection")) ? qs("collection") : "",
-    from: qs("from") || "", to: qs("to") || "", label: qs("label") || "",
+    ...(() => { const ok = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || "") && !isNaN(HT.parseDate(d)) && HT.localISO(HT.parseDate(d)) === d; const f = qs("from"), t = qs("to"), good = ok(f) && ok(t) && f <= t; return { from: good ? f : "", to: good ? t : "", label: good ? (qs("label") || "").slice(0, 60) : "" }; })(),
     sort: ["date", "price-asc", "price-desc", "az"].includes(qs("sort")) ? qs("sort") : "date",
     shown: Math.max(0, parseInt(qs("n"), 10) || 0),
   };

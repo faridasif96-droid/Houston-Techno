@@ -11,7 +11,8 @@ HT.page((main) => {
   const asked = params.get("buy"), askedEv = asked ? HT.findEvent(asked) : null, buyId = askedEv && HT.isUpcoming(askedEv) ? askedEv.id : "";
   if (asked && !buyId) {
     document.title = "Not on sale — Houston Techno";
-    main.innerHTML = `<div class="nf"><h1 class="page-title">This show isn't on sale</h1><p>The link may be old, or the show has already happened.</p><div class="nf-actions"><a class="btn btn-primary" href="events.html">See what's on</a>${HT.cart.count() ? `<a class="btn btn-ghost" href="cart.html">Go to your cart</a>` : ""}</div></div>`;
+    const guess = askedEv ? null : (HT.searchAll(asked.replace(/[-_]+/g, " ")).events[0] || HT.closestEvent(asked) || (asked.length >= 4 && HT.searchAll(asked.slice(0, 5)).events[0]) || null);
+    main.innerHTML = `<div class="nf"><h1 class="page-title">${askedEv ? "This show has ended" : "This show isn't on sale"}</h1><p>${askedEv ? `${esc(askedEv.title)} has already happened.` : "There's no show at this link."}${guess ? ` Did you mean <a href="event.html?id=${guess.id}">${esc(guess.title)}</a>?` : ""}</p><div class="nf-actions"><a class="btn btn-primary" href="events.html">See what's on</a>${HT.cart.count() ? `<a class="btn btn-ghost" href="cart.html">Go to your cart</a>` : ""}</div></div>`;
     return;
   }
   if (buyId && EV[buyId].price === 0) { location.replace(`event.html?id=${buyId}`); return; }
@@ -46,7 +47,7 @@ HT.page((main) => {
       const picks = upcomingEvents().filter((e) => e.artist).slice(0, 4);
       main.innerHTML = `<h1 class="page-title">Cart</h1>
         <div class="cart-empty"><p>Your cart is empty. Tickets you add will show up here.</p><a class="btn btn-primary" href="events.html">Browse events</a></div>
-        <section class="section"><h2 class="section-title">Coming up soon</h2><div class="event-grid" data-stagger>${picks.map((e) => eventCard(e, { buy: true, venue: true })).join("")}</div></section>`;
+        <section class="section"><h2 class="section-title">Coming up soon</h2><div class="event-grid" data-stagger>${picks.map((e) => eventCard(e, { venue: true })).join("")}</div></section>`;
       return;
     }
     const t = totalsOf(lines), free = t.total === 0, paying = step === "pay";
@@ -59,15 +60,15 @@ HT.page((main) => {
     main.innerHTML = `<div class="top-row top-row-end">${back}</div><div class="cart-layout">
       <div>
         <h1 class="page-title">${heading} <span class="cart-n">${mixLabel(lines, count, unit)}</span></h1>
-        <ol class="co-steps" aria-label="Checkout steps">${[express ? (free ? "Reserve" : "Buy now") : "Cart", free ? "Confirm" : "Pay", "Done"].map((l, i) => `<li${i === (paying ? 1 : 0) ? ' aria-current="step"' : ""}${i < (paying ? 1 : 0) ? ' class="done"' : ""}><span>${l}</span></li>`).join("")}</ol>
-        ${express && capNote && !HT.orders.heldFor(buyId) && !HT.cart.held(buyId) ? `<p class="cart-aside">10 is the most per show, so this is set to 10.</p>` : express && room < 10 ? `<p class="cart-aside">${express[0].qty} more ${express[0].qty === 1 ? "fits" : "fit"} for this show (10 per show${[HT.orders.heldFor(buyId) && `you hold ${HT.orders.heldFor(buyId)}`, HT.cart.held(buyId) && `${HT.cart.held(buyId)} in your cart`].filter(Boolean).map((x) => `, ${x}`).join("")}).</p>` : ""}
-        ${express && HT.cart.count() ? `<p class="cart-aside">Only this show is in this checkout. The ${HT.cart.count()} ticket${HT.cart.count() === 1 ? "" : "s"} in <a href="cart.html">your cart</a> stay there.</p>` : ""}
+        <ol class="co-steps" aria-label="Checkout steps">${[express ? (free ? "Reserve" : "Buy now") : "Cart", free ? "Confirm" : "Pay", "Done"].map((l, i) => `<li${i === (paying ? 1 : 0) ? ' aria-current="step"' : ""}${i < (paying ? 1 : 0) ? ' class="done"' : ""}><span>${l}</span>${i < (paying ? 1 : 0) ? '<span class="sr-only">, done</span>' : ""}</li>`).join("")}</ol>
+        ${express && capNote && !HT.orders.heldFor(buyId) && !HT.cart.held(buyId) ? `<p class="cart-aside">10 is the most per show, so this is set to 10.</p>` : express && room < 10 ? `<p class="cart-aside">You can buy ${room} more for this show (10 per show${[HT.orders.heldFor(buyId) && `you hold ${HT.orders.heldFor(buyId)}`, HT.cart.held(buyId) && `${HT.cart.held(buyId)} in your cart`].filter(Boolean).map((x) => `, ${x}`).join("")}).</p>` : ""}
+        ${express && HT.cart.count() ? `<p class="cart-aside">Only this show is in this checkout. ${(() => { const c = HT.cart.items(), sp = c.filter((i) => EV[i.eventId].price === 0).reduce((t, i) => t + i.qty, 0), tk = HT.cart.count() - sp; return `The ${[tk && `${tk} ticket${tk === 1 ? "" : "s"}`, sp && `${sp} spot${sp === 1 ? "" : "s"}`].filter(Boolean).join(" + ")}`; })()} in <a href="cart.html">your cart</a> stay there.</p>` : ""}
         <h2 class="sr-only">${free ? "Spots" : "Tickets"} ${paying ? (free ? "you're reserving" : "you're buying") : "in your cart"}</h2>
         <div class="cart-items${editable ? "" : " is-locked"}">${lines.map((i, n) => {
           const e = EV[i.eventId], cont = n > 0 && lines[n - 1].eventId === i.eventId;
           return `<div class="cart-item${cont ? " cont" : ""}" data-idx="${i.idx ?? ""}">
             <a class="thumb" href="event.html?id=${e.id}" tabindex="-1" aria-hidden="true"><img src="${e.img}" alt=""></a>
-            <div><h3><a href="event.html?id=${e.id}"${cont ? ' tabindex="-1"' : ""}>${esc(e.title)}</a></h3><div class="sub"><span class="nowrap">${day(e.date)} · ${HT.time(e.start)}</span><span class="cart-venue"><span class="sep" aria-hidden="true"> · </span><span class="nowrap">${esc(venueName(e.venue))}</span></span></div><span class="tier-tag">${tag(e, i.tier)}</span>${editable && !HT.cart.room(e.id) && lines.find((x) => x.eventId === e.id) === i ? `<span class="cap-note">${HT.orders.heldFor(e.id) ? `You hold ${HT.orders.heldFor(e.id)}. ` : ""}10 is the most per show</span>` : ""}</div>
+            <div><h3><a href="event.html?id=${e.id}"${cont ? ' tabindex="-1"' : ""}>${esc(e.title)}</a></h3><div class="sub"><span class="nowrap">${day(e.date)} · ${HT.time(e.start)}</span><span class="cart-venue"><span class="sep" aria-hidden="true"> · </span><span class="nowrap">${esc(venueName(e.venue))}</span></span></div><span class="tier-tag">${tag(e, i.tier)}</span>${express && e.price ? ` <button type="button" class="link-btn tier-switch" data-xt="${i.tier === "vip" ? "ga" : "vip"}">Switch to ${i.tier === "vip" ? "general admission" : "VIP"}</button>` : ""}${editable && !HT.cart.room(e.id) && lines.find((x) => x.eventId === e.id) === i ? `<span class="cap-note">${HT.orders.heldFor(e.id) ? `You hold ${HT.orders.heldFor(e.id)}. ` : ""}10 is the most per show</span>` : ""}</div>
             ${editable ? `<div class="qty"><button type="button" class="minus" data-q="-1" aria-label="One fewer ${e.price === 0 ? "spot" : `${HT.tierShort(e, i.tier)} ticket`} for ${esc(e.title)}" ${i.qty <= 1 ? "disabled" : ""}>−</button><output aria-live="polite">${i.qty}</output><button type="button" class="plus" data-q="1" aria-label="One more ${e.price === 0 ? "spot" : `${HT.tierShort(e, i.tier)} ticket`} for ${esc(e.title)}" ${!HT.cart.room(e.id) ? "disabled" : ""}>+</button></div>` : expressQty ? `<div class="qty"><button type="button" class="minus" data-xq="-1" aria-label="One fewer ticket" ${i.qty <= 1 ? "disabled" : ""}>−</button><output aria-live="polite">${i.qty}</output><button type="button" class="plus" data-xq="1" aria-label="One more ticket" ${i.qty >= room ? "disabled" : ""}>+</button></div>` : `<div class="qty-ro">× ${i.qty}</div>`}
             <div class="line">${e.price === 0 ? "Free" : money(tierPrice(e, i.tier) * i.qty)}</div>
             ${editable ? `<button type="button" class="trash" data-rm aria-label="Remove ${e.price === 0 ? "spots" : HT.tierShort(e, i.tier)}, ${esc(e.title)}">${I.trash}</button>` : "<span></span>"}
@@ -109,8 +110,9 @@ HT.page((main) => {
     f.addEventListener("submit", (e) => {
       e.preventDefault();
       const btn = main.querySelector("#pay");
-      if (btn.disabled) return;
-      btn.disabled = true; btn.textContent = "Placing your order…"; btn.setAttribute("aria-busy", "true"); placing = true;
+      if (btn.disabled || btn.getAttribute("aria-disabled") === "true") return;
+      btn.setAttribute("aria-disabled", "true"); btn.disabled = false; btn.textContent = "Placing your order…"; btn.setAttribute("aria-busy", "true"); placing = true;
+      HT.toast("Placing your order…");
       const lines = JSON.parse(JSON.stringify(express || shownLines));
       main.querySelectorAll(".qty button, [data-rm]").forEach((b) => (b.disabled = true));
       main.querySelectorAll('.cart-dock [type="submit"]').forEach((b) => { b.disabled = true; b.textContent = "Placing…"; b.setAttribute("aria-busy", "true"); });
@@ -135,6 +137,14 @@ HT.page((main) => {
       return;
     }
     if (ev.target.closest("[data-cart-back]")) { ev.preventDefault(); if (history.state && history.state.step === "pay") { history.back(); return; } step = "cart"; setURL(); draw(); main.querySelector("#go-pay")?.focus(); return; }
+    const xt = ev.target.closest("[data-xt]");
+    if (xt && express) {
+      express[0].tier = xt.dataset.xt === "vip" ? "vip" : "ga";
+      history.replaceState(history.state, "", `cart.html?buy=${linkId}&tier=${express[0].tier}&qty=${express[0].qty}`);
+      draw(); main.querySelector("[data-xt]")?.focus();
+      HT.toast(`Switched to ${express[0].tier === "vip" ? "VIP" : "general admission"}`);
+      return;
+    }
     const xq = ev.target.closest("[data-xq]");
     if (xq && express && !xq.disabled) {
       express[0].qty = Math.max(1, Math.min(room, express[0].qty + +xq.dataset.xq)); capNote = false;
@@ -193,7 +203,7 @@ HT.page((main) => {
     if (focusId) main.querySelector(`#${focusId}`)?.focus({ preventScroll: true });
     document.querySelectorAll(".toast[data-kind='cart-remote']").forEach((t) => t.remove());
     const n = HT.cart.count(), tot = HT.cart.totals().total;
-    HT.toast(n ? `Your cart changed in another tab: now ${n} ticket${n === 1 ? "" : "s"}, ${HT.money(tot)}` : "Your cart was emptied in another tab").dataset.kind = "cart-remote";
+    HT.toast(n ? `Your cart changed in another tab: now ${mixLabel(HT.cart.items(), n, "ticket")}, ${HT.money(tot)}` : "Your cart was emptied in another tab").dataset.kind = "cart-remote";
   });
   // phones: the bottom bar hides while the summary's own button is on screen
   const watchDock = () => {

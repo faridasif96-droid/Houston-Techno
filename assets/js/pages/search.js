@@ -14,7 +14,7 @@ HT.page((main) => {
     <section class="search-hero">
       <h1 class="page-title">Search</h1>
       <form class="big-search" role="search" id="sform">
-        <span class="coral">${I.search}</span>
+        <span class="sx-ico">${I.search}</span>
         <input type="search" id="q" placeholder="Artist, venue, genre or a night like “friday”" autocomplete="off" aria-label="Search artists, venues, genres and shows" value="${esc(q)}">
         <kbd class="sx-kbd" aria-hidden="true">/</kbd>
         <button type="button" class="clear-btn" aria-label="Clear search">${I.close}</button>
@@ -153,7 +153,8 @@ HT.page((main) => {
     const exact = (arr) => (arr.length && arr[0]._exact ? 1 : 0);
     if (tab === "all") groups.sort((a, b) => exact(b[1]) - exact(a[1]));
     const was = r.artists.find((a) => (a.aka || []).some((n) => HT.searchTerms(n).join(" ") === HT.searchTerms(term).join(" ")));
-    results.innerHTML = (was ? `<p class="sx-renamed" role="status">${esc(was.aka[0])} is now <a href="event.html?id=${was.slug}">${esc(was.name)}</a>.</p>` : "") + groups.filter(([k, arr]) => show(k) && arr.length).map(([k, , html]) => `<div class="result-group"><h2 class="sx-h">${TABS.find(([x]) => x === k)[1]}</h2>${html()}</div>`).join("");
+    const fg = !was && r.folded && HT.genreId(r.folded);
+    results.innerHTML = (was ? `<p class="sx-renamed" role="status">${esc(was.aka[0])} is now <a href="event.html?id=${was.slug}">${esc(was.name)}</a>.</p>` : fg ? `<p class="sx-renamed" role="status">${r.folded[0].toUpperCase() + r.folded.slice(1)} nights are listed under <a href="genre.html?g=${fg}">${HT.GE[fg].name}</a>.</p>` : "") + groups.filter(([k, arr]) => show(k) && arr.length).map(([k, , html]) => `<div class="result-group"><h2 class="sx-h">${TABS.find(([x]) => x === k)[1]}</h2>${html()}</div>`).join("");
     results.querySelectorAll(".event-card .card-link, .artist-card .card-link").forEach((a) => (a.innerHTML = highlight(a.textContent, term)));
   }
 

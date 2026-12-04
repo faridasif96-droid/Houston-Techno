@@ -12,13 +12,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Righteous&family=Roboto+Condensed:wght@400;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=20261203161809">
+<link rel="stylesheet" href="assets/css/styles.css?v=20261203164022">
 </head>
 <body data-page="404" data-sidebar="false" data-footer="true">
-<main id="main" class="page" tabindex="-1"><div class="nf nf-404"><h1 class="page-title">This page went quiet</h1><p>There's nothing at this address. It may have moved, or the link has a typo.</p><div class="nf-actions"><a class="btn btn-primary" href="events.html">Find a show</a><a class="btn btn-ghost" href="index.html">Home</a></div></div></main>
-<script src="assets/js/data.js?v=20261203161809"></script>
-<script src="assets/js/wave.js?v=20261203161809"></script>
-<script src="assets/js/app.js?v=20261203161809"></script>
+<main id="main" class="page" tabindex="-1"><noscript><p class="noscript">Houston Techno needs JavaScript to show listings and tickets. Turn it on and reload the page.</p></noscript><div class="nf nf-404"><h1 class="page-title">This page went quiet</h1><p>There's nothing at this address. It may have moved, or the link has a typo.</p><div class="nf-actions"><a class="btn btn-primary" href="events.html">Find a show</a><a class="btn btn-ghost" href="index.html">Home</a></div></div></main>
+<script src="assets/js/data.js?v=20261203164022"></script>
+<script src="assets/js/wave.js?v=20261203164022"></script>
+<script src="assets/js/app.js?v=20261203164022"></script>
 <script>
   HT.page((main) => {
     // the last part of the bad address is usually what they were looking for
@@ -26,7 +26,7 @@
     try { raw = decodeURIComponent(raw); } catch (e) { /* a broken address: use it as it is */ }
     const guess = raw.replace(/\.html?$/, "").replace(/[-_+]+/g, " ").trim().replace(/^404$/, "");
     const flat = (v) => HT.searchTerms(v).join("");
-    const PAGES = { tickets: ["orders.html", "Your tickets"], orders: ["orders.html", "Your tickets"], cart: ["cart.html", "Your cart"], help: ["help.html", "Help"], contact: ["help.html#contact", "Help"], faq: ["help.html", "Help"], support: ["help.html", "Help"], home: ["index.html", "Home"], index: ["index.html", "Home"], genres: ["events.html", "Events"], venues: ["search.html", "Search"], account: ["account.html", "Your account"], events: ["events.html", "Events"], artists: ["artists.html", "Artists"], schedule: ["schedule.html", "Schedule"], wishlist: ["wishlist.html", "Wishlist"], search: ["search.html", "Search"] };
+    const PAGES = { tickets: ["orders.html", "Your tickets"], orders: ["orders.html", "Your tickets"], cart: ["cart.html", "Your cart"], help: ["help.html", "Help"], contact: ["help.html#contact", "Help"], faq: ["help.html", "Help"], support: ["help.html", "Help"], home: ["index.html", "Home"], index: ["index.html", "Home"], genres: ["genre.html", "Genres"], genre: ["genre.html", "Genres"], techno: ["search.html?q=techno", "Techno shows"], venues: ["search.html", "Search"], account: ["account.html", "Your account"], events: ["events.html", "Events"], artists: ["artists.html", "Artists"], schedule: ["schedule.html", "Schedule"], wishlist: ["wishlist.html", "Wishlist"], search: ["search.html", "Search"] };
     const word = flat(guess).replace(/page$/, "");
     const near = (a, b) => { if (Math.abs(a.length - b.length) > 1) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i); };
     const page = word && (Object.keys(PAGES).find((k) => word === k || word === k.replace(/s$/, "")) || (word.length > 3 && Object.keys(PAGES).find((k) => near(word, k))));

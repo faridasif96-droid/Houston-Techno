@@ -72,6 +72,7 @@ HT.page((main) => {
   const fq = (HT.qs("filter") || "").trim(), fqLow = fq.toLowerCase();
   let filter = okFilter(fq) ? fq : fqLow === "following" || fqLow === "all" ? fqLow : fq ? HT.genreFromLink(fq) || "all" : "all", sort = ["next", "followers", "az"].includes(HT.qs("sort")) ? HT.qs("sort") : "next";
   const syncURL = () => { const p = new URLSearchParams(); if (filter !== "all") p.set("filter", filter); if (sort !== "next") p.set("sort", sort); history.replaceState(null, "", (p.toString() ? `?${p}` : location.pathname) + location.hash); };
+  if (HT.qs("filter") !== null || HT.qs("sort") !== null) syncURL();
 
   function tile(a, size, span = 0) {
     const e = EV[a.id], g = GE[a.genre], up = e && HT.isUpcoming(e), going = up && HT.orders.heldFor(a.id);

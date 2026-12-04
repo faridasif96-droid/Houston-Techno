@@ -143,7 +143,7 @@ HT.page((main) => {
       if (name === s.profile.name && email === s.profile.email && b === s.profile.bio) { pdraft = {}; keepDraft(); showDirty(); HT.toast("Nothing to save, your details are up to date"); return; }
       s.profile = { name, email, bio: b };
       HT.save();
-      main.querySelector("#un").textContent = name; main.querySelector("#ue").textContent = email; main.querySelector("#av").textContent = initials();
+      main.querySelector("#un").textContent = name; main.querySelector("#ue").textContent = email; main.querySelector("#ue").title = email; main.querySelector("#av").textContent = initials();
       pdraft = {}; keepDraft(); showDirty();
       HT.toast("Profile saved");
     });
@@ -163,6 +163,8 @@ HT.page((main) => {
         const okItem = (i) => i && HT.EV[i.eventId] && Number.isFinite(i.qty) && i.qty > 0;
         const orders = st.orders.filter((o) => o && typeof o.id === "string" && Array.isArray(o.items) && o.items.length && o.items.every(okItem));
         const clean = { ...st, orders, cart: st.cart.filter(okItem), wishlist: Array.isArray(st.wishlist) ? st.wishlist.filter((id) => HT.EV[id]) : [], follows: Array.isArray(st.follows) ? st.follows : [] };
+        if (!clean.profile || typeof clean.profile !== "object") clean.profile = HT.state().profile;
+        if (!clean.prefs || typeof clean.prefs !== "object") clean.prefs = HT.state().prefs;
         const dropped = st.orders.length - orders.length;
         const held = (list) => list.filter((o) => o.status === "upcoming").reduce((a, o) => a + o.items.filter((i) => HT.EV[i.eventId] && HT.isUpcoming(HT.EV[i.eventId])).reduce((t, i) => t + i.qty, 0), 0);
         const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
@@ -170,7 +172,8 @@ HT.page((main) => {
         const from = /^\d{4}-\d\d-\d\d/.test(data.exported || "") ? HT.fmt(data.exported.slice(0, 10), { month: "long", day: "numeric", year: "numeric" }) : "";
         const body = `The file${from ? ` from ${from}` : ""} has ${plural(fileT, "upcoming ticket")} and ${plural(fileS, "saved show")}. This browser has ${plural(nowT, "upcoming ticket")} and ${plural(nowS, "saved show")} now, and they're replaced.${fileT < nowT ? ` You'd have ${plural(nowT - fileT, "ticket")} fewer.` : ""}${dropped ? ` ${plural(dropped, "order")} for shows no longer listed ${dropped === 1 ? "is" : "are"} left out.` : ""}`;
         const cur = HT.state(), fp = clean.profile || {}, cp = cur.profile || {};
-        const who = (fp.name && fp.name !== cp.name) || (fp.email && fp.email !== cp.email) ? ` Your name and email become ${[fp.name, fp.email].filter(Boolean).join(", ")}.` : "";
+        const nm = fp.name && fp.name !== cp.name, em = fp.email && fp.email !== cp.email;
+        const who = nm && em ? ` Your name and email become ${fp.name}, ${fp.email}.` : nm ? ` Your name becomes ${fp.name}.` : em ? ` Your email becomes ${fp.email}.` : "";
         HT.confirmDialog({ title: "Restore from this file?", body: body + who + " You can undo this for a few seconds after.", ok: "Restore", danger: true }).then((yes) => {
           if (!yes) return;
           try { sessionStorage.setItem("ht:pre-restore", localStorage.getItem("houston-techno:v1") || ""); localStorage.setItem("houston-techno:v1", JSON.stringify(clean)); sessionStorage.setItem("ht:restored", "1"); sessionStorage.removeItem("ht:profile-draft"); } catch (err) { HT.toast("This browser blocked saving, so nothing changed"); return; }
@@ -183,7 +186,7 @@ HT.page((main) => {
       const n = held.reduce((t, x) => t + x.qty, 0), first = held.map((x) => x.e).sort(HT.sortByDate)[0];
       const stakes = n ? `You'll lose ${n} ticket${n === 1 ? "" : "s"} for ${held.length} upcoming show${held.length === 1 ? "" : "s"}${first ? `, including ${first.title} on ${HT.fmt(first.date, { month: "short", day: "numeric" })}` : ""}. ` : "";
       const inCart = HT.cart.count(), cartLine = inCart ? `${n ? "Also " : "You'll lose "}${inCart} ticket${inCart === 1 ? "" : "s"} in your cart. ` : "";
-      if (await HT.confirmDialog({ title: "Erase everything on this device?", body: `${stakes}${cartLine}Your profile, saved shows, follows, orders, sound level and Friday email go too. This can't be undone unless you've downloaded a copy.`, ok: "Erase data", danger: true })) {
+      if (await HT.confirmDialog({ title: "Erase everything in this browser?", body: `${stakes}${cartLine}Your profile, saved shows, follows, orders, sound level and Friday email go too. This can't be undone unless you've downloaded a copy.`, ok: "Erase data", danger: true })) {
         // an empty record, not a missing one: a missing record would bring the starter data back
         try { localStorage.removeItem("ht-volume"); localStorage.removeItem("ht-muted"); } catch (err) {}
         try { localStorage.setItem("houston-techno:v1", JSON.stringify({ cart: [], wishlist: [], orders: [], follows: [], recent: [], profile: { name: "", email: "", bio: "" }, prefs: {} })); } catch (err) {}
@@ -216,7 +219,7 @@ HT.page((main) => {
       g.setAttribute("aria-pressed", on);
       const recount = () => { const c = g.closest(".acc-fblock")?.querySelector(".acc-h2 span"); if (c) c.textContent = follows().filter((x) => GE[x]).length; };
       recount();
-      HT.toast(on ? `Following ${GE[id].name}` : `Unfollowed ${GE[id].name}`, on ? null : { label: "Undo", onClick: () => { s.follows = [...follows().filter((x) => x !== id), id]; HT.save(); g.setAttribute("aria-pressed", "true"); recount(); } });
+      HT.toast(on ? `Following ${GE[id].name}` : `Unfollowed ${GE[id].name}`, on ? null : { label: "Undo", onClick: () => { s.follows = [...follows().filter((x) => x !== id), id]; HT.save(); g.setAttribute("aria-pressed", "true"); recount(); setTimeout(() => HT.toast(`Following ${GE[id].name} again`), 50); return document.contains(g) ? g : pane.querySelector(`[data-gfollow="${id}"]`); } });
     }
   });
   document.addEventListener("ht:follow", () => { const c = pane.querySelector(".acc-fblock .acc-h2 span"); if (c && cur === "following") c.textContent = follows().filter((x) => AR[x]).length; });
@@ -227,13 +230,13 @@ HT.page((main) => {
   });
   try { if (sessionStorage.getItem("ht:restored")) { sessionStorage.removeItem("ht:restored"); setTimeout(() => { let pre = null; try { pre = sessionStorage.getItem("ht:pre-restore"); sessionStorage.removeItem("ht:pre-restore"); } catch (err) { /* storage blocked */ }
       HT.toast("Restored from your file", pre ? { label: "Undo", onClick: () => { try { localStorage.setItem("houston-techno:v1", pre); sessionStorage.setItem("ht:unrestored", "1"); } catch (err) { /* storage blocked */ } location.reload(); } } : null); pane.focus({ preventScroll: true }); }, 300); }
-  try { if (sessionStorage.getItem("ht:unrestored")) { sessionStorage.removeItem("ht:unrestored"); setTimeout(() => HT.toast("Put back what was here before the restore"), 300); } } catch (err) { /* storage blocked */ } } catch (err) { /* storage blocked */ }
+  try { if (sessionStorage.getItem("ht:unrestored")) { sessionStorage.removeItem("ht:unrestored"); setTimeout(() => { HT.toast("Restore undone: your data is back as it was"); pane.focus({ preventScroll: true }); }, 300); } } catch (err) { /* storage blocked */ } } catch (err) { /* storage blocked */ }
   document.addEventListener("ht:change", (e) => {
     pane.querySelectorAll("[data-pref]").forEach((sw) => sw.setAttribute("aria-checked", !!s.prefs[sw.dataset.pref]));
     const nl = pane.querySelector("#nl-desc"), to = s.prefs.newsletterEmail || s.profile.email;
     if (nl) nl.textContent = `New shows every Friday${to ? `, to ${to}` : ". Add your email in Profile first"}.`;
     if (!e.detail || !e.detail.remote || isDirty() || pane.contains(document.activeElement)) return;
-    main.querySelector("#un").textContent = s.profile.name; main.querySelector("#ue").textContent = s.profile.email; main.querySelector("#av").textContent = initials();
+    main.querySelector("#un").textContent = s.profile.name || "Your account"; main.querySelector("#ue").textContent = s.profile.email || "Add your details below"; main.querySelector("#ue").title = s.profile.email || ""; main.querySelector("#av").textContent = initials();
     draw();
   });
   draw();

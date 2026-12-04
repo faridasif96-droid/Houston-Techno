@@ -8,7 +8,7 @@
 .hh-copy > * { animation: enterUp .8s var(--ease-out) both; }
 .hh-copy > :nth-child(2) { animation-delay: 70ms; }
 .hh-copy > :nth-child(4) { animation-delay: 210ms; }
-.live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--coral); flex-shrink: 0; }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-soft); flex-shrink: 0; }
 .home-hero h1 { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-d1); line-height: .92; letter-spacing: var(--track-display); max-width: 12ch; }
 .hh-lede { font-size: var(--fs-lg); line-height: 1.55; color: var(--text-soft); max-width: 560px; text-wrap: pretty; }
 .hh-cta { margin-top: var(--s-2); gap: 10px; }
@@ -25,7 +25,6 @@
 .home-body .section-head .link-arrow { padding-bottom: 2px; }
 /* Sound map */
 
-@keyframes smBeat { from { opacity: 1; transform: scale(.5); } to { opacity: 0; transform: scale(2.4); } }
 
 @media (max-width: 1120px) {
   .hh-inner { grid-template-columns: 1fr; gap: 40px; }
@@ -96,7 +95,7 @@
 .ag-link:hover img { transform: scale(1.03); }
 .ag-date { display: flex; flex-direction: column; align-items: center; font-family: var(--font-label); font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; color: var(--text-soft); line-height: 1.1; }
 .ag-date b { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-3xl); color: var(--text); line-height: 1; }
-.ag-link img { width: 72px; height: 72px; border-radius: var(--r); object-fit: cover; transition: transform var(--dur-3) var(--ease-out); }
+.ag-link img { width: 72px; height: 72px; border-radius: var(--r); object-fit: cover; transition: transform var(--dur-zoom) var(--ease-out); }
 .ag-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .ag-info strong { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-2xl); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ag-info span { font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -121,7 +120,7 @@
   .ag-time { display: none; }
 }
 /* ---------- Up next: one show at a time + a quiet queue ---------- */
-.unf-media img { position: absolute; inset: 0; opacity: 0; transition: opacity .9s var(--ease), transform .8s var(--ease-out); }
+.unf-media img { position: absolute; inset: 0; opacity: 0; transition: opacity .9s var(--ease), transform var(--dur-zoom) var(--ease-out); }
 .unf-body.swap > * { animation: enterUp .6s var(--ease-out) both; }
 .unf-body.swap > :nth-child(2) { animation-delay: 40ms; }
 .unf-body.swap > :nth-child(3) { animation-delay: 80ms; }
@@ -140,7 +139,7 @@
 @keyframes unqFill { to { transform: scaleX(1); } }
 .unq-date { font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 500; }
 .un-queue [aria-selected="true"] { color: var(--text); }
-.un-queue [aria-selected="true"] .unq-date { color: var(--coral); }
+.un-queue [aria-selected="true"] .unq-date { color: var(--text); }
 .unq-name { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-lg); }
 @media (max-width: 820px) {
   .un-queue { gap: 10px; }
@@ -158,14 +157,11 @@
   .unf-media img { transition: opacity var(--dur-2); }
   .unf-body.swap > * { animation: none; }
 }
-/* Hear it: loading state while a track buffers */
-/* Hear it: volume */
 
-/* Genre player bar */
 
 /* Player bar and volume, a size down */
 
-/* ---------- Review fixes ---------- */
+/* ---------- Layout and type ---------- */
 /* Up next waits for the hero to settle before the queue starts moving */
 .upnext.is-settling .unq-bar i { animation-play-state: paused; }
 /* Tap targets: every control is at least 44px */
@@ -173,12 +169,10 @@
 .link-arrow { min-height: var(--btn-h); margin-block: -12px; }
 .ag-more { text-transform: uppercase; padding-block: var(--s-3); margin-block: 6px -12px; }
 
-/* Sound map panel: results first, the player sits in its own deck at the bottom */
 
-/* Rising artists: four equal cards */
 /* Very small phones (320-360px) */
 
-/* ---------- Hero review fixes ---------- */
+/* ---------- Hero ---------- */
 /* 1. a deeper shade behind Up next so the wave never runs through its text */
 .upnext::before { z-index: -1; background: rgba(10, 10, 11, .9); inset: -32px -40px -40px; }
 .un-queue button { color: var(--text-soft); }
@@ -217,25 +211,19 @@
 @media (max-width: 1120px) {
   .unq-name { -webkit-line-clamp: 3; }
 }
-/* ---------- Sound map review fixes ---------- */
-/* 4. picks read as a mood with the genre underneath */
+/* ---------- Sound map ---------- */
 
-/* 1. zone names are placed by script beside their dots; no centring transform fights it */
 
-/* 7. no empty clock before a track loads */
 
-/* 3. tablets keep the map and results side by side, with a square map */
 
-/* 5. phones: a fade at the edge shows the pick row keeps going */
 
-/* 2. diagonal spots for artist names when the four sides are taken */
 
 /* label offsets match the positions the placement script reserves */
 
 /* ---------- Browse by genre: one row of compact tiles ---------- */
 .gx-row-wrap { position: relative; }
 .gx-tile { position: relative; overflow: hidden; display: flex; transition: border-color var(--dur-2), transform var(--dur-2) var(--ease-out); }
-.gx-tile img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transition: transform .8s var(--ease-out); }
+.gx-tile img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transition: transform var(--dur-zoom) var(--ease-out); }
 /* 3. text sits at the bottom over a deep shade, so bright photos never fight it */
 .gx-tile::before { content: ""; position: absolute; inset: 0; z-index: -1; }
 .gx-tile:hover { border-color: var(--card-hover); transform: translateY(-2px); }
@@ -258,10 +246,7 @@
 @media (prefers-reduced-motion: reduce) {
   .gx-tile img, .rc-media img { transition: none; }
 }
-/* ---------- Rising artists review fixes ---------- */
-/* 7. wider photos, so every image stays sharp on high-density screens */
-/* 3. reasons get three lines before trimming */
-/* 5. next show and its price on one line */
+/* ---------- Rising artists ---------- */
 /* 2 + 6. phones: a sideways row of wider cards that keeps the reason */
 /* ---------- Genre tiles: play a preview, next show ---------- */
 .gx-link { color: inherit; }
@@ -288,7 +273,7 @@
 @media (min-width: 1121px) {
   .gx-tile { aspect-ratio: 4 / 3.3; }
 }
-/* ---------- Coming up review fixes ---------- */
+/* ---------- Coming up ---------- */
 .ag-time-inline { display: none; }
 /* 7. desktop: the price stays, the Tickets button shows on the row you're pointing at or tabbing through */
 @media (hover: hover) and (min-width: 821px) {
@@ -327,7 +312,6 @@
   .gx-play { top: 10px; right: 10px; }
   .gx-tile .gx-eq { left: 14px; top: 14px; }
 }
-/* genre cards: just the name and the show count */
 
 /* phones: a stronger dark base under the Up next text, so light photos don't wash it out */
 @media (max-width: 820px) {
