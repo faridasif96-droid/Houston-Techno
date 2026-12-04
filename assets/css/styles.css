@@ -2720,3 +2720,23 @@ img[src*="e-echo-chamber"] { object-position: 62% center; }
 .cc-num .input { letter-spacing: .02em; }
 .cc-brand { position: absolute; right: 0; top: -1px; padding: 1px 8px; border-radius: 6px; font-size: var(--fs-xs); font-weight: 700; letter-spacing: .02em; color: var(--bg); background: var(--coral); opacity: 0; transition: opacity var(--dur-2); pointer-events: none; }
 .cc-brand.is-on { opacity: 1; }
+
+/* Confirmation intro: each headliner's waves build, break down, then drop as the ticket stamps */
+.intro { gap: 18px; overflow: hidden; background: radial-gradient(70% 60% at 50% 55%, var(--ig, var(--coral-tint-2)), transparent 70%), var(--bg); }
+.intro .ticket-ico { animation: stamp .8s var(--ease-out) var(--drop, 1.5s) both; }
+.intro-who { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; font-family: var(--font-label); font-weight: 700; font-size: var(--fs-sm); letter-spacing: .1em; text-transform: uppercase; opacity: 0; transform: translateY(12px); animation: wordUp .5s .55s var(--ease-out) forwards; }
+.intro-who span { color: var(--c); }
+.intro-who em { font-style: normal; font-weight: 400; color: var(--muted); margin-left: 4px; }
+.intro-wave { display: block; flex: none; align-self: stretch; margin: 0 calc(-1 * var(--s-5)); height: clamp(130px, 24vh, 220px); }
+.intro-skip { position: absolute; left: 0; right: 0; bottom: 22px; font-size: var(--fs-xs); color: var(--muted); }
+.intro::after { content: ""; position: absolute; inset: 0; background: var(--if, var(--coral)); opacity: 0; pointer-events: none; }
+.intro.drop::after { animation: dropFlash .55s ease-out; }
+.intro.drop .intro-h, .intro.drop .intro-who { animation: none; opacity: 1; transform: none; }
+.intro.drop .intro-h { animation: dropThump .4s var(--ease-out); }
+.intro.drop .intro-h span { opacity: 1; transform: none; animation: none; }
+@keyframes dropFlash { 0% { opacity: .28; } 100% { opacity: 0; } }
+@keyframes dropThump { 0% { transform: scale(1.07); } 100% { transform: none; } }
+.intro { inset: 0 0 auto 0; height: calc(100svh - var(--header-h)); }
+.intro .ticket-ico { width: 96px; height: 96px; display: flex; align-items: center; justify-content: center; }
+.intro .ticket-ico svg { width: 100%; height: 100%; }
+@media (max-width: 820px) { .intro { height: calc(100svh - var(--header-h) - 64px); } }
