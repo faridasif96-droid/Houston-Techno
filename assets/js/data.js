@@ -196,7 +196,7 @@
   const E = (id, title, genre, date, venue, price, image, start = "21:00", end = "02:00") => ({ id, title, genre, date, venue, price, img: img(image), start, end });
   const extraEvents = [
     E("bassline-convergence", "Bassline Convergence", "house", "2027-06-12", "the-factory", 25, "g-house-hero"),
-    E("echo-chamber", "Echo Chamber Sessions", "house", "2027-07-05", "house-of-blues", 32, "h-rodmodell"),
+    E("echo-chamber", "Echo Chamber Sessions", "house", "2027-07-05", "house-of-blues", 32, "e-echo-chamber"),
     E("deep-sea-rhythms", "Deep Sea Rhythms", "house", "2027-08-19", "warehouse-live", 20, "h-fluxion"),
     E("jungle-jam", "Jungle Jam Houston", "dnb", "2027-03-03", "numbers", 40, "g-acid-hero"),
     E("laser-rave", "Laser Rave 2.0", "dnb", "2027-07-15", "the-silo", 35, "ac-1"),
