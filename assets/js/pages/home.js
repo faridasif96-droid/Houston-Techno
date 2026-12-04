@@ -58,7 +58,7 @@ HT.page((main) => {
               <img src="${g.id === "minimal" ? g.mobile : g.thumb || g.hero}" alt="" loading="lazy">
               <span class="gx-eq" aria-hidden="true"><i></i><i></i><i></i></span>
               <h3 class="gx-name"><a class="gx-link" href="genre.html?g=${g.id}">${g.name}</a></h3>
-              <span class="gx-meta">${g.sig ? `<span><span class="gx-mood">${g.sig.moods[0]} · </span>${g.sig.bpm} BPM</span>` : ""}<span>${countFor(g.id)} shows</span></span>
+              <span class="gx-meta">${g.sig ? `<span class="gx-mood">${g.sig.moods[0]} ·</span>` : ""}<span>${countFor(g.id)} shows</span></span>
               <button type="button" class="gx-play" data-sound="${g.id}" aria-pressed="false" aria-label="Hear ${g.name}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path class="gxp-play" d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/><g class="gxp-pause" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></g></svg></button>
             </div>`;
           }).join("")}
