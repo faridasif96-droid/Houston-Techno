@@ -16,6 +16,8 @@ HT.page((main) => {
     if (!m) { m = { key, name: SEASON[mi], list: [] }; months.push(m); }
     m.list.push(e);
   });
+  const seasonKey = (e) => { const d = HT.parseDate(e.date), mi = d.getMonth(); return SEASON[mi] + (mi === 11 ? d.getFullYear() + 1 : d.getFullYear()); };
+  months.forEach((m) => { m.above = upcoming.slice(0, 4).filter((e) => seasonKey(e) === m.key).length; });
   months.forEach((m) => {
     const first = monthName(m.list[0].date, "short"), last = monthName(m.list[m.list.length - 1].date, "short");
     m.range = first === last ? first : `${first} – ${last}`;
@@ -66,7 +68,7 @@ HT.page((main) => {
       <section class="section" aria-labelledby="soon-title">
         <div class="section-head"><div><h2 class="section-title" id="soon-title">Coming up</h2><p class="section-sub">Beyond the next four nights: the rest of each season, grouped by month.</p></div><a class="link-arrow" href="events.html#upcoming">View all events ${I.arrowR}</a></div>
         <div class="ag-tabs-wrap"><div class="ag-tabs" role="tablist" aria-label="Season">
-          ${months.map((m, i) => `<button type="button" role="tab" id="ag-tab-${m.key}" aria-controls="ag-panel" data-m="${m.key}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}"><span>${m.name} <small>${m.range}</small></span><span class="sr-only">, </span><b>${m.list.length}</b><span class="sr-only"> shows</span></button>`).join("")}
+          ${months.map((m, i) => `<button type="button" role="tab" id="ag-tab-${m.key}" aria-controls="ag-panel" data-m="${m.key}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}"><span>${m.name} <small>${m.range}</small></span><span class="sr-only">, </span><b>${m.list.length + m.above}</b><span class="sr-only"> shows</span></button>`).join("")}
         </div></div>
         <div class="ag" id="ag-panel" role="tabpanel" tabindex="-1"></div>
       </section>
@@ -166,7 +168,7 @@ HT.page((main) => {
     ag.setAttribute("aria-labelledby", `ag-tab-${key}`);
     let lastMonth = "";
     const head = (e) => { const mn = monthName(e.date); if (mn === lastMonth) return ""; lastMonth = mn; return `<li class="ag-month" aria-hidden="true">${mn}</li>`; };
-    ag.innerHTML = `<ol class="ag-list">${shown.map((e) => `${head(e)}<li class="ag-row">
+    ag.innerHTML = `${m.above ? `<p class="ag-above">${m.above} of these ${m.above === 1 ? "is" : "are"} in Up next above</p>` : ""}<ol class="ag-list">${shown.map((e) => `${head(e)}<li class="ag-row">
         <a class="ag-link" href="event.html?id=${e.id}" aria-label="${esc(`${fmt(e.date, { weekday: "long", month: "long", day: "numeric" })} at ${HT.time(e.start)}: ${e.title}, ${e.artist ? AR[e.artist].tag : GE[e.genre].name}, ${venueName(e.venue)}${D.venues[e.venue] ? `, ${D.venues[e.venue].area}` : ""}, ${e.price === 0 ? "free" : money(e.price)}`)}">
           <span class="ag-date"><b>${fmt(e.date, { day: "2-digit" })}</b>${fmt(e.date, { weekday: "short" })}</span>
           <img src="${e.img}" alt="" loading="lazy">

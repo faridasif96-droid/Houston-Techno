@@ -195,7 +195,7 @@
   document.addEventListener("keydown", (e) => {
     if (!liveUndo || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z" || e.shiftKey) return;
     if (!document.contains(liveUndo.toast) || liveUndo.toast.classList.contains("out")) { liveUndo = null; return; }
-    if (e.target.closest && e.target.closest("input, textarea, [contenteditable]")) return; // text fields keep their own undo
+    if (e.target.closest && e.target.closest("input, textarea, [contenteditable]") && (e.target.value || e.target.isContentEditable)) return; // a field with text keeps its own undo
     e.preventDefault(); liveUndo();
   });
   // F6 moves between the newest message with an action (Undo) and the player, from anywhere
@@ -292,7 +292,7 @@
 
   /* ---------------- Components ---------------- */
   const isFollowing = (id) => (state.follows || []).includes(id);
-  const followBtn = (a, cls = "") => `<button class="ar-follow ${cls}" type="button" data-follow="${a.id}" aria-pressed="${isFollowing(a.id)}"><span class="on">Following</span><span class="off">Follow</span><span class="sr-only"> ${esc(a.name)}</span></button>`;
+  const followBtn = (a, cls = "") => `<button class="ar-follow ${cls}" type="button" data-follow="${a.id}" aria-pressed="${isFollowing(a.id)}"><span class="on" aria-hidden="true">Following</span><span class="off" aria-hidden="true">Follow</span><span class="sr-only">Follow ${esc(a.name)}</span></button>`;
   const heartBtn = (id, label) => `<button class="heart" type="button" data-wish="${id}" aria-pressed="${wish.has(id)}" aria-label="Save ${esc(label)} to wishlist">${I.heartSm}</button>`;
   // "Tonight" and "Tomorrow" read faster than a date for the next two nights
   const going = (e, n, short) => (short ? `Going · ${n}` : `You're going · ${n} ${e.price === 0 ? "spot" : "ticket"}${n === 1 ? "" : "s"}`);
@@ -316,7 +316,7 @@
         <div class="row"><${opts.h || "h3"}><a class="card-link" href="event.html?id=${e.id}">${esc(e.title)}</a></${opts.h || "h3"}><span class="date">${(opts.rel && relDay(e.date)) || `${fmt(e.date, { weekday: "short" })}, ${fmtShort(e.date)}`}</span></div>
         ${opts.venue ? `<p class="desc" style="-webkit-line-clamp:1"><span class="card-time">${time(e.start)}</span> · ${esc(venueName(e.venue))}${e.artist && e.subtitle ? ` · ${esc(e.subtitle)}` : ""}</p>` : `<p class="desc">${esc(e.blurb)}</p>`}
         ${opts.quiet ? `<div class="foot">${held ? `<span class="going">You're going · ${held} ${unit}${held === 1 ? "" : "s"}</span>` : `<span class="price">${e.price === 0 ? "Free" : money(e.price)}</span>`}<span class="card-go" aria-hidden="true">${I.arrowR}</span></div>` : ""}
-        ${opts.buy && !isUpcoming(e) ? `<div class="foot"><span class="price muted">Ended</span></div>` : opts.buy ? (opts.going ? `<div class="foot"><span class="going">You're going · ${opts.going} ${unit}${opts.going === 1 ? "" : "s"}</span><a class="btn btn-ghost btn-sm" href="orders.html#t-${e.id}">Your ${unit}${opts.going === 1 ? "" : "s"}<span class="sr-only"> for ${esc(e.title)}</span></a></div>` : `<div class="foot"><span class="price">${e.price === 0 ? "Free" : money(e.price)}</span><a class="btn btn-primary btn-sm" href="event.html?id=${e.id}">${e.price === 0 ? "Reserve" : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></a></div>`) : ""}
+        ${opts.buy && !isUpcoming(e) ? `<div class="foot"><span class="price muted">Ended</span></div>` : opts.buy ? (opts.going ? `<div class="foot"><span class="going">You're going · ${opts.going} ${unit}${opts.going === 1 ? "" : "s"}</span><a class="btn btn-ghost btn-sm" href="orders.html#t-${e.id}">Your ${unit}${opts.going === 1 ? "" : "s"}<span class="sr-only"> for ${esc(e.title)}</span></a></div>` : `<div class="foot"><span class="price">${e.price === 0 ? "Free" : money(e.price)}</span><a class="btn btn-ghost btn-sm" href="event.html?id=${e.id}">${e.price === 0 ? "Reserve" : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></a></div>`) : ""}
       </div>
     </article>`;
   }
@@ -689,7 +689,7 @@
   // Search: every word must start a word somewhere ("house" doesn't match "Warehouse"),
   // "&" and "and" are the same, genre nicknames work, and dates, weekdays and "free" match too.
   const norm = (v) => String(v).toLowerCase().replace(/&/g, " and ").replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
-  const ALIASES = [[/\br15\b/g, "r 15"], [/\b(dnb|d n b|d and b|drum n bass|drum and base|drum bass)\b/g, "drum and bass"], [/\bmelodic\b(?! techno)/g, "melodic techno"], [/\bacid\b/g, "drum and bass"], [/\bdetroit\b/g, "melodic techno"]];
+  const ALIASES = [[/\br15\b/g, "r 15"], [/\b(dnb|d n b|d and b|drum n bass|drum and base|drum bass)\b/g, "drum and bass"], [/\bmelodic\b(?! techno)/g, "melodic techno"]];
   const searchTerms = (q) => { let n = norm(q); ALIASES.forEach(([re, to]) => (n = n.replace(re, to))); return n ? n.split(" ") : []; };
   // score a set of [text, weight] fields; 0 unless every word matches somewhere
   function scoreOf(terms, fields, name) {
@@ -743,6 +743,7 @@
   const YR_RE = "(?:[ /](20\\d\\d|'?\\d\\d))?";
   const TIME_WORDS = [
     [/\btonight\b/, () => labelled([0, 0], "tonight")], [/\btomorrow\b/, () => labelled([1, 1], "tomorrow")],
+    [/\bnext weekend\b/, () => { const wd = today.getDay(), a = (wd === 6 ? -1 : wd === 0 ? -2 : 5 - wd) + 7; return labelled([a, a + 2], "next weekend"); }],
     [/\b(this )?weekend\b/, () => { const wd = today.getDay(), a = wd === 6 ? -1 : wd === 0 ? -2 : 5 - wd; return labelled([Math.max(0, a), a + 2], "this weekend"); }],
     [/\bnext week\b/, () => { const toMon = ((8 - today.getDay()) % 7) || 7; return labelled([toMon, toMon + 6], "next week"); }],
     [/\bthis week\b/, () => labelled([0, 6 - ((today.getDay() + 6) % 7)], "this week")],
@@ -781,12 +782,14 @@
   function searchAll(q) {
     // dates are read before the rest is normalised, so "12/25" keeps its slash
     let range = null, rest = String(q).toLowerCase().replace(/&/g, " and ").replace(/(\d)[.-](?=\d)/g, "$1/").replace(/['’](?=\d\d\b)/g, "").replace(/['’]/g, "").replace(/[^a-z0-9/]+/g, " ").trim();
-    rest = rest.replace(/\b(christmas|xmas) eve\b/, "12/24").replace(/\b(christmas|xmas)( day)?\b/, "12/25").replace(/\b(nye|new years eve|new year s eve)\b/, "12/31").replace(/\bnew years?( day)?\b/, "1/1").replace(/\bhalloween\b/, "10/31");
+    const yr = (y) => (y ? `/${y}` : "");
+    rest = rest.replace(/\b(?:christmas|xmas) eve(?: (20\d\d))?\b/, (_, y) => "12/24" + yr(y)).replace(/\b(?:christmas|xmas)(?: day)?(?: (20\d\d))?\b/, (_, y) => "12/25" + yr(y)).replace(/\b(?:nye|new years eve|new year s eve)(?: (20\d\d))?\b/, (_, y) => "12/31" + yr(y)).replace(/\bnew years?(?: day)?(?: (20\d\d))?\b/, (_, y) => "1/1" + yr(y)).replace(/\bhalloween(?: (20\d\d))?\b/, (_, y) => "10/31" + yr(y));
     let when = "", badDate = "", badPast = false;
     for (const [re, fn] of TIME_WORDS) { const m = rest.match(re); if (m) { range = fn(m); if (range && range.bad) { badDate = range.bad; badPast = !!range.past; range = null; rest = rest.replace(re, " ").trim(); break; } if (!range) continue; when = m[0]; rest = rest.replace(re, " ").trim(); break; } }
     if (range || badDate) rest = rest.replace(/\b(night|nights|evening|nite)\b/g, " ").trim();
     const folded = (/\b(acid|detroit)\b/.exec(norm(q)) || [])[1] || "";
     rest = norm(rest);
+    if (folded) { const others = rest.replace(new RegExp(`\\b${folded}\\b`, "g"), " ").replace(/\s+/g, " ").trim(); rest = others || (folded === "acid" ? "drum and bass" : "melodic techno"); }
     let terms = searchTerms(rest);
     if (terms.every((w) => ["and", "the", "of", "a", "at"].includes(w))) terms = [];
     const inRange = (e) => { if (!range) return true; const n = Math.round((parseDate(e.date) - today) / 864e5); return n >= range[0] && n <= range[1]; };
@@ -864,13 +867,16 @@
       // nothing found: offer the nearest show name, as the search page does
       if (!rows.length && r.when && r.range) {
         const a = dateAnswer(r);
-        if (a.next) rows.push({ href: `event.html?id=${a.next.id}`, img: a.next.img, t: a.next.artist ? AR[a.next.artist].name : a.next.title, s: `${a.title} · next ${fmt(a.next.date, { month: "short", day: "numeric" })}` });
+        if (a.next) rows.push({ href: `event.html?id=${a.next.id}`, img: a.next.img, t: a.title, s: `Next: ${a.next.artist ? AR[a.next.artist].name : a.next.title}, ${fmt(a.next.date, { month: "short", day: "numeric" })}` });
         else rows.push({ href: "schedule.html", img: null, ico: I.cal, t: a.title, s: "Nothing announced after that yet" });
       }
       if (!rows.length && r.badDate) {
         const nx = r.badPast && upcomingEvents()[0];
-        rows.push(nx ? { href: `event.html?id=${nx.id}`, img: nx.img, t: nx.artist ? AR[nx.artist].name : nx.title, s: `${r.badDate} · next ${fmt(nx.date, { month: "short", day: "numeric" })}` } : { href: "schedule.html", img: null, ico: I.cal, t: r.badDate, s: "See the schedule" });
+        rows.push(nx ? { href: `event.html?id=${nx.id}`, img: nx.img, t: r.badDate, s: `Next: ${nx.artist ? AR[nx.artist].name : nx.title}, ${fmt(nx.date, { month: "short", day: "numeric" })}` } : { href: "schedule.html", img: null, ico: I.cal, t: r.badDate, s: "See the schedule" });
       }
+      if (!rows.length) { const w = norm(q).replace(/ /g, ""), gd = (x, y) => { const d = Array.from({ length: x.length + 1 }, (_, i) => [i]); for (let j = 1; j <= y.length; j++) d[0][j] = j; for (let i = 1; i <= x.length; i++) for (let j = 1; j <= y.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1)); return d[x.length][y.length]; };
+        const g = w.length >= 4 && D.genres.find((x) => [x.id, ...x.name.toLowerCase().split(/[^a-z]+/).filter((p) => p.length > 3)].some((p) => gd(w, p) <= 2));
+        if (g) rows.push({ href: `genre.html?g=${g.id}`, img: g.thumb, t: g.name, s: "Genre · did you mean this?" }); }
       if (!rows.length) { const near = closestEvent(q); if (near) rows.push({ href: `event.html?id=${near.id}`, img: near.img, t: near.artist ? AR[near.artist].name : near.title, s: "Did you mean this?" }); }
       box.innerHTML = (rows.length ? rows.map((x, i) => `<a role="option" id="ta-opt-${i}" tabindex="-1" aria-selected="false" aria-label="${esc(`${x.t}, ${x.s}`)}" href="${x.href}">${x.img ? `<img src="${x.img}" alt="">` : `<span class="ta-ico">${x.ico || I.venue}</span>`}<span><span class="ta-title">${highlight(x.t, q)}</span><span class="ta-sub">${esc(x.s)}</span></span></a>`).join("") : `<div class="ta-empty" role="presentation">No quick matches for “${esc(q)}”</div>`) + `<a class="ta-all" role="option" id="ta-opt-all" tabindex="-1" aria-selected="false" href="search.html?q=${encodeURIComponent(q)}">See all results ${I.arrowR}</a>`;
       const live = $("#ta-live"); if (live) { clearTimeout(live.t); live.t = setTimeout(() => (live.textContent = rows.length ? `${rows.length} suggestion${rows.length === 1 ? "" : "s"}, use the arrow keys` : "No quick matches"), 400); }
@@ -899,7 +905,7 @@
       else if (e.key === "Escape") close();
     });
     document.addEventListener("click", (e) => { if (!e.target.closest(".header-search")) close(); });
-    box.addEventListener("click", (e) => { if (!e.target.closest("[data-clear-recent]")) return; e.preventDefault(); const was = (state.recent || []).slice(); state.recent = []; save(); close(); input.focus(); toast("Recent searches cleared", { label: "Undo", onClick: () => { state.recent = was; save(); return input; } }); });
+    box.addEventListener("click", (e) => { if (!e.target.closest("[data-clear-recent]")) return; e.preventDefault(); const was = (state.recent || []).slice(); state.recent = []; save(); close(); input.focus(); toast("Recent searches cleared", { label: "Undo", onClick: () => { state.recent = was; save(); setTimeout(() => toast("Recent searches are back"), 50); return input; } }); });
     box.setAttribute("aria-label", "Suggestions");
     $(".header-search").addEventListener("focusout", (e) => { if (!e.currentTarget.contains(e.relatedTarget)) close(); });
     $(".header-search form").addEventListener("submit", (e) => { if (!input.value.trim()) { e.preventDefault(); return; } try { sessionStorage.setItem("ht:typed", input.value.trim()); } catch (err) { /* storage blocked */ } });
@@ -971,16 +977,17 @@
   document.addEventListener("ht:change", updateBadges);
   window.addEventListener("storage", (e) => {
     if (e.key !== KEY) return;
-    try { const next = { ...fresh(), ...JSON.parse(e.newValue) }; Object.keys(state).forEach((k) => delete state[k]); Object.assign(state, next); } catch (_) { /* keep what we have */ }
+    try { const next = e.newValue === null ? { ...fresh(), cart: [], wishlist: [], orders: [], follows: [], recent: [], profile: { name: "", email: "", bio: "" }, prefs: {} } : { ...fresh(), ...JSON.parse(e.newValue) }; Object.keys(state).forEach((k) => delete state[k]); Object.assign(state, next); } catch (_) { /* keep what we have */ }
     updateBadges();
     $$("[data-wish]").forEach((b) => b.setAttribute("aria-pressed", wish.has(b.dataset.wish)));
     $$("[data-follow]").forEach((b) => b.setAttribute("aria-pressed", isFollowing(b.dataset.follow)));
+    $$("[data-gfollow]").forEach((b) => b.setAttribute("aria-pressed", isFollowing(b.dataset.gfollow)));
     document.dispatchEvent(new CustomEvent("ht:change", { detail: { remote: true } }));
   });
 
-  const fadeTabs = () => $$(".tabs").forEach((t) => { const can = t.scrollWidth > t.clientWidth + 1; t.classList.toggle("can-scroll", can); t.classList.toggle("at-end", !can || t.scrollLeft + t.clientWidth >= t.scrollWidth - 4); });
+  const fadeTabs = () => $$(".tabs, .chip-row.scroll, .gn-switch-in, .ar-rise").forEach((t) => { const can = t.scrollWidth > t.clientWidth + 1; t.classList.toggle("can-scroll", can); t.classList.toggle("at-end", !can || t.scrollLeft + t.clientWidth >= t.scrollWidth - 4); });
   let fadeT = 0; const fadeSoon = () => { clearTimeout(fadeT); fadeT = setTimeout(fadeTabs, 60); };
-  document.addEventListener("scroll", (e) => { if (e.target.classList && e.target.classList.contains("tabs")) fadeSoon(); }, true);
+  document.addEventListener("scroll", (e) => { if (e.target.classList && e.target.matches && e.target.matches(".tabs, .chip-row.scroll, .gn-switch-in, .ar-rise")) fadeSoon(); }, true);
   window.addEventListener("resize", fadeSoon);
   new MutationObserver(fadeSoon).observe(document.documentElement, { childList: true, subtree: true });
 

@@ -45,7 +45,7 @@ HT.page((main) => {
     <div class="detail"${s ? ` data-look="${s.look}" data-frame="${s.tex}"` : ""}>
       <div class="photo"><img src="${e.photo || e.img}" alt="${esc(e.title)}"${a && a.focus ? ` style="object-position:${a.focus}"` : ""}>${HT.heartBtn(e.id, e.title)}</div>
       <div data-reveal>
-        <a class="badge badge-solid" href="genre.html?g=${g.id}">${a ? (a.tag === g.name ? g.name : `${esc(a.tag)} · ${g.name}`) : `${g.name} night`}<span class="sr-only">: more ${g.name}</span></a>
+        <a class="badge badge-solid" href="genre.html?g=${g.id}">${a ? (a.tag === g.name ? g.name : `${esc(a.tag)} · ${g.name}`) : `${g.name} night`}<span class="sr-only">, more shows like this</span></a>
         <h1>${esc(e.title)}</h1>
         <p class="ev-sub">${a && e.subtitle ? `${esc(e.subtitle)} · ` : ""}${when} · ${HT.time(e.start)}–${HT.time(e.end)}</p>
 
@@ -55,7 +55,6 @@ HT.page((main) => {
           ${held ? `<a class="ev-going" href="orders.html#t-${e.id}"><span>You're going · ${held} ${free ? "spot" : "ticket"}${held === 1 ? "" : "s"}</span><span class="link-arrow">${free ? `See your spot${held === 1 ? "" : "s"}` : `Your ticket${held === 1 ? "" : "s"}`} ${I.arrowR}</span></a>` : ""}
           ${past ? `<div class="row"><p class="muted">This show has ended.</p></div>` : free && held >= 10 ? `<p class="ev-facts">10 spots is the most per show.</p><button type="button" class="btn btn-ghost btn-sm" id="release">Can't make it? Release your spots</button>` : free ? `
           <div class="qty-tier">
-            ${held ? `<span class="label">Bringing more people? Add spots</span>` : ""}
             <div class="ev-qty-row"><span class="label" id="qty-l">Free spots</span>
               <div class="qty" role="group" aria-labelledby="qty-l"><button type="button" class="minus" data-q="-1" aria-label="One fewer spot" disabled>−</button><output aria-live="polite">1</output><button type="button" class="plus" data-q="1" aria-label="One more spot">+</button></div></div>
           </div>
@@ -70,7 +69,7 @@ HT.page((main) => {
             <div class="ev-qty-row"><span class="label" id="qty-l">Quantity</span>
               <div class="qty" role="group" aria-labelledby="qty-l"><button type="button" class="minus" data-q="-1" aria-label="One fewer ticket" disabled>−</button><output aria-live="polite">1</output><button type="button" class="plus" data-q="1" aria-label="One more ticket">+</button></div></div>
           </div>
-          <div class="buy-row"><div><span class="label">Total</span><div class="total" id="total"></div><div class="total-fee" id="total-fee"></div></div>
+          <div class="buy-row"><div><span class="label">Total</span><div class="total" id="total" aria-live="polite" aria-atomic="true"></div><div class="total-fee" id="total-fee"></div></div>
             <div class="buy-btns"><button type="button" class="btn btn-ghost" id="add">Add to cart</button><button type="button" class="btn btn-primary" id="buy">Buy now</button></div></div>
           <p class="ev-facts">Refunds only if the show is cancelled or moved. <a href="help.html#refunds">How refunds work</a></p>`}
         </div>
@@ -102,7 +101,7 @@ HT.page((main) => {
     const jump = main.querySelector("[data-jump]");
     if (jump) jump.firstChild.textContent = atLimit() ? (HT.cart.held(e.id) ? "View cart" : "Your tickets") : free ? (held ? "Add spots" : "Reserve") : "Get tickets";
     if (!atLimit()) {
-      if (held || inCart) box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status">${inCart ? `${inCart} in your cart · ` : ""}${room()} more fit (10 per show)${inCart ? `. <a href="cart.html">View cart</a>` : ""}</p>`);
+      if (inCart || room() < 5) box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status">${inCart ? `${inCart} in your cart · ` : ""}${room()} more fit (10 per show)${inCart ? `. <a href="cart.html">View cart</a>` : ""}</p>`);
       return;
     }
     box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status" tabindex="-1">${inCart ? `You have ${[held && `${held} ticket${held === 1 ? "" : "s"}`, `${inCart} in your cart`].filter(Boolean).join(" and ")}. ` : ""}10 is the most per show.${inCart ? ` <a href="cart.html">View cart</a>` : ""}</p>`);

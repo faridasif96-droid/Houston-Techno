@@ -3,6 +3,8 @@
    - cart.html?step=pay   checking out the cart (the lines are read-only while you pay)
    - cart.html?buy=<id>&tier=ga&qty=2   "Buy now" for one show; the rest of your cart is left alone */
 HT.page((main) => {
+  // Free shows are reserved from their event page, so a cart only holds spots that came back in a restored file
+  // or older saved data; the "spots" wording below keeps those honest.
   const { EV, esc, money, venueName, fmt, tierPrice, I, upcomingEvents, eventCard } = HT;
   const day = (iso) => (HT.relDay(iso) ? `${HT.relDay(iso)}, ${fmt(iso, { month: "short", day: "numeric" })}` : fmt(iso, { weekday: "short", month: "short", day: "numeric" }));
   let shownLines = []; // exactly what the page shows; checkout places these
@@ -27,7 +29,7 @@ HT.page((main) => {
   const linkId = buyId && asked && EV[buyId].artist && HT.AR[EV[buyId].artist].slug === String(asked).toLowerCase() ? String(asked).toLowerCase() : buyId;
   let capNote = askedQty > room; // the "set to 10" note is about the link, so it shows until the stepper is used
   const express = buyId ? [{ eventId: buyId, tier: params.get("tier") === "vip" ? "vip" : "ga", qty: Math.max(1, Math.min(room, Math.floor(+params.get("qty")) || 1)) }] : null;
-  if (express && askedQty !== express[0].qty) history.replaceState(history.state, "", `cart.html?buy=${linkId}&tier=${express[0].tier}&qty=${express[0].qty}`);
+  if (express) history.replaceState(history.state, "", `cart.html?buy=${linkId}&tier=${express[0].tier}&qty=${express[0].qty}`);
   let step = express || params.get("step") === "pay" ? "pay" : "cart";
   const setURL = (push) => { if (express) return; const url = step === "pay" ? "?step=pay" : location.pathname; if (push && step === "pay") history.pushState({ step }, "", url); else history.replaceState({ step }, "", url); };
   window.addEventListener("popstate", () => { if (express) return; const want = new URLSearchParams(location.search).get("step") === "pay" ? "pay" : "cart"; if (want === step) return; step = want; draw(); (main.querySelector(step === "pay" ? "#pay" : "#go-pay") || main.querySelector("h1"))?.focus(); });
@@ -37,7 +39,7 @@ HT.page((main) => {
   { const st = HT.state(), before = st.cart.length; const gone = st.cart.filter((i) => !EV[i.eventId]).length; st.cart = st.cart.filter((i) => EV[i.eventId] && HT.isUpcoming(EV[i.eventId])); const ended = before - st.cart.length - gone; if (st.cart.length < before) { HT.save(); setTimeout(() => HT.toast([ended && `${ended === 1 ? "A show" : "Some shows"} in your cart ended`, gone && `${gone === 1 ? "a show is" : "some shows are"} no longer listed`].filter(Boolean).join(" and ").replace(/^./, (c) => c.toUpperCase()) + `, so ${before - st.cart.length === 1 ? "it was" : "they were"} taken out`), 300); } }
   const linesNow = () => (express || HT.state().cart.map((it, idx) => ({ ...it, idx }))).filter((i) => EV[i.eventId] && HT.isUpcoming(EV[i.eventId])).sort((a, b) => HT.sortByDate(EV[a.eventId], EV[b.eventId]));
   const totalsOf = (lines) => lines.reduce((t, i) => { const e = EV[i.eventId], sub = tierPrice(e, i.tier) * i.qty, fee = HT.lineFee(e, i.qty); return { sub: t.sub + sub, fee: t.fee + fee, total: t.total + sub + fee }; }, { sub: 0, fee: 0, total: 0 });
-  const tag = (e, tier) => `${HT.tierShort(e, tier)}${e.price === 0 ? "" : ` · ${money(tierPrice(e, tier))}`}`;
+  const tag = (e, tier) => `${HT.tierShort(e, tier)}${e.price === 0 ? "" : ` · ${money(tierPrice(e, tier))}`}${tier === "vip" ? " · fast entry + lounge" : ""}`;
 
   function draw() {
     const lines = linesNow(), count = lines.reduce((s, i) => s + i.qty, 0);
@@ -60,8 +62,8 @@ HT.page((main) => {
     main.innerHTML = `<div class="top-row top-row-end">${back}</div><div class="cart-layout">
       <div>
         <h1 class="page-title">${heading} <span class="cart-n">${mixLabel(lines, count, unit)}</span></h1>
-        <ol class="co-steps" aria-label="Checkout steps">${[express ? (free ? "Reserve" : "Buy now") : "Cart", free ? "Confirm" : "Pay", "Done"].map((l, i) => `<li${i === (paying ? 1 : 0) ? ' aria-current="step"' : ""}${i < (paying ? 1 : 0) ? ' class="done"' : ""}><span>${l}</span>${i < (paying ? 1 : 0) ? '<span class="sr-only">, done</span>' : ""}</li>`).join("")}</ol>
-        ${express && capNote && !HT.orders.heldFor(buyId) && !HT.cart.held(buyId) ? `<p class="cart-aside">10 is the most per show, so this is set to 10.</p>` : express && room < 10 ? `<p class="cart-aside">You can buy ${room} more for this show (10 per show${[HT.orders.heldFor(buyId) && `you hold ${HT.orders.heldFor(buyId)}`, HT.cart.held(buyId) && `${HT.cart.held(buyId)} in your cart`].filter(Boolean).map((x) => `, ${x}`).join("")}).</p>` : ""}
+        <ol class="co-steps" aria-label="Checkout steps">${[express ? (free ? "Reserve" : "Buy now") : "Cart", free ? "Confirm" : "Review", "Done"].map((l, i) => `<li${i === (paying ? 1 : 0) ? ' aria-current="step"' : ""}${i < (paying ? 1 : 0) ? ' class="done"' : ""}><span>${l}</span>${i < (paying ? 1 : 0) ? '<span class="sr-only">, done</span>' : ""}</li>`).join("")}</ol>
+        ${express && capNote && !HT.orders.heldFor(buyId) && !HT.cart.held(buyId) ? `<p class="cart-aside">10 is the most per show, so this is set to 10.</p>` : express && express[0].qty === room && room === 10 ? `<p class="cart-aside">10 is the most per show.</p>` : express && room < 10 ? `<p class="cart-aside">You can buy ${room} more for this show (10 per show${[HT.orders.heldFor(buyId) && `you hold ${HT.orders.heldFor(buyId)}`, HT.cart.held(buyId) && `${HT.cart.held(buyId)} in your cart`].filter(Boolean).map((x) => `, ${x}`).join("")}).</p>` : ""}
         ${express && HT.cart.count() ? `<p class="cart-aside">Only this show is in this checkout. ${(() => { const c = HT.cart.items(), sp = c.filter((i) => EV[i.eventId].price === 0).reduce((t, i) => t + i.qty, 0), tk = HT.cart.count() - sp; return `The ${[tk && `${tk} ticket${tk === 1 ? "" : "s"}`, sp && `${sp} spot${sp === 1 ? "" : "s"}`].filter(Boolean).join(" + ")}`; })()} in <a href="cart.html">your cart</a> stay there.</p>` : ""}
         <h2 class="sr-only">${free ? "Spots" : "Tickets"} ${paying ? (free ? "you're reserving" : "you're buying") : "in your cart"}</h2>
         <div class="cart-items${editable ? "" : " is-locked"}">${lines.map((i, n) => {
@@ -71,7 +73,7 @@ HT.page((main) => {
             <div><h3><a href="event.html?id=${e.id}"${cont ? ' tabindex="-1"' : ""}>${esc(e.title)}</a></h3><div class="sub"><span class="nowrap">${day(e.date)} · ${HT.time(e.start)}</span><span class="cart-venue"><span class="sep" aria-hidden="true"> · </span><span class="nowrap">${esc(venueName(e.venue))}</span></span></div><span class="tier-tag">${tag(e, i.tier)}</span>${express && e.price ? ` <button type="button" class="link-btn tier-switch" data-xt="${i.tier === "vip" ? "ga" : "vip"}">Switch to ${i.tier === "vip" ? "general admission" : "VIP"}</button>` : ""}${editable && !HT.cart.room(e.id) && lines.find((x) => x.eventId === e.id) === i ? `<span class="cap-note">${HT.orders.heldFor(e.id) ? `You hold ${HT.orders.heldFor(e.id)}. ` : ""}10 is the most per show</span>` : ""}</div>
             ${editable ? `<div class="qty"><button type="button" class="minus" data-q="-1" aria-label="One fewer ${e.price === 0 ? "spot" : `${HT.tierShort(e, i.tier)} ticket`} for ${esc(e.title)}" ${i.qty <= 1 ? "disabled" : ""}>−</button><output aria-live="polite">${i.qty}</output><button type="button" class="plus" data-q="1" aria-label="One more ${e.price === 0 ? "spot" : `${HT.tierShort(e, i.tier)} ticket`} for ${esc(e.title)}" ${!HT.cart.room(e.id) ? "disabled" : ""}>+</button></div>` : expressQty ? `<div class="qty"><button type="button" class="minus" data-xq="-1" aria-label="One fewer ticket" ${i.qty <= 1 ? "disabled" : ""}>−</button><output aria-live="polite">${i.qty}</output><button type="button" class="plus" data-xq="1" aria-label="One more ticket" ${i.qty >= room ? "disabled" : ""}>+</button></div>` : `<div class="qty-ro">× ${i.qty}</div>`}
             <div class="line">${e.price === 0 ? "Free" : money(tierPrice(e, i.tier) * i.qty)}</div>
-            ${editable ? `<button type="button" class="trash" data-rm aria-label="Remove ${e.price === 0 ? "spots" : HT.tierShort(e, i.tier)}, ${esc(e.title)}">${I.trash}</button>` : "<span></span>"}
+            ${editable ? `<button type="button" class="trash" data-rm aria-label="Remove ${e.price === 0 ? "spots" : HT.tierShort(e, i.tier)}, ${esc(e.title)}">${I.trash}</button>` : ""}
           </div>`;
         }).join("")}</div>
       </div>
@@ -123,7 +125,8 @@ HT.page((main) => {
         if (id) { location.href = `confirmation.html?order=${id}`; return; }
         // BF5-11: a buy-now that no longer fits goes back through the limit check; the cart redraws with what's real
         if (express) { const left = Math.max(0, 10 - HT.orders.heldFor(buyId) - HT.cart.held(buyId)); location.replace(`cart.html?buy=${buyId}&tier=${express[0].tier}&qty=${left || 1}`); return; }
-        placing = false; draw(); HT.toast("Nothing was charged. Some tickets went past 10 per show, so check your cart and try again.");
+        const over = [...new Set(lines.map((l) => l.eventId))].filter((id) => HT.orders.heldFor(id) + lines.filter((l) => l.eventId === id).reduce((t, l) => t + l.qty, 0) > 10).map((id) => EV[id].title);
+        placing = false; draw(); HT.toast(`Nothing was charged. ${over.length ? `${over.join(" and ")} went past 10 per show` : "Some tickets went past 10 per show"}, so check your cart and try again.`);
       }, 600);
     });
   }
@@ -132,7 +135,7 @@ HT.page((main) => {
     if (placing) { if (ev.target.closest("a, [data-cart-back]")) ev.preventDefault(); return; }
     if (ev.target.closest("[data-go-pay]")) {
       step = "pay"; setURL(true); draw();
-      main.querySelector("#summary").scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+      { const sm = main.querySelector("#summary"), r = sm.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight * 0.6) sm.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" }); }
       main.querySelector("#pay")?.focus({ preventScroll: true });
       return;
     }
@@ -193,6 +196,7 @@ HT.page((main) => {
   let seen = JSON.stringify(HT.state().cart);
   document.addEventListener("ht:change", (e) => {
     const now = JSON.stringify(HT.state().cart);
+    if (placing) return;
     if (!e.detail || !e.detail.remote || express) { seen = now; return; }
     if (now === seen) return; // another tab saved something else: nothing to redraw
     seen = now;
@@ -203,7 +207,7 @@ HT.page((main) => {
     if (focusId) main.querySelector(`#${focusId}`)?.focus({ preventScroll: true });
     document.querySelectorAll(".toast[data-kind='cart-remote']").forEach((t) => t.remove());
     const n = HT.cart.count(), tot = HT.cart.totals().total;
-    HT.toast(n ? `Your cart changed in another tab: now ${mixLabel(HT.cart.items(), n, "ticket")}, ${HT.money(tot)}` : "Your cart was emptied in another tab").dataset.kind = "cart-remote";
+    HT.toast(n ? `Your cart changed in another tab: now ${mixLabel(HT.cart.items(), n, HT.cart.items().every((i) => EV[i.eventId] && EV[i.eventId].price === 0) ? "spot" : "ticket")}${tot ? `, ${HT.money(tot)}` : ""}` : "Your cart was emptied in another tab").dataset.kind = "cart-remote";
   });
   // phones: the bottom bar hides while the summary's own button is on screen
   const watchDock = () => {

@@ -12,13 +12,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Righteous&family=Roboto+Condensed:wght@400;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=20261203164022">
+<link rel="stylesheet" href="assets/css/styles.css?v=20261203165513">
 </head>
 <body data-page="404" data-sidebar="false" data-footer="true">
-<main id="main" class="page" tabindex="-1"><noscript><p class="noscript">Houston Techno needs JavaScript to show listings and tickets. Turn it on and reload the page.</p></noscript><div class="nf nf-404"><h1 class="page-title">This page went quiet</h1><p>There's nothing at this address. It may have moved, or the link has a typo.</p><div class="nf-actions"><a class="btn btn-primary" href="events.html">Find a show</a><a class="btn btn-ghost" href="index.html">Home</a></div></div></main>
-<script src="assets/js/data.js?v=20261203164022"></script>
-<script src="assets/js/wave.js?v=20261203164022"></script>
-<script src="assets/js/app.js?v=20261203164022"></script>
+<main id="main" class="page" tabindex="-1"><noscript><p class="noscript">Houston Techno needs JavaScript to show listings and tickets. Turn it on and reload the page. <a href="index.html">Home</a> · <a href="help.html">Help</a></p></noscript><div class="nf nf-404"><h1 class="page-title">This page went quiet</h1><p>There's nothing at this address. It may have moved, or the link has a typo.</p><div class="nf-actions"><a class="btn btn-primary" href="events.html">Find a show</a><a class="btn btn-ghost" href="index.html">Home</a></div></div></main>
+<script src="assets/js/data.js?v=20261203165513"></script>
+<script src="assets/js/wave.js?v=20261203165513"></script>
+<script src="assets/js/app.js?v=20261203165513"></script>
 <script>
   HT.page((main) => {
     // the last part of the bad address is usually what they were looking for
@@ -32,8 +32,9 @@
     const page = word && (Object.keys(PAGES).find((k) => word === k || word === k.replace(/s$/, "")) || (word.length > 3 && Object.keys(PAGES).find((k) => near(word, k))));
     const gid = !page && HT.genreId ? HT.genreId(guess) : "";
     // a show only when its name matches the whole guess (spaces and dashes ignored)
-    const show = guess && !page && !gid ? HT.upcomingEvents().find((e) => (flat(guess).length >= 4 && flat(e.title).startsWith(flat(guess))) || (e.artist && flat(HT.AR[e.artist].name) === flat(guess))) || (guess.length > 3 && HT.closestEvent ? HT.closestEvent(guess) : null) : null;
-    const hit = page ? { href: PAGES[page][0], title: PAGES[page][1] } : gid ? { href: `genre.html?g=${gid}`, title: HT.GE[gid].name } : show ? { href: `event.html?id=${show.id}`, title: show.title } : null;
+    const ven = guess && !page && !gid ? Object.entries(HT.D.venues).find(([id, v]) => flat(v.name) === flat(guess) || flat(id) === flat(guess)) : null;
+    const show = guess && !page && !gid && !ven ? HT.upcomingEvents().find((e) => (flat(guess).length >= 4 && flat(e.title).startsWith(flat(guess))) || (e.artist && flat(HT.AR[e.artist].name) === flat(guess))) || (guess.length > 3 && HT.closestEvent ? HT.closestEvent(guess) : null) : null;
+    const hit = page ? { href: PAGES[page][0], title: PAGES[page][1] } : gid ? { href: `genre.html?g=${gid}`, title: HT.GE[gid].name } : ven ? { href: `search.html?venue=${ven[0]}`, title: `shows at ${ven[1].name}` } : show ? { href: `event.html?id=${show.id}`, title: show.title } : null;
     main.innerHTML = `<div class="nf nf-404">
       <span class="nf-wave" aria-hidden="true">${Array.from({ length: 40 }, (_, i) => `<i style="height:${Math.round(20 + 80 * Math.abs(Math.sin(i / 40 * Math.PI * 2.5)))}%"></i>`).join("")}</span>
       <h1 class="page-title">This page went quiet</h1>

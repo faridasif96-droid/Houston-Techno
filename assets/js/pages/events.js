@@ -23,14 +23,25 @@ HT.page((main) => {
     saved: qs("saved") === "1",
     genre: HT.genreFromLink(qs("genre")),
     collection: D.collections.some((c) => c.id === qs("collection")) ? qs("collection") : "",
-    ...(() => { const ok = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || "") && !isNaN(HT.parseDate(d)) && HT.localISO(HT.parseDate(d)) === d; const f = qs("from"), t = qs("to"), good = ok(f) && ok(t) && f <= t; return { from: good ? f : "", to: good ? t : "", label: good ? (qs("label") || "").slice(0, 60) : "" }; })(),
+    ...(() => {
+      const ok = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || "") && !isNaN(HT.parseDate(d)) && HT.localISO(HT.parseDate(d)) === d;
+      const f = qs("from"), asked = f !== null || qs("to") !== null, last = all.length ? all[all.length - 1].date : f;
+      const t = qs("to") === null && ok(f) ? last : qs("to"), now = HT.localISO();
+      let good = ok(f) && ok(t) && f <= t, note = "";
+      if (good && t < now) { good = false; note = "Those dates have passed, so here's every show"; }
+      else if (asked && !good) note = "Those dates aren't valid, so here's every show";
+      if (note) setTimeout(() => HT.toast(note), 400);
+      const season = (/^(Winter|Spring|Summer|Fall)\b/.exec(qs("label") || "") || [])[1];
+      const span = good ? `${fmt(f, { month: "short", day: "numeric" })} – ${fmt(t, { month: "short", day: "numeric" })}` : "";
+      return { from: good ? f : "", to: good ? t : "", label: good ? (season ? `${season}: ${span}` : span) : "" };
+    })(),
     sort: ["date", "price-asc", "price-desc", "az"].includes(qs("sort")) ? qs("sort") : "date",
     shown: Math.max(0, parseInt(qs("n"), 10) || 0),
   };
 
   main.innerHTML = `
     <h1 class="sr-only">Events</h1>
-    <section class="ev-hero">
+    <section class="ev-hero"${st.genre || st.from || st.collection || st.free ? " hidden" : ""}>
       <div class="ev-hero-media" aria-hidden="true"><img src="${hero.img}" alt=""></div>
       <div class="hero-copy">
         <span class="badge badge-solid">${soon.length && hero.artist ? "Big show soon" : "Coming up"}</span>
@@ -58,7 +69,7 @@ HT.page((main) => {
         </div>
       </div>
       <div class="ev-results" id="grid"></div>
-      <div class="ev-more"><p class="ev-count" id="count"></p><button class="btn btn-primary btn-lg" type="button" id="more">Show more events</button></div>
+      <div class="ev-more"><p class="ev-count" id="count"></p><button class="btn btn-ghost btn-lg" type="button" id="more">Show more events</button></div>
     </section>`;
 
   const grid = main.querySelector("#grid"), more = main.querySelector("#more"), meta = main.querySelector(".results-meta"), count = main.querySelector("#count");

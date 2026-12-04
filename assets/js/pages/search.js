@@ -51,7 +51,7 @@ HT.page((main) => {
   }
   function suggestion(term) {
     const t = term.toLowerCase().replace(/\s+/g, "");
-    const names = [...new Set([...D.artists.map((a) => a.name), ...D.artists.flatMap((a) => a.aka || []), ...D.artists.map((a) => a.tag), ...D.genres.map((g) => g.name), ...Object.values(D.venues).map((v) => v.name)])];
+    const names = [...new Set([...D.artists.map((a) => a.name), ...D.artists.flatMap((a) => a.aka || []), ...D.artists.map((a) => a.tag), ...D.genres.map((g) => g.name), ...D.genres.flatMap((g) => g.name.split(/[^A-Za-z]+/).filter((p) => p.length > 3)), ...Object.values(D.venues).map((v) => v.name)])];
     let best = null, score = Infinity;
     names.forEach((n) => { const sc = lev(t, n.toLowerCase().replace(/\s+/g, "")); if (sc < score) { score = sc; best = n; } });
     return score <= Math.max(2, Math.floor(t.length / 3)) ? best : null;
@@ -122,7 +122,7 @@ HT.page((main) => {
     if (!counts.all && r.when) {
       const a = HT.dateAnswer(r), later = a.next;
       results.innerHTML = `<div class="empty">${I.search}<h2>${esc(a.title)}</h2>
-        <p>${later ? `The next ${a.none ? "show" : "one"} after ${a.none ? HT.fmt(a.from, { month: "short", day: "numeric" }) : "that"} is <a class="sx-sug" href="event.html?id=${later.id}">${esc(later.title)}</a>, ${HT.fmt(later.date, { weekday: "short", month: "short", day: "numeric" })}.` : "Nothing is announced after that date yet."}</p>
+        <p>${later ? `The next ${a.none ? "show" : "one"} ${a.none ? `from ${HT.fmt(a.from, { month: "short", day: "numeric" })}` : "after that"} is <a class="sx-sug" href="event.html?id=${later.id}">${esc(later.title)}</a>, ${HT.fmt(later.date, { weekday: "short", month: "short", day: "numeric" })}.` : "Nothing is announced after that date yet."}</p>
         <a class="btn btn-primary" href="events.html#upcoming">See every show</a></div>`;
       return;
     }
@@ -130,6 +130,13 @@ HT.page((main) => {
       const nx = upcomingEvents()[0];
       results.innerHTML = `<div class="empty">${I.search}<h2>${esc(r.badDate)}</h2><p>${r.badPast && nx ? `The next show is <a class="sx-sug" href="event.html?id=${nx.id}">${esc(nx.title)}</a>, ${HT.fmt(nx.date, { weekday: "short", month: "short", day: "numeric" })}.` : `Try another day, or see the month on the <a class="sx-sug" href="schedule.html">schedule</a>.`}</p></div>`;
       return;
+    }
+    if (!counts.all && HT.searchTerms(term).length > 1) {
+      const parts = HT.searchTerms(term).filter((w) => !["and", "the", "of", "a", "at", "on"].includes(w)).map((w) => [w, HT.searchAll(w).events.length]);
+      if (parts.length > 1 && parts.every(([, n]) => n)) {
+        results.innerHTML = `<div class="empty">${I.search}<h2>No show is all of “${esc(term)}”</h2><p>Each word finds shows on its own:</p><div class="chip-row" style="justify-content:center">${parts.map(([w, n]) => `<a class="chip chip-light" href="search.html?q=${encodeURIComponent(w)}">${esc(w[0].toUpperCase() + w.slice(1))} · ${n}</a>`).join("")}</div></div>`;
+        return;
+      }
     }
     if (!counts.all) {
       const sug = suggestion(term);

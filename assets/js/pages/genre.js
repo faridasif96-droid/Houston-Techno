@@ -68,7 +68,7 @@ HT.page((main) => {
         ${beatHTML}
         <div class="gn-actions">
           ${HT.soundBtn(g.id)}
-          <button class="ar-follow follow-btn" type="button" aria-pressed="${following()}"><span class="on">Following</span><span class="off">Follow</span><span class="sr-only"> ${g.name}</span></button>
+          <button class="ar-follow follow-btn" type="button" data-gfollow="${g.id}" aria-pressed="${following()}"><span class="on" aria-hidden="true">Following</span><span class="off" aria-hidden="true">Follow</span><span class="sr-only">Follow ${g.name}</span></button>
         </div>
       </div>
     </section>
@@ -133,7 +133,7 @@ HT.page((main) => {
   const fb = main.querySelector(".follow-btn");
   fb.addEventListener("click", () => {
     const s = HT.state();
-    s.follows = following() ? s.follows.filter((x) => x !== g.id) : [...s.follows, g.id];
+    s.follows = following() ? s.follows.filter((x) => x !== g.id) : [...s.follows.filter((x) => x !== g.id), g.id];
     HT.save();
     const on = following();
     fb.setAttribute("aria-pressed", on);

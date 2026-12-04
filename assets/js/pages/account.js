@@ -65,7 +65,7 @@ HT.page((main) => {
       const block = (title, list, render, empty, suggest = "") => `<section class="acc-fblock" data-reveal><h2 class="acc-h2">${title} <span>${list.length}</span></h2>${list.length ? `<ul class="acc-flist">${list.map(render).join("")}</ul>` : `<p class="acc-empty"><span>${empty}</span></p>`}${list.length < 3 && suggest.includes("<li") ? `${list.length ? `<p class="acc-note acc-more">More to follow</p>` : ""}${suggest}` : ""}</section>`;
       return `${head("Following")}
         ${block("Artists", as, artist, `You don't follow any artists yet. A few to start with, or <a href="artists.html">see all artists</a>.`, `<ul class="acc-flist acc-suggest">${HT.D.artists.filter((a) => nextOf(a) && !follows().includes(a.id)).sort((a, b) => HT.sortByDate(nextOf(a), nextOf(b))).slice(0, 4).map(artist).join("")}</ul>`)}
-        ${block("Genres", gs, genre, "You don't follow any genres yet. Pick one to hear about its new shows.", `<ul class="acc-flist acc-suggest">${HT.D.genres.filter((g) => !follows().includes(g.id)).sort((a, b) => HT.upcomingEvents().filter((e) => e.genre === b.id).length - HT.upcomingEvents().filter((e) => e.genre === a.id).length).slice(0, 4).map((g) => genre(g).replace('aria-pressed="true"', 'aria-pressed="false"')).join("")}</ul>`)}`;
+        ${block("Genres", gs, genre, "You don't follow any genres yet. Follow one to keep it one tap away here.", `<ul class="acc-flist acc-suggest">${HT.D.genres.filter((g) => !follows().includes(g.id)).sort((a, b) => HT.upcomingEvents().filter((e) => e.genre === b.id).length - HT.upcomingEvents().filter((e) => e.genre === a.id).length).slice(0, 4).map((g) => genre(g).replace('aria-pressed="true"', 'aria-pressed="false"')).join("")}</ul>`)}`;
     },
     settings: () => `${head("Settings")}
       <div class="panel" data-reveal><h2>Email</h2>
@@ -98,7 +98,7 @@ HT.page((main) => {
   function placeLinks() {
     const nav = main.querySelector(".acc-nav"), links = main.querySelector(".acc-links");
     nav.setAttribute("aria-orientation", stacked.matches ? "horizontal" : "vertical");
-    if (stacked.matches) pane.after(links); else nav.after(links);
+    if (stacked.matches) pane.after(links); else nav.before(links);
   }
   stacked.addEventListener("change", placeLinks);
   let pdraft = {}, erasing = false, inside = false;
@@ -172,9 +172,13 @@ HT.page((main) => {
         const from = /^\d{4}-\d\d-\d\d/.test(data.exported || "") ? HT.fmt(data.exported.slice(0, 10), { month: "long", day: "numeric", year: "numeric" }) : "";
         const body = `The file${from ? ` from ${from}` : ""} has ${plural(fileT, "upcoming ticket")} and ${plural(fileS, "saved show")}. This browser has ${plural(nowT, "upcoming ticket")} and ${plural(nowS, "saved show")} now, and they're replaced.${fileT < nowT ? ` You'd have ${plural(nowT - fileT, "ticket")} fewer.` : ""}${dropped ? ` ${plural(dropped, "order")} for shows no longer listed ${dropped === 1 ? "is" : "are"} left out.` : ""}`;
         const cur = HT.state(), fp = clean.profile || {}, cp = cur.profile || {};
+        const pastNow = HT.state().orders.filter((o) => o.status !== "upcoming").length, pastFile = clean.orders.filter((o) => o.status !== "upcoming").length;
+        const fNow = (HT.state().follows || []).length, fFile = clean.follows.length;
+        const also = [pastFile < pastNow && plural(pastNow - pastFile, "past receipt"), fFile < fNow && plural(fNow - fFile, "follow")].filter(Boolean);
+        const lose = also.length ? ` You'd also lose ${also.join(" and ")}.` : "";
         const nm = fp.name && fp.name !== cp.name, em = fp.email && fp.email !== cp.email;
         const who = nm && em ? ` Your name and email become ${fp.name}, ${fp.email}.` : nm ? ` Your name becomes ${fp.name}.` : em ? ` Your email becomes ${fp.email}.` : "";
-        HT.confirmDialog({ title: "Restore from this file?", body: body + who + " You can undo this for a few seconds after.", ok: "Restore", danger: true }).then((yes) => {
+        HT.confirmDialog({ title: "Restore from this file?", body: body + lose + who + " You can undo this for a few seconds after.", ok: "Restore", danger: true }).then((yes) => {
           if (!yes) return;
           try { sessionStorage.setItem("ht:pre-restore", localStorage.getItem("houston-techno:v1") || ""); localStorage.setItem("houston-techno:v1", JSON.stringify(clean)); sessionStorage.setItem("ht:restored", "1"); sessionStorage.removeItem("ht:profile-draft"); } catch (err) { HT.toast("This browser blocked saving, so nothing changed"); return; }
           location.reload();
@@ -210,19 +214,20 @@ HT.page((main) => {
     const t = e.target.closest("[data-tab]"); if (t) { cur = t.dataset.tab; draw(); return; }
     const p = e.target.closest("[data-pref]");
     if (p && p.dataset.pref === "newsletter" && !s.prefs.newsletter && !(s.prefs.newsletterEmail || s.profile.email)) { HT.toast("Add your email in Profile first, then turn this on"); return; }
-    if (p) { s.prefs[p.dataset.pref] = !s.prefs[p.dataset.pref]; HT.save(); p.setAttribute("aria-checked", s.prefs[p.dataset.pref]); const k = p.dataset.pref; HT.toast(s.prefs.newsletter ? "You'll get the Friday email" : "Friday email turned off", { label: "Undo", onClick: () => { s.prefs[k] = !s.prefs[k]; HT.save(); const sw = pane.querySelector(`[data-pref="${k}"]`); sw?.setAttribute("aria-checked", s.prefs[k]); setTimeout(() => HT.toast(k === "newsletter" ? (s.prefs[k] ? "You'll get the Friday email" : "Friday email turned off") : "Setting put back"), 50); return sw; } }); return; }
+    if (p) { s.prefs[p.dataset.pref] = !s.prefs[p.dataset.pref]; HT.save(); p.setAttribute("aria-checked", s.prefs[p.dataset.pref]); const k = p.dataset.pref; HT.toast(s.prefs.newsletter ? "You're on the Friday list. This preview sends no email" : "Friday email turned off", { label: "Undo", onClick: () => { s.prefs[k] = !s.prefs[k]; HT.save(); const sw = pane.querySelector(`[data-pref="${k}"]`); sw?.setAttribute("aria-checked", s.prefs[k]); setTimeout(() => HT.toast(k === "newsletter" ? (s.prefs[k] ? "You'll get the Friday email" : "Friday email turned off") : "Setting put back"), 50); return sw; } }); return; }
     const g = e.target.closest("[data-gfollow]");
     if (g) {
-      const id = g.dataset.gfollow, on = g.getAttribute("aria-pressed") !== "true";
-      s.follows = on ? [...follows(), id] : follows().filter((x) => x !== id);
+      const id = g.dataset.gfollow, on = !follows().includes(id);
+      s.follows = on ? [...follows().filter((x) => x !== id), id] : follows().filter((x) => x !== id);
       HT.save();
       g.setAttribute("aria-pressed", on);
-      const recount = () => { const c = g.closest(".acc-fblock")?.querySelector(".acc-h2 span"); if (c) c.textContent = follows().filter((x) => GE[x]).length; };
+      const recount = recountAll;
       recount();
       HT.toast(on ? `Following ${GE[id].name}` : `Unfollowed ${GE[id].name}`, on ? null : { label: "Undo", onClick: () => { s.follows = [...follows().filter((x) => x !== id), id]; HT.save(); g.setAttribute("aria-pressed", "true"); recount(); setTimeout(() => HT.toast(`Following ${GE[id].name} again`), 50); return document.contains(g) ? g : pane.querySelector(`[data-gfollow="${id}"]`); } });
     }
   });
-  document.addEventListener("ht:follow", () => { const c = pane.querySelector(".acc-fblock .acc-h2 span"); if (c && cur === "following") c.textContent = follows().filter((x) => AR[x]).length; });
+  function recountAll() { pane.querySelectorAll(".acc-fblock").forEach((b) => { const c = b.querySelector(".acc-h2 span"); if (!c) return; c.textContent = follows().filter((x) => (b.querySelector("[data-gfollow]") || /genre/i.test(b.querySelector(".acc-h2")?.textContent || "") ? GE[x] : AR[x])).length; }); }
+  document.addEventListener("ht:follow", () => { if (cur === "following") recountAll(); });
   pane.addEventListener("click", (e) => {
     const b = e.target.closest(".acc-suggest [data-follow], .acc-suggest [data-gfollow]"); if (!b) return;
     const sel = b.dataset.follow ? `[data-follow="${b.dataset.follow}"]` : `[data-gfollow="${b.dataset.gfollow}"]`;

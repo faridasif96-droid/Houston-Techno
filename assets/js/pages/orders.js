@@ -77,7 +77,7 @@ HT.page((main) => {
       <div class="order-main">
         <span class="thumb media" aria-hidden="true"><img src="${e.img}" alt=""></span>
         <div class="info"><h3>${esc(e.title)}${shows.length > 1 ? ` <span class="more">and ${shows.length - 1} more show${shows.length > 2 ? "s" : ""}</span>` : ""}</h3><div class="sub2">${o.eventDate ? fmt(o.eventDate, { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : when(HT.orders.dateOf(o))} · ${esc(venueName(e.venue))}</div></div>
-        <div class="st"><span class="pill-status ${st}">${label}</span><span>${countOf(o)}${o.released ? ` (${o.released} released)` : ""}</span></div>
+        <div class="st"><span class="status-tag ${st}">${label}</span><span>${countOf(o)}${o.released ? ` (${o.released} released)` : ""}</span></div>
         <div class="amt"><strong>${amount === 0 ? "Free" : st === "cancelled" ? `<span class="refunded">Refunded</span> ${money(amount)}` : money(amount)}</strong><button type="button" data-toggle aria-expanded="${isOpen}" aria-controls="od-${o.id}">${isOpen ? "Hide receipt" : "Receipt"}</button></div>
       </div>
       <div class="order-detail" id="od-${o.id}"${isOpen ? "" : " inert"}><div><div class="inner">

@@ -28,6 +28,7 @@ HT.page((main) => {
   const events = () => { const t = ticketIds(), s = savedIds(); return all.filter((e) => (!genre || e.genre === genre) && (!mine || t.has(e.id) || s.has(e.id))); };
   const months = [...new Set(all.map((e) => e.date.slice(0, 7)))];
   const askDay = /^\d{4}-\d{2}-\d{2}$/.test(HT.qs("day") || "") ? HT.qs("day") : "";
+  let focusDay = askDay;
   const want = askDay ? askDay.slice(0, 7) : HT.qs("m");
   let mi = Math.max(0, months.indexOf(months.includes(want) ? want : months[0]));
   {
@@ -38,6 +39,7 @@ HT.page((main) => {
     else if (okDay && askDay < HT.localISO()) note = `${fmt(askDay, { weekday: "short", month: "short", day: "numeric", year: "numeric" })} has passed, so here's ${here()}`;
     else if (okDay && !months.includes(want)) note = `No shows in ${fmt(`${want}-01`, { month: "long", year: "numeric" })} yet, so here's ${here()}`;
     else if (okDay && !all.some((e) => e.date === askDay)) note = `No shows on ${fmt(askDay, { weekday: "short", month: "short", day: "numeric" })}`;
+    else if (!rawDay && rawM && /^\d{4}-\d{2}$/.test(rawM) && rawM < HT.localISO().slice(0, 7)) note = `${fmt(`${rawM}-01`, { month: "long", year: "numeric" })} has passed, so here's ${here()}`;
     else if (!rawDay && rawM && !months.includes(rawM)) note = /^\d{4}-\d{2}$/.test(rawM) ? `No shows in ${fmt(`${rawM}-01`, { month: "long", year: "numeric" })} yet, so here's ${here()}` : `That month isn't valid, so here's ${here()}`;
     if (note) setTimeout(() => HT.toast(note), 400);
   }
@@ -178,7 +180,7 @@ HT.page((main) => {
         </div>`; }).join("")}
       </section>`;
     }).join("") : emptyMonth(m, evs);
-    const p = new URLSearchParams({ m }); if (genre) p.set("genre", genre); if (mine) p.set("mine", "1");
+    const p = new URLSearchParams({ m }); if (genre) p.set("genre", genre); if (mine) p.set("mine", "1"); if (focusDay && focusDay.startsWith(m)) p.set("day", focusDay);
     history.replaceState(null, "", `?${p}`);
   }
   // nothing this month for these filters: say so and offer the next month that has something
@@ -193,6 +195,7 @@ HT.page((main) => {
   // ---------- calendar: jump to a night; arrow keys move between nights; a preview on hover or focus ----------
   function jumpTo(iso) {
     const t = main.querySelector(`#day-${iso}`); if (!t) return;
+    focusDay = iso; { const p = new URLSearchParams(location.search); p.set("day", iso); history.replaceState(null, "", `?${p}`); }
     t.scrollIntoView({ behavior: calm.matches ? "auto" : "smooth", block: "start" });
     t.focus({ preventScroll: true });
     t.classList.remove("flash"); void t.offsetWidth; t.classList.add("flash");
