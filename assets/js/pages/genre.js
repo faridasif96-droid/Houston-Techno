@@ -52,7 +52,7 @@ HT.page((main) => {
     <section class="gn-hero" data-genre="${g.id}">
       <img src="${g.hero}" alt="" fetchpriority="high">
       <div class="gn-copy">
-        <nav class="breadcrumb gn-crumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><a href="events.html#upcoming">Events</a><span>›</span><span aria-current="page">${g.name}</span></nav>
+        <nav class="breadcrumb gn-crumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><a href="genres.html">Genres</a><span>›</span><span aria-current="page">${g.name}</span></nav>
         <h1>${g.name}</h1>
         ${s ? `<p class="gn-moods"><span class="gn-mood-w">${s.moods.map((m) => `<span>${m}</span>`).join("")}</span></p>` : ""}
         <p class="gn-blurb">${esc(g.blurb)}</p>

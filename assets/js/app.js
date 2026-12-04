@@ -654,6 +654,18 @@
           <div class="ft-news-row"><input id="ft-email" class="input" type="email" name="email" autocomplete="email" placeholder="you@example.com" required aria-describedby="ft-news-err"><button class="btn btn-primary btn-sm" type="submit">Sign up</button></div>
           <p class="ft-news-err field-err" id="ft-news-err" role="alert"></p>
         </form>`);
+  /* Desktop / mobile version: on a phone the footer offers the full desktop layout (a 1280px-wide page you can pinch),
+     and from there a way back. The choice is kept on this device; the <head> of every page applies it before it draws. */
+  const forcedDesktop = () => { try { return localStorage.getItem("ht:view") === "desktop"; } catch (e) { return false; } };
+  function viewSwitch() {
+    if (forcedDesktop()) return `<li><button type="button" class="ft-view" data-view="mobile">Mobile version</button></li>`;
+    return matchMedia("(max-width: 820px)").matches ? `<li><button type="button" class="ft-view" data-view="desktop">Desktop version</button></li>` : "";
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest(".ft-view"); if (!b) return;
+    try { if (b.dataset.view === "desktop") localStorage.setItem("ht:view", "desktop"); else localStorage.removeItem("ht:view"); } catch (err) { return; }
+    location.reload();
+  });
   function footer() {
     // links that aren't already in the header, tab bar or menu: every genre, the busiest venues, and help
     const cur = (href) => (page === "genre" && href === `genre.html?g=${qs("g")}` ? ' aria-current="page"' : "");
@@ -675,7 +687,7 @@
         ${group("Help", [["help.html#tickets", "Your tickets"], ["help.html#fees", "Fees"], ["help.html#refunds", "Refunds and changes"], ["help.html#contact", "Contact us"], ["help.html#accessibility", "Accessibility"]])}
       </nav>
     </div>
-    <div class="footer-legal"><p>© ${new Date().getFullYear()} Houston Techno · Houston, TX</p><ul><li><a href="help.html#privacy">Privacy</a></li><li><a href="help.html#terms">Terms</a></li></ul></div></footer>`;
+    <div class="footer-legal"><p>© ${new Date().getFullYear()} Houston Techno · Houston, TX</p><ul>${viewSwitch()}<li><a href="help.html#privacy">Privacy</a></li><li><a href="help.html#terms">Terms</a></li></ul></div></footer>`;
   }
   // footer groups are open lists on wide screens and tap-to-open sections on phones
   function setupFooter() {
