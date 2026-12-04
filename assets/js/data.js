@@ -81,7 +81,7 @@
       related: ["trance", "minimal", "house"],
     },
     {
-      id: "trance", name: "Trance", thumb: img("tr-4"), hero: img("g-trance-tex"), mobile: img("tr-2"), pill: img("tr-3"),
+      id: "trance", name: "Trance", thumb: "assets/img/g-trance-crowd-thumb.jpg", hero: "assets/img/g-trance-crowd-hero.jpg", mobile: img("tr-2"), pill: img("tr-3"),
       blurb: "Ethereal, uplifting, and profoundly melodic. Trance is where long builds, shimmering synths and euphoric breakdowns lift the whole room.",
       related: ["dnb", "house", "minimal"],
     },
