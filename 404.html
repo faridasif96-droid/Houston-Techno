@@ -12,13 +12,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Righteous&family=Roboto+Condensed:wght@400;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=20261203181522">
+<link rel="stylesheet" href="assets/css/styles.css?v=20261203205656">
 </head>
 <body data-page="404" data-sidebar="false" data-footer="true">
 <main id="main" class="page" tabindex="-1"><noscript><p class="noscript">Houston Techno needs JavaScript to show listings and tickets. Turn it on and reload the page. <a href="index.html">Home</a> · <a href="help.html">Help</a></p></noscript><div class="nf nf-404"><h1 class="page-title">This page went quiet</h1><p>There's nothing at this address. It may have moved, or the link has a typo.</p><div class="nf-actions"><a class="btn btn-primary" href="events.html">Find a show</a><a class="btn btn-ghost" href="index.html">Home</a></div></div></main>
-<script src="assets/js/data.js?v=20261203181522"></script>
-<script src="assets/js/wave.js?v=20261203181522"></script>
-<script src="assets/js/app.js?v=20261203181522"></script>
+<script src="assets/js/data.js?v=20261203205656"></script>
+<script src="assets/js/wave.js?v=20261203205656"></script>
+<script src="assets/js/app.js?v=20261203205656"></script>
 <script>
   HT.page((main) => {
     // the last part of the bad address is usually what they were looking for
@@ -37,12 +37,12 @@
     // a show only when its name matches the whole guess (spaces and dashes ignored)
     const ven = guess && !page && !gid && !dated ? Object.entries(HT.D.venues).find(([id, v]) => flat(v.name) === flat(guess) || flat(id) === flat(guess)) : null;
     const show = guess && !page && !gid && !ven && !dated ? HT.upcomingEvents().find((e) => (flat(guess).length >= 4 && flat(e.title).startsWith(flat(guess))) || (e.artist && flat(HT.AR[e.artist].name) === flat(guess))) || (guess.length > 3 && HT.closestEvent ? HT.closestEvent(guess) : null) : null;
-    const hit = page ? { href: PAGES[page][0], title: PAGES[page][1] } : dated ? (dated.events.length ? { href: `search.html?q=${encodeURIComponent(guess)}`, title: `${dated.terms.length ? `${dated.terms.join(" ")} ` : ""}shows ${dated.range.label}` } : (() => { const a = HT.dateAnswer(dated), what = a.none ? "" : `${dated.terms.join(" ")} `.trimStart(); return a.next ? { lead: `Nothing ${dated.terms.length && !a.none ? `for ${dated.terms.join(" ")} ` : ""}${dated.range.label} yet. The next ${what}show is`, href: `event.html?id=${a.next.id}`, title: a.next.title, note: `, ${HT.fmt(a.next.date, { weekday: "short", month: "short", day: "numeric" })}` } : null; })()) : gid ? { href: `genre.html?g=${gid}`, title: HT.GE[gid].name, note: foldNote } : ven ? { href: `search.html?venue=${ven[0]}`, title: `shows at ${ven[1].name}` } : show ? { href: `event.html?id=${show.id}`, title: show.title } : (() => { const n = dr && !dr.all ? dr.events.length : 0; return n ? { href: `search.html?q=${encodeURIComponent(guess)}`, title: `the ${n === 1 ? "show" : `${n} shows`} matching “${guess}”` } : null; })();
+    const hit = page ? { href: PAGES[page][0] + (/^search\.html$/.test(PAGES[page][0]) ? location.search : ""), title: PAGES[page][1] } : dated ? (dated.events.length ? { href: `search.html?q=${encodeURIComponent(guess)}`, title: `${dated.terms.length ? `${dated.terms.join(" ")} ` : ""}shows ${dated.range.label}` } : (() => { const a = HT.dateAnswer(dated), what = a.none ? "" : `${dated.terms.join(" ")} `.trimStart(); return a.next ? { lead: `Nothing ${dated.terms.length && !a.none ? `for ${dated.terms.join(" ")} ` : ""}${dated.range.label} yet. The next ${what}show is`, href: `event.html?id=${a.next.id}`, title: a.next.title, note: `, ${HT.fmt(a.next.date, { weekday: "short", month: "short", day: "numeric" })}` } : null; })()) : gid ? { href: `genre.html?g=${gid}`, title: HT.GE[gid].name, note: foldNote } : ven ? { href: `search.html?venue=${ven[0]}`, title: `shows at ${ven[1].name}` } : show ? { href: `event.html?id=${show.id}`, title: show.title } : (() => { const n = dr && !dr.all ? dr.events.length : 0; return n ? { href: `search.html?q=${encodeURIComponent(guess)}`, title: `the ${n === 1 ? "show" : `${n} shows`} matching “${guess}”` } : null; })();
     main.innerHTML = `<div class="nf nf-404">
       <span class="nf-wave" aria-hidden="true">${Array.from({ length: 40 }, (_, i) => `<i style="--h:${Math.round(20 + 80 * Math.abs(Math.sin(i / 40 * Math.PI * 2.5)))}%"></i>`).join("")}</span>
       <h1 class="page-title">This page went quiet</h1>
       <p>There's nothing at this address. It may have moved, or the link has a typo.</p>
-      <form class="nf-search" action="search.html" role="search"><label class="sr-only" for="nf-q">Search shows, artists and venues</label><input class="input" id="nf-q" name="q" type="search" value="${HT.esc(guess)}" placeholder="Events, artists, venues"><button class="btn btn-primary" type="submit">Search</button></form>
+      <form class="nf-search" action="search.html" role="search"><label class="sr-only" for="nf-q">Search shows, artists and venues</label><input class="input" id="nf-q" name="q" type="search" value="${HT.esc(guess)}" placeholder="Artists, venues, genres, dates"><button class="btn btn-primary" type="submit">Search</button></form>
       ${hit ? `<p class="nf-sug">${hit.lead ? `${HT.esc(hit.lead)} <a href="${hit.href}">${HT.esc(hit.title)}</a>${hit.note || ""}.` : `Did you mean <a href="${hit.href}">${HT.esc(hit.title)}</a>${hit.note || ""}?`}</p>` : ""}
       <div class="nf-actions"><a class="btn btn-ghost" href="events.html">Find a show</a><a class="btn btn-ghost" href="index.html">Home</a></div>
     </div>`;

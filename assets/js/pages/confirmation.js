@@ -57,7 +57,9 @@ HT.page((main) => {
     const box = main.querySelector("#cf-left");
     box.innerHTML = `<p tabindex="-1">Removed from your cart.</p>`; box.querySelector("p").focus();
     HT.toast("Removed from your cart", { label: "Undo", onClick: () => {
-      const key = (i) => `${i.eventId}/${i.tier}`, had = new Set(before.map(key)); HT.state().cart = [...before, ...HT.state().cart.filter((i) => !had.has(key(i)))]; HT.save(); HT.updateBadges();
+      const cur = HT.state().cart; let want = 0, put = 0;
+      before.filter((i) => boughtIds.has(i.eventId)).forEach((r) => { want += r.qty; const x = cur.find((y) => y.eventId === r.eventId && y.tier === r.tier), have = x ? x.qty : 0, add = Math.max(0, Math.min(r.qty - have, HT.cart.room(r.eventId))); put += add + Math.min(have, r.qty); if (!add) return; if (x) x.qty += add; else cur.push({ ...r, qty: add }); });
+      HT.save(); HT.updateBadges(); if (put < want) setTimeout(() => HT.toast(`Put back ${put} of ${want}: 10 is the most per show`), 50);
       box.innerHTML = orig; return box.querySelector("#cf-clear");
     } });
   });

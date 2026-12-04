@@ -5,11 +5,11 @@
    for toggles (filter chips, Follow, play). Fields are --field-h (52px), --field-h-sm (44px) in compact rows.
    Spacing: --s-1..8 (4-64px). Off-scale values (6, 10, 14, 18, 20px) are allowed only inside a component.
    Cards: photo cards sit on --bg-2 with a shadow; list rows sit on --surface with a --line border.
-   Empty states: .empty (stacked) and the inline family (.cart-empty, .tk-none, .acc-empty, .empty-inline).
+   Empty states: .empty (stacked, a wave behind it, no icon) and the inline family (.cart-empty, .tk-none, .acc-empty, .empty-inline, .sx-bad).
    Everything respects prefers-reduced-motion (durations and delays drop to zero).
    Tabs: two families. Pills for periods and filters (.chip, home seasons, schedule months); underline .tabs for
    content panes (orders, search). The account side nav and the genre photo tabs are the two named exceptions.
-   You are here: white text with a white bar or underline (nav, tabs, steps, account nav).
+   You are here: white text with a white bar or underline --mark-w (2px) thick (nav, tabs, steps, account nav, drawer, tab bar, genre tabs).
    Coral exceptions (live marks and brand moments): what is sounding now (eq bars, play progress, the playing tile
    or day), header cart/saved counts, today on the schedule, a show that is on now, the home hero word, the
    confirmation tick and the sound wave behind page tops. Follow is the one quiet toggle (grey with a coral tick),
@@ -20,15 +20,16 @@
    Status tags (.status-tag: Upcoming, Past, Tonight) are one family: --r-sm, uppercase label face, white or grey.
    Icon-only controls are 44px circles. Card and list buttons are ghost; one primary action per screen region.
    The search page's hero field is 80px tall with --r-lg (24px): the 12px field family scaled to its height.
-   Motion: --dur-1/2/3 for state changes, --dur-zoom for photo zoom, --dur-enter for entrances.
+   Motion: --dur-1/2/3 for state changes, --dur-zoom for photo zoom, --dur-enter for entrances, --dur-xfade for the up-next photo crossfade.
    Saved hearts are coral; unsaved hearts are white until hovered.
    Shadows: --shadow-pop (menus, typeahead), --shadow-float (toasts, peeks), --shadow-2 (the player); cards keep their own.
    Event photo frames (data-frame) are the one per-genre exception to the radius and shadow rules.
    Focus: a 2px coral ring at --focus-offset. Where a container clips or rows touch (event rows, schedule rows and days,
    .tabs, scrolling chip rows, home season tabs, genre photo tabs, the rising-artist strip) it sits inside at
-   --focus-offset-in; on a filled (selected) toggle there the ring is --bg so it shows on coral. The up-next queue uses 6px.
+   --focus-offset-in. In scrolling chip rows and home season tabs (the filled toggles in clipping rows) the ring on the
+   selected, coral toggle is --bg so it shows. The up-next queue uses 6px. Fields take the same 2px ring, with their soft halo.
    Hover: photo cards lift 2px and take a --card-hover outline (or border where the card has one);
-   list rows (event, schedule, search result, home season rows) take --row-hover, or --row-hover-raised where the row sits on --surface.
+   list rows (event, schedule, search result, home season, followed rows) take --row-hover, or --row-hover-raised where the row sits on --surface.
    Brand entrances (logo, intro, photo frames, hero copy) keep their own timings; everything else uses --dur-*.
    Letter-spacing: --track-label (.04em), --track-caps (.06em), --track-display (-.01em). */
 /* ==========================================================================
@@ -93,6 +94,7 @@
   --z-sticky: 70;
   --z-toast: 300;
   --focus-offset: 3px; --focus-offset-in: -3px;
+  --mark-w: 2px; /* "you are here" bars and underlines */
   --row-hover: var(--surface-2); --row-hover-raised: var(--surface-3); /* rows on --bg / rows on --surface */
   --dur-xfade: .9s; /* the home up-next photo crossfade */
   --dur-1: .15s;
@@ -156,7 +158,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 .chip-row.scroll::-webkit-scrollbar { display: none; }
 .badge { display: inline-flex; align-items: center; padding: var(--s-1) var(--s-2); border-radius: var(--r-sm); background: rgba(0, 0, 0, .55); color: var(--text-soft); font-family: var(--font-label); font-size: var(--fs-xs); font-weight: 700; line-height: 12px; text-transform: uppercase; backdrop-filter: blur(6px); }
 .badge-solid { background: rgba(10, 10, 11, .78); color: var(--text); border: 1px solid var(--line-strong); }
-/* a badge that is a link (the genre on a show page) is an action, so it keeps the accent */
+/* a badge that is a link (the genre on a show page) is still a tag: dark, with a coral edge on hover */
 a.badge-solid { transition: border-color var(--dur-2); }
 a.badge-solid:hover { border-color: var(--coral); }
 .status-tag, .sc-rel { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: var(--r-sm); background: var(--surface-3); color: var(--text); font-family: var(--font-label); font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: var(--track-label); }
@@ -345,7 +347,7 @@ body.drawer-open { overflow: hidden; }
 .drawer-nav { display: flex; flex-direction: column; }
 .drawer-nav a { font-family: var(--font-display); transition: color var(--dur-2), transform var(--dur-2) var(--ease); }
 .drawer-nav a:hover, .drawer-nav a[aria-current="page"] { color: var(--text); transform: translateX(4px); }
-.drawer-nav a[aria-current="page"] { box-shadow: inset 3px 0 0 var(--text); }
+.drawer-nav a[aria-current="page"] { box-shadow: inset var(--mark-w) 0 0 var(--text); }
 /* ---------- Reveal animation ---------- */
 /* Hero entrance: once, on load. Nothing else animates in on scroll. */
 @keyframes enterUp { from { opacity: 0; transform: translateY(14px); } }
@@ -482,8 +484,8 @@ body.drawer-open { overflow: hidden; }
 .acc-nav { display: flex; flex-direction: column; gap: var(--s-2); }
 .acc-nav a, .acc-nav button { text-align: left; padding: var(--s-3); border-radius: var(--r-sm); font-size: var(--fs-md); font-weight: 500; transition: background-color var(--dur-2), color var(--dur-2); white-space: nowrap; }
 .acc-nav a:hover, .acc-nav button:hover { background: var(--surface); }
-.acc-nav [aria-selected="true"] { background: var(--surface-2); color: var(--text); box-shadow: inset 3px 0 0 var(--text); }
-@media (max-width: 1100px) { .acc-nav [aria-selected="true"] { box-shadow: inset 0 -2px 0 var(--text); } }
+.acc-nav [aria-selected="true"] { background: var(--surface-2); color: var(--text); box-shadow: inset var(--mark-w) 0 0 var(--text); }
+@media (max-width: 1100px) { .acc-nav [aria-selected="true"] { box-shadow: inset 0 calc(var(--mark-w) * -1) 0 var(--text); } }
 .acc-main { padding: var(--s-7); display: flex; flex-direction: column; min-width: 0; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-5); margin-top: var(--s-5); }
 .form-grid .full { grid-column: 1 / -1; }
@@ -499,7 +501,7 @@ body.drawer-open { overflow: hidden; }
 .tabs { display: flex; gap: var(--s-6); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
 .tabs button { padding: var(--s-3) 6px; border-radius: var(--r-sm); font-family: var(--font-label); font-size: var(--fs-sm); font-weight: 400; text-transform: uppercase; color: var(--muted); white-space: nowrap; transition: color var(--dur-2); }
-.tabs button::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--text); transform: scaleX(0); transition: transform var(--dur-2) var(--ease); }
+.tabs button::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: 0; height: var(--mark-w); background: var(--text); transform: scaleX(0); transition: transform var(--dur-2) var(--ease); }
 .tabs button[aria-selected="true"] { color: var(--text); }
 .tabs button[aria-selected="true"]::after { transform: scaleX(1); }
 .tabs .n { margin-left: 6px; color: var(--dim); }
@@ -596,7 +598,7 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
   .tabbar a { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; color: rgba(255, 255, 255, .72); font-family: var(--font-label); text-transform: uppercase; transition: color var(--dur-2); }
   .tabbar a svg { width: auto; transition: transform var(--dur-2) var(--ease-out); }
   .tabbar a[aria-current="page"] svg { transform: translateY(-2px) scale(1.08); }
-  .tabbar a[aria-current="page"]::before { content: ""; position: absolute; top: 0; left: 30%; right: 30%; height: 3px; border-radius: 0 0 3px 3px; background: var(--text); }
+  .tabbar a[aria-current="page"]::before { content: ""; position: absolute; top: 0; left: 30%; right: 30%; height: var(--mark-w); border-radius: 0 0 2px 2px; background: var(--text); }
   .tabbar .count-badge { top: 8px; right: calc(50% - 26px); }
   .content, .page { padding: var(--s-5) var(--gutter) 56px; }
   .hero-copy, .hero-copy > div { width: 100%; }
@@ -1111,8 +1113,8 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 .acc-h2 { font-family: var(--font-display); font-size: var(--fs-2xl); font-weight: 400; }
 .acc-h2 span { color: var(--dim); margin-left: 6px; font-size: var(--fs-lg); }
 .acc-flist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
-.acc-f { position: relative; display: flex; align-items: center; gap: 14px; padding: 10px var(--s-3) 10px 10px; border-radius: var(--r); border: 1px solid var(--line); background: var(--surface); transition: border-color var(--dur-2); }
-.acc-f:hover { border-color: var(--card-hover); }
+.acc-f { position: relative; display: flex; align-items: center; gap: 14px; padding: 10px var(--s-3) 10px 10px; border-radius: var(--r); border: 1px solid var(--line); background: var(--surface); transition: background-color var(--dur-2); }
+.acc-f:hover { background: var(--row-hover-raised); }
 .acc-f img { width: 64px; height: 64px; border-radius: var(--r); object-fit: cover; flex-shrink: 0; }
 .acc-f-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .acc-f-link { font-family: var(--font-display); font-size: var(--fs-lg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1657,7 +1659,7 @@ kbd, .toast-kbd { font-family: var(--font-body); font-size: var(--fs-xs); paddin
   .ev-results .event-card .media, #results .event-card .media { position: static; display: grid; height: auto; min-height: 108px; }
   .ev-results .event-card .media img, #results .event-card .media img { height: 100%; }
   .ev-results .event-card .media .badge, #results .event-card .media .badge { display: none; }
-  .ev-results .event-card .heart, #results .event-card .heart { position: absolute; top: 4px; right: 4px; }
+  .ev-results .event-card .heart, #results .event-card .heart { position: absolute; top: 6px; right: 6px; }
   .ev-results .event-card .body, #results .event-card .body { padding: var(--s-3) 52px var(--s-3) 14px; gap: var(--s-1); }
   .ev-results .event-card .row, #results .event-card .row { flex-direction: column-reverse; align-items: flex-start; gap: var(--s-1); }
   .ev-results .event-card .date, #results .event-card .date { color: var(--muted); font-weight: 500; font-size: var(--fs-sm); font-family: var(--font-body); }
@@ -1807,7 +1809,6 @@ kbd, .toast-kbd { font-family: var(--font-body); font-size: var(--fs-xs); paddin
 .event-grid + .link-arrow, .wish-grid + .link-arrow { margin-top: calc(var(--s-5) - var(--section-gap)); }
 
 /* one empty state: the waveform, stacked or inline */
-.empty > svg { display: none; }
 .empty::before { content: ""; width: 56px; height: 28px; opacity: .55;
   background: var(--wave-img) no-repeat center / contain; }
 .empty-inline::before { flex: 0 0 auto; }
@@ -1818,7 +1819,7 @@ kbd, .toast-kbd { font-family: var(--font-body); font-size: var(--fs-xs); paddin
   .event-grid .event-card .media { position: static; display: grid; height: auto; min-height: 108px; }
   .event-grid .event-card .media img { height: 100%; }
   .event-grid .event-card .media .badge { display: none; }
-  .event-grid .event-card .heart { position: absolute; top: 4px; right: 4px; }
+  .event-grid .event-card .heart { position: absolute; top: 6px; right: 6px; }
   .event-grid .event-card .body { padding: var(--s-3) 52px var(--s-3) 14px; gap: var(--s-1); }
   .event-grid .event-card .row { flex-direction: column-reverse; align-items: flex-start; gap: var(--s-1); }
   .event-grid .event-card .date { color: var(--muted); font-weight: 500; font-size: var(--fs-sm); font-family: var(--font-body); text-transform: none; letter-spacing: 0; }
@@ -1873,7 +1874,7 @@ kbd, .toast-kbd { font-family: var(--font-body); font-size: var(--fs-xs); paddin
 }
 .help-body > [id] { scroll-margin-top: calc(var(--header-h) + 24px); padding-bottom: 40px; margin-bottom: 40px; border-bottom: 1px solid var(--line); }
 .help-body > [id]:last-child { border-bottom: 0; }
-.help-toc a[aria-current="true"] { color: var(--text); box-shadow: inset 2px 0 0 var(--text); }
+.help-toc a[aria-current="true"] { color: var(--text); box-shadow: inset var(--mark-w) 0 0 var(--text); }
 .wish-grid + .center, .event-grid + .center, .page > .center:last-child { margin-top: calc(var(--s-5) - var(--section-gap)); }
 /* long Release labels wrap instead of widening the page on small phones */
 #release, .tk-release, .tk-next-actions .btn { white-space: normal; height: auto; min-height: var(--btn-h); text-align: center; }
@@ -1906,7 +1907,6 @@ kbd, .toast-kbd { font-family: var(--font-body); font-size: var(--fs-xs); paddin
 @media (max-width: 820px) { .np { max-width: none; } }
 .np-txt { flex: 1; }
 /* the cart bag is drawn smaller inside its box than the other header icons: give it more room */
-.icon-btn[href="cart.html"] svg { height: 34px; }
 .m-header .m-cart svg { width: 29px; height: 29px; }
 /* Back, top right of the page */
 .top-row { display: flex; align-items: center; flex-wrap: wrap; }
@@ -2214,7 +2214,7 @@ body.is-tinted .site-header, body.is-tinted .m-header { background: color-mix(in
 .gn-tab:hover img { opacity: .8; filter: none; transform: scale(1.03); }
 .gn-tab[aria-current="page"] { color: var(--text); border-color: var(--text); }
 .gn-tab[aria-current="page"] img { opacity: .9; filter: none; }
-.gn-tab[aria-current="page"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--text); }
+.gn-tab[aria-current="page"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: var(--mark-w); border-radius: 2px 2px 0 0; background: var(--text); }
 
 /* the next night, large */
 .gn-n { display: inline-block; margin-left: var(--s-2); font-family: var(--font-label); font-size: var(--fs-md); font-weight: 700; color: var(--muted); vertical-align: middle; }
@@ -2481,3 +2481,17 @@ a.badge-solid::after { content: ""; position: absolute; inset: -11px -4px; }
 /* DSY19-05: a text action inside running text keeps the 44px hit area without stretching the line; in an error it gets its own line */
 p .link-btn { min-height: 0; padding-block: 12px; margin-block: -12px; }
 .line-err .link-btn { display: flex; width: fit-content; min-height: var(--btn-h); margin: 2px 0 0 -6px; padding-block: 0; }
+/* BF20-05 */
+@media (max-width: 359px) { .cart-layout { grid-template-columns: minmax(0, 1fr); } .summary #pay { white-space: normal; } }
+/* SA20-06: a dialog body can be a short list of lines */
+#dlg-b { white-space: pre-line; }
+/* DSY20-01: result tabs never shrink below their labels; the row scrolls */
+.tabs button { flex-shrink: 0; }
+/* DSY20-03: fields take the same 2px focus ring as every other control (the halo stays) */
+.input:focus-visible, .select:focus-visible, .textarea:focus-visible { outline: 2px solid var(--coral); outline-offset: var(--focus-offset); }
+/* DSY20-08: "Entry rules by venue" is a text action that shows whether it's open */
+.help-more summary { width: fit-content; gap: 8px; padding: 0 6px; margin-left: -6px; border-radius: var(--r-sm); list-style: none; }
+.help-more summary::-webkit-details-marker { display: none; }
+.help-more summary:hover { background: var(--coral-tint-2); }
+.help-more summary::after { content: ""; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform var(--dur-2) var(--ease); }
+.help-more[open] summary::after { transform: translateY(2px) rotate(-135deg); }

@@ -213,7 +213,7 @@
     if (!document.contains(liveUndo.toast) || liveUndo.toast.classList.contains("out")) { liveUndo = null; return; }
     if (document.querySelector(".dialog-backdrop")) return; // a dialog is in charge
     const field = e.target.closest && e.target.closest("input, textarea, [contenteditable]");
-    if (field && (e.target.value || e.target.isContentEditable || field !== liveUndo.field || field.value !== liveUndo.fieldVal)) return; // a field the visitor has typed in keeps its own undo
+    if (field && (e.target.isContentEditable || field !== liveUndo.field || field.value !== liveUndo.fieldVal)) return; // a field the visitor has typed in keeps its own undo
     e.preventDefault(); liveUndo();
   });
   // F6 moves between the newest message with an action (Undo) and the player, from anywhere
@@ -600,7 +600,7 @@
       </div>
       <div class="header-right">
         ${page === "search" ? "" : `<div class="header-search">
-          <form action="search.html" role="search"><span class="muted">${I.search}</span><input type="search" name="q" placeholder="Events, artists, venues" autocomplete="off" aria-label="Search events, artists and venues" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="typeahead" aria-expanded="false"></form>
+          <form action="search.html" role="search"><span class="muted">${I.search}</span><input type="search" name="q" placeholder="Artists, venues, genres, dates" autocomplete="off" aria-label="Search events, artists and venues" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="typeahead" aria-expanded="false"></form>
           <div class="typeahead" id="typeahead" role="listbox"></div><p class="sr-only" id="ta-live" role="status"></p>
         </div>`}
         <div class="header-icons">
@@ -724,7 +724,7 @@
   // Search: every word must start a word somewhere ("house" doesn't match "Warehouse"),
   // "&" and "and" are the same, genre nicknames work, and dates, weekdays and "free" match too.
   const norm = (v) => String(v).toLowerCase().replace(/&/g, " and ").replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
-  const ALIASES = [[/\br15\b/g, "r 15"], [/\b(dnb|d n b|d and b|drum n bass|drum and base|drum bass)\b/g, "drum and bass"], [/\bmelodic\b(?! techno)/g, "melodic techno"], [/\bst\b/g, "saint"], [/\b(hard techno|hardtechno|hardstyle|hard dance)\b/g, "industrial techno"], [/\bdrumnbass\b/g, "drum and bass"], [/\b(psytrance|psy trance)\b/g, "trance"]];
+  const ALIASES = [[/\br15\b/g, "r 15"], [/\b(dnb|d n b|d and b|drum n bass|drum and base|drum bass)\b/g, "drum and bass"], [/\bmelodic\b(?! techno)/g, "melodic techno"], [/\bst\b/g, "saint"], [/\b(hard techno|hardtechno|hardstyle|hard dance)\b/g, "industrial techno"], [/\bdrumnbass\b/g, "drum and bass"], [/\b(psytrance|psy trance)\b/g, "trance"], [/\b(tech house|deep tech|deep house)\b/g, "house"]];
   const searchTerms = (q) => { let n = norm(q); ALIASES.forEach(([re, to]) => (n = n.replace(re, to))); return n ? n.split(" ") : []; };
   // score a set of [text, weight] fields; 0 unless every word matches somewhere
   function scoreOf(terms, fields, name) {
@@ -777,7 +777,12 @@
   }
   const MO_RE = "(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*";
   const YR_RE = "(?:[ /](20\\d\\d|'?\\d\\d))?";
+  const NUMW = (w) => ({ one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, ten: 10, fourteen: 14, thirty: 30 }[w] || +w);
   const TIME_WORDS = [
+    [/\b(?:next|coming) (\d{1,2}|two|three|four|five|six|seven|ten|fourteen|thirty) (days?|weeks?)\b/, (m) => labelled([0, NUMW(m[1]) * (/week/.test(m[2]) ? 7 : 1) - 1], `in the next ${m[1]} ${m[2]}`)],
+    [/\bin (\d{1,2}|one|two|three|four) weeks?\b/, (m) => { const n = NUMW(m[1]) * 7; return labelled([n, n + 6], `in ${m[1]} week${NUMW(m[1]) === 1 ? "" : "s"}`); }],
+    [/\bsoon\b/, () => labelled([0, 13], "in the next two weeks")],
+    [/\bthis year\b/, () => labelled([0, dayN(new Date(today.getFullYear(), 11, 31))], `in ${today.getFullYear()}`)],
     [/\b(tonight|today)\b/, (m) => labelled([0, 0], m[1])], [/\btomorrow\b/, () => labelled([1, 1], "tomorrow")],
     [/\bthis month\b/, () => labelled([0, dayN(new Date(today.getFullYear(), today.getMonth() + 1, 0))], "this month")],
     [/\bnext month\b/, () => { const f = new Date(today.getFullYear(), today.getMonth() + 1, 1), l = new Date(today.getFullYear(), today.getMonth() + 2, 0); return labelled([dayN(f), dayN(l)], `in ${MONTHS[f.getMonth()][0].toUpperCase() + MONTHS[f.getMonth()].slice(1)} ${f.getFullYear()}`); }],
@@ -841,42 +846,68 @@
   ];
   const FILLER = new Set(["show", "shows", "event", "events", "party", "parties", "gig", "gigs", "music", "in", "on", "near", "me", "houston", "whats", "what", "is", "for", "any", "find", "edm", "electronic", "club", "clubs", "concert", "concerts", "happening", "going", "upcoming", "ticket", "tickets", "anything", "something", "good", "best", "fun", "to", "do", "out", "go", "where", "my", "dance", "dancing", "entry", "cover", "admission", "from", "things", "thing", "stuff"]);
   function searchAll(q) {
+    const excl = []; q = String(q).replace(/(^|\s)-([a-z]+)\b/gi, (_, s, w) => { excl.push(w.toLowerCase()); return s; }).trim();
+    const r = searchCore(q);
+    if (excl.length) {
+      const out = (gid, ...txt) => excl.some((w) => genreId(w) === gid || txt.some((t) => norm(t || "").split(" ").includes(w)));
+      r.events = (r.events || []).filter((e) => !out(e.genre, GE[e.genre].name, e.title, e.artist ? AR[e.artist].tag : "")); r.artists = (r.artists || []).filter((a) => !out(a.genre, a.tag, a.name)); r.genres = (r.genres || []).filter((g) => !out(g.id, g.name)); r.excluded = excl;
+    }
+    const age = /\bunder ?21s?\b/i.test(q) ? "Shows open to under-21s: 18+ and all ages" : /\b(?:under ?18s?|kids?|children|minors?|family(?: friendly)?)\b/i.test(q) ? "All-ages shows" : "";
+    if (age && (r.events || []).length) r.ageNote = age;
+    return r;
+  }
+  function searchCore(q) {
     q = String(q).replace(/\bunder ?21s?\b/gi, "18+ or all ages").replace(/\b(?:under ?18s?|kids?|children|minors?|family(?: friendly)?|all ages?)\b/gi, "all ages");
-    { const lq = q.toLowerCase().replace(/\s+/g, " ").trim(); let parts = lq.split(/ or /).map((p) => p.trim()).filter(Boolean);
-      if (parts.length < 2) { const ap = lq.split(/ (?:and|&) /); parts = ap.length === 2 && !/^between /.test(lq) && ap.every((p) => p === "techno" || genreId(p) || genreId(searchTerms(p).join(" ")) || (() => { const r = searchAll(p); return r.range && !r.terms.length; })()) ? ap : []; }
+    // D20-01/03: "or" always, and "and" between genres or dates, is a union; a time or price after the last part applies to every part
+    { const lq = q.toLowerCase().replace(/\s+/g, " ").replace(/\bdrum (?:and|&|n) bass\b/g, "dnb").trim();
+      const WD = /^(?:this |next )?(sun|mon|tue|wed|thu|fri|sat)[a-z]*$/;
+      const dateish = (p) => WD.test(p) || (() => { const r = searchAll(p); return !!r.range && !r.terms.length; })();
+      const genreish = (p) => p === "techno" || !!genreId(p) || !!genreId(searchTerms(p).join(" "));
+      const isOr = / or /.test(lq); let parts = lq.split(/ or /).map((p) => p.trim()).filter(Boolean), qual = "";
+      if (parts.length < 2) parts = /^between /.test(lq) ? [] : lq.split(/ (?:and|&) /).map((p) => p.trim()).filter(Boolean);
       if (parts.length > 1) {
+        const last = parts[parts.length - 1].split(" ");
+        for (let k = 1; k < last.length; k++) { const tail = last.slice(k).join(" "), r = searchAll(tail); if ((r.range || r.cap != null) && !(r.terms || []).length) { qual = tail; parts[parts.length - 1] = last.slice(0, k).join(" "); break; } }
+        const lead = /^(this|next) /.exec(parts[0]); if (lead) parts = parts.map((p, i) => (i && WD.test(p) && !/^(this|next) /.test(p) ? `${lead[1]} ${p}` : p));
         const unit = /\b(weekend|week|month)\b/.exec(parts[0]); parts = parts.map((p, i) => (i && unit && /^next$/.test(p) ? `next ${unit[1]}` : p));
-        const seen = new Set(), rs = parts.map((p) => searchAll(p));
-        const events = rs.flatMap((r) => r.events || []).filter((e) => !seen.has(e.id) && seen.add(e.id)).sort(sortByDate);
-        return { events, artists: [], genres: [], venues: [], help: [], terms: [], when: "", range: null, union: parts };
+        if (!isOr && !parts.every((p) => genreish(p) || dateish(p))) parts = [];
+      }
+      if (parts.length > 1) {
+        const seen = new Set(), rs = parts.map((p) => searchAll(qual ? `${p} ${qual}` : p)), qr = qual ? searchAll(qual) : null;
+        const events = rs.flatMap((r) => r.events || []).filter((e) => !seen.has(e.id) && seen.add(e.id)).sort(qr && qr.cap != null ? (a, b) => a.price - b.price || sortByDate(a, b) : sortByDate);
+        return { events, artists: [], genres: [], venues: [], help: [], terms: [], when: events.length ? "" : qual, range: null, union: parts.map((p) => (p === "dnb" ? "drum and bass" : p)), unionWhen: qr && qr.range ? qr.range.label : qr && qr.cap != null ? `at $${qr.cap} or less` : "" };
       } }
     // dates are read before the rest is normalised, so "12/25" keeps its slash
-    let range = null, rest = String(q).toLowerCase().replace(/\b(tonite|2nite|2night)\b/g, "tonight").replace(/\b(tmrw|tmr|tmrow|2morrow)\b/g, "tomorrow").replace(/\bwknd\b/g, "weekend").replace(/\bno cover\b/g, "free")
+    const titleHit = (() => { const nq = norm(q); return nq.includes(" ") && /[a-z]{3}/.test(nq) && upcomingEvents().some((e) => norm(`${e.title} ${e.subtitle || ""}`).includes(nq)); })();
+    let range = null, rest = String(q).toLowerCase().replace(/\b(\d{1,2}\/\d{1,2}) ?(?:-|–|to|through|thru|until) ?(\d{1,2}\/\d{1,2})\b/, "$1 until $2")
+      .replace(/\b(sun|mon|tue|wed|thu|fri|sat)[a-z]* ?(?:-|–|to|through|thru|till|until) ?(sun|mon|tue|wed|thu|fri|sat)[a-z]*\b/, (_, a, b) => { const W = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], ia = W.indexOf(a), ib = W.indexOf(b), n1 = (ia - today.getDay() + 7) % 7, n2 = n1 + ((ib - ia + 7) % 7); const at = (n) => { const d = new Date(today); d.setDate(d.getDate() + n); return `${d.getMonth() + 1}/${d.getDate()}`; }; return `${at(n1)} until ${at(n2)}`; })
+      .replace(/\b(tonite|2nite|2night)\b/g, "tonight").replace(/\b(tmrw|tmr|tmrow|2morrow)\b/g, "tomorrow").replace(/\bwknd\b/g, "weekend").replace(/\bno cover\b/g, "free")
       .replace(/\b(18|21) ?(?:&|and) ?(?:over|up|older)\b|\bover (18|21)\b/g, (_, a, b) => `${a || b}+`)
       .replace(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)([a-z]*) (\d{1,2})(?:st|nd|rd|th)? ?(?:-|–|to|thru|through|until|till|til) ?(?:(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* )?(\d{1,2})(?:st|nd|rd|th)?\b(?! ?(?:\/|20\d\d))/, (_, m1, s1, d1, m2, d2) => { const MS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], k = MS.indexOf(m1.slice(0, 3)); return `${m1}${s1} ${d1} until ${m2 || (+d2 < +d1 ? MS[(k + 1) % 12] : m1 + s1)} ${d2}`; })
-      .replace(/^(?:from )?(.+?) (?:to|through|thru|till|til|until) (.+)$/, (all, a, b) => (/^from /.test(all) || /\d/.test(a + b) ? `${a} until ${b}` : all)).replace(/\bafter (.+?) (?:and )?before (.+)$/, "$1 until $2").replace(/\bbetween (.+?) and (.+)$/, "$1 until $2").replace(/&/g, " and ").replace(/(\d)[.-](?=\d)/g, "$1/").replace(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)([a-z]*)\s*['’](\d\d)\b/g, "$1$2 20$3").replace(/['’](?=\d\d\b)/g, "").replace(/['’]/g, "").replace(/[^a-z0-9/]+/g, " ").trim();
+      .replace(/^(?:from )?(.+?) (?:to|through|thru|till|til|until) (.+)$/, (all, a, b) => (/^from /.test(all) || /\d/.test(a + b) || [a, b].every((x) => /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*$/.test(x)) ? `${a} until ${b}` : all)).replace(/\bafter (.+?) (?:and )?before (.+)$/, "$1 until $2").replace(/\bbetween (.+?) and (.+)$/, "$1 until $2").replace(/&/g, " and ").replace(/(\d)[.-](?=\d)/g, "$1/").replace(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)([a-z]*)\s*['’](\d\d)\b/g, "$1$2 20$3").replace(/['’](?=\d\d\b)/g, "").replace(/['’]/g, "").replace(/[^a-z0-9/]+/g, " ").trim();
     const yr = (y) => (y ? `/${y}` : "");
-    rest = rest.replace(/\b(?:christmas|xmas) eve(?: (20\d\d))?\b/, (_, y) => "12/24" + yr(y)).replace(/\b(?:christmas|xmas)(?: day)?(?: (20\d\d))?\b/, (_, y) => "12/25" + yr(y)).replace(/\b(?:nye|new years eve|new year s eve)(?: (20\d\d))?\b/, (_, y) => "12/31" + yr(y)).replace(/\bnew years?(?: day)?(?: (20\d\d))?\b/, (_, y) => "1/1" + yr(y)).replace(/\bhalloween(?: (20\d\d))?\b/, (_, y) => "10/31" + yr(y)).replace(/\bvalentines?(?: day)?(?: (20\d\d))?\b/, (_, y) => "2/14" + yr(y)).replace(/\b(?:july 4th|fourth of july|independence day)(?: (20\d\d))?\b/, (_, y) => "7/4" + yr(y)).replace(/\bspring break\b/, "march");
+    if (!titleHit) rest = rest.replace(/\b(?:christmas|xmas) eve(?: (20\d\d))?\b/, (_, y) => "12/24" + yr(y)).replace(/\b(?:christmas|xmas)(?: day)?(?: (20\d\d))?\b/, (_, y) => "12/25" + yr(y)).replace(/\b(?:nye|new years eve|new year s eve)(?: (20\d\d))?\b/, (_, y) => "12/31" + yr(y)).replace(/\bnew years?(?: day)?(?: (20\d\d))?\b/, (_, y) => "1/1" + yr(y)).replace(/\bhalloween(?: (20\d\d))?\b/, (_, y) => "10/31" + yr(y)).replace(/\bvalentines?(?: day)?(?: (20\d\d))?\b/, (_, y) => "2/14" + yr(y)).replace(/\b(?:july 4th|fourth of july|independence day)(?: (20\d\d))?\b/, (_, y) => "7/4" + yr(y)).replace(/\bspring break\b/, "march");
     // holidays that move: the nth (or last, n = -1) weekday of a month, this year's or next
     const nth = (mo, wd, n, y0) => { const pick = (y) => { if (n > 0) { const d = new Date(y, mo, 1); d.setDate(1 + ((wd - d.getDay() + 7) % 7) + (n - 1) * 7); return d; } const d = new Date(y, mo + 1, 0); d.setDate(d.getDate() - ((d.getDay() - wd + 7) % 7)); return d; };
       let d = pick(y0 ? +y0 : today.getFullYear()); if (!y0 && dayN(d) < -30) d = pick(today.getFullYear() + 1); return `${mo + 1}/${d.getDate()}/${d.getFullYear()}`; };
-    rest = rest.replace(/\bthanksgiving(?: day)?(?: (20\d\d))?\b/, (_, y) => nth(10, 4, 4, y)).replace(/\bmemorial day(?: (20\d\d))?\b/, (_, y) => nth(4, 1, -1, y)).replace(/\blabou?r day(?: (20\d\d))?\b/, (_, y) => nth(8, 1, 1, y));
+    if (!titleHit) rest = rest.replace(/\bthanksgiving(?: day)?(?: (20\d\d))?\b/, (_, y) => nth(10, 4, 4, y)).replace(/\bmemorial day(?: (20\d\d))?\b/, (_, y) => nth(4, 1, -1, y)).replace(/\blabou?r day(?: (20\d\d))?\b/, (_, y) => nth(8, 1, 1, y));
     let when = "", badDate = "", badPast = false, cap = null, clash = "";
     { const pm = /\b(?:under|below|less than|max)\s*\$?\s*(\d+)\s*(?:dollars|bucks)?\b|\b(cheap(?:est)?|budget)\b|\$\s*(\d+)\b|\b(\d+)\s*(?:dollars|bucks)\b/.exec(String(q).toLowerCase()); if (pm && (pm[2] || pm[3] || pm[4] || /\$|dollars|bucks/.test(pm[0]) || !["18", "21"].includes(pm[1]))) { cap = pm[2] ? 25 : +(pm[1] || pm[3] || pm[4]); rest = rest.replace(/\b(?:under|below|less than|max) (\d+)(?: dollars| bucks)?\b|\bcheap(?:est)?\b|\bbudget\b|\b(\d+) (?:dollars|bucks)\b/, " ").trim(); if (pm[3]) rest = rest.replace(new RegExp(`\\b${pm[3]}\\b`), " ").trim(); } }
     // D18-07: past words, and spans around a date ("after christmas", "before jan 10", "dec 10 until dec 20")
-    if (/\b(yesterday|last (?:night|weekend|week|month|friday|saturday|sunday))\b/.test(rest)) { badDate = "That's already passed"; badPast = true; rest = rest.replace(/\b(yesterday|last (?:night|weekend|week|month|friday|saturday|sunday))\b/, " ").trim(); }
+    if (!titleHit && /\b(yesterday|last (?:night|weekend|week|month|friday|saturday|sunday))\b/.test(rest)) { badDate = "That's already passed"; badPast = true; rest = rest.replace(/\b(yesterday|last (?:night|weekend|week|month|friday|saturday|sunday))\b/, " ").trim(); }
     const findDate = (txt) => { for (const [re, fn] of TIME_WORDS) { const m = txt.match(re); if (!m) continue; const r = fn(m); if (r) return [r, m[0]]; } return null; };
     const bare = (l) => String(l || "").replace(/^(on|in) /, "");
     const nextWd = (txt) => { const m = /\b(sun|mon|tue|wed|thu|fri|sat)(?:s|day|days|nesday|sday|rsday|urday)?\b/.exec(txt); if (!m) return null; const n = (["sun", "mon", "tue", "wed", "thu", "fri", "sat"].indexOf(m[1]) - today.getDay() + 7) % 7, d = new Date(today); d.setDate(d.getDate() + n); return [labelled([n, n], fmt(localISO(d), { weekday: "short", month: "short", day: "numeric" })), m[0]]; };
     { const sp = /^(.*?)\b(after|before|until|till|til|through|thru|up to|by) (.+)$/.exec(rest);
-      if (sp && !badDate) { const a = sp[1].trim() ? findDate(sp[1]) : null; let b = findDate(sp[3]); if (!b || b[0].days) b = nextWd(sp[3]) || b;
+      if (sp && !badDate && !titleHit) { const a = sp[1].trim() ? findDate(sp[1]) : null; let b = findDate(sp[3]); if (!b || b[0].days) b = nextWd(sp[3]) || b;
         if (b && !b[0].bad && !b[0].days && (!a || (!a[0].bad && !a[0].days))) {
-          const w = sp[2], lo = a ? Math.max(0, a[0][0]) : w === "after" ? b[0][1] + 1 : 0, hi = w === "after" ? 730 : w === "before" ? b[0][0] - 1 : b[0][1];
+          const w = sp[2]; let lo = a ? Math.max(0, a[0][0]) : w === "after" ? b[0][1] + 1 : 0, hi = w === "after" ? 730 : w === "before" ? b[0][0] - 1 : b[0][1], swapped = false;
+          if (a && hi < lo && a[0][1] >= Math.max(0, b[0][0])) { lo = Math.max(0, b[0][0]); hi = a[0][1]; swapped = true; }
           const wl = w === "after" || w === "before" ? w : "until";
-          if (hi < 0 || hi < lo) { badDate = `Nothing can be ${wl} ${bare(b[0].label)}`; badPast = hi < 0; }
-          else { range = labelled([lo, hi], a ? `from ${bare(a[0].label)} to ${bare(b[0].label)}` : `${wl} ${bare(b[0].label)}`); when = (a ? a[1] + " " : "") + `${w} ${b[1]}`; }
+          if (hi < 0 || hi < lo) { badDate = hi < 0 ? "That's already passed" : `Nothing can be ${wl} ${bare(b[0].label)}`; badPast = hi < 0; }
+          else { range = labelled([lo, hi], a ? (swapped ? `from ${bare(b[0].label)} to ${bare(a[0].label)}` : `from ${bare(a[0].label)} to ${bare(b[0].label)}`) : `${wl} ${bare(b[0].label)}`); when = (a ? a[1] + " " : "") + `${w} ${b[1]}`; }
           rest = (a ? sp[1].replace(a[1], " ") : sp[1]) + " " + sp[3].replace(b[1], " "); rest = rest.replace(/\s+/g, " ").trim(); } } }
-    if (!range && !badDate) for (const [re, fn] of TIME_WORDS) { const m = rest.match(re); if (m) { range = fn(m); if (range && range.bad) { badDate = range.bad; badPast = !!range.past; range = null; rest = rest.replace(re, " ").trim(); break; } if (!range) continue; when = m[0]; rest = rest.replace(re, " ").trim(); break; } }
+    if (!range && !badDate && !titleHit) for (const [re, fn] of TIME_WORDS) { const m = rest.match(re); if (m) { range = fn(m); if (range && range.bad) { badDate = range.bad; badPast = !!range.past; range = null; rest = rest.replace(re, " ").trim(); break; } if (!range) continue; when = m[0]; rest = rest.replace(re, " ").trim(); break; } }
     if (range && range.days) for (const [re, fn] of TIME_WORDS) { const m = rest.match(re); if (!m) continue; const r2 = fn(m); if (!r2 || r2.bad || r2.days) break;
       range = Object.assign([Math.max(range[0], r2[0]), Math.min(range[1], r2[1])], { days: range.days, label: `${range.kind} ${r2.label}` }); when += ` ${m[0]}`; rest = rest.replace(re, " ").trim(); break; }
     if (range && range[0] === range[1] && !range.days) { const wm = /\b(sun|mon|tue|wed|thu|fri|sat)(?:day|s|nes|nesday|rs|rsday|ur|urday)?\b/.exec(rest); if (wm) { const dd = new Date(today); dd.setDate(dd.getDate() + range[0]); const iso = localISO(dd); if (["sun", "mon", "tue", "wed", "thu", "fri", "sat"][dd.getDay()] !== wm[1]) clash = `${fmt(iso, { month: "short", day: "numeric" })} is a ${fmt(iso, { weekday: "long" })}`; } }
@@ -916,7 +947,7 @@
     // with a time word, only shows answer the question ("house this weekend")
     if (range) return { events, artists: [], genres: [], venues: [], terms, when, range, cap, clash };
     if (cap !== null) return { events, artists: [], genres: [], venues: [], help: [], terms, when, range, cap };
-    const help = HELP.map(([id, t, k]) => ({ id, t, _score: scoreOf(terms, [[t, 5], [k, 3]], t) })).filter((h) => h._score > 0).sort((a, b) => b._score - a._score);
+    const help = terms.some((w) => /^(sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat)$/.test(w)) ? [] : HELP.map(([id, t, k]) => ({ id, t, _score: scoreOf(terms, [[t, 5], [k, 3]], t) })).filter((h) => h._score > 0).sort((a, b) => b._score - a._score);
     return { events, artists, genres, venues, help, terms, when, range, badDate, badPast, folded };
   }
   // nothing on a date: which date, and the next show after it that matches the rest of the words
@@ -934,10 +965,10 @@
   // the name someone probably meant: artists, their old names and styles, genres, venues
   function suggest(term) {
     const t = String(term).toLowerCase().replace(/\s+/g, ""); if (t.length < 3) return null;
-    const names = [...new Set([...D.artists.map((a) => a.name), ...D.artists.flatMap((a) => a.aka || []), ...D.artists.map((a) => a.tag), ...D.genres.map((g) => g.name), ...D.genres.flatMap((g) => g.name.split(/[^A-Za-z]+/).filter((p) => p.length > 3)), ...Object.values(D.venues).map((v) => v.name), ...MONTHS.map((m) => m[0].toUpperCase() + m.slice(1))])];
+    const names = [...new Set([...D.artists.map((a) => a.name), ...D.artists.flatMap((a) => a.aka || []), ...D.artists.map((a) => a.tag), ...D.genres.map((g) => g.name), ...D.genres.flatMap((g) => g.name.split(/[^A-Za-z]+/).filter((p) => p.length > 3)), ...Object.values(D.venues).map((v) => v.name), ...Object.values(D.venues).map((v) => v.name.split(" ")[0]).filter((w) => w.length > 3), "Winter", "Spring", "Summer", "Fall", ...MONTHS.map((m) => m[0].toUpperCase() + m.slice(1))])];
     let best = null, score = Infinity;
     names.forEach((n) => { const sc = lev(t, n.toLowerCase().replace(/\s+/g, "")); if (sc < score) { score = sc; best = n; } });
-    if (best && !D.genres.some((g) => g.name === best)) { const full = D.genres.find((g) => g.name.split(/[^A-Za-z]+/).includes(best)); if (full) best = full.name; }
+    if (best && best !== "Techno" && !D.genres.some((g) => g.name === best)) { const full = D.genres.find((g) => g.name.split(/[^A-Za-z]+/).includes(best)); if (full) best = full.name; }
     return score <= Math.max(2, Math.floor(t.length / 3)) ? best : null;
   }
   // a genre from a word that isn't quite one: a style ("dub" is Dub House, so House), or a typo ("melodik")
@@ -978,7 +1009,7 @@
       if (!q) return close();
       const r = searchAll(q);
       const rows = [
-        ...r.artists.slice(0, 4).map((a) => { const was = (a.aka || []).find((n) => norm(n).replace(/ /g, "") === norm(q).replace(/ /g, "")); return { href: `event.html?id=${a.id}`, img: a.img, t: a.name, s: was ? `Artist · formerly ${was}` : `Artist · ${a.tag}` }; }),
+        ...r.artists.slice(0, r.events.length >= 2 ? 2 : 4).map((a) => { const was = (a.aka || []).find((n) => norm(n).replace(/ /g, "") === norm(q).replace(/ /g, "")); return { href: `event.html?id=${a.id}`, img: a.img, t: a.name, s: was ? `Artist · formerly ${was}` : `Artist · ${a.tag}` }; }),
         ...r.genres.slice(0, 2).map((g) => ({ href: `genre.html?g=${g.id}`, img: g.thumb, t: g.name, s: r.folded && genreId(r.folded) === g.id ? `Genre · ${r.folded[0].toUpperCase() + r.folded.slice(1)} nights are listed here` : "Genre" })),
         ...r.events.filter((e) => !r.artists.slice(0, 4).some((a) => a.id === e.id)).slice(0, r.when || !r.artists.length ? 4 : 2).map((e) => ({ href: `event.html?id=${e.id}`, img: e.img, t: e.title, s: `${fmt(e.date, { weekday: "short", month: "short", day: "numeric" })} · ${venueName(e.venue)}` })),
         ...r.venues.slice(0, 2).map((v) => ({ href: `search.html?venue=${v.id}`, img: null, ico: I.venue, t: v.name, s: `Venue · ${v.area}` })),
@@ -1000,7 +1031,7 @@
         const nx = r.badPast && upcomingEvents()[0];
         rows.push(nx ? { href: `event.html?id=${nx.id}`, img: nx.img, t: r.badDate, s: `Next: ${nx.artist ? AR[nx.artist].name : nx.title}, ${fmt(nx.date, { month: "short", day: "numeric" })}` } : { href: "schedule.html", img: null, ico: I.cal, t: r.badDate, s: "See the schedule" });
       }
-      if (!rows.length && r.terms.length > 1) { const parts = norm(q).split(" ").filter((w) => w && !["and", "the", "of", "a", "at", "on", "in"].includes(w)).map((w) => [w, searchAll(w).events.length]);
+      if (!rows.length && r.terms.length > 1) { const parts = norm(q).split(" ").filter((w) => w && !["and", "the", "of", "a", "at", "on", "in"].includes(w) && !searchAll(w).all).map((w) => [w, searchAll(w).events.length]);
         if (parts.length > 1 && parts.every(([, n]) => n)) parts.forEach(([w, n]) => rows.push({ href: `search.html?q=${encodeURIComponent(w)}`, img: null, ico: I.search, t: w[0].toUpperCase() + w.slice(1), s: `No show has every word · ${n} show${n === 1 ? "" : "s"}` })); }
       if (!rows.length) { const sg = suggest(q), g = sg && D.genres.find((x) => x.name === sg || (sg !== "Techno" && x.name.split(/[^A-Za-z]+/).includes(sg)));
         if (g) rows.push({ href: `genre.html?g=${g.id}`, img: g.thumb, t: g.name, s: "Genre · did you mean this?" });
@@ -1084,7 +1115,7 @@
       save();
       $$(`[data-follow="${id}"]`).forEach((b) => b.setAttribute("aria-pressed", on));
       const refollow = () => { state.follows = [...(state.follows || []).filter((x) => x !== id), id]; save(); $$(`[data-follow="${id}"]`).forEach((b) => b.setAttribute("aria-pressed", "true")); document.dispatchEvent(new CustomEvent("ht:follow", { detail: { id, on: true } })); setTimeout(() => toast(`Following ${AR[id].name} again`), 50); return document.contains(fb) ? fb : $(`[data-follow="${id}"]`); };
-      toast(on ? `Following ${AR[id].name}` : `Unfollowed ${AR[id].name}`, on ? null : { label: "Undo", onClick: refollow });
+      toast(on ? `Following ${AR[id].name}: their next shows are in Account` : `Unfollowed ${AR[id].name}`, on ? { href: "account.html#following", label: "View" } : { label: "Undo", onClick: refollow });
       document.dispatchEvent(new CustomEvent("ht:follow", { detail: { id, on } }));
       return;
     }
@@ -1106,7 +1137,7 @@
   document.addEventListener("ht:change", updateBadges);
   window.addEventListener("storage", (e) => {
     if (e.key !== KEY) return;
-    try { const next = tidy(e.newValue === null ? {} : fromRaw(e.newValue)); Object.keys(state).forEach((k) => delete state[k]); Object.assign(state, next); } catch (_) { /* keep what we have */ }
+    try { const next = tidy(e.newValue === null ? fresh() : fromRaw(e.newValue)); Object.keys(state).forEach((k) => delete state[k]); Object.assign(state, next); } catch (_) { /* keep what we have */ }
     updateBadges();
     $$("[data-wish]").forEach((b) => b.setAttribute("aria-pressed", wish.has(b.dataset.wish)));
     $$("[data-follow]").forEach((b) => b.setAttribute("aria-pressed", isFollowing(b.dataset.follow)));

@@ -102,7 +102,7 @@ HT.page((main) => {
   function placeLinks() {
     const nav = main.querySelector(".acc-nav"), links = main.querySelector(".acc-links");
     nav.setAttribute("aria-orientation", stacked.matches ? "horizontal" : "vertical");
-    pane.after(links);
+    if (stacked.matches) pane.after(links); else pane.before(links);
   }
   stacked.addEventListener("change", placeLinks);
   let pdraft = {}, erasing = false, inside = false;
@@ -150,7 +150,10 @@ HT.page((main) => {
       HT.save();
       main.querySelector("#un").textContent = name; main.querySelector("#ue").innerHTML = mail(email); main.querySelector("#ue").title = email; main.querySelector("#av").textContent = initials();
       pdraft = {}; keepDraft(); showDirty();
-      HT.toast("Profile saved", { label: "Undo", onClick: () => { HT.state().profile = prevP; HT.save(); if (cur === "profile") draw(); setTimeout(() => HT.toast("Your details are back as they were"), 50); return pane.querySelector("#f-name"); } });
+      const savedP = { ...s.profile };
+      HT.toast("Profile saved", { label: "Undo", onClick: () => { const p = HT.state().profile, ks = Object.keys(savedP).filter((k) => savedP[k] !== prevP[k]);
+        if (ks.some((k) => p[k] !== savedP[k])) { setTimeout(() => HT.toast("Not undone: your details changed in another tab"), 50); return pane.querySelector("#f-name"); }
+        ks.forEach((k) => (p[k] = prevP[k])); HT.save(); if (cur === "profile") draw(); setTimeout(() => HT.toast("Your details are back as they were"), 50); return pane.querySelector("#f-name"); } });
     });
   }
 
@@ -180,7 +183,7 @@ HT.page((main) => {
         const fileT = held(clean.orders), nowT = held(HT.state().orders), fileS = clean.wishlist.length, nowS = (HT.state().wishlist || []).filter((id) => HT.EV[id]).length;
         const from = /^\d{4}-\d\d-\d\d/.test(data.exported || "") ? HT.fmt(data.exported.slice(0, 10), { month: "long", day: "numeric", year: "numeric" }) : "";
         { const pick = (x) => JSON.stringify([x.orders, x.cart, x.wishlist, x.follows, x.profile, x.prefs]); if (pick(clean) === pick(HT.tidy(JSON.parse(JSON.stringify(HT.state()))))) { HT.toast("This file matches what's here, so nothing would change"); return; } }
-        const body = `${from ? `From ${from}. ` : ""}Tickets: ${nowT} now, ${fileT} after. Saved shows: ${nowS} now, ${fileS} after.${dropped ? ` ${plural(dropped, "order")} for shows no longer listed ${dropped === 1 ? "is" : "are"} left out.` : ""}${unread ? ` ${plural(unread, "order")} we couldn't read ${unread === 1 ? "is" : "are"} left out.` : ""}`;
+        const body = [from && `From ${from}.`, nowT !== fileT && `Tickets: ${nowT} now, ${fileT} after.`, nowS !== fileS && `Saved shows: ${nowS} now, ${fileS} after.`, dropped && `${plural(dropped, "order")} for shows no longer listed left out.`, unread && `${plural(unread, "order")} we couldn't read left out.`].filter(Boolean).join("\n");
         const cur = HT.state(), fp = clean.profile || {}, cp = cur.profile || {};
         const pastNow = HT.state().orders.filter((o) => o.status !== "upcoming").length, pastFile = clean.orders.filter((o) => o.status !== "upcoming").length;
         const fNow = (HT.state().follows || []).length, fFile = clean.follows.length;
@@ -190,7 +193,7 @@ HT.page((main) => {
         const lose = (also.length ? ` Also gone: ${also.join(", ")}.` : "") + (!cartNow && cartFile ? ` Your cart gets the file's ${plural(cartFile, "ticket")}.` : "");
         const nm = fp.name && fp.name !== cp.name, em = fp.email && fp.email !== cp.email;
         const who = nm && em ? ` Your name and email become ${fp.name}, ${fp.email}.` : nm ? ` Your name becomes ${fp.name}.` : em ? ` Your email becomes ${fp.email}.` : "";
-        HT.confirmDialog({ title: "Restore from this file?", body: body + lose + nl + who + " You can undo this for a few seconds after.", ok: "Restore", danger: true }).then((yes) => {
+        HT.confirmDialog({ title: "Restore from this file?", body: [body, lose, nl, who, "You can undo this for a few seconds after."].map((x) => x.trim()).filter(Boolean).join("\n"), ok: "Restore", danger: true }).then((yes) => {
           if (!yes) return;
           try { sessionStorage.setItem("ht:pre-restore", localStorage.getItem("houston-techno:v1") || ""); localStorage.setItem("houston-techno:v1", JSON.stringify(clean)); sessionStorage.setItem("ht:restored", "1"); sessionStorage.removeItem("ht:profile-draft"); } catch (err) { HT.toast("This browser blocked saving, so nothing changed"); return; }
           location.reload();
@@ -247,7 +250,9 @@ HT.page((main) => {
   });
   try { if (sessionStorage.getItem("ht:restored")) { sessionStorage.removeItem("ht:restored"); setTimeout(() => { let pre = null; try { pre = sessionStorage.getItem("ht:pre-restore"); sessionStorage.removeItem("ht:pre-restore"); } catch (err) { /* storage blocked */ }
       const restoredAs = (() => { try { return localStorage.getItem("houston-techno:v1"); } catch (err) { return null; } })();
-      HT.toast("Restored from your file", pre ? { label: "Undo", onClick: () => { try { if (localStorage.getItem("houston-techno:v1") !== restoredAs) { HT.toast("Not undone: another tab changed your data since the restore"); return; } localStorage.setItem("houston-techno:v1", pre); sessionStorage.setItem("ht:unrestored", "1"); } catch (err) { /* storage blocked */ } location.reload(); } } : null); pane.focus({ preventScroll: true }); }, 300); }
+      HT.toast("Restored from your file", pre ? { label: "Undo", onClick: () => { const pick = (raw) => { try { const x = JSON.parse(raw || "{}"); return JSON.stringify([x.orders, x.cart, x.wishlist, x.follows, x.profile, x.prefs]); } catch (err) { return raw; } };
+        const back = () => { try { localStorage.setItem("houston-techno:v1", pre); sessionStorage.setItem("ht:unrestored", "1"); } catch (err) { /* storage blocked */ } location.reload(); };
+        try { if (pick(localStorage.getItem("houston-techno:v1")) !== pick(restoredAs)) { setTimeout(() => HT.toast("Not undone: another tab changed your data since the restore", { label: "Undo anyway", onClick: back }), 50); return; } localStorage.setItem("houston-techno:v1", pre); sessionStorage.setItem("ht:unrestored", "1"); } catch (err) { /* storage blocked */ } location.reload(); } } : null); pane.focus({ preventScroll: true }); }, 300); }
   try { if (sessionStorage.getItem("ht:unrestored")) { sessionStorage.removeItem("ht:unrestored"); setTimeout(() => { HT.toast("Restore undone: your data is back as it was"); pane.focus({ preventScroll: true }); }, 300); } } catch (err) { /* storage blocked */ } } catch (err) { /* storage blocked */ }
   document.addEventListener("ht:change", (e) => {
     pane.querySelectorAll("[data-pref]").forEach((sw) => sw.setAttribute("aria-checked", !!s.prefs[sw.dataset.pref]));
@@ -261,7 +266,7 @@ HT.page((main) => {
       if (!isDirty()) pane.querySelector(".acc-remote")?.remove();
       else if (clash && !pane.querySelector(".acc-remote")) pane.querySelector(".acc-save-row")?.insertAdjacentHTML("beforebegin", `<p class="acc-remote" role="status">Your details changed in another tab. <button type="button" class="link-btn" data-theirs>Use theirs</button></p>`); } }
     seenProfile = { ...s.profile };
-    if (cur === "following") recountAll();
+    if (cur === "following" && shown() === lastShown) recountAll();
     if (shown() === lastShown) return;
     if (isDirty() || pane.contains(document.activeElement)) { remoteWaiting = true; return; }
     draw(false, true);

@@ -15,7 +15,7 @@ HT.page((main) => {
       <h1 class="page-title">Search</h1>
       <form class="big-search" role="search" id="sform">
         <span class="sx-ico">${I.search}</span>
-        <input type="search" id="q" placeholder="Artist, venue, genre or a night like “friday”" autocomplete="off" aria-label="Search artists, venues, genres and shows" value="${esc(q)}">
+        <input type="search" id="q" placeholder="Artists, venues, genres, dates" autocomplete="off" aria-label="Search artists, venues, genres and shows" value="${esc(q)}">
         <kbd class="sx-kbd" aria-hidden="true">/</kbd>
         <button type="button" class="clear-btn" aria-label="Clear search">${I.close}</button>
       </form>
@@ -40,7 +40,7 @@ HT.page((main) => {
     const key = (x) => HT.searchTerms(x).join(" "), seen = new Set();
     const list = s.recent.filter((r) => { const k = key(r); if (seen.has(k)) return false; seen.add(k); return true; });
     recentEl.innerHTML = list.length && !q && !venue ? `<div class="recent-head"><span class="label">Recent searches</span><button type="button" data-clear-recent>Clear</button></div>
-      <div class="chip-row">${list.map((r) => `<span class="chip chip-light chip-pair"><button type="button" data-term="${esc(r)}">${I.history}${esc(r)}</button><button type="button" class="rm" data-rm="${esc(r)}" aria-label="Remove ${esc(r)} from recent searches">${I.closeSm}</button></span>`).join("")}</div>` : "";
+      <div class="chip-row">${list.map((r) => `<span class="chip chip-light chip-pair"><button type="button" data-term="${esc(r)}">${I.history}${esc((() => { const k = HT.searchTerms(r).join(" "), g = HT.D.genres.find((x) => HT.searchTerms(x.name).join(" ") === k); return g ? g.name : r; })())}</button><button type="button" class="rm" data-rm="${esc(r)}" aria-label="Remove ${esc(r)} from recent searches">${I.closeSm}</button></span>`).join("")}</div>` : "";
   }
   const suggestion = HT.suggest;
   const say = (text) => { clearTimeout(say.t); say.t = setTimeout(() => { status.textContent = text; }, 500); };
@@ -109,26 +109,26 @@ HT.page((main) => {
     if (!counts.all) { tabsWrap.innerHTML = ""; results.removeAttribute("role"); results.removeAttribute("aria-labelledby"); }
     if (!counts.all && r.when) {
       const a = HT.dateAnswer(r), later = a.next;
-      results.innerHTML = `<div class="empty">${I.search}<h2>${esc(a.title)}</h2>
+      results.innerHTML = `<div class="empty"><h2>${esc(a.title)}</h2>
         <p>${later ? `The next ${a.none ? "show" : "one"} ${a.none ? `from ${HT.fmt(a.from, { month: "short", day: "numeric" })}` : "after that"} is <a class="sx-sug" href="event.html?id=${later.id}">${esc(later.title)}</a>, ${(HT.relDay(later.date) || "").toLowerCase() || HT.fmt(later.date, { weekday: "short", month: "short", day: "numeric" })}.` : "Nothing is announced after that date yet."}</p>
         <a class="btn btn-primary" href="events.html#upcoming">See every show</a></div>`;
       return;
     }
     if (!counts.all && r.badDate) {
       const nx = upcomingEvents()[0];
-      results.innerHTML = `<div class="empty">${I.search}<h2>${esc(r.badDate)}</h2><p>${r.badPast && nx ? `The next show is <a class="sx-sug" href="event.html?id=${nx.id}">${esc(nx.title)}</a>, ${HT.fmt(nx.date, { weekday: "short", month: "short", day: "numeric" })}.` : `Try another day, or see the month on the <a class="sx-sug" href="schedule.html">schedule</a>.`}</p></div>`;
+      results.innerHTML = `<div class="empty"><h2>${esc(r.badDate)}</h2><p>${r.badPast && nx ? `The next show is <a class="sx-sug" href="event.html?id=${nx.id}">${esc(nx.title)}</a>, ${HT.fmt(nx.date, { weekday: "short", month: "short", day: "numeric" })}.` : `Try another day, or see the month on the <a class="sx-sug" href="schedule.html">schedule</a>.`}</p></div>`;
       return;
     }
     if (!counts.all && HT.searchTerms(term).length > 1) {
-      const parts = HT.norm(term).split(" ").filter(Boolean).filter((w) => !["and", "the", "of", "a", "at", "on", "in"].includes(w)).map((w) => [w, HT.searchAll(w).events.length]);
+      const parts = HT.norm(term).split(" ").filter(Boolean).filter((w) => !["and", "the", "of", "a", "at", "on", "in"].includes(w) && !HT.searchAll(w).all).map((w) => [w, HT.searchAll(w).events.length]);
       if (parts.length > 1 && parts.every(([, n]) => n)) {
-        results.innerHTML = `<div class="empty">${I.search}<h2>No show is all of “${esc(term)}”</h2><p>Each word finds shows on its own:</p><div class="chip-row chip-row-center">${parts.map(([w, n]) => `<a class="chip chip-light" href="search.html?q=${encodeURIComponent(w)}">${esc(w[0].toUpperCase() + w.slice(1))} · ${n}</a>`).join("")}</div></div>`;
+        results.innerHTML = `<div class="empty"><h2>No show is all of “${esc(term)}”</h2><p>Each word finds shows on its own:</p><div class="chip-row chip-row-center">${parts.map(([w, n]) => `<a class="chip chip-light" href="search.html?q=${encodeURIComponent(w)}">${esc(w[0].toUpperCase() + w.slice(1))} · ${n}</a>`).join("")}</div></div>`;
         return;
       }
     }
     if (!counts.all) {
       const sug = suggestion(term);
-      results.innerHTML = `<div class="empty">${I.search}<h2>No results for “${esc(term)}”</h2>
+      results.innerHTML = `<div class="empty"><h2>No results for “${esc(term)}”</h2>
         <p>${sug ? `Did you mean <button class="sx-sug" type="button" data-term="${esc(sug)}">${esc(sug)}</button>?` : (HT.searchTerms(term).every((w) => ["and", "the", "of", "a", "at"].includes(w)) ? "Try a name, a genre, a venue or a day like “saturday" : "Check the spelling, or try a genre, a venue, an artist or a day like “saturday")+"”."}</p>
         <div class="chip-row chip-row-center">${D.genres.map((g) => `<a class="chip chip-light" href="genre.html?g=${g.id}">${g.name}</a>`).join("")}</div></div>`;
       return;
@@ -149,7 +149,7 @@ HT.page((main) => {
     if (tab === "all") groups.sort((a, b) => exact(b[1]) - exact(a[1]));
     const was = r.artists.find((a) => (a.aka || []).some((n) => HT.searchTerms(n).join(" ") === HT.searchTerms(term).join(" ")));
     const fg = !was && r.folded && HT.genreId(r.folded);
-    results.innerHTML = (r.union ? `<p class="sx-renamed" role="status">Shows for ${r.union.map((p) => `“${esc(p)}”`).join(" or ")}.</p>` : "") + (r.all ? `<p class="sx-renamed" role="status">Those words don't narrow it down, so here's every upcoming show.</p>` : r.cap != null ? `<p class="sx-renamed" role="status">Shows at $${r.cap} or less${r.range ? ` ${esc(r.range.label)}` : ""}, cheapest first.</p>` : "") + (r.clash ? `<p class="sx-renamed" role="status">${esc(r.clash)}, so here's that day.</p>` : r.range && r.cap == null && r.events.length ? `<p class="sx-renamed" role="status">Shows ${esc(r.range.label)}.</p>` : "") + (was ? `<p class="sx-renamed" role="status">${esc(was.aka[0])} is now <a href="event.html?id=${was.slug}">${esc(was.name)}</a>.</p>` : fg ? `<p class="sx-renamed" role="status">${r.events.some((e) => e.genre === fg) || !r.terms.length ? "" : `These match “${esc(r.terms.join(" "))}”. `}${r.folded[0].toUpperCase() + r.folded.slice(1)} nights are listed under <a href="genre.html?g=${fg}">${HT.GE[fg].name}</a>.</p>` : "") + groups.filter(([k, arr]) => show(k) && arr.length).map(([k, , html]) => `<div class="result-group"><h2 class="sx-h">${TABS.find(([x]) => x === k)[1]}</h2>${html()}</div>`).join("");
+    results.innerHTML = (r.ageNote ? `<p class="sx-renamed" role="status">${esc(r.ageNote)}.</p>` : r.union ? `<p class="sx-renamed" role="status">Shows for ${r.union.map((p) => `“${esc(p)}”`).join(" or ")}${r.unionWhen ? `, ${esc(r.unionWhen)}` : ""}.</p>` : "") + (r.excluded ? `<p class="sx-renamed" role="status">Leaving out ${r.excluded.map((w) => `“${esc(w)}”`).join(" and ")}.</p>` : "") + (r.all ? `<p class="sx-renamed" role="status">Those words don't narrow it down, so here's every upcoming show.</p>` : r.cap != null ? `<p class="sx-renamed" role="status">Shows at $${r.cap} or less${r.range ? ` ${esc(r.range.label)}` : ""}, cheapest first.</p>` : "") + (r.clash ? `<p class="sx-renamed" role="status">${esc(r.clash)}, so here's that day.</p>` : r.range && r.cap == null && r.events.length ? `<p class="sx-renamed" role="status">Shows ${esc(r.range.label)}.</p>` : "") + (was ? `<p class="sx-renamed" role="status">${esc(was.aka[0])} is now <a href="event.html?id=${was.slug}">${esc(was.name)}</a>.</p>` : fg ? `<p class="sx-renamed" role="status">${r.events.some((e) => e.genre === fg) || !r.terms.length ? "" : `These match “${esc(r.terms.join(" "))}”. `}${r.folded[0].toUpperCase() + r.folded.slice(1)} nights are listed under <a href="genre.html?g=${fg}">${HT.GE[fg].name}</a>.</p>` : "") + groups.filter(([k, arr]) => show(k) && arr.length).map(([k, , html]) => `<div class="result-group"><h2 class="sx-h">${TABS.find(([x]) => x === k)[1]}</h2>${html()}</div>`).join("");
     results.querySelectorAll(".event-card .card-link, .artist-card .card-link").forEach((a) => (a.innerHTML = highlight(a.textContent, term)));
   }
 

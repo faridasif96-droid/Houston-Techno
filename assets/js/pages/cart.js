@@ -34,6 +34,10 @@ HT.page((main) => {
   const express = buyId ? [{ eventId: buyId, tier: (params.get("tier") || "").toLowerCase() === "vip" ? "vip" : "ga", qty: Math.max(1, Math.min(room, Math.floor(+params.get("qty")) || 1)) }] : null;
   if (express) history.replaceState(history.state, "", `cart.html?buy=${linkId}&tier=${express[0].tier}&qty=${express[0].qty}`);
   let step = express || params.get("step") === "pay" ? "pay" : "cart";
+  const live = document.getElementById("cart-live") || Object.assign(document.body.appendChild(document.createElement("div")), { id: "cart-live", className: "sr-only" });
+  live.setAttribute("aria-live", "polite"); live.setAttribute("role", "status");
+  const say = (t) => { live.textContent = ""; setTimeout(() => (live.textContent = t), 30); };
+  const sayLine = (it) => { if (!it) return; const e = EV[it.eventId]; say(`${it.qty} ${e.price === 0 ? `spot${it.qty === 1 ? "" : "s"}` : `${HT.tierShort(e, it.tier)} ticket${it.qty === 1 ? "" : "s"}`} for ${e.title}${e.price ? `, ${money(tierPrice(e, it.tier) * it.qty)}` : ""}`); };
   const setURL = (push) => { if (express) return; const url = step === "pay" ? "?step=pay" : location.pathname; if (push && step === "pay") history.pushState({ step }, "", url); else history.replaceState({ step }, "", url); };
   window.addEventListener("popstate", () => { if (express) return; const want = new URLSearchParams(location.search).get("step") === "pay" ? "pay" : "cart"; if (want === step) return; step = want; draw(); (main.querySelector(step === "pay" ? "#pay" : "#go-pay") || main.querySelector("h1"))?.focus(); });
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -79,7 +83,7 @@ HT.page((main) => {
             <a class="thumb" href="event.html?id=${e.id}" tabindex="-1" aria-hidden="true"><img src="${e.img}" alt=""></a>
             <div><h3><a href="event.html?id=${e.id}"${cont ? ' tabindex="-1"' : ""}>${esc(e.title)}</a></h3><div class="sub"><span class="nowrap">${day(e.date)} · ${HT.time(e.start)}</span><span class="cart-venue"><span class="sep" aria-hidden="true"> · </span><span class="nowrap">${esc(venueName(e.venue))}</span></span></div><span class="tier-tag">${tag(e, i.tier)}</span>${express && e.price ? ` <button type="button" class="link-btn tier-switch" data-xt="${i.tier === "vip" ? "ga" : "vip"}">Switch to ${i.tier === "vip" ? "general admission" : "VIP"}</button>` : ""}${editable && lines.find((x) => x.eventId === e.id) === i ? (() => { const hd = HT.orders.heldFor(e.id), fit = Math.max(0, 10 - hd), two = lines.filter((x) => x.eventId === e.id).length > 1;
               const inC = HT.cart.held(e.id);
-              if (hd + inC > 10) return `<p class="line-err" id="over-${i.idx}" data-live>${!fit ? "You already hold 10 for this show." : hd ? `You hold ${hd}, so ${fit} more ${fit === 1 ? "fits" : "fit"}; this cart has ${inC}${two ? " across both lines" : ""}.` : `10 is the most per show; this cart has ${inC}${two ? " across both lines" : ""}.`} <button type="button" class="link-btn" data-fit="${e.id}">${fit ? `Lower to ${fit}` : "Remove"}</button></p>`;
+              if (hd + inC > 10) return `<p class="line-err" id="over-${i.idx}" data-live>${!fit ? "You already hold 10 for this show." : hd ? `You hold ${hd}, so ${fit} more ${fit === 1 ? "fits" : "fit"}; this cart has ${inC}${two ? " across both lines" : ""}.` : `10 is the most per show; this cart has ${inC}${two ? " across both lines" : ""}.`} <button type="button" class="link-btn" data-fit="${e.id}">${fit ? (two ? `Lower this show to ${fit}` : `Lower to ${fit}`) : "Remove"}</button></p>`;
               return !HT.cart.room(e.id) ? `<span class="cap-note">${hd ? `You hold ${hd}. ` : ""}10 is the most per show</span>` : ""; })() : ""}</div>
             ${editable ? `<div class="qty"><button type="button" class="minus" data-q="-1" aria-label="One fewer ${e.price === 0 ? "spot" : `${HT.tierShort(e, i.tier)} ticket`} for ${esc(e.title)}" ${i.qty <= 1 ? "disabled" : ""}>−</button><output aria-live="polite">${i.qty}</output><button type="button" class="plus" data-q="1" aria-label="One more ${e.price === 0 ? "spot" : `${HT.tierShort(e, i.tier)} ticket`} for ${esc(e.title)}" ${!HT.cart.room(e.id) ? "disabled" : ""}>+</button></div>` : expressQty ? `<div class="qty"><button type="button" class="minus" data-xq="-1" aria-label="One fewer ${HT.tierShort(e, i.tier)} ticket for ${esc(e.title)}" ${i.qty <= 1 ? "disabled" : ""}>−</button><output aria-live="polite">${i.qty}</output><button type="button" class="plus" data-xq="1" aria-label="One more ${HT.tierShort(e, i.tier)} ticket for ${esc(e.title)}" ${i.qty >= room ? "disabled" : ""}>+</button></div>` : `<div class="qty-ro">× ${i.qty}</div>`}
             <div class="line">${e.price === 0 ? "Free" : money(tierPrice(e, i.tier) * i.qty)}</div>
@@ -164,7 +168,8 @@ HT.page((main) => {
       focusShow();
       HT.toast(`${EV[id].title}: ${changes.join(", ")}`, { label: "Undo", onClick: () => { const cur = HT.state().cart;
         was.forEach((w, k) => { if (w.eventId !== id) return; const x = cur.find((y) => y.eventId === id && y.tier === w.tier); if (x) x.qty = Math.max(x.qty, w.qty); else cur.splice(Math.min(k, cur.length), 0, { ...w }); });
-        HT.save(); draw(); HT.updateBadges(); return focusShow(); } });
+        HT.save(); draw(); HT.updateBadges();
+        setTimeout(() => HT.toast(`${EV[id].title}: back to ${HT.state().cart.filter((y) => y.eventId === id).map((y) => `${HT.tierShort(EV[id], y.tier)} ${y.qty}`).join(", ")}`), 50); return focusShow(); } });
       return;
     }
     if (ev.target.closest("[data-go-pay]") && main.querySelector(".line-err[data-live]")) {
@@ -181,7 +186,7 @@ HT.page((main) => {
     if (xt && express) {
       express[0].tier = xt.dataset.xt === "vip" ? "vip" : "ga";
       history.replaceState(history.state, "", `cart.html?buy=${linkId}&tier=${express[0].tier}&qty=${express[0].qty}`);
-      draw(); main.querySelector("[data-xt]")?.focus();
+      draw(); sayLine(express[0]); main.querySelector("[data-xt]")?.focus();
       HT.toast(`Switched to ${express[0].tier === "vip" ? "VIP" : "general admission"}`);
       return;
     }
@@ -198,7 +203,7 @@ HT.page((main) => {
     const q = ev.target.closest("[data-q]");
     if (q && row) {
       const idx = +row.dataset.idx, it = HT.state().cart[idx];
-      HT.cart.set(idx, it.qty + +q.dataset.q); draw();
+      HT.cart.set(idx, it.qty + +q.dataset.q); draw(); sayLine(HT.state().cart[idx]);
       const again = main.querySelector(`.cart-item[data-idx="${idx}"] [data-q="${q.dataset.q}"]`);
       const other = main.querySelector(`.cart-item[data-idx="${idx}"] [data-q="${-q.dataset.q}"]`);
       (again && !again.disabled ? again : other && !other.disabled ? other : main).focus();
@@ -240,8 +245,8 @@ HT.page((main) => {
     const now = snap(), nowCart = JSON.stringify(HT.state().cart);
     if (placing) return;
     if (express && e.detail && e.detail.remote) { const left = Math.max(0, 10 - HT.orders.heldFor(buyId) - HT.cart.held(buyId)); if (left !== room) { const want = express[0].qty, q2 = Math.max(1, Math.min(want, left));
-      note(`Changed in another tab: ${!left ? `you have 10 for ${EV[buyId].title}` : left === 10 ? `you can buy up to 10 for ${EV[buyId].title}` : `you can buy ${left} more for ${EV[buyId].title}`}${left && q2 !== want ? `, so this is now ${q2}` : ""}`); location.replace(`cart.html?buy=${linkId}&tier=${express[0].tier}&qty=${q2}`); } return; }
-    if (!e.detail || !e.detail.remote || express) { seen = now; return; }
+      note(`Changed in another tab: ${!left ? `you have 10 for ${EV[buyId].title}` : left === 10 ? `you can buy up to 10 for ${EV[buyId].title}` : `you can buy ${left} more for ${EV[buyId].title}`}${left && q2 !== want ? `, so this is now ${q2}` : ""}`); location.replace(`cart.html?buy=${linkId}&tier=${express[0].tier}&qty=${q2}`); } else { const fx = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.xq; draw(); if (fx) main.querySelector(`[data-xq="${fx}"]:not(:disabled)`)?.focus({ preventScroll: true }); } return; }
+    if (!e.detail || !e.detail.remote || express) { seen = now; seenCart = nowCart; document.querySelectorAll(".toast[data-kind='cart-remote']").forEach((t) => t.remove()); return; }
     if (now === seen) return; // another tab saved something else: nothing to redraw
     seen = now; const onlyHeld = nowCart === seenCart; seenCart = nowCart;
     // keep what was typed, the error messages and where the keyboard was
@@ -271,4 +276,5 @@ HT.page((main) => {
   draw = () => { drawAll(); watchDock(); };
   draw();
   if (express) { const h = main.querySelector("h1"); h.tabIndex = -1; h.focus({ preventScroll: true }); }
+  else if (step === "pay") main.querySelector("#pay")?.focus({ preventScroll: true });
 });

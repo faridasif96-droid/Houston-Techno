@@ -211,7 +211,7 @@ HT.page((main) => {
     if (st.free) on.push(["free", "Free only"]);
     if (st.saved) on.push(["saved", "Saved"]);
     const onlySaved = st.saved && on.length === 1;
-    return `<div class="empty ev-empty">${onlySaved ? I.heartSm : I.cal}<h3>${onlySaved ? "No saved shows yet" : "No shows match all of these"}</h3>
+    return `<div class="empty ev-empty"><h3>${onlySaved ? "No saved shows yet" : "No shows match all of these"}</h3>
       <p>${onlySaved ? "Tap the heart on any show to keep it here." : "Remove a filter to see more."}</p>
       <div class="ev-empty-chips">${on.map(([k, l]) => `<button class="chip" type="button" data-drop="${k}" aria-label="Remove ${esc(l)}">${esc(l)} ${I.close || "×"}</button>`).join("")}${on.length > 1 ? `<button class="btn btn-ghost" type="button" data-reset>Clear all filters</button>` : ""}</div></div>`;
   }

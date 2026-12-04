@@ -138,6 +138,6 @@ HT.page((main) => {
     HT.save();
     const on = following();
     fb.setAttribute("aria-pressed", on);
-    HT.toast(on ? `Following ${g.name}` : `Unfollowed ${g.name}`, on ? null : { label: "Undo", onClick: () => { s.follows = [...s.follows.filter((x) => x !== g.id), g.id]; HT.save(); fb.setAttribute("aria-pressed", "true"); setTimeout(() => HT.toast(`Following ${g.name} again`), 50); return fb; } });
+    HT.toast(on ? `Following ${g.name}: it's one tap away in Account` : `Unfollowed ${g.name}`, on ? { href: "account.html#following", label: "View" } : { label: "Undo", onClick: () => { s.follows = [...s.follows.filter((x) => x !== g.id), g.id]; HT.save(); fb.setAttribute("aria-pressed", "true"); setTimeout(() => HT.toast(`Following ${g.name} again`), 50); return fb; } });
   });
 });
