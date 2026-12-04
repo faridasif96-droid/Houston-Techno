@@ -2860,10 +2860,51 @@ a.evl-name:hover { color: var(--coral); }
 .detail .info-card > .qty-tier { border-top: 0; padding-top: var(--s-2); }
 @media (max-width: 820px) { .detail .info-card { padding-top: var(--s-4); } }
 /* the night: a compact line, not the whole width */
-.ev-strip { max-width: 760px; }
-.ev-strip .evn-track { height: 10px; margin-top: var(--s-4); }
-.ev-strip .evn-marks { height: 52px; }
-.ev-strip .evn-marks strong { font-size: var(--fs-lg); }
 /* Sounds like: three artists in one row */
 .evl-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 900px) { .evl-list { grid-template-columns: minmax(0, 1fr); } }
+
+/* the title block and, beside the name, the night in small */
+.ev-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3) var(--s-5); flex-wrap: wrap; }
+.ev-head h1 { min-width: 0; flex: 1 1 auto; }
+.ev-mini { margin: 0; flex: 0 1 230px; min-width: 200px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.ev-mini .evn-now-txt { margin: 0; display: flex; align-items: center; gap: 8px; font-family: var(--font-label); font-weight: 700; font-size: var(--fs-sm); letter-spacing: .06em; text-transform: uppercase; color: var(--wc, var(--coral)); white-space: nowrap; }
+.ev-mini .evn-now-txt:empty { display: none; }
+.ev-mini.is-live .evn-now-txt::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: evnLive 1.6s ease-out infinite; }
+@keyframes evnLive { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 60%, transparent); } 100% { box-shadow: 0 0 0 7px transparent; } }
+.ev-mini .evn-track { height: 6px; margin-top: 10px; border-radius: 3px; }
+.ev-mini .evn-seg { border-radius: 3px; }
+.ev-mini .evn-show { background: linear-gradient(90deg, var(--wc, var(--coral)), var(--coral)); }
+.ev-mini .evn-now { top: -4px; bottom: -4px; }
+.ev-mini .evn-now i { width: 8px; height: 8px; top: -3px; left: -3px; }
+.ev-mini .evn-ends { display: flex; justify-content: space-between; gap: var(--s-3); margin: 8px 0 0; font-size: var(--fs-xs); color: var(--text-soft); white-space: nowrap; }
+.ev-mini .evn-ends b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ev-mini .evn-ends span { overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 640px) { .ev-mini { flex-basis: 100%; margin-bottom: 0; } }
+@media (prefers-reduced-motion: reduce) { .ev-mini.is-live .evn-now-txt::before { animation: none; } }
+/* photo and tickets meet in the middle on wide screens */
+@media (min-width: 1121px) {
+  .detail { align-items: center; }
+  .detail .ph-col { position: relative; top: 0; }
+}
+/* About the show: the facts at a glance and, for a rising artist, why now */
+.evf-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 1px; margin: var(--s-5) 0 0; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--line); }
+.evf-facts > div { padding: var(--s-4); background: var(--surface); }
+.evf-facts dt { font-family: var(--font-label); font-weight: 700; font-size: var(--fs-xs); letter-spacing: .1em; text-transform: uppercase; color: var(--text-soft); }
+.evf-facts dd { margin: 6px 0 0; font-family: var(--font-display); font-size: var(--fs-2xl); line-height: 1; color: var(--text); }
+.evf-why { margin-top: var(--s-5); }
+.evf-why .label { display: block; margin: 0 0 var(--s-2); font-size: var(--fs-sm); }
+.evf-why ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s-2); }
+.evf-why li { display: flex; gap: var(--s-3); align-items: baseline; color: var(--text-soft); line-height: 1.5; }
+.evf-k { flex: none; min-width: 64px; font-family: var(--font-label); font-weight: 700; font-size: var(--fs-xs); letter-spacing: .1em; text-transform: uppercase; color: var(--wc, var(--coral)); }
+@media (max-width: 640px) {
+  /* phones: name, then the date, then the night box */
+  .detail > div:last-child { display: flex; flex-direction: column; align-items: flex-start; }
+  .detail > div:last-child > * { order: 3; }
+  .detail > div:last-child > .badge, .ev-head { order: 0; }
+  .ev-head { display: contents; }
+  .detail > div:last-child > .ev-sub { order: 1; }
+  .ev-mini { order: 2; align-self: stretch; margin-top: var(--s-3); flex: none; }
+  .detail > div:last-child > .info-card { align-self: stretch; }
+  .evf-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

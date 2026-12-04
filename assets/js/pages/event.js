@@ -46,7 +46,7 @@ HT.page((main) => {
       <div class="ph-col"><div class="photo"><img src="${e.photo || e.img}" alt="${esc(e.title)}"${a && a.focus ? ` style="object-position:${a.focus}"` : ""}>${HT.heartBtn(e.id, e.title)}</div><canvas class="ph-wave" aria-hidden="true"></canvas></div>
       <div data-reveal>
         <a class="badge badge-solid" href="genre.html?g=${g.id}">${a ? (a.tag === g.name ? g.name : `${esc(a.tag)} · ${g.name}`) : `${g.name} night`}<span class="sr-only">, more shows like this</span></a>
-        <h1>${esc(e.title)}</h1>
+        <div class="ev-head"><h1>${esc(e.title)}</h1>${past || !HT.night ? "" : nightRun()}</div>
         <p class="ev-sub">${a && e.subtitle ? `${esc(e.subtitle)} · ` : ""}${when} · ${HT.time(e.start)}–${HT.time(e.end)}</p>
         ${HT.night ? HT.night.checkBtn(a) : ""}
         <div class="info-card">
@@ -75,11 +75,10 @@ HT.page((main) => {
         </div>
       </div>
     </div>
-    ${past || !HT.night ? "" : nightRun()}
     <div class="ev-after">
       <div class="ev-flyer">
         ${a ? `<figure class="evf-quote"><blockquote><p>${esc(a.bio)}</p></blockquote><figcaption>${esc(a.name)}${a.tag ? ` · ${esc(a.tag)}` : ""}</figcaption></figure>` : ""}
-        <div class="evf-about"><h2 class="label">About the show</h2><p>${esc(e.about)}</p></div>
+        <div class="evf-about"><h2 class="label">About the show</h2><p>${esc(e.about)}</p>${aboutFacts()}${whyNow()}</div>
       </div>
       ${venueBlock()}
     </div>
@@ -100,24 +99,32 @@ HT.page((main) => {
                 <span class="ts-tear" aria-hidden="true"><span class="ts-admit">Admit <b class="ts-n">1</b></span><span class="ts-bars">${bars}</span></span></span>
               </button>`;
   }
+  // the night, small, beside the name: how long until doors (or that it's on now), and the run from doors to close
   function nightRun() {
     const r = HT.night.run(e), total = r.end - r.doors, pc = (d) => `${(((d - r.doors) / total) * 100).toFixed(2)}%`, hm = HT.night.hm;
-    const doorsLen = r.start - r.doors, roomy = doorsLen / total >= 0.2; // a short doors window has no room for its own label: it moves up beside the heading
-    const ticks = []; { const h0 = new Date(r.doors); h0.setMinutes(0, 0, 0); for (let h = new Date(+h0 + 36e5); h < r.end; h = new Date(+h + 36e5)) ticks.push(h); }
-    return `<section class="ev-night ev-strip" aria-labelledby="ev-night-h">
-      <div class="evn-head"><h2 class="label" id="ev-night-h">The night${doorsLen > 0 && !roomy ? `<span class="evn-doors-k"> · doors ${hm(r.doors)}</span>` : ""}</h2><span class="evn-now-txt" aria-live="polite"></span></div>
+    return `<section class="ev-night ev-mini" aria-labelledby="ev-night-h">
+      <h2 class="sr-only" id="ev-night-h">The night</h2>
+      <p class="evn-now-txt" aria-live="polite"></p>
       <div class="evn-track">
-        ${doorsLen > 0 ? `<span class="evn-seg evn-doors" style="width:${pc(r.start)}"></span>` : ""}
+        ${r.start > r.doors ? `<span class="evn-seg evn-doors" style="width:${pc(r.start)}"></span>` : ""}
         <span class="evn-seg evn-show" style="left:${pc(r.start)}"></span>
         <span class="evn-now" hidden><i></i></span>
       </div>
-      <ol class="evn-ticks" aria-hidden="true">${ticks.map((h) => `<li style="--x:${pc(h)}">${h.getHours() % 12 || 12}</li>`).join("")}</ol>
-      <ol class="evn-marks">
-        ${doorsLen > 0 && roomy ? `<li style="--x:0%"><strong>${hm(r.doors)}</strong><span>Doors</span></li>` : ""}
-        <li style="--x:${pc(r.start)}" class="evn-first"><strong>${hm(r.start)}</strong><span>${a ? esc(a.name) : "Show starts"}</span></li>
-        <li style="--x:100%" class="evn-last"><strong>${hm(r.end)}</strong><span>Close</span></li>
-      </ol>
+      <p class="evn-ends"><span><b>${hm(r.start)}</b> ${a ? esc(a.name) : "Show"}</span><span><b>${hm(r.end)}</b> Close</span></p>
     </section>`;
+  }
+  // the show at a glance: only what the listing already knows
+  function aboutFacts() {
+    const r = HT.night && HT.night.run(e), hrs = r ? Math.round((r.end - r.start) / 36e5) : 0, f = [];
+    if (hrs) f.push([`${hrs}h`, "Set"]);
+    if (s) f.push([`${s.bpm}`, "BPM"], [s.tex.charAt(0).toUpperCase() + s.tex.slice(1), "Texture"]);
+    if (a && a.followers) f.push([a.followers >= 1000 ? `${(a.followers / 1000).toFixed(1).replace(/\.0$/, "")}k` : `${a.followers}`, "Followers"]);
+    return f.length > 1 ? `<dl class="evf-facts">${f.map(([v, k]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : "";
+  }
+  // a rising artist: the reasons they're breaking through
+  function whyNow() {
+    const m = a && HT.D.rising && HT.D.rising[a.id]; if (!m) return "";
+    return `<div class="evf-why"><h3 class="label">Why now</h3><ul>${m.reasons.map(([k, t]) => `<li><span class="evf-k">${k === "release" ? "Release" : k === "show" ? "Live" : "Buzz"}</span>${esc(t)}</li>`).join("")}</ul></div>`;
   }
   function nightNow() {
     const box = main.querySelector(".ev-night"); if (!box) return;
