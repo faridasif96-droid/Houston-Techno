@@ -43,7 +43,7 @@ HT.page((main) => {
     <div class="top-row">${HT.backBtn(`genre.html?g=${g.id}`)}<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><a href="genre.html?g=${g.id}">${g.name}</a><span>›</span><span aria-current="page">${esc(e.title)}</span></nav></div>
     ${s ? `<div class="ev-backdrop" aria-hidden="true" style="--bd:url('${new URL((e.photo || e.img).replace(".jpg", "-sm.jpg"), location.href).href}')"></div>` : ""}
     <div class="detail"${s ? ` data-look="${s.look}" data-frame="${s.tex}"` : ""}>
-      <div class="photo"><img src="${e.photo || e.img}" alt="${esc(e.title)}"${a && a.focus ? ` style="object-position:${a.focus}"` : ""}><canvas class="ph-wave" aria-hidden="true"></canvas><span class="ph-flash" aria-hidden="true"></span>${HT.heartBtn(e.id, e.title)}</div>
+      <div class="ph-col"><div class="photo"><img src="${e.photo || e.img}" alt="${esc(e.title)}"${a && a.focus ? ` style="object-position:${a.focus}"` : ""}>${HT.heartBtn(e.id, e.title)}</div><canvas class="ph-wave" aria-hidden="true"></canvas></div>
       <div data-reveal>
         <a class="badge badge-solid" href="genre.html?g=${g.id}">${a ? (a.tag === g.name ? g.name : `${esc(a.tag)} · ${g.name}`) : `${g.name} night`}<span class="sr-only">, more shows like this</span></a>
         <h1>${esc(e.title)}</h1>
@@ -133,11 +133,11 @@ HT.page((main) => {
   nightNow(); setInterval(nightNow, 30000);
   posterWaves();
 
-  /* The photo's waves (HT.night.waves) idle at the artist's tempo. Sound check takes them over: kick only for two
-     bars, the beat opens up, then on bar five (when the bass comes in) they hit a drop with a flash on the photo.
-     Past the photo, a thin line under the header keeps the beat going. */
+  /* The artist's wave (HT.night.waves), a still frame under the photo. Past the photo, a thin line under the header
+     keeps their beat; a sound check takes it over (kick only for two bars, then the beat opens up, then on bar five,
+     when the bass comes in, a drop). */
   function posterWaves() {
-    const cv = main.querySelector(".ph-wave"), poster = main.querySelector(".detail .photo"), mode = HT.waveMode()[0];
+    const cv = main.querySelector(".ph-wave"), poster = main.querySelector(".ph-col"), mode = HT.waveMode()[0];
     // the artist's colour, for the poster and the night strip below it
     if (HT.night) { const cv0 = HT.night.waveVoices([e], 1)[0]; main.style.setProperty("--wc", HT.night.waveCol(cv0)); main.style.setProperty("--wc2", HT.night.waveCol(cv0, 0.22)); }
     if (!HT.night || mode === "off") { if (cv) cv.remove(); return; }
@@ -159,11 +159,8 @@ HT.page((main) => {
         if (onLive) onLive(c.playing && !c.paused);
         lvl += (target - lvl) * Math.min(1, dt * 5);
         return { amp: lvl * (calm ? 0.7 : 1), fm: 1, kick: c.playing ? (c.paused ? 0.15 : 1) : 0.5, beat: c.playing ? c.x : t }; }; };
-    let wv = null;
-    if (cv) {
-      wv = HT.night.waves(cv, voices, { env: makeEnv((on) => poster.classList.toggle("is-live", on)), observe: true, scale: 0.4, still: reduce ? 1.2 : null });
-      drops.push(() => { wv && wv.flash(); poster.classList.remove("is-drop"); void poster.offsetWidth; poster.classList.add("is-drop"); });
-    }
+    // under the photo the artist's wave holds still: it shows their sound without pulling the eye from the tickets
+    if (cv) HT.night.waves(cv, voices, { still: 1.2, scale: 0.42 });
     // the beat line: once the poster has scrolled away, the artist's wave rides under the header
     if (!reduce && window.IntersectionObserver) {
       const line = document.createElement("div"); line.className = "ev-beat"; line.setAttribute("aria-hidden", "true");
@@ -206,8 +203,7 @@ HT.page((main) => {
       </li>`; };
     return `<section class="section ev-like" aria-labelledby="evl-h"><div class="section-head" data-reveal><h2 class="section-title" id="evl-h">Sounds like ${esc(a.name)}</h2><a class="link-arrow" href="genre.html?g=${relG.id}">${relG.name} page ${I.arrowR}</a></div>
       <ul class="evl-list">
-        <li class="evl-item is-self" data-voice="${e.id}"><img class="evl-img" src="${e.img}" alt="" loading="lazy"${a.focus ? ` style="object-position:${a.focus}"` : ""}><div class="evl-meta"><span class="evl-k">This show</span><strong class="evl-name">${esc(a.name)}</strong><span class="evl-sub">${s.bpm} BPM · ${tex(s.tex)}</span></div></li>
-        ${related.map(item).join("")}
+        ${related.slice(0, 3).map(item).join("")}
       </ul></section>`;
   }
 

@@ -2178,9 +2178,7 @@ body.is-tinted .site-header, body.is-tinted .m-header { background: color-mix(in
 
 /* show page, photo and tickets side by side: the name, its badge and the date line start where the
    text inside the ticket box starts (the box's padding plus its border), so the column reads as one edge */
-@media (min-width: 961px) {
-  .detail > div:last-child > .badge, .detail h1, .detail .ev-sub { margin-left: calc(var(--s-6) + 1px); }
-}
+
 
 /* ==========================================================================
    Genre pages: each genre in its own colour, a rail to every genre,
@@ -2609,7 +2607,7 @@ img[src*="e-echo-chamber"] { object-position: 62% center; }
 .evn-marks strong { font-weight: 600; font-variant-numeric: tabular-nums; }
 .evn-marks span { color: var(--text-soft); max-width: 16ch; overflow: hidden; text-overflow: ellipsis; }
 .ev-check { margin-top: var(--s-3); }
-@media (min-width: 961px) { .detail .ev-check { margin-left: calc(var(--s-6) + 1px); } }
+
 
 /* Your nights */
 .yn { margin-top: var(--s-5); }
@@ -2741,12 +2739,12 @@ img[src*="e-echo-chamber"] { object-position: 62% center; }
 .intro .ticket-ico svg { width: 100%; height: 100%; }
 @media (max-width: 820px) { .intro { height: calc(100svh - var(--header-h) - 64px); } }
 
-/* Event photo: the artist's waves run across the lower part of the photo; sound check takes them over */
-.detail .photo .ph-wave { position: absolute; left: 0; right: 0; bottom: 6%; height: 40%; width: 100%; z-index: 1; pointer-events: none; opacity: .7; transition: opacity .6s var(--ease); }
-.detail .photo.is-live .ph-wave { opacity: 1; }
-.detail .photo .ph-flash { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: var(--wc, var(--coral)); opacity: 0; }
-.detail .photo.is-drop .ph-flash { animation: dropFlash .55s ease-out; }
-@media (prefers-reduced-motion: reduce) { .detail .photo.is-drop .ph-flash { animation: none; } }
+/* Event photo: the column holds the photo and, under its frame, the artist's wave as a still line */
+.detail .ph-col { position: sticky; top: calc(var(--header-h) + 24px); min-width: 0; }
+.detail .ph-col .photo { position: relative; top: 0; }
+.detail .ph-wave { display: block; width: 100%; height: 64px; margin-top: var(--s-6); opacity: .85; }
+@media (max-width: 1120px) { .detail .ph-col { position: relative; top: 0; } }
+@media (max-width: 820px) { .detail .ph-wave { height: 48px; margin-top: var(--s-4); } }
 
 /* Event: ticket types as stubs. The ticket on the left, a perforation, the tear-off on the right.
    The notches are cut with a mask on .ts-body, so the lift shadow sits on the button around it. */
@@ -2855,3 +2853,17 @@ a.evl-name:hover { color: var(--coral); }
 .ev-beat span { position: relative; margin-left: max(var(--gutter), calc((100vw - var(--max, 1280px)) / 2)); padding: 2px 8px; border-radius: var(--r-sm); background: rgba(8, 8, 10, .8); font-family: var(--font-label); font-weight: 700; font-size: var(--fs-xs); letter-spacing: .12em; text-transform: uppercase; color: var(--wc, var(--text-soft)); }
 @media (max-width: 640px) { .ev-flyer { gap: var(--s-6); } .evf-quote { padding-left: var(--s-4); } .evv-tile { height: 140px; } }
 @media (prefers-reduced-motion: reduce) { .evv-pin::before { animation: none; } .ev-beat { transition: none; } }
+
+/* the ticket box: room above whatever comes first (You're going, or the ticket type) */
+.detail .info-card { padding-top: var(--s-5); }
+.detail .info-card > .ev-going { margin: 0 0 var(--s-2); }
+.detail .info-card > .qty-tier { border-top: 0; padding-top: var(--s-2); }
+@media (max-width: 820px) { .detail .info-card { padding-top: var(--s-4); } }
+/* the night: a compact line, not the whole width */
+.ev-strip { max-width: 760px; }
+.ev-strip .evn-track { height: 10px; margin-top: var(--s-4); }
+.ev-strip .evn-marks { height: 52px; }
+.ev-strip .evn-marks strong { font-size: var(--fs-lg); }
+/* Sounds like: three artists in one row */
+.evl-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 900px) { .evl-list { grid-template-columns: minmax(0, 1fr); } }
