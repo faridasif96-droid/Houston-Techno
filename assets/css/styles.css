@@ -2825,7 +2825,7 @@ img[src*="e-echo-chamber"] { object-position: 62% center; }
 .evv-rules svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; color: var(--wc, var(--coral)); }
 .evv-rules .evv-age { padding: 0 14px; border-color: var(--wc, var(--coral)); }
 .evv-rules .evv-age b { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-md); color: var(--text); }
-.evv-door { align-self: flex-start; font-size: var(--fs-sm); }
+.evv-door { align-self: flex-start; font-size: var(--fs-sm); padding-block: 12px; margin-block: -12px; } /* a 44px tap target that keeps the line */
 /* Sounds like: each night as its own wave strip */
 .evl-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: var(--s-4); margin: 0; padding: 0; list-style: none; }
 .evl-item { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: var(--s-3) var(--s-3); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r); background: var(--bg-2); transition: border-color var(--dur-2); }
@@ -3042,12 +3042,14 @@ a.evl-name:hover { color: var(--coral); }
 .detail .photo .share-btn svg { width: 20px; height: 20px; }
 
 /* Venue page: the events hero, then the door, the shows, who plays and the other rooms */
-.vn-page { row-gap: var(--s-8, 64px); }
-.vn-page > .breadcrumb { margin-bottom: calc(var(--s-8, 64px) * -1 + 12px); }
+.vn-page { row-gap: var(--s-8); }
+.vn-page > .breadcrumb { margin-bottom: calc(var(--s-8) * -1 + 12px); }
 .vn-hero .label { color: var(--coral); }
 .vn-hero:not(:has(.ev-hero-media)) { grid-template-columns: minmax(0, 1fr); }
 .vn-actions { flex-wrap: wrap; }
 .vn-actions .share-btn { flex: none; }
+.vn-actions .btn { flex: 1 1 auto; } /* a wrapped row fills the column instead of leaving a gap */
+.event-grid.vn-grid > .event-card:only-child { grid-column: auto; } /* one show stays a card, not a banner */
 .vn-door { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-4); padding: var(--s-4) var(--s-5); border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
 .vn-door h2 { margin: 0; margin-right: var(--s-2); }
 .vn-door .evv-door { margin-left: auto; }
@@ -3060,12 +3062,11 @@ a.evl-name:hover { color: var(--coral); }
 @media (max-width: 640px) {
   .vn-door { padding: var(--s-4); }
   .vn-door .evv-door { margin-left: 0; }
-  .vn-actions .btn { flex: 1 1 auto; }
   .vn-next { display: none; }
 }
 
 /* All venues: the genres cards, plus the rooms with nothing announced as chips */
-.vns-quiet { display: grid; gap: var(--s-3); margin-top: var(--s-8, 64px); }
+.vns-quiet { display: grid; gap: var(--s-3); margin-top: var(--s-8); }
 .vns-quiet h2 { margin: 0; }
 .side-venues .side-all { display: inline-flex; align-items: center; gap: 6px; color: var(--coral); }
 @media (min-width: 1280px) {
@@ -3110,3 +3111,6 @@ a.evl-name:hover { color: var(--coral); }
 .vn-door .evv-door { order: 2; }
 .vn-area { color: var(--text); }
 @media (min-width: 1121px) { .vn-grid { grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); } }
+/* All venues: on wider screens every area chip shows, wrapped, instead of a sideways scroll */
+@media (min-width: 821px) { .chip-row.scroll.vns-areas { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; } }
+@media (max-width: 640px) { .vn-door .vn-door-note { order: 2; } .vn-door .evv-door { order: 3; } } /* phones: the note sits under the rules it is about */
