@@ -639,6 +639,7 @@
             </div>
           </div>
           <a href="artists.html"${navCur("artists")}>Artists</a>
+          <a href="venues.html"${page === "venues" || page === "venue" ? ' aria-current="page"' : ""}>Venues</a>
           <a href="schedule.html"${navCur("schedule")}>Schedule</a>
         </nav>
       </div>
@@ -702,7 +703,7 @@
       </div>
       <nav class="ft-nav" aria-label="Footer">
         ${group("Genres", D.genres.map((g) => [`genre.html?g=${g.id}`, g.name]))}
-        ${group("Venues", venues.map((v) => [`venue.html?v=${v}`, D.venues[v].name]))}
+        ${group("Venues", [...venues.map((v) => [`venue.html?v=${v}`, D.venues[v].name]), ["venues.html", "All venues"]])}
         ${group("Help", [["help.html#tickets", "Your tickets"], ["help.html#fees", "Fees"], ["help.html#refunds", "Refunds and changes"], ["help.html#contact", "Contact us"], ["help.html#accessibility", "Accessibility"]])}
       </nav>
     </div>
@@ -749,9 +750,9 @@
     return `<div class="drawer-backdrop" data-drawer-close></div>
     <aside class="drawer" id="site-drawer" role="dialog" aria-modal="true" aria-label="Menu">
       <div class="drawer-top"><a class="logo" href="index.html" aria-label="Houston Techno home">${logoInner()}</a><button class="drawer-close" data-drawer-close aria-label="Close menu">${I.close}</button></div>
-      <nav class="drawer-nav" aria-label="Site"><a class="in-tabbar" href="index.html"${navCur("home")}>Home</a><a class="in-tabbar" href="events.html"${navCur("events")}>Events</a><a href="artists.html"${navCur("artists")}>Artists</a><a href="schedule.html"${navCur("schedule")}>Schedule</a><a class="in-tabbar" href="search.html"${navCur("search")}>Search</a><a href="wishlist.html"${navCur("wishlist")}>Wishlist</a><a class="in-tabbar" href="orders.html"${(["orders", "confirmation"].includes(page) ? ' aria-current="page"' : "")}>Tickets</a><a href="cart.html"${navCur("cart")}>Cart<span class="count-badge cart-count"></span></a><a href="help.html"${navCur("help")}>Help</a></nav>
+      <nav class="drawer-nav" aria-label="Site"><a class="in-tabbar" href="index.html"${navCur("home")}>Home</a><a class="in-tabbar" href="events.html"${navCur("events")}>Events</a><a href="artists.html"${navCur("artists")}>Artists</a><a href="venues.html"${page === "venues" || page === "venue" ? ' aria-current="page"' : ""}>Venues</a><a href="schedule.html"${navCur("schedule")}>Schedule</a><a class="in-tabbar" href="search.html"${navCur("search")}>Search</a><a href="wishlist.html"${navCur("wishlist")}>Wishlist</a><a class="in-tabbar" href="orders.html"${(["orders", "confirmation"].includes(page) ? ' aria-current="page"' : "")}>Tickets</a><a href="cart.html"${navCur("cart")}>Cart<span class="count-badge cart-count"></span></a><a href="help.html"${navCur("help")}>Help</a></nav>
       <div class="side-group"><div class="label">Genres</div><div class="chip-row">${D.genres.map((g) => `<a class="chip chip-light" href="genre.html?g=${g.id}"${page === "genre" && qs("g") === g.id ? ' aria-current="page"' : ""}>${g.name}</a>`).join("")}<a class="chip chip-light" href="genres.html"${navCur("genres")}>All genres</a></div></div>
-      <div class="side-group"><div class="label">Busiest venues</div><nav class="side-venues" aria-label="Busiest venues">${busiestVenues().map((v) => `<a href="venue.html?v=${v}">${D.venues[v].name}</a>`).join("")}</nav></div>
+      <div class="side-group"><div class="label">Busiest venues</div><nav class="side-venues" aria-label="Busiest venues">${busiestVenues().map((v) => `<a href="venue.html?v=${v}">${D.venues[v].name}</a>`).join("")}<a class="side-all" href="venues.html"${navCur("venues")}>All venues ${I.arrowR}</a></nav></div>
     </aside>`;
   }
   function busiestVenues(n = 6) {

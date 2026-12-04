@@ -33,7 +33,7 @@ HT.page((main) => {
   const shareUrl = location.href.split("#")[0];
 
   main.innerHTML = `<div class="page vn-page">
-    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><a href="events.html">Events</a><span>›</span><span aria-current="page">${esc(v.name)}</span></nav>
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><a href="venues.html">Venues</a><span>›</span><span aria-current="page">${esc(v.name)}</span></nav>
     <section class="ev-hero vn-hero">
       ${next ? `<div class="ev-hero-media" aria-hidden="true"><img src="${next.photo || next.img}" alt="" fetchpriority="high"></div>` : ""}
       <div class="hero-copy">

@@ -3067,3 +3067,13 @@ a.evl-name:hover { color: var(--coral); }
   .vn-actions .btn { flex: 1 1 auto; }
   .vn-next { display: none; }
 }
+
+/* All venues: the genres cards, plus the rooms with nothing announced as chips */
+.vns-quiet { display: grid; gap: var(--s-3); margin-top: var(--s-8, 64px); }
+.vns-quiet h2 { margin: 0; }
+.side-venues .side-all { display: inline-flex; align-items: center; gap: 6px; color: var(--coral); }
+@media (min-width: 1280px) {
+  .vns-page .ag-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-4); }
+  .vns-page .ag-body { padding: var(--s-4); }
+  .vns-page .ag-facts > div { grid-template-columns: 64px minmax(0, 1fr); }
+}
