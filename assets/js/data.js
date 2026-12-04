@@ -200,7 +200,7 @@
     E("deep-sea-rhythms", "Deep Sea Rhythms", "house", "2027-08-19", "warehouse-live", 20, "h-fluxion"),
     E("jungle-jam", "Jungle Jam Houston", "dnb", "2027-03-03", "numbers", 40, "g-acid-hero"),
     E("laser-rave", "Laser Rave 2.0", "dnb", "2027-07-15", "the-silo", 35, "ac-1"),
-    E("bass-pressure", "Bass Pressure Live", "dnb", "2027-09-02", "bauhaus", 28, "ac-4"),
+    E("bass-pressure", "Bass Pressure Live", "dnb", "2027-09-02", "bauhaus", 28, "e-bass-pressure"),
     E("concrete-signal", "Concrete Signal", "industrial", "2027-06-30", "stereo-live", 45, "g-industrial-hero"),
     E("abrasive-nights", "Abrasive Nights", "industrial", "2027-08-12", "white-oak", 38, "in-4"),
     E("hallow-techno", "Hallow-Techno Industrial", "industrial", "2027-10-31", "iron-horse", 50, "in-1"),
