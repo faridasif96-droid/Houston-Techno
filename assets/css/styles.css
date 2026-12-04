@@ -9,7 +9,7 @@
    Everything respects prefers-reduced-motion (durations and delays drop to zero).
    Tabs: two families. Pills for periods and filters (.chip, home seasons, schedule months); underline .tabs for
    content panes (orders, search). The account side nav and the genre photo tabs are the two named exceptions.
-   You are here: white text with a white bar or underline --mark-w (2px) thick (nav, tabs, steps, account nav, drawer, tab bar, genre tabs, genre menu, help contents list).
+   You are here: white text with a white underline --mark-w (2px) thick (nav, tabs, steps, tab bar, genre tabs, genre menu, phone menu), or a filled row in the account nav and help contents list.
    Hover never looks like "you are here": the desktop nav's hover underline is faint.
    Coral exceptions (live marks and brand moments): what is sounding now (eq bars, play progress, the playing tile
    or day), header cart/saved counts, today on the schedule, a show that is on now, the home hero word, the
@@ -357,7 +357,7 @@ body.drawer-open { overflow: hidden; }
 .drawer-nav { display: flex; flex-direction: column; }
 .drawer-nav a { font-family: var(--font-display); transition: color var(--dur-2), transform var(--dur-2) var(--ease); }
 .drawer-nav a:hover, .drawer-nav a[aria-current="page"] { color: var(--text); transform: translateX(4px); }
-.drawer-nav a[aria-current="page"] { box-shadow: inset var(--mark-w) 0 0 var(--text); }
+.drawer-nav a[aria-current="page"] { color: var(--text); text-decoration: underline; text-decoration-thickness: var(--mark-w); text-underline-offset: 6px; }
 /* ---------- Reveal animation ---------- */
 /* Hero entrance: once, on load. Nothing else animates in on scroll. */
 @keyframes enterUp { from { opacity: 0; transform: translateY(14px); } }
@@ -494,7 +494,7 @@ body.drawer-open { overflow: hidden; }
 .acc-nav { display: flex; flex-direction: column; gap: var(--s-2); }
 .acc-nav a, .acc-nav button { text-align: left; padding: var(--s-3); border-radius: var(--r-sm); font-size: var(--fs-md); font-weight: 500; transition: background-color var(--dur-2), color var(--dur-2); white-space: nowrap; }
 .acc-nav a:hover, .acc-nav button:hover { background: var(--surface); }
-.acc-nav [aria-selected="true"] { background: var(--surface-2); color: var(--text); box-shadow: inset var(--mark-w) 0 0 var(--text); }
+.acc-nav [aria-selected="true"] { background: var(--surface-2); color: var(--text); }
 @media (max-width: 1120px) { .acc-nav [aria-selected="true"] { box-shadow: inset 0 calc(var(--mark-w) * -1) 0 var(--text); } }
 .acc-main { padding: var(--s-7); display: flex; flex-direction: column; min-width: 0; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-5); margin-top: var(--s-5); }
@@ -1867,7 +1867,7 @@ kbd, .toast-kbd { font-family: var(--font-body); font-size: var(--fs-xs); paddin
 }
 .help-body > [id] { scroll-margin-top: calc(var(--header-h) + 24px); padding-bottom: 40px; margin-bottom: 40px; border-bottom: 1px solid var(--line); }
 .help-body > [id]:last-child { border-bottom: 0; }
-.help-toc a[aria-current="true"] { color: var(--text); box-shadow: inset var(--mark-w) 0 0 var(--text); }
+.help-toc a[aria-current="true"] { color: var(--text); background: var(--surface-2); }
 .wish-grid + .center, .event-grid + .center, .page > .center:last-child { margin-top: calc(var(--s-5) - var(--section-gap)); }
 /* long Release labels wrap instead of widening the page on small phones */
 #release, .tk-release, .tk-next-actions .btn { white-space: normal; height: auto; min-height: var(--btn-h); text-align: center; }
@@ -3116,3 +3116,12 @@ a.evl-name:hover { color: var(--coral); }
 /* All venues: on wider screens every area chip shows, wrapped, instead of a sideways scroll */
 @media (min-width: 821px) { .chip-row.scroll.vns-areas { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; } }
 @media (max-width: 640px) { .vn-door .vn-door-note { order: 2; } .vn-door .evv-door { order: 3; } } /* phones: the note sits under the rules it is about */
+
+/* Polish: the account tabs on tablets and phones keep their underline, so the corners above it are square */
+@media (max-width: 1120px) { .acc-nav [aria-selected="true"] { border-radius: var(--r) var(--r) 0 0; } }
+/* Browser surfaces in the site's colours: the text caret, the page scrollbar, native checkboxes and radios */
+:root { caret-color: var(--coral); accent-color: var(--coral); scrollbar-color: var(--surface-3) var(--bg); }
+/* Event grids on wide screens: 3, 6, 9… shows fill rows of three instead of leaving a half-empty last row of four (not the Events list, where every month keeps the same card width) */
+@media (min-width: 1121px) {
+  .event-grid:not(.vn-grid):not(.ev-results .event-grid):has(> .event-card:last-child:nth-child(3n)):not(:has(> .event-card:last-child:nth-child(4n))) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
