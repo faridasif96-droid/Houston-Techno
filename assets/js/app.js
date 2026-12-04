@@ -217,6 +217,9 @@
   // the chosen colour replaces coral everywhere the stylesheet uses it (coral itself clears back to the stylesheet's values)
   const applyAccent = () => {
     const root = document.documentElement.style, [id, , rgb] = waveColor(), keys = ["--coral", "--coral-hover", "--coral-tint-1", "--coral-tint-2", "--coral-tint-3", "--card-hover"];
+    // the browser tab's icon takes the colour too
+    const icon = document.querySelector('link[rel="icon"]');
+    if (icon) { if (!icon.dataset.base) icon.dataset.base = icon.getAttribute("href"); icon.setAttribute("href", id === "coral" ? icon.dataset.base : "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30"><circle cx="15" cy="15" r="15" fill="#0A0A0B"/>${I.logo.replace(/<\/?svg[^>]*>/g, "").replace('fill="currentColor"', `fill="rgb(${rgb})"`)}</svg>`)); }
     if (id === "coral") { keys.forEach((k) => root.removeProperty(k)); return; }
     const c = rgb.split(",").map(Number), hover = c.map((n) => Math.round(n + (255 - n) * 0.18)).join(", "), a = (x) => `rgba(${c.join(", ")}, ${x})`;
     [`rgb(${c.join(", ")})`, `rgb(${hover})`, a(0.08), a(0.15), a(0.35), a(0.5)].forEach((v, i) => root.setProperty(keys[i], v));
@@ -395,17 +398,18 @@
     const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
     // bars rise and fall like a waveform: a slow swell with a kick every few bars
     const bars = Array.from({ length: 64 }, (_, i) => { const env = 0.35 + 0.65 * Math.abs(Math.sin(i / 64 * Math.PI * 3)), kick = i % 8 === 0 ? 1 : 0.55 + rnd() * 0.45; return `<i style="--w:${1 + Math.round(rnd() * 3)}px;--h:${Math.round(Math.max(18, env * kick * 100))}%;--d:${(0.6 + i * 0.008).toFixed(3)}s"></i>`; }).join("");
-    return `<article class="ticket">
+    // a past show's ticket is torn at the perforation, its code spent
+    return `<article class="ticket${opts.torn ? " is-torn" : ""}">
       <div class="media"><img src="${e.img}" alt=""></div>
-      <div class="tb">
-        <span class="k">${fmt(e.date, { weekday: "long", month: "long", day: "numeric" })} · ${time(e.start)}</span>
+      <div class="tb"><span class="perf" aria-hidden="true"></span>
+        <span class="k">${fmt(opts.date || e.date, { weekday: "long", month: "long", day: "numeric", ...(opts.torn ? { year: "numeric" } : {}) })}${opts.torn ? "" : ` · ${time(e.start)}`}</span>
         <p class="nm">${esc(e.title)}</p>
         <div class="grid">
           <div><span class="label">Venue</span><strong>${esc(venueName(e.venue))}</strong></div>
           <div><span class="label">${e.price === 0 ? "Spots" : "Tickets"}</span><strong>${(it.tiers || [it]).map((x) => `${x.qty} × ${(it.tiers || []).length > 1 ? tierShort(e, x.tier) : seatOf(e, x.tier)}`).join(" · ")}</strong></div>
         </div>
         <div class="barcode" role="img" aria-label="${e.price === 0 ? "Reservation barcode for" : "Ticket barcode for order"} ${esc(o.id)}">${bars}</div>
-        ${entryOf(e) ? `<p class="ticket-entry">${(it.tiers || [it]).reduce((s, x) => s + x.qty, 0) > 1 ? `This code admits ${(it.tiers || [it]).reduce((s, x) => s + x.qty, 0)} · ` : ""}${esc(entryOf(e))}</p>` : ""}
+        ${opts.torn ? `<p class="ticket-entry">Scanned at the door${(it.tiers || [it]).reduce((s, x) => s + x.qty, 0) > 1 ? ` · admitted ${(it.tiers || [it]).reduce((s, x) => s + x.qty, 0)}` : ""}</p>` : entryOf(e) ? `<p class="ticket-entry">${(it.tiers || [it]).reduce((s, x) => s + x.qty, 0) > 1 ? `This code admits ${(it.tiers || [it]).reduce((s, x) => s + x.qty, 0)} · ` : ""}${esc(entryOf(e))}</p>` : ""}
         <span class="ticket-id">${orders.total(o) === 0 ? "Reservation" : "Order"} ${esc(o.id)} · <a href="help.html?order=${encodeURIComponent(o.id)}#contact">Problem with this ${orders.total(o) === 0 ? "reservation" : "order"}?</a></span>
       </div>
     </article>`;

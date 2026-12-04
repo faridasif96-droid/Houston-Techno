@@ -45,6 +45,12 @@ window.HTWave = function (canvas, opts = {}) {
   const lighter = (rgb) => rgb.split(",").map((n) => Math.round(+n + (255 - n) * 0.15)).join(",");
   const colors = () => { const c = (window.HTWaveRGB && window.HTWaveRGB()) || "255,126,126"; return quiet ? [c, c, c] : [c, c, lighter(c)]; };
 
+  // the time of day: calm in the morning, building through the evening, fullest from 10 PM (Full movement only)
+  const night = () => { const d = new Date(), hr = d.getHours() + d.getMinutes() / 60; return hr < 4 ? 1 : hr < 12 ? 0.55 : hr < 22 ? 0.55 + 0.45 * ((hr - 12) / 10) : 1; };
+  let energy = night(), energyAt = 0;
+  // the drop (Space on the home page): the waves spike, then settle
+  let dropAt = -1e9;
+  document.addEventListener("ht:drop", () => { if (still) return; dropAt = performance.now(); start(); });
   let lastDraw = 0;
   function frame(now) {
     const mode = (window.HTWaveMode && window.HTWaveMode()) || "full";
@@ -52,12 +58,15 @@ window.HTWave = function (canvas, opts = {}) {
     const calm = mode === "calm"; // calm: slower, fainter, no pointer swell
     if (quiet && now - lastDraw < 50) { if (!still && visible) raf = requestAnimationFrame(frame); return; } // about 20 fps is plenty for a faint band
     lastDraw = now;
-    const t = ((now - t0) / 1000) * (quiet ? 0.45 : 1) * (opts.speed || 1) * (calm ? 0.35 : 1);
+    if (now - energyAt > 60000) { energy = mode === "full" ? night() : 1; energyAt = now; }
+    const dt = (now - dropAt) / 1000, kick = dt < 0 ? 0 : dt < 0.12 ? dt / 0.12 : Math.exp(-(dt - 0.12) * 2.2) * (1 + 0.25 * Math.sin(dt * 18) * Math.exp(-dt * 3)); // fast rise, a wobble, a long settle
+    const boost = mode === "calm" ? kick * 0.4 : kick;
+    const t = ((now - t0) / 1000) * (quiet ? 0.45 : 1) * (opts.speed || 1) * (calm ? 0.35 : 1) * (0.75 + 0.25 * energy) + boost * 0.6;
     ptr.k += ((ptr.x > -999 && !calm ? 1 : 0) - ptr.k) * 0.06; // ease the pointer swell in and out
     ctx.clearRect(0, 0, w, h);
     const COLORS = colors();
     const top = h * 0.16, bottom = h * 1.04, step = Math.max(3, Math.round(w / 320));
-    const amp = quiet ? Math.min(h * 0.32, 70) : Math.min(h * 0.3, 240);
+    const amp = (quiet ? Math.min(h * 0.32, 70) : Math.min(h * 0.3, 240)) * (0.8 + 0.2 * energy) * (1 + 1.1 * boost);
     for (const L of lines) {
       const p = L.depth;
       const y0 = top + (bottom - top) * Math.pow(p, 0.92);

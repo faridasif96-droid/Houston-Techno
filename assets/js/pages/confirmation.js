@@ -51,7 +51,7 @@ HT.page((main) => {
   });
   const stage = main.querySelector(".confirm-stage"), intro = main.querySelector(".intro");
   // once the card is up, focus its heading so it's announced
-  const reveal = () => { stage.classList.add("revealed"); setTimeout(() => main.querySelector(".confirm-card h1").focus({ preventScroll: true }), 50); };
+  const reveal = () => { stage.classList.add("revealed"); if (isNew && !matchMedia("(prefers-reduced-motion: reduce)").matches) main.querySelectorAll(".cf-tickets .ticket").forEach((t, i) => setTimeout(() => t.classList.add("tear-snap"), 520 + i * 160)); setTimeout(() => main.querySelector(".confirm-card h1").focus({ preventScroll: true }), 50); };
   main.addEventListener("click", (ce) => { if (!ce.target.closest("#cf-clear")) return;
     const st = HT.state(), before = st.cart.slice(), orig = main.querySelector("#cf-left").innerHTML;
     st.cart = st.cart.filter((i) => !boughtIds.has(i.eventId)); HT.save(); HT.updateBadges();

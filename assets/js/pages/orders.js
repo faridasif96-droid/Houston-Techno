@@ -86,7 +86,7 @@ HT.page((main) => {
         <div><span class="label">${amount === 0 ? "Spots" : "Tickets"}</span><div>${shows.map((x) => `${esc(x.e.title)}: ${x.tiers.map((t) => `${t.qty} × ${HT.seatOf(x.e, t.tier)}`).join(", ")}`).join("<br>")}</div></div>
         ${((st === "completed" && o.eventDate && o.eventDate !== e.date) || st === "cancelled") && HT.isUpcoming(e) ? `<div><span class="label">${o.eventDate && o.eventDate !== e.date ? "Plays again" : "Still on"}</span><div><a href="event.html?id=${e.id}">${fmt(e.date, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}</a></div></div>` : ""}
         ${amount === 0 ? "" : `<div><span class="label">${st === "cancelled" ? "Refunded" : "Paid"}</span><div>${money(amount)}<span class="muted"> · incl. ${money(HT.orders.fees(o))} booking fee</span></div></div>`}
-      </div></div></div>
+      </div>${st === "completed" ? `<div class="inner has-tickets rc-stubs">${shows.map((x) => HT.ticketStub(o, x, { h: "h4", torn: true, date: o.eventDate })).join("")}</div>` : ""}</div></div>
     </article>`;
   }
 

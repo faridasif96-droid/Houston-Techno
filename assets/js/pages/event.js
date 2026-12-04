@@ -48,6 +48,7 @@ HT.page((main) => {
         <a class="badge badge-solid" href="genre.html?g=${g.id}">${a ? (a.tag === g.name ? g.name : `${esc(a.tag)} · ${g.name}`) : `${g.name} night`}<span class="sr-only">, more shows like this</span></a>
         <h1>${esc(e.title)}</h1>
         <p class="ev-sub">${a && e.subtitle ? `${esc(e.subtitle)} · ` : ""}${when} · ${HT.time(e.start)}–${HT.time(e.end)}</p>
+        ${HT.night ? HT.night.checkBtn(a) : ""}
 
         <div class="info-card">
           <div class="row"><div><span class="label">Venue</span><div class="v">${esc(venueName(e.venue))}${D_area(e)}</div></div><a class="link-arrow self-end" target="_blank" rel="noopener" href="${HT.mapsUrl(e)}">Directions ${I.arrowR}</a></div>
@@ -76,6 +77,7 @@ HT.page((main) => {
           <p class="ev-facts">Refunds only if the show is cancelled or moved. <a href="help.html#refunds">How refunds work</a></p>`}
         </div>
 
+        ${past || !HT.night ? "" : nightRun()}
         <div class="info-card ev-more">
           ${a ? `<p class="lead">${esc(a.bio)}</p>` : ""}
           <div class="about"><span class="label">About the show</span><p>${esc(e.about)}</p></div>
@@ -86,6 +88,35 @@ HT.page((main) => {
     ${related.length ? `<section class="section"><div class="section-head" data-reveal><h2 class="section-title">${s ? `If you like ${esc(a.name)}` : related.every((x) => x.genre === e.genre) ? `More ${g.name}` : "Nights like this"}</h2><a class="link-arrow" href="genre.html?g=${relG.id}">${relG.name} page ${I.arrowR}</a></div><div class="event-grid ev-related" data-stagger>${related.map((x) => eventCard(x, { buy: true, venue: true })).join("")}</div></section>` : ""}`;
   // "More <genre>" shows the genre it's about on each card
   if (!s) main.querySelectorAll(".ev-related .event-card").forEach((c) => { const id = new URLSearchParams((c.querySelector('a[href*="event.html?id="]') || {}).search || "").get("id"), b = c.querySelector(".badge"); if (b && EV[id]) b.textContent = HT.GE[EV[id].genre].name; });
+
+  // the night as a line: doors, the show, close; a marker shows where tonight's show is right now
+  function nightRun() {
+    const r = HT.night.run(e), total = r.end - r.doors, pc = (d) => `${(((d - r.doors) / total) * 100).toFixed(2)}%`, hm = HT.night.hm;
+    const doorsLen = r.start - r.doors, roomy = doorsLen / total >= 0.2; // a short doors window has no room for its own label: it moves up beside the heading
+    return `<section class="info-card ev-night" aria-labelledby="ev-night-h">
+      <div class="evn-head"><h2 class="label" id="ev-night-h">The night${doorsLen > 0 && !roomy ? `<span class="evn-doors-k"> · doors ${hm(r.doors)}</span>` : ""}</h2><span class="evn-now-txt" aria-live="polite"></span></div>
+      <div class="evn-track">
+        ${doorsLen > 0 ? `<span class="evn-seg evn-doors" style="width:${pc(r.start)}"></span>` : ""}
+        <span class="evn-seg evn-show" style="left:${pc(r.start)}"></span>
+        <span class="evn-now" hidden><i></i></span>
+      </div>
+      <ol class="evn-marks">
+        ${doorsLen > 0 && roomy ? `<li style="--x:0%"><strong>${hm(r.doors)}</strong><span>Doors</span></li>` : ""}
+        <li style="--x:${pc(r.start)}" class="evn-first"><strong>${hm(r.start)}</strong><span>${a ? esc(a.name) : "Show starts"}</span></li>
+        <li style="--x:100%" class="evn-last"><strong>${hm(r.end)}</strong><span>Close</span></li>
+      </ol>
+    </section>`;
+  }
+  function nightNow() {
+    const box = main.querySelector(".ev-night"); if (!box) return;
+    const r = HT.night.run(e), t = HT.night.tonight(e), now = new Date(), mark = box.querySelector(".evn-now"), txt = box.querySelector(".evn-now-txt");
+    box.classList.toggle("is-live", !!t);
+    if (!t) { mark.hidden = true; txt.textContent = ""; return; }
+    const at = Math.max(0, Math.min(1, (now - r.doors) / (r.end - r.doors)));
+    mark.hidden = now < r.doors; mark.style.left = `${(at * 100).toFixed(2)}%`;
+    txt.textContent = t.long;
+  }
+  nightNow(); setInterval(nightNow, 30000);
 
   function D_area(ev) { const v = HT.D.venues[ev.venue]; return v && v.area ? `, ${esc(v.area)}` : ", Houston"; }
 
