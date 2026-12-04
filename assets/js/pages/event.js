@@ -41,27 +41,14 @@ HT.page((main) => {
 
   main.innerHTML = `
     <div class="top-row">${HT.backBtn(`genre.html?g=${g.id}`)}<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><a href="genre.html?g=${g.id}">${g.name}</a><span>›</span><span aria-current="page">${esc(e.title)}</span></nav></div>
-    <section class="ev-poster"${s ? ` data-look="${s.look}" data-tex="${s.tex}"` : ""} aria-labelledby="ev-title">
-      <img class="evp-img" src="${e.photo || e.img}" alt="${esc(e.title)}"${a && a.focus ? ` style="object-position:${a.focus}"` : ""}>
-      <canvas class="evp-wave" aria-hidden="true"></canvas>
-      <div class="evp-in">
-        <div class="evp-main">
-          <a class="badge badge-solid" href="genre.html?g=${g.id}">${a ? (a.tag === g.name ? g.name : `${esc(a.tag)} · ${g.name}`) : `${g.name} night`}<span class="sr-only">, more shows like this</span></a>
-          ${a && e.subtitle ? `<p class="evp-kicker">${esc(e.subtitle)}</p>` : ""}
-          <h1 id="ev-title" class="evp-title" style="--len:${Math.max(5, [...e.title].length)}">${esc(e.title)}</h1>
-          <p class="evp-lines ev-sub"><span>${when}</span><span>${HT.time(e.start)}–${HT.time(e.end)}</span><span>${esc(venueName(e.venue))}${D_area(e)}</span>${past ? "" : `<span>${free ? "Free" : `From ${money(tierPrice(e, "ga"))}`}</span>`}</p>
-          <div class="evp-acts">
-            ${past || (free && held >= 10) ? "" : `<button type="button" class="btn btn-primary btn-lg" data-poster-go>${free ? (held ? "Add spots" : "Reserve") : "Get tickets"}</button>`}
-            ${HT.night ? HT.night.checkBtn(a) : ""}
-            ${HT.heartBtn(e.id, e.title)}
-          </div>
-        </div>
-        ${s ? `<div class="evp-side" aria-hidden="true"><b>${s.bpm}</b><span>BPM</span><span>${s.tex}</span></div>` : ""}
-      </div>
-    </section>
-    ${past || !HT.night ? "" : nightRun()}
-    <div class="detail ev-body">
-      <div class="evb-buy">
+    ${s ? `<div class="ev-backdrop" aria-hidden="true" style="--bd:url('${new URL((e.photo || e.img).replace(".jpg", "-sm.jpg"), location.href).href}')"></div>` : ""}
+    <div class="detail"${s ? ` data-look="${s.look}" data-frame="${s.tex}"` : ""}>
+      <div class="photo"><img src="${e.photo || e.img}" alt="${esc(e.title)}"${a && a.focus ? ` style="object-position:${a.focus}"` : ""}><canvas class="ph-wave" aria-hidden="true"></canvas><span class="ph-flash" aria-hidden="true"></span>${HT.heartBtn(e.id, e.title)}</div>
+      <div data-reveal>
+        <a class="badge badge-solid" href="genre.html?g=${g.id}">${a ? (a.tag === g.name ? g.name : `${esc(a.tag)} · ${g.name}`) : `${g.name} night`}<span class="sr-only">, more shows like this</span></a>
+        <h1>${esc(e.title)}</h1>
+        <p class="ev-sub">${a && e.subtitle ? `${esc(e.subtitle)} · ` : ""}${when} · ${HT.time(e.start)}–${HT.time(e.end)}</p>
+        ${HT.night ? HT.night.checkBtn(a) : ""}
         <div class="info-card">
           ${held ? `<a class="ev-going" href="orders.html#t-${e.id}"><span>You're going · ${held} ${free ? "spot" : "ticket"}${held === 1 ? "" : "s"}</span><span class="link-arrow">${free ? `See your spot${held === 1 ? "" : "s"}` : `Your ticket${held === 1 ? "" : "s"}`} ${I.arrowR}</span></a>` : ""}
           ${past ? `<div class="row"><p class="muted">This show has ended.</p></div>` : free && held >= 10 ? `<p class="ev-facts">10 spots is the most per show.</p><button type="button" class="btn btn-ghost btn-sm" id="release">Can't make it? Release your spots</button>` : free ? `
@@ -87,11 +74,14 @@ HT.page((main) => {
           <p class="ev-facts">Refunds only if the show is cancelled or moved. <a href="help.html#refunds">How refunds work</a></p>`}
         </div>
       </div>
-      <div class="evb-more ev-flyer">
+    </div>
+    ${past || !HT.night ? "" : nightRun()}
+    <div class="ev-after">
+      <div class="ev-flyer">
         ${a ? `<figure class="evf-quote"><blockquote><p>${esc(a.bio)}</p></blockquote><figcaption>${esc(a.name)}${a.tag ? ` · ${esc(a.tag)}` : ""}</figcaption></figure>` : ""}
-        ${venueBlock()}
         <div class="evf-about"><h2 class="label">About the show</h2><p>${esc(e.about)}</p></div>
       </div>
+      ${venueBlock()}
     </div>
     ${past || (free && held >= 10) ? "" : `<div class="ev-sticky"><div><strong>${free ? "Free" : `From ${money(tierPrice(e, "ga"))} <small>+ fee</small>`}</strong><span>${when} · ${HT.time(e.start)}</span></div><button type="button" class="btn btn-primary" data-jump>${free ? (held ? "Add spots" : "Reserve") : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></button></div>`}
     ${related.length && s && HT.night ? soundsLike() : related.length ? `<section class="section"><div class="section-head" data-reveal><h2 class="section-title">${s ? `If you like ${esc(a.name)}` : related.every((x) => x.genre === e.genre) ? `More ${g.name}` : "Nights like this"}</h2><a class="link-arrow" href="genre.html?g=${relG.id}">${relG.name} page ${I.arrowR}</a></div><div class="event-grid ev-related" data-stagger>${related.map((x) => eventCard(x, { buy: true, venue: true })).join("")}</div></section>` : ""}`;
@@ -143,17 +133,17 @@ HT.page((main) => {
   nightNow(); setInterval(nightNow, 30000);
   posterWaves();
 
-  /* The poster's waves (HT.night.waves) idle at the artist's tempo. Sound check takes them over: kick only for two
-     bars, the beat opens up, then on bar five (when the bass comes in) they hit a drop with the poster.
-     Past the poster, a thin line under the header keeps the beat going; the "Sounds like" strips play their own. */
+  /* The photo's waves (HT.night.waves) idle at the artist's tempo. Sound check takes them over: kick only for two
+     bars, the beat opens up, then on bar five (when the bass comes in) they hit a drop with a flash on the photo.
+     Past the photo, a thin line under the header keeps the beat going. */
   function posterWaves() {
-    const cv = main.querySelector(".evp-wave"), poster = main.querySelector(".ev-poster"), mode = HT.waveMode()[0];
+    const cv = main.querySelector(".ph-wave"), poster = main.querySelector(".detail .photo"), mode = HT.waveMode()[0];
     // the artist's colour, for the poster and the night strip below it
     if (HT.night) { const cv0 = HT.night.waveVoices([e], 1)[0]; main.style.setProperty("--wc", HT.night.waveCol(cv0)); main.style.setProperty("--wc2", HT.night.waveCol(cv0, 0.22)); }
-    if (!HT.night || mode === "off") { main.querySelectorAll(".evp-wave, .evl-wave").forEach((c) => c.remove()); return; }
+    if (!HT.night || mode === "off") { if (cv) cv.remove(); return; }
     const voices = HT.night.waveVoices([e], 1), v = voices[0];
     const calm = mode === "calm", idle = calm ? 0.22 : 0.34, reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const btn = poster.querySelector("[data-check]"), bar = 4 * 60 / v.bpm;
+    const btn = main.querySelector(".detail [data-check]"), bar = 4 * 60 / v.bpm;
     // one clock for the sound check, read by whichever waves are drawing, so the poster and the line stay in step
     const drops = [];
     const clock = (() => { let playT = -1, lastS = 0, dropped = false;
@@ -171,7 +161,7 @@ HT.page((main) => {
         return { amp: lvl * (calm ? 0.7 : 1), fm: 1, kick: c.playing ? (c.paused ? 0.15 : 1) : 0.5, beat: c.playing ? c.x : t }; }; };
     let wv = null;
     if (cv) {
-      wv = HT.night.waves(cv, voices, { env: makeEnv((on) => poster.classList.toggle("is-live", on)), observe: true, scale: 0.42, still: reduce ? 1.2 : null });
+      wv = HT.night.waves(cv, voices, { env: makeEnv((on) => poster.classList.toggle("is-live", on)), observe: true, scale: 0.4, still: reduce ? 1.2 : null });
       drops.push(() => { wv && wv.flash(); poster.classList.remove("is-drop"); void poster.offsetWidth; poster.classList.add("is-drop"); });
     }
     // the beat line: once the poster has scrolled away, the artist's wave rides under the header
@@ -186,15 +176,8 @@ HT.page((main) => {
         else if (!on && lw) { lw.stop(); lw = null; } }, { rootMargin: `-${parseInt(getComputedStyle(document.documentElement).getPropertyValue("--header-h")) || 64}px 0px 0px 0px` });
       io.observe(poster);
     }
-    // "Sounds like": every strip a still frame of its artist; pressing its sound check sets it moving
-    main.querySelectorAll(".evl-item").forEach((li) => {
-      const c = li.querySelector(".evl-wave"), vs = HT.night.waveVoices([EV[li.dataset.voice] || e], 1); if (!c) return;
-      let cur = HT.night.waves(c, vs, { still: 1.3, scale: 0.4 });
-      const b = li.querySelector("[data-check]"); if (b) b.setAttribute("aria-label", `Sound check: ${b.dataset.name}`); // the label alone would read the same on every strip
-      if (!b || reduce) return;
-      new MutationObserver(() => { const on = b.getAttribute("aria-pressed") === "true"; li.classList.toggle("is-live", on); if (cur) cur.stop();
-        cur = on ? HT.night.waves(c, vs, { observe: true, scale: 0.4, env: (t) => ({ amp: 1, fm: 1, kick: 1, beat: t - 0.08 }) }) : HT.night.waves(c, vs, { still: 1.3, scale: 0.4 }); }).observe(b, { attributes: true, attributeFilter: ["aria-pressed"] });
-    });
+    // each "Sounds like" play button names its artist (the label alone would read the same on every card)
+    main.querySelectorAll(".evl-item [data-check]").forEach((b) => b.setAttribute("aria-label", `Sound check: ${b.dataset.name}`));
   }
 
   // the venue as a place: a stylised street tile (not a real map) with a pin in your colour, the neighbourhood,
@@ -210,20 +193,20 @@ HT.page((main) => {
       ${entry ? `<ul class="evv-rules" aria-label="Entry rules">${entry.split("·").filter((x) => x.trim()).map(chip).join("")}</ul><a class="evv-door" href="help.html#door">What to expect at the door ${I.arrowR}</a>` : ""}
     </section>`;
   }
-  // nights that sound like this one, each drawn as its own wave strip, with what they share and a sound check
+  // nights that sound like this one, each with its photo, what it shares with this one and a sound check
   function soundsLike() {
     const tex = (x) => x.charAt(0).toUpperCase() + x.slice(1);
     const why = (b, x) => { if (!b || !b.sig) return x.genre === e.genre ? `Also ${GE[x.genre].name}` : GE[x.genre].name; const d = b.sig.bpm - s.bpm;
       return [b.sig.tex === s.tex ? "Same texture" : "", Math.abs(d) <= 1 ? "Same tempo" : `${Math.abs(d)} BPM ${d > 0 ? "faster" : "slower"}`].filter(Boolean).join(" · "); };
     const item = (x) => { const b = x.artist ? AR[x.artist] : null, sig = b && b.sig;
       return `<li class="evl-item" data-voice="${x.id}">
-        <canvas class="evl-wave" aria-hidden="true"></canvas>
+        <img class="evl-img" src="${x.img}" alt="" loading="lazy"${b && b.focus ? ` style="object-position:${b.focus}"` : ""}>
         <div class="evl-meta"><span class="evl-k">${why(b, x)}</span><a class="evl-name" href="event.html?id=${b && b.slug ? b.slug : x.id}">${esc(x.title)}</a><span class="evl-sub">${sig ? `${sig.bpm} BPM · ${tex(sig.tex)} · ` : ""}${fmt(x.date, { weekday: "short", month: "short", day: "numeric" })} · ${esc(venueName(x.venue))}</span></div>
         ${b ? HT.night.checkBtn(b) : ""}
       </li>`; };
     return `<section class="section ev-like" aria-labelledby="evl-h"><div class="section-head" data-reveal><h2 class="section-title" id="evl-h">Sounds like ${esc(a.name)}</h2><a class="link-arrow" href="genre.html?g=${relG.id}">${relG.name} page ${I.arrowR}</a></div>
       <ul class="evl-list">
-        <li class="evl-item is-self" data-voice="${e.id}"><canvas class="evl-wave" aria-hidden="true"></canvas><div class="evl-meta"><span class="evl-k">This show</span><strong class="evl-name">${esc(a.name)}</strong><span class="evl-sub">${s.bpm} BPM · ${tex(s.tex)}</span></div></li>
+        <li class="evl-item is-self" data-voice="${e.id}"><img class="evl-img" src="${e.img}" alt="" loading="lazy"${a.focus ? ` style="object-position:${a.focus}"` : ""}><div class="evl-meta"><span class="evl-k">This show</span><strong class="evl-name">${esc(a.name)}</strong><span class="evl-sub">${s.bpm} BPM · ${tex(s.tex)}</span></div></li>
         ${related.map(item).join("")}
       </ul></section>`;
   }
@@ -316,10 +299,7 @@ HT.page((main) => {
   let last = null;
   const wide = matchMedia("(min-width: 821px)"), buyBtn = main.querySelector("#buy, #reserve") || buyRow;
   // wide screens: only while the Buy button is wholly below the fold, so the bar never sits on top of it
-  // nor while the poster's own Get tickets button is in full view
-  const posterGo = main.querySelector("[data-poster-go]");
-  const posterIn = () => { if (!posterGo) return false; const r = posterGo.getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight - covered() - (sticky.offsetHeight || 0); };
-  const check = () => { const on = !atLimit() && !posterIn() && (wide.matches && !covered() ? buyBtn.getBoundingClientRect().top >= innerHeight : buyRow.getBoundingClientRect().bottom > innerHeight - covered()); if (on !== last) { last = on; show(on); } };
+  const check = () => { const on = !atLimit() && (wide.matches && !covered() ? buyBtn.getBoundingClientRect().top >= innerHeight : buyRow.getBoundingClientRect().bottom > innerHeight - covered()); if (on !== last) { last = on; show(on); } };
   addEventListener("scroll", check, { passive: true }); addEventListener("resize", () => { check(); if (last !== null) show(last); }); check();
   sticky.querySelector("[data-jump]").addEventListener("click", () => {
     if (atLimit()) { location.href = HT.cart.held(e.id) ? "cart.html" : `orders.html#t-${e.id}`; return; }
@@ -329,7 +309,6 @@ HT.page((main) => {
     scrollBy({ top: dy, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     (main.querySelector('[data-tier][aria-pressed="true"]') || main.querySelector("#reserve")).focus({ preventScroll: true });
   });
-  main.querySelector("[data-poster-go]")?.addEventListener("click", () => sticky.querySelector("[data-jump]").click());
   if (tier === "vip") main.querySelectorAll("[data-tier]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.tier === "vip"));
   update();
   if (evNoted) main.querySelectorAll(".ev-limit[role]").forEach((p) => p.removeAttribute("role"));
