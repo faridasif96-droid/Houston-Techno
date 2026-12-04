@@ -6,8 +6,8 @@ HT.page((main) => {
   const tabs = [["profile", "Profile"], ["following", "Following"], ["settings", "Settings"]];
   // older links still land in the right place
   const OLD = { security: "settings", payments: "settings", support: "help" };
-  if (/^#(help|support)$/.test(location.hash)) { location.replace("help.html"); return; }
-  let cur = (location.hash || "#profile").slice(1);
+  if (/^#(help|support)$/i.test(location.hash)) { location.replace(/support/i.test(location.hash) ? "help.html#contact" : "help.html"); return; }
+  let cur = (location.hash || "#profile").slice(1).toLowerCase();
   cur = OLD[cur] || cur;
   if (!tabs.some(([k]) => k === cur)) cur = "profile";
 
@@ -145,11 +145,12 @@ HT.page((main) => {
       setErr(n, nameErr); setErr(m, emailErr);
       if (nameErr || emailErr) { (nameErr ? n : m).focus(); return; }
       if (name === s.profile.name && email === s.profile.email && b === s.profile.bio) { pdraft = {}; keepDraft(); showDirty(); HT.toast("Nothing to save, your details are up to date"); return; }
+      const prevP = { ...s.profile };
       s.profile = { name, email, bio: b };
       HT.save();
       main.querySelector("#un").textContent = name; main.querySelector("#ue").innerHTML = mail(email); main.querySelector("#ue").title = email; main.querySelector("#av").textContent = initials();
       pdraft = {}; keepDraft(); showDirty();
-      HT.toast("Profile saved");
+      HT.toast("Profile saved", { label: "Undo", onClick: () => { HT.state().profile = prevP; HT.save(); if (cur === "profile") draw(); setTimeout(() => HT.toast("Your details are back as they were"), 50); return pane.querySelector("#f-name"); } });
     });
   }
 
@@ -178,7 +179,8 @@ HT.page((main) => {
         const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
         const fileT = held(clean.orders), nowT = held(HT.state().orders), fileS = clean.wishlist.length, nowS = (HT.state().wishlist || []).filter((id) => HT.EV[id]).length;
         const from = /^\d{4}-\d\d-\d\d/.test(data.exported || "") ? HT.fmt(data.exported.slice(0, 10), { month: "long", day: "numeric", year: "numeric" }) : "";
-        const body = `${from ? `From ${from}. ` : ""}Now → after: tickets ${nowT} → ${fileT}, saved shows ${nowS} → ${fileS}.${dropped ? ` ${plural(dropped, "order")} for shows no longer listed ${dropped === 1 ? "is" : "are"} left out.` : ""}${unread ? ` ${plural(unread, "order")} we couldn't read ${unread === 1 ? "is" : "are"} left out.` : ""}`;
+        { const pick = (x) => JSON.stringify([x.orders, x.cart, x.wishlist, x.follows, x.profile, x.prefs]); if (pick(clean) === pick(HT.tidy(JSON.parse(JSON.stringify(HT.state()))))) { HT.toast("This file matches what's here, so nothing would change"); return; } }
+        const body = `${from ? `From ${from}. ` : ""}Tickets: ${nowT} now, ${fileT} after. Saved shows: ${nowS} now, ${fileS} after.${dropped ? ` ${plural(dropped, "order")} for shows no longer listed ${dropped === 1 ? "is" : "are"} left out.` : ""}${unread ? ` ${plural(unread, "order")} we couldn't read ${unread === 1 ? "is" : "are"} left out.` : ""}`;
         const cur = HT.state(), fp = clean.profile || {}, cp = cur.profile || {};
         const pastNow = HT.state().orders.filter((o) => o.status !== "upcoming").length, pastFile = clean.orders.filter((o) => o.status !== "upcoming").length;
         const fNow = (HT.state().follows || []).length, fFile = clean.follows.length;
@@ -244,7 +246,8 @@ HT.page((main) => {
     setTimeout(() => { draw(); pane.querySelector(sel)?.focus(); }, 0);
   });
   try { if (sessionStorage.getItem("ht:restored")) { sessionStorage.removeItem("ht:restored"); setTimeout(() => { let pre = null; try { pre = sessionStorage.getItem("ht:pre-restore"); sessionStorage.removeItem("ht:pre-restore"); } catch (err) { /* storage blocked */ }
-      HT.toast("Restored from your file", pre ? { label: "Undo", onClick: () => { try { localStorage.setItem("houston-techno:v1", pre); sessionStorage.setItem("ht:unrestored", "1"); } catch (err) { /* storage blocked */ } location.reload(); } } : null); pane.focus({ preventScroll: true }); }, 300); }
+      const restoredAs = (() => { try { return localStorage.getItem("houston-techno:v1"); } catch (err) { return null; } })();
+      HT.toast("Restored from your file", pre ? { label: "Undo", onClick: () => { try { if (localStorage.getItem("houston-techno:v1") !== restoredAs) { HT.toast("Not undone: another tab changed your data since the restore"); return; } localStorage.setItem("houston-techno:v1", pre); sessionStorage.setItem("ht:unrestored", "1"); } catch (err) { /* storage blocked */ } location.reload(); } } : null); pane.focus({ preventScroll: true }); }, 300); }
   try { if (sessionStorage.getItem("ht:unrestored")) { sessionStorage.removeItem("ht:unrestored"); setTimeout(() => { HT.toast("Restore undone: your data is back as it was"); pane.focus({ preventScroll: true }); }, 300); } } catch (err) { /* storage blocked */ } } catch (err) { /* storage blocked */ }
   document.addEventListener("ht:change", (e) => {
     pane.querySelectorAll("[data-pref]").forEach((sw) => sw.setAttribute("aria-checked", !!s.prefs[sw.dataset.pref]));
@@ -272,9 +275,11 @@ HT.page((main) => {
     // SA17-11: the button itself says it's done
     if (dl && !dl.disabled) { HT.downloadData(); dl.textContent = "Downloaded ✓"; dl.disabled = true; }
     if (ev.target.closest("[data-theirs]")) { const kept = { ...pdraft }; pdraft = {}; keepDraft(); remoteWaiting = false; draw(); pane.querySelector("#f-name")?.focus();
-      HT.toast("Your edits were set aside for the saved details", { label: "Undo", onClick: () => { pdraft = kept; keepDraft(); if (cur === "profile") draw(); return pane.querySelector("#f-name"); } }); }
+      HT.toast("Showing the details from your other tab", { label: "Undo", onClick: () => { pdraft = kept; keepDraft(); if (cur === "profile") draw();
+        if (Object.keys(kept).some((k) => String(kept[k]).trim() !== (HT.state().profile[k] || "").trim()) && !pane.querySelector(".acc-remote")) pane.querySelector(".acc-save-row")?.insertAdjacentHTML("beforebegin", `<p class="acc-remote" role="status">Your details changed in another tab. <button type="button" class="link-btn" data-theirs>Use theirs</button></p>`);
+        setTimeout(() => HT.toast("Your edits are back"), 50); return pane.querySelector("#f-name"); } }); }
   });
   // SA15-05: a link or typed address to another tab opens that tab
-  window.addEventListener("hashchange", () => { let h = location.hash.slice(1); h = OLD[h] || h; if (h === "help") { location.replace("help.html"); return; } if (tabs.some(([k]) => k === h) && h !== cur) { cur = h; draw(); } else history.replaceState(null, "", `#${cur}`); });
+  window.addEventListener("hashchange", () => { let h = location.hash.slice(1).toLowerCase(); if (h === "support") { location.replace("help.html#contact"); return; } h = OLD[h] || h; if (h === "help") { location.replace("help.html"); return; } if (tabs.some(([k]) => k === h) && h !== cur) { cur = h; draw(); } else history.replaceState(null, "", `#${cur}`); });
   draw();
 });

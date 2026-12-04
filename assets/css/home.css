@@ -96,8 +96,7 @@
 .ag-price { font-family: var(--font-body); font-size: var(--fs-lg); font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
 .ag-row .heart { flex-shrink: 0; background: transparent; }
 .ag-buy { flex-shrink: 0; }
-.ag-more { display: inline-flex; align-items: center; gap: var(--s-2); margin-top: 18px; font-family: var(--font-label); font-size: var(--fs-sm); font-weight: 700; color: var(--coral); }
-.ag-more { transition: gap var(--dur-2) var(--ease-out); }
+.ag-more { display: inline-flex; align-items: center; gap: 6px; margin-top: 18px; font-family: var(--font-label); font-size: var(--fs-sm); font-weight: 700; color: var(--coral); transition: gap var(--dur-2) var(--ease); }
 .ag-more:hover { gap: 10px; }
 @media (max-width: 820px) {
   .ag-tabs { width: calc(100% + 2 * var(--gutter)); margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); }
@@ -114,7 +113,7 @@
   .ag-time { display: none; }
 }
 /* ---------- Up next: one show at a time + a quiet queue ---------- */
-.unf-media img { position: absolute; inset: 0; opacity: 0; transition: opacity .9s var(--ease), transform var(--dur-zoom) var(--ease-out); }
+.unf-media img { position: absolute; inset: 0; opacity: 0; transition: opacity var(--dur-xfade) var(--ease), transform var(--dur-zoom) var(--ease-out); }
 .unf-body.swap > * { animation: enterUp var(--dur-3) var(--ease-out) both; }
 .unf-body.swap > :nth-child(2) { animation-delay: 40ms; }
 .unf-body.swap > :nth-child(3) { animation-delay: 80ms; }

@@ -40,7 +40,7 @@ HT.page((main) => {
       ${leftover.length ? `<div class="cf-left" id="cf-left" role="status"><p>${(() => { const n = leftover.reduce((t, x) => t + x.qty, 0); return `Your cart still has ${leftover.length === 1 ? `${n} ${HT.tierShort(leftover[0].e, leftover[0].tier)} ticket${n === 1 ? "" : "s"}` : `${n} more`} for ${shows.length === 1 ? "this show" : esc(leftover[0].e.title)}${leftover.length > 1 ? ` (${leftover.map((x) => `${x.qty} ${HT.tierShort(x.e, x.tier)}`).join(", ")})` : ""}.`; })()}</p><div class="nf-actions"><button type="button" class="btn btn-ghost btn-sm" id="cf-clear">Remove from cart</button><a class="btn btn-ghost btn-sm" href="cart.html">Keep and view cart</a></div></div>` : ""}
       <h2 class="sr-only">Your ${free ? "spot" : "ticket"}${tickets === 1 ? "" : "s"}</h2>
       <div class="cf-tickets">${shows.map((it) => HT.ticketStub(order, it, { h: "h3" })).join("")}</div>
-      <p class="cf-note">Your ${free ? (tickets === 1 ? "spot is" : "spots are") : "tickets are"} saved on this device under Tickets (<a href="help.html#lost-phone">move ${tickets === 1 ? "it" : "them"} to your phone</a>). Show the barcode at the door.${free && (isNew || afterRelease) && shows.length === 1 ? ` <button type="button" class="link-btn" id="cf-release">Changed your mind? Release</button>` : ""}</p>
+      <p class="cf-note">Your ${free ? (tickets === 1 ? "spot is" : "spots are") : (tickets === 1 ? "ticket is" : "tickets are")} saved on this device under Tickets (<a href="help.html#lost-phone">move ${tickets === 1 ? "it" : "them"} to your phone</a>). Show the barcode at the door.${free && (isNew || afterRelease) && shows.length === 1 ? ` <button type="button" class="link-btn" id="cf-release">Changed your mind? Release</button>` : ""}</p>
     </div>
   </div>`;
 
@@ -51,14 +51,14 @@ HT.page((main) => {
   const stage = main.querySelector(".confirm-stage"), intro = main.querySelector(".intro");
   // once the card is up, focus its heading so it's announced
   const reveal = () => { stage.classList.add("revealed"); setTimeout(() => main.querySelector(".confirm-card h1").focus({ preventScroll: true }), 50); };
-  main.querySelector("#cf-clear")?.addEventListener("click", () => {
-    const st = HT.state(), before = st.cart.slice();
+  main.addEventListener("click", (ce) => { if (!ce.target.closest("#cf-clear")) return;
+    const st = HT.state(), before = st.cart.slice(), orig = main.querySelector("#cf-left").innerHTML;
     st.cart = st.cart.filter((i) => !boughtIds.has(i.eventId)); HT.save(); HT.updateBadges();
     const box = main.querySelector("#cf-left");
     box.innerHTML = `<p tabindex="-1">Removed from your cart.</p>`; box.querySelector("p").focus();
     HT.toast("Removed from your cart", { label: "Undo", onClick: () => {
       const key = (i) => `${i.eventId}/${i.tier}`, had = new Set(before.map(key)); HT.state().cart = [...before, ...HT.state().cart.filter((i) => !had.has(key(i)))]; HT.save(); HT.updateBadges();
-      box.innerHTML = `<p tabindex="-1">Put back in your cart.</p>`; return box.querySelector("p");
+      box.innerHTML = orig; return box.querySelector("#cf-clear");
     } });
   });
   document.addEventListener("ht:change", (ev) => { if (!ev.detail || !ev.detail.remote) return; const box = main.querySelector("#cf-left"); if (box && box.querySelector("button") && !HT.cart.items().some((i) => boughtIds.has(i.eventId))) box.innerHTML = `<p>Your cart changed in another tab, so there's nothing left to tidy here.</p>`; });

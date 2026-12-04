@@ -54,20 +54,22 @@ HT.page((main) => {
           ${HT.entryOf(e) ? `<p class="ev-entry"><span class="label">Entry</span> ${esc(HT.entryOf(e))} · <a href="help.html#door">At the door</a></p>` : ""}
           ${held ? `<a class="ev-going" href="orders.html#t-${e.id}"><span>You're going · ${held} ${free ? "spot" : "ticket"}${held === 1 ? "" : "s"}</span><span class="link-arrow">${free ? `See your spot${held === 1 ? "" : "s"}` : `Your ticket${held === 1 ? "" : "s"}`} ${I.arrowR}</span></a>` : ""}
           ${past ? `<div class="row"><p class="muted">This show has ended.</p></div>` : free && held >= 10 ? `<p class="ev-facts">10 spots is the most per show.</p><button type="button" class="btn btn-ghost btn-sm" id="release">Can't make it? Release your spots</button>` : free ? `
+          <h2 class="sr-only">Reserve spots</h2>
           <div class="qty-tier">
             <div class="ev-qty-row"><span class="label" id="qty-l">Free spots</span>
               <div class="qty" role="group" aria-labelledby="qty-l"><button type="button" class="minus" data-q="-1" aria-label="One fewer spot" disabled>−</button><output aria-live="polite">1</output><button type="button" class="plus" data-q="1" aria-label="One more spot">+</button></div></div>
           </div>
           <div class="buy-row"><span id="total" hidden></span><button type="button" class="btn btn-primary btn-block" id="reserve">Reserve 1 spot</button></div>
           ${held ? `<button type="button" class="btn btn-ghost btn-sm ev-release" id="release">Can't make it? Release ${held === 1 ? "your spot" : "your spots"}</button>` : `<p class="ev-facts">Spots go straight to Tickets. Reserving means you agree to the <a href="help.html#terms">venue's entry rules</a>.</p>`}` : `
+          <h2 class="sr-only">Buy tickets</h2>
           <div class="qty-tier">
             <span class="label">Ticket type</span>
             <div class="tiers" role="group" aria-label="Ticket type">
-              <button type="button" class="tier" data-tier="ga" aria-pressed="true"><strong>General admission</strong><span>${money(tierPrice(e, "ga"))}</span></button>
-              <button type="button" class="tier" data-tier="vip" aria-pressed="false"><strong>VIP</strong><span>${money(tierPrice(e, "vip"))} · fast entry + lounge</span></button>
+              <button type="button" class="tier" data-tier="ga" aria-pressed="true"><strong>General admission</strong><span class="sr-only">, </span><span>${money(tierPrice(e, "ga"))}</span></button>
+              <button type="button" class="tier" data-tier="vip" aria-pressed="false"><strong>VIP</strong><span class="sr-only">, </span><span>${money(tierPrice(e, "vip"))} · fast entry + lounge</span></button>
             </div>
             <div class="ev-qty-row"><span class="label" id="qty-l">Quantity</span>
-              <div class="qty" role="group" aria-labelledby="qty-l"><button type="button" class="minus" data-q="-1" aria-label="One fewer ticket" disabled>−</button><output>1</output><button type="button" class="plus" data-q="1" aria-label="One more ticket">+</button></div></div>
+              <div class="qty" role="group" aria-labelledby="qty-l"><button type="button" class="minus" data-q="-1" aria-label="One fewer ticket" disabled>−</button><output aria-live="polite">1</output><button type="button" class="plus" data-q="1" aria-label="One more ticket">+</button></div></div>
           </div>
           <div class="buy-row"><div><span class="label">Total</span><div class="total" id="total" aria-live="polite" aria-atomic="true"></div><div class="total-fee" id="total-fee"></div></div>
             <div class="buy-btns"><button type="button" class="btn btn-ghost" id="add">Add to cart</button><button type="button" class="btn btn-primary" id="buy">Buy now</button></div></div>

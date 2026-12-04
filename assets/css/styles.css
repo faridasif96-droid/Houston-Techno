@@ -28,7 +28,7 @@
    .tabs, scrolling chip rows, home season tabs, genre photo tabs, the rising-artist strip) it sits inside at
    --focus-offset-in; on a filled (selected) toggle there the ring is --bg so it shows on coral. The up-next queue uses 6px.
    Hover: photo cards lift 2px and take a --card-hover outline (or border where the card has one);
-   list rows (event, schedule, search result, home season rows) take --row-hover.
+   list rows (event, schedule, search result, home season rows) take --row-hover, or --row-hover-raised where the row sits on --surface.
    Brand entrances (logo, intro, photo frames, hero copy) keep their own timings; everything else uses --dur-*.
    Letter-spacing: --track-label (.04em), --track-caps (.06em), --track-display (-.01em). */
 /* ==========================================================================
@@ -93,7 +93,8 @@
   --z-sticky: 70;
   --z-toast: 300;
   --focus-offset: 3px; --focus-offset-in: -3px;
-  --row-hover: var(--surface-2);
+  --row-hover: var(--surface-2); --row-hover-raised: var(--surface-3); /* rows on --bg / rows on --surface */
+  --dur-xfade: .9s; /* the home up-next photo crossfade */
   --dur-1: .15s;
   --dur-2: .25s;
   --dur-3: .45s; --dur-zoom: .8s; --dur-enter: .7s;
@@ -156,7 +157,8 @@ ul { list-style: none; margin: 0; padding: 0; }
 .badge { display: inline-flex; align-items: center; padding: var(--s-1) var(--s-2); border-radius: var(--r-sm); background: rgba(0, 0, 0, .55); color: var(--text-soft); font-family: var(--font-label); font-size: var(--fs-xs); font-weight: 700; line-height: 12px; text-transform: uppercase; backdrop-filter: blur(6px); }
 .badge-solid { background: rgba(10, 10, 11, .78); color: var(--text); border: 1px solid var(--line-strong); }
 /* a badge that is a link (the genre on a show page) is an action, so it keeps the accent */
-a.badge-solid { background: var(--coral); color: var(--bg); border-color: var(--coral); }
+a.badge-solid { transition: border-color var(--dur-2); }
+a.badge-solid:hover { border-color: var(--coral); }
 .status-tag, .sc-rel { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: var(--r-sm); background: var(--surface-3); color: var(--text); font-family: var(--font-label); font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: var(--track-label); }
 .status-tag.completed, .status-tag.cancelled { color: var(--muted); }
 /* ---------- Header (desktop) ---------- */
@@ -201,7 +203,7 @@ a.badge-solid { background: var(--coral); color: var(--bg); border-color: var(--
 .typeahead .ta-all { justify-content: center; color: var(--coral); font-family: var(--font-label); font-size: var(--fs-sm); text-transform: uppercase; margin-top: var(--s-1); border-top: 1px solid var(--line); border-radius: 0 0 calc(var(--r) - 2px) calc(var(--r) - 2px); }
 .typeahead .ta-empty { padding: 14px; color: var(--muted); font-size: var(--fs-sm); text-align: center; }
 .header-icons { display: flex; align-items: center; gap: var(--s-6); }
-.icon-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); min-width: 44px; height: var(--btn-h); transition: transform var(--dur-2) var(--ease), color var(--dur-2); }
+.icon-btn { position: relative; border-radius: var(--r-pill); display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); min-width: 44px; height: var(--btn-h); transition: transform var(--dur-2) var(--ease), color var(--dur-2); }
 .icon-btn svg { height: 28px; width: auto; }
 .icon-btn:hover { color: var(--coral); }
 .icon-btn .label { color: inherit; }
@@ -355,7 +357,7 @@ body.drawer-open { overflow: hidden; }
 /* 44px hit areas for compact controls */
 .qty button, .trash, .recent .chip .rm, .round-btn, .drawer-close { position: relative; }
 .qty button::after, .trash::after, .recent .chip .rm::after { content: ""; position: absolute; inset: -6px; }
-.page-enter { animation: pageIn .6s var(--ease-out) both; }
+.page-enter { animation: pageIn var(--dur-enter) var(--ease-out) both; }
 @keyframes pageIn { from { opacity: 0; transform: translateY(8px); } }
 /* ==========================================================================
    Page-specific
@@ -496,7 +498,7 @@ body.drawer-open { overflow: hidden; }
 /* Orders */
 .tabs { display: flex; gap: var(--s-6); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
-.tabs button { padding: var(--s-3) 0; font-family: var(--font-label); font-size: var(--fs-sm); font-weight: 400; text-transform: uppercase; color: var(--muted); white-space: nowrap; transition: color var(--dur-2); }
+.tabs button { padding: var(--s-3) 6px; border-radius: var(--r-sm); font-family: var(--font-label); font-size: var(--fs-sm); font-weight: 400; text-transform: uppercase; color: var(--muted); white-space: nowrap; transition: color var(--dur-2); }
 .tabs button::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--text); transform: scaleX(0); transition: transform var(--dur-2) var(--ease); }
 .tabs button[aria-selected="true"] { color: var(--text); }
 .tabs button[aria-selected="true"]::after { transform: scaleX(1); }
@@ -549,8 +551,8 @@ body.drawer-open { overflow: hidden; }
 .recent .chip .rm:hover { opacity: 1; background: var(--surface-3); }
 .result-group + .result-group { margin-top: var(--s-7); }
 .result-list { display: flex; flex-direction: column; gap: 10px; }
-.result-row { display: flex; width: 100%; align-items: center; gap: var(--s-4); padding: var(--s-3); border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); transition: border-color var(--dur-2), transform var(--dur-2) var(--ease-out); text-align: left; }
-.result-row:hover { background: var(--row-hover); }
+.result-row { display: flex; width: 100%; align-items: center; gap: var(--s-4); padding: var(--s-3); border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); transition: background-color var(--dur-2); text-align: left; }
+.result-row:hover { background: var(--row-hover-raised); }
 .result-row .ico { width: 56px; height: 56px; border-radius: var(--r-sm); background: var(--surface-3); display: inline-flex; align-items: center; justify-content: center; color: var(--text-soft); flex-shrink: 0; }
 .result-row strong { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-xl); display: block; line-height: var(--lh-tight); }
 .result-row span span { font-size: var(--fs-sm); color: var(--muted); }
@@ -996,7 +998,7 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 .sc-icon-btn { position: relative; z-index: 2; display: grid; place-items: center; flex-shrink: 0; width: 44px; height: var(--btn-h); border-radius: 50%; color: var(--muted); transition: color var(--dur-2), background-color var(--dur-2); }
 .sc-icon-btn:hover { color: var(--coral); background: var(--coral-tint-1); }
 .sc-row { position: relative; display: grid; grid-template-columns: 64px 70px minmax(0, 1fr) auto 44px; align-items: center; gap: 18px; padding: var(--s-3) 10px var(--s-3) var(--s-3); border: 1px solid var(--line); background: var(--surface); transition: background-color var(--dur-2), border-color var(--dur-2); }
-.sc-row:hover { background: var(--row-hover); }
+.sc-row:hover { background: var(--row-hover-raised); }
 .sc-row.is-ticket { border-color: var(--card-hover); }
 .sc-row img { width: 64px; height: 64px; border-radius: var(--r-sm); object-fit: cover; }
 .sc-time { font-family: var(--font-display); font-size: var(--fs-2xl); }
@@ -1441,7 +1443,7 @@ b, strong { font-weight: 700; }
 .switch::before { content: ""; position: absolute; inset: -8px; }
 .toast button { min-height: var(--btn-h); }
 .order-main { cursor: pointer; }
-.order-main .amt button { position: relative; min-height: var(--btn-h); padding: 0 var(--s-1); }
+.order-main .amt button { position: relative; min-height: var(--btn-h); padding: 0 6px; }
 /* errors: a filled field state that focus doesn't have, and a mark that isn't read aloud */
 .field-err:not(:empty) { display: flex; gap: 6px; align-items: flex-start; }
 .field-err:not(:empty)::before { vertical-align: 1px; color: var(--bg); margin-right: 6px; place-items: center; content: "!" / ""; flex: 0 0 16px; margin: 2px 0 0; font-size: var(--fs-xs); }
@@ -1713,10 +1715,10 @@ kbd, .toast-kbd { font-family: var(--font-body); font-size: var(--fs-xs); paddin
 .cart-item.cont h3, .cart-item.cont .sub { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .cart-items:has(.cont) .cart-item:has(+ .cont) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 /* a focused invalid field still shows focus (WCAG 2.4.7) */
-.input[aria-invalid="true"]:focus, .textarea[aria-invalid="true"]:focus, .input[aria-invalid="true"]:focus-visible, .textarea[aria-invalid="true"]:focus-visible { outline: 2px solid var(--coral); outline-offset: 3px; box-shadow: inset 0 0 0 1px var(--danger-text), 0 0 0 6px var(--coral-tint-2); }
+.input[aria-invalid="true"]:focus, .textarea[aria-invalid="true"]:focus, .input[aria-invalid="true"]:focus-visible, .textarea[aria-invalid="true"]:focus-visible { outline: 2px solid var(--coral); outline-offset: var(--focus-offset); box-shadow: inset 0 0 0 1px var(--danger-text), 0 0 0 6px var(--coral-tint-2); }
 /* standalone small links get a real hit area */
 .ticket-id a, .r-help, .ev-entry a, .sum-note a, .ev-facts a, .total-fee a { display: inline-block; padding-block: 6px; margin-block: -6px; min-height: 24px; }
-.link-btn { display: inline-flex; align-items: center; min-height: var(--btn-h); padding: 0 6px; border-radius: var(--r-sm); font-family: var(--font-label); font-size: var(--fs-sm); font-weight: 700; text-transform: uppercase; letter-spacing: var(--track-label); text-decoration: none; }
+.link-btn { display: inline-flex; align-items: center; min-height: var(--btn-h); padding: 0 6px; border-radius: var(--r-sm); font-family: var(--font-label); font-size: var(--fs-sm); font-weight: 700; text-transform: uppercase; text-decoration: none; }
 .link-btn:hover { background: var(--coral-tint-2); }
 .recent .chip button, .recent-head button { min-height: var(--btn-h); min-width: 44px; }
 /* the menu's cart badge sits beside "Cart" */
@@ -1956,7 +1958,7 @@ img[src*="e-reduction-card"] { object-position: 60% 78%; }
 .header-icons .icon-btn svg { height: 28px; width: auto; }
 .header-icons .icon-btn[href="cart.html"] svg { height: 38px; } /* its drawing fills less of its box, so it is drawn larger to match the others */
 /* the page you're on shows in the header icons too */
-.icon-btn[aria-current="page"], .m-btn[aria-current="page"] { color: var(--text); background: var(--surface-2); border-radius: 50%; }
+.icon-btn[aria-current="page"], .m-btn[aria-current="page"] { color: var(--text); background: var(--surface-2); border-radius: var(--r-pill); }
 .drawer .chip[aria-current="page"] { border-color: var(--text); color: var(--text); }
 
 /* Account: the list links keep the page edge when they move under the panel; no second page top */
@@ -2473,4 +2475,9 @@ a.badge-solid::after { content: ""; position: absolute; inset: -11px -4px; }
 /* typeahead row icons share one size */
 .typeahead .ta-ico svg { width: 22px; height: 22px; }
 /* DSY18-01: inside scrolling rows a selected (coral) toggle takes a dark ring so focus still shows */
-:is(.chip-row.scroll, .ag-tabs, .gn-switch-in, .tabs) :is(.is-active, [aria-pressed="true"], [aria-selected="true"], [aria-current]):focus-visible { outline-color: var(--bg); }
+:is(.chip-row.scroll, .ag-tabs) :is(.is-active, [aria-pressed="true"], [aria-selected="true"]):focus-visible { outline-color: var(--bg); }
+/* SA19-05: a row you just unfollowed stays (for Undo) but reads as not followed */
+.acc-flist:not(.acc-suggest) .acc-f:has(.acc-fbtn[aria-pressed="false"]) :is(img, .acc-f-txt) { opacity: .55; }
+/* DSY19-05: a text action inside running text keeps the 44px hit area without stretching the line; in an error it gets its own line */
+p .link-btn { min-height: 0; padding-block: 12px; margin-block: -12px; }
+.line-err .link-btn { display: flex; width: fit-content; min-height: var(--btn-h); margin: 2px 0 0 -6px; padding-block: 0; }
