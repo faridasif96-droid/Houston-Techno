@@ -13,13 +13,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Righteous&family=Roboto+Condensed:wght@400;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Audiowide&text=0123456789%23%25%3A%2B%E2%80%93&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=20261203155217">
+<link rel="stylesheet" href="assets/css/styles.css?v=20261203160709">
 </head>
 <body data-page="404" data-sidebar="false" data-footer="true">
 <main id="main" class="page" tabindex="-1"><div class="nf nf-404"><h1 class="page-title">This page went quiet</h1><p>There's nothing at this address. It may have moved, or the link has a typo.</p><div class="nf-actions"><a class="btn btn-primary" href="events.html">Find a show</a><a class="btn btn-ghost" href="index.html">Home</a></div></div></main>
-<script src="assets/js/data.js?v=20261203155217"></script>
-<script src="assets/js/wave.js?v=20261203155217"></script>
-<script src="assets/js/app.js?v=20261203155217"></script>
+<script src="assets/js/data.js?v=20261203160709"></script>
+<script src="assets/js/wave.js?v=20261203160709"></script>
+<script src="assets/js/app.js?v=20261203160709"></script>
 <script>
   HT.page((main) => {
     // the last part of the bad address is usually what they were looking for
@@ -31,7 +31,7 @@
     const word = flat(guess).replace(/(me|page)$/, "");
     const page = Object.keys(PAGES).find((k) => word === k || word === k.replace(/s$/, ""));
     // a show only when its name matches the whole guess (spaces and dashes ignored)
-    const show = guess && !page ? HT.upcomingEvents().find((e) => flat(e.title).startsWith(flat(guess)) || (e.artist && flat(HT.AR[e.artist].name) === flat(guess))) : null;
+    const show = guess && !page ? HT.upcomingEvents().find((e) => flat(e.title).startsWith(flat(guess)) || (e.artist && flat(HT.AR[e.artist].name) === flat(guess))) || (guess.length > 3 && HT.closestEvent ? HT.closestEvent(guess) : null) : null;
     const hit = page ? { href: PAGES[page][0], title: PAGES[page][1] } : show ? { href: `event.html?id=${show.id}`, title: show.title } : null;
     main.innerHTML = `<div class="nf nf-404">
       <span class="nf-wave" aria-hidden="true">${Array.from({ length: 40 }, (_, i) => `<i style="height:${Math.round(20 + 80 * Math.abs(Math.sin(i / 40 * Math.PI * 2.5)))}%"></i>`).join("")}</span>

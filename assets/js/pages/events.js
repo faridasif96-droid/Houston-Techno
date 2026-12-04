@@ -21,7 +21,7 @@ HT.page((main) => {
     when: WHEN.some(([k]) => k === qs("when")) ? qs("when") : "all",
     free: qs("free") === "1" || qs("when") === "free",
     saved: qs("saved") === "1",
-    genre: D.genres.some((g) => g.id === qs("genre")) ? qs("genre") : "",
+    genre: HT.genreId(qs("genre")),
     collection: D.collections.some((c) => c.id === qs("collection")) ? qs("collection") : "",
     from: qs("from") || "", to: qs("to") || "", label: qs("label") || "",
     sort: ["date", "price-asc", "price-desc", "az"].includes(qs("sort")) ? qs("sort") : "date",
@@ -162,6 +162,7 @@ HT.page((main) => {
     let shown = Math.min(list.length, Math.ceil(st.shown / n) * n);
     // grouped by date, a batch never stops halfway through a month
     if (st.sort === "date" && shown > 0) { const k = groupOf(list[shown - 1]); while (shown < list.length && groupOf(list[shown]) === k) shown++; }
+    if (grew) st.shown = shown; // the address records what's on screen
     lastList = list;
     const heroOut = !filteredView() && HT.isUpcoming(hero) && HT.parseDate(hero.date).getTime() - t0 <= 45 * dayMs ? 1 : 0;
     // the hero counts in the group its month ended up in below ("This month" when the week joined the month)

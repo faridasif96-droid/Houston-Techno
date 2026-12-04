@@ -111,7 +111,7 @@ HT.page((main) => {
       az: (a, b) => a.name.localeCompare(b.name),
     };
     const list = D.artists.filter((a) => filter === "all" || (filter === "following" ? isFollowing(a.id) : a.genre === filter)).sort(sorters[sort]);
-    meta.textContent = `${list.length} artist${list.length === 1 ? "" : "s"}`;
+    meta.textContent = filter === "following" && !list.length ? "" : `${filter === "following" ? "Following " : ""}${list.length} artist${list.length === 1 ? "" : "s"}`;
     const plan = bigPlan(list.length);
     // big tiles go to artists with a full photo (cover art and small images stay in normal tiles)
     [...plan.entries()].forEach(([i, cls]) => {
@@ -135,7 +135,13 @@ HT.page((main) => {
   });
   main.querySelector("[data-sort]").value = sort;
   main.querySelector("[data-sort]").addEventListener("change", (e) => { sort = e.target.value; syncURL(); draw(); });
-  document.addEventListener("ht:follow", () => { if (filter === "following") draw(); });
+  document.addEventListener("ht:follow", (ev) => {
+    if (filter !== "following") return;
+    draw();
+    // focus stays with the artist (or the filter, when they left the list)
+    const id = ev.detail && ev.detail.id;
+    (main.querySelector(`[data-follow="${id}"]`) || main.querySelector('[data-f="following"]'))?.focus({ preventScroll: true });
+  });
   // the column count changes with the width, so the big tiles are planned again
   ["(max-width: 820px)", "(max-width: 1120px)"].forEach((q) => matchMedia(q).addEventListener("change", draw));
 

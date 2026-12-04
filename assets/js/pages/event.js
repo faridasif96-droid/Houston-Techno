@@ -33,7 +33,7 @@ HT.page((main) => {
   // near coral (HT.nearCoral) the tint stays quiet, so coral buttons keep standing out
   const nearCoral = s && HT.nearCoral(s.hue);
   if (s) { document.body.style.setProperty("--hue", s.hue); document.body.style.setProperty("--sat", `${nearCoral ? Math.min(s.sat, 15) : s.sat}%`); document.body.classList.add("is-tinted"); document.body.classList.toggle("near-coral", nearCoral); }
-  if (s) window.HT_WAVE_SIG = { fill: s ? `hsl(${s.hue} ${s.sat}% 6%)` : "", seed: [...a.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 2147483646, 7) + 1, speed: s.bpm / 128, grit: { jagged: 2.4, dense: 1.8, sparse: 0.3, smooth: 0.5, round: 0.8 }[s.tex] };
+  if (s) window.HT_WAVE_SIG = { fill: s ? `hsl(${s.hue} ${HT.nearCoral(s.hue) ? Math.min(s.sat, 15) : s.sat}% 6%)` : "", seed: [...a.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 2147483646, 7) + 1, speed: s.bpm / 128, grit: { jagged: 2.4, dense: 1.8, sparse: 0.3, smooth: 0.5, round: 0.8 }[s.tex] };
   const when = HT.relDay(e.date) ? `${HT.relDay(e.date)}, ${fmt(e.date, { month: "short", day: "numeric" })}` : fmt(e.date, { weekday: "short", month: "short", day: "numeric" });
   const held = past ? 0 : HT.orders.heldFor(e.id);
   // one limit everywhere: 10 per show, counting tickets you hold and tickets in your cart
@@ -55,7 +55,7 @@ HT.page((main) => {
           ${held ? `<a class="ev-going" href="orders.html#t-${e.id}"><span>You're going · ${held} ${free ? "spot" : "ticket"}${held === 1 ? "" : "s"}</span><span class="link-arrow">${free ? `See your spot${held === 1 ? "" : "s"}` : `Your ticket${held === 1 ? "" : "s"}`} ${I.arrowR}</span></a>` : ""}
           ${past ? `<div class="row"><p class="muted">This show has ended.</p></div>` : free && held >= 10 ? `<p class="ev-facts">10 spots is the most per show.</p><button type="button" class="btn btn-ghost btn-sm" id="release">Can't make it? Release your spots</button>` : free ? `
           <div class="qty-tier">
-            <span class="label">${held ? "Bringing more people? Add spots" : "Free entry · reserve a spot"}</span>
+            ${held ? `<span class="label">Bringing more people? Add spots</span>` : ""}
             <div class="ev-qty-row"><span class="label" id="qty-l">Spots</span>
               <div class="qty" role="group" aria-labelledby="qty-l"><button type="button" class="minus" data-q="-1" aria-label="One fewer spot" disabled>−</button><output aria-live="polite">1</output><button type="button" class="plus" data-q="1" aria-label="One more spot">+</button></div></div>
           </div>
@@ -82,9 +82,9 @@ HT.page((main) => {
       </div>
     </div>
     ${past || (free && held >= 10) ? "" : `<div class="ev-sticky"><div><strong>${free ? "Free" : `From ${money(tierPrice(e, "ga"))}`}</strong><span>${when} · ${HT.time(e.start)}</span></div><button type="button" class="btn btn-primary" data-jump>${free ? (held ? "Add spots" : "Reserve") : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></button></div>`}
-    ${related.length ? `<section class="section"><div class="section-head" data-reveal><h2 class="section-title">${s ? `If you like ${esc(a.name)}` : `More ${g.name}`}</h2><a class="link-arrow" href="genre.html?g=${relG.id}">${relG.name} page ${I.arrowR}</a></div><div class="event-grid ev-related" data-stagger>${related.map((x) => eventCard(x, { buy: true, venue: true })).join("")}</div></section>` : ""}`;
+    ${related.length ? `<section class="section"><div class="section-head" data-reveal><h2 class="section-title">${s ? `If you like ${esc(a.name)}` : related.every((x) => x.genre === e.genre) ? `More ${g.name}` : "Nights like this"}</h2><a class="link-arrow" href="genre.html?g=${relG.id}">${relG.name} page ${I.arrowR}</a></div><div class="event-grid ev-related" data-stagger>${related.map((x) => eventCard(x, { buy: true, venue: true })).join("")}</div></section>` : ""}`;
   // "More <genre>" shows the genre it's about on each card
-  if (!s) main.querySelectorAll(".section .event-card .badge").forEach((b) => (b.textContent = g.name));
+  if (!s) main.querySelectorAll(".ev-related .event-card").forEach((c) => { const id = new URLSearchParams((c.querySelector('a[href*="event.html?id="]') || {}).search || "").get("id"), b = c.querySelector(".badge"); if (b && EV[id]) b.textContent = HT.GE[EV[id].genre].name; });
 
   function D_area(ev) { const v = HT.D.venues[ev.venue]; return v && v.area ? `, ${esc(v.area)}` : ", Houston"; }
 
@@ -110,10 +110,10 @@ HT.page((main) => {
   };
   const update = () => {
     limitNote(); if (sticky) check();
-    const barPrice = sticky && sticky.querySelector("strong");
-    if (barPrice && touched) barPrice.textContent = free ? `${qty} spot${qty === 1 ? "" : "s"}` : `${tier === "vip" ? "VIP" : "GA"} × ${qty} · ${money(tierPrice(e, tier) * qty + HT.lineFee(e, qty))}`;
     const max = Math.max(1, room());
     qty = Math.min(qty, max);
+    const barPrice = sticky && sticky.querySelector("strong");
+    if (barPrice && touched) barPrice.textContent = free ? `${qty} spot${qty === 1 ? "" : "s"}` : `${tier === "vip" ? "VIP" : "GA"} × ${qty} · ${money(tierPrice(e, tier) * qty + HT.lineFee(e, qty))}`;
     out.textContent = qty; minus.disabled = qty <= 1; plus.disabled = qty >= max;
     if (qty === 10 && !held && !HT.cart.held(e.id) && !box.querySelector(".ev-limit")) box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status">10 is the most per show</p>`);
     if (free) { main.querySelector("#reserve").textContent = `Reserve ${qty}${held ? " more" : ""} spot${qty === 1 ? "" : "s"}`; return; }
@@ -139,6 +139,7 @@ HT.page((main) => {
       if (!n) HT.toast(`You already have 10 tickets for ${e.title} in your cart, the most per show`, { href: "cart.html", label: "View cart" });
       else HT.toast(n < qty ? `${n} × ${label} added. 10 is the most per show` : `${n} × ${label} for ${e.title} added to your cart`, { href: "cart.html", label: "View cart" });
       qty = 1; update();
+      { const u = new URL(location.href); u.searchParams.delete("qty"); u.searchParams.delete("tier"); history.replaceState(history.state, "", u.pathname + u.search + u.hash); }
       if (atLimit()) main.querySelector(".ev-limit")?.focus();
     });
     // buy now: a checkout for just this show; anything already in the cart stays there
@@ -162,7 +163,10 @@ HT.page((main) => {
   addEventListener("scroll", check, { passive: true }); addEventListener("resize", check); check();
   sticky.querySelector("[data-jump]").addEventListener("click", () => {
     if (atLimit()) { location.href = HT.cart.held(e.id) ? "cart.html" : `orders.html#t-${e.id}`; return; }
-    box.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    const r = buyRow.getBoundingClientRect(), top = box.getBoundingClientRect().top, room2 = innerHeight - covered() - 16;
+    // the box's top if it all fits; otherwise far enough that the Buy row clears the tab bar
+    const dy = r.bottom - top <= room2 - 72 ? top - 72 : r.bottom - room2;
+    scrollBy({ top: dy, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     (main.querySelector('[data-tier][aria-pressed="true"]') || main.querySelector("#reserve")).focus({ preventScroll: true });
   });
   if (tier === "vip") main.querySelector('[data-tier="vip"]')?.click();

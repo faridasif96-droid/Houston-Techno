@@ -23,7 +23,7 @@ HT.page((main) => {
   const dayName = (iso) => HT.parseDate(iso).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
   const mineOf = (e, t = ticketIds(), s = savedIds()) => (t.has(e.id) ? "ticket" : s.has(e.id) ? "saved" : "");
 
-  let genre = D.genres.some((g) => g.id === HT.qs("genre")) ? HT.qs("genre") : "";
+  let genre = HT.genreId(HT.qs("genre"));
   let mine = HT.qs("mine") === "1";
   const events = () => { const t = ticketIds(), s = savedIds(); return all.filter((e) => (!genre || e.genre === genre) && (!mine || t.has(e.id) || s.has(e.id))); };
   const months = [...new Set(all.map((e) => e.date.slice(0, 7)))];

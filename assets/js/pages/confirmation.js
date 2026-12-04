@@ -61,7 +61,7 @@ HT.page((main) => {
       box.innerHTML = `<p tabindex="-1">Put back in your cart.</p>`; return box.querySelector("p");
     } });
   });
-  main.querySelector("#cf-release")?.addEventListener("click", () => HT.releaseSpots(first.id, () => (HT.orders.heldFor(first.id) ? location.reload() : location.replace(`event.html?id=${first.id}`)), { handoff: true }));
+  main.querySelector("#cf-release")?.addEventListener("click", () => HT.releaseSpots(first.id, () => (HT.state().orders.some((x) => x.id === order.id && x.status === "upcoming") ? location.reload() : location.replace(`event.html?id=${first.id}`)), { orderId: order.id, handoff: true }));
   const skip = () => { if (!intro || intro.classList.contains("done")) return; intro.classList.add("done"); setTimeout(() => { intro.remove(); reveal(); }, 200); document.removeEventListener("keydown", skip); };
   if (intro && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     intro.addEventListener("click", skip);

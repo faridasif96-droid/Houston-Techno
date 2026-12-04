@@ -7,7 +7,7 @@ HT.page((main) => {
   let q = HT.qs("q") || "";
   let tab = TABS.some(([k]) => k === HT.qs("type")) ? HT.qs("type") : "all";
   let venue = D.venues[HT.qs("venue")] ? HT.qs("venue") : "";
-  const badVenue = HT.qs("venue") && !venue;
+  const rawVenue = HT.qs("venue") || "", badVenue = rawVenue && !venue; // read once: the bad link is taken out of the address
   const showsAt = (id) => upcomingEvents().filter((e) => e.venue === id);
 
   main.innerHTML = `
@@ -81,7 +81,7 @@ HT.page((main) => {
       ${shows.length ? `<section class="sx-pick-group" aria-labelledby="sx-lead"><div class="sx-row-head"><h2 class="sx-h" id="sx-lead">${lead[0]}</h2>${lead[1].length > 4 ? `<a class="link-arrow" href="${lead[2]}">All ${lead[1].length} ${I.arrowR}</a>` : ""}</div>
         <div class="event-grid sx-lead-grid">${shows.map(card).join("")}</div></section>` : ""}
       <section class="sx-pick-group" aria-labelledby="sx-genres"><h2 class="sx-h" id="sx-genres">Genres</h2><div class="sx-genres">${D.genres.map((g) => `<a class="sx-genre" href="genre.html?g=${g.id}"><img src="${g.thumb}" alt="" loading="lazy"><span>${g.name}</span></a>`).join("")}</div></section>
-      ${badVenue ? (() => { const vs = suggestion(HT.qs("venue").replace(/[-_]+/g, " ")), id = vs && Object.keys(D.venues).find((k) => D.venues[k].name === vs); return `<p class="sx-bad" role="status">That venue isn't listed.${id ? ` Did you mean <a href="search.html?venue=${id}">${esc(vs)}</a>?` : ""} Here are the busiest ones.</p>`; })() : ""}
+      ${badVenue ? (() => { const vs = suggestion(rawVenue.replace(/[-_]+/g, " ")), id = vs && Object.keys(D.venues).find((k) => D.venues[k].name === vs); return `<p class="sx-bad" role="status">That venue isn't listed.${id ? ` Did you mean <a href="search.html?venue=${id}">${esc(vs)}</a>?` : ""} Here are the busiest ones.</p>`; })() : ""}
       <div class="sx-pick-group"><h2 class="sx-h">Busiest venues</h2><div class="chip-row">${venues.map((v) => `<a class="chip" href="search.html?venue=${v}">${esc(D.venues[v].name)} · ${byVenue[v]}</a>`).join("")}</div></div>
     </div>`;
   }
@@ -118,19 +118,25 @@ HT.page((main) => {
     results.setAttribute("role", "tabpanel"); results.setAttribute("aria-labelledby", `st-${tab}`);
     say(counts.all ? `${counts.all} result${counts.all === 1 ? "" : "s"} for ${term}` : `No results for ${term}`);
 
+    if (!counts.all) { tabsWrap.innerHTML = ""; results.removeAttribute("role"); results.removeAttribute("aria-labelledby"); }
     if (!counts.all && r.when) {
-      const rest = HT.searchTerms(term.toLowerCase().replace(r.when, "")).join(" ");
+      const rest = (r.terms || []).join(" ");
       const from = HT.localISO(new Date(HT.today.getTime() + (r.range ? r.range[0] : 0) * 864e5));
-      const later = (rest ? searchAll(rest).events : upcomingEvents()).find((e) => e.date >= from);
-      const named = /^\d|[a-z]{3}/i.test(r.when) && r.range && r.range[0] === r.range[1] ? `on ${HT.fmt(from, { weekday: "short", month: "short", day: "numeric" })}` : esc(r.when);
-      results.innerHTML = `<div class="empty">${I.search}<h3>Nothing ${rest ? `matching “${esc(rest)}” ` : ""}${named}</h3>
-        <p>${later ? `The next one after is <a class="sx-sug" href="event.html?id=${later.id}">${esc(later.title)}</a>, ${HT.fmt(later.date, { weekday: "short", month: "short", day: "numeric" })}.` : "No shows are announced yet."}</p>
+      const pool = rest ? searchAll(rest).events : upcomingEvents(), none = rest && !pool.length;
+      const later = (none ? upcomingEvents() : pool).find((e) => e.date >= from);
+      const named = r.range && r.range[0] === r.range[1] ? `on ${HT.fmt(from, { weekday: "short", month: "short", day: "numeric" })}` : esc(r.when);
+      results.innerHTML = `<div class="empty">${I.search}<h2>${none ? `Nothing matches “${esc(rest)}”` : `Nothing ${rest ? `matching “${esc(rest)}” ` : ""}${named}`}</h2>
+        <p>${later ? `The next ${none ? "show" : "one"} after ${none ? HT.fmt(from, { month: "short", day: "numeric" }) : "that"} is <a class="sx-sug" href="event.html?id=${later.id}">${esc(later.title)}</a>, ${HT.fmt(later.date, { weekday: "short", month: "short", day: "numeric" })}.` : "Nothing is announced after that date yet."}</p>
         <a class="btn btn-primary" href="events.html#upcoming">See every show</a></div>`;
+      return;
+    }
+    if (!counts.all && r.badDate) {
+      results.innerHTML = `<div class="empty">${I.search}<h2>${esc(r.badDate)}</h2><p>Try another day, or see the month on the <a class="sx-sug" href="schedule.html">schedule</a>.</p></div>`;
       return;
     }
     if (!counts.all) {
       const sug = suggestion(term);
-      results.innerHTML = `<div class="empty">${I.search}<h3>No results for “${esc(term)}”</h3>
+      results.innerHTML = `<div class="empty">${I.search}<h2>No results for “${esc(term)}”</h2>
         <p>${sug ? `Did you mean <button class="sx-sug" type="button" data-term="${esc(sug)}">${esc(sug)}</button>?` : (HT.searchTerms(term).every((w) => ["and", "the", "of", "a", "at"].includes(w)) ? "Try a name, a genre, a venue or a day like “saturday" : "Check the spelling, or try a genre, a venue, an artist or a day like “saturday")+"”."}</p>
         <div class="chip-row" style="justify-content:center">${D.genres.map((g) => `<a class="chip chip-light" href="genre.html?g=${g.id}">${g.name}</a>`).join("")}</div></div>`;
       return;

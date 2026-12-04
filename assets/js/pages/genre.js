@@ -2,7 +2,9 @@
 HT.page((main) => {
   const { D, GE, esc, eventRow, artistCard, upcomingEvents, I } = HT;
   const OLD = { acid: "dnb", detroit: "melodic", "drum-and-bass": "dnb", "melodic-techno": "melodic" };
-  if (!GE[HT.qs("g")] && OLD[(HT.qs("g") || "").toLowerCase()]) { location.replace(`genre.html?g=${OLD[HT.qs("g").toLowerCase()]}`); return; }
+  if (!GE[HT.qs("g")] && OLD[(HT.qs("g") || "").toLowerCase()]) { const k = HT.qs("g").toLowerCase(); location.replace(`genre.html?g=${OLD[k]}${/^(acid|detroit)$/.test(k) ? `&was=${k}` : ""}`); return; }
+  // an old genre that was folded into another says so once
+  { const was = HT.qs("was"); if (/^(acid|detroit)$/.test(was || "") && GE[HT.qs("g")]) { history.replaceState(null, "", `genre.html?g=${HT.qs("g")}`); setTimeout(() => HT.toast(`${was[0].toUpperCase() + was.slice(1)} nights are listed under ${GE[HT.qs("g")].name} now`), 400); } }
   { const raw = (HT.qs("g") || "").trim().toLowerCase(), hit = !GE[HT.qs("g")] && raw && HT.D.genres.find((x) => x.id === raw || x.name.toLowerCase() === raw || x.name.toLowerCase().replace(/[^a-z]/g, "") === raw.replace(/[^a-z]/g, ""));
     if (hit) { location.replace(`genre.html?g=${hit.id}`); return; } }
   const g = GE[HT.qs("g")];
@@ -32,7 +34,7 @@ HT.page((main) => {
     document.body.style.setProperty("--hue", s.hue); document.body.style.setProperty("--sat", `${quiet ? Math.min(s.sat, 15) : s.sat}%`); document.body.classList.add("is-tinted");
     document.body.style.setProperty("--chroma", quiet ? "4%" : "24%");
     if (quiet) document.body.style.setProperty("--glow-s", "8%");
-    window.HT_WAVE_SIG = { fill: `hsl(${s.hue} ${s.sat}% 6%)`, seed: at * 977 + 11, speed: parseInt(s.bpm) / 128, grit: s.grit };
+    window.HT_WAVE_SIG = { fill: `hsl(${s.hue} ${HT.nearCoral(s.hue) ? Math.min(s.sat, 15) : s.sat}% 6%)`, seed: at * 977 + 11, speed: parseInt(s.bpm) / 128, grit: s.grit };
   }
   // the genre's beat as a drum machine draws it: 16 steps, kick / snare / hats ("x" plays)
   const BEAT = {
