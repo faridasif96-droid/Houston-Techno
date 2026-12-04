@@ -86,7 +86,7 @@
       related: ["dnb", "house", "minimal"],
     },
     {
-      id: "minimal", name: "Minimal", thumb: img("m-minimal"), hero: img("e-minimal-hero"), heroArtist: "qausar", mobile: img("m-minimal"), pill: img("pill-ambient"),
+      id: "minimal", name: "Minimal", thumb: "assets/img/g-minimal-astro-thumb.jpg", hero: img("e-minimal-hero"), heroArtist: "qausar", mobile: img("m-minimal"), pill: img("pill-ambient"),
       blurb: "Less is more. Stripped-back grooves, hypnotic repetition and micro-detail that rewards close listening on a dark floor at 3 a.m.",
       related: ["house", "melodic", "trance"],
     },

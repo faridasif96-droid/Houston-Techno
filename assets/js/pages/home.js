@@ -55,7 +55,7 @@ HT.page((main) => {
             const names = D.artists.filter((a) => a.genre === g.id).sort((a, b) => b.followers - a.followers).slice(0, 2).map((a) => a.name);
             const nx = upcoming.find((e) => e.genre === g.id);
             return `<div class="gx-tile" data-gid="${g.id}" data-who="${esc(names.join(" and "))}" data-next="${nx ? fmt(nx.date, { weekday: "long", month: "long", day: "numeric" }) : ""}">
-              <img src="${g.id === "minimal" ? g.mobile : g.thumb || g.hero}" alt="" loading="lazy">
+              <img src="${g.thumb || g.hero}" alt="" loading="lazy">
               <span class="gx-eq" aria-hidden="true"><i></i><i></i><i></i></span>
               <h3 class="gx-name"><a class="gx-link" href="genre.html?g=${g.id}">${g.name}</a></h3>
               <span class="gx-meta">${g.sig ? `<span class="gx-mood">${g.sig.moods[0]} ·</span>` : ""}<span>${countFor(g.id)} shows</span></span>
