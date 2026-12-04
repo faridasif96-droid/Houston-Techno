@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mobile version — Houston Techno</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0A0A0B">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Righteous&family=Roboto+Condensed:wght@400;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/styles.css?v=20261204122016">
+<style>
+  /* The site as a phone sees it: the real pages, in a 390px-wide frame, so every phone layout applies */
+  html, body { height: 100%; }
+  body { overflow: hidden; display: flex; flex-direction: column; }
+  .mv-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); padding: var(--s-3) var(--s-5); border-bottom: 1px solid rgba(255, 255, 255, .1); }
+  .mv-bar p { margin: 0; color: var(--muted); font-size: 14px; }
+  .mv-bar strong { color: var(--text); font-weight: 500; }
+  .mv-back { display: inline-flex; align-items: center; min-height: 40px; padding: 0 var(--s-4); border: 1px solid rgba(255, 255, 255, .18); border-radius: 999px; color: var(--text); font-family: var(--font-label); font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; text-decoration: none; transition: border-color var(--dur-2), background-color var(--dur-2); }
+  .mv-back:hover { border-color: var(--coral); background: rgba(255, 126, 126, .08); }
+  .mv-back:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
+  .mv-stage { flex: 1; min-height: 0; display: grid; place-items: center; padding: var(--s-4); }
+  .mv-phone { width: 390px; height: min(844px, 100%); border: 10px solid #1d1d22; border-radius: 44px; overflow: hidden; background: var(--bg); box-shadow: 0 30px 80px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .08); }
+  .mv-phone iframe { display: block; width: 100%; height: 100%; border: 0; }
+  @media (max-width: 520px) {
+    /* already on a phone: no frame, just the page */
+    .mv-bar p { display: none; }
+    .mv-stage { padding: 0; }
+    .mv-phone { width: 100%; height: 100%; border: 0; border-radius: 0; box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+<div class="mv-bar">
+  <p><strong>Mobile version</strong> · the site as it looks on a phone</p>
+  <a class="mv-back" id="mv-back" href="index.html" target="_top">Desktop version</a>
+</div>
+<div class="mv-stage">
+  <div class="mv-phone"><iframe id="mv-frame" title="Houston Techno, mobile version" src="about:blank"></iframe></div>
+</div>
+<script>
+  (function () {
+    // only pages of this site: a file name, an optional query and hash
+    const ok = (u) => typeof u === "string" && /^[a-z0-9-]+\.html(\?[^#\s]*)?(#\S*)?$/i.test(u) && u.indexOf("mobile.html") !== 0;
+    const want = new URLSearchParams(location.search).get("u");
+    const start = ok(want) ? want : "index.html";
+    const frame = document.getElementById("mv-frame");
+    const back = document.getElementById("mv-back");
+    back.href = start;
+    frame.src = start;
+    // as you browse inside the phone, the address and the way back follow the page you are on
+    frame.addEventListener("load", function () {
+      try {
+        const l = frame.contentWindow.location;
+        const here = l.pathname.split("/").pop() + l.search + l.hash;
+        if (!ok(here)) return;
+        // phones draw no scrollbar beside the page
+        const s = frame.contentDocument.createElement("style");
+        s.textContent = "html{scrollbar-width:none}html::-webkit-scrollbar{display:none}";
+        frame.contentDocument.head.append(s);
+        back.href = here;
+        history.replaceState(null, "", "mobile.html?u=" + encodeURIComponent(here));
+        document.title = frame.contentDocument.title.replace(/ — Houston Techno$/, "") + " (mobile) — Houston Techno";
+      } catch (e) { /* not our page */ }
+    });
+  })();
+</script>
+</body>
+</html>

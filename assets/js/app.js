@@ -658,8 +658,14 @@
      and from there a way back. The choice is kept on this device; the <head> of every page applies it before it draws. */
   const forcedDesktop = () => { try { return localStorage.getItem("ht:view") === "desktop"; } catch (e) { return false; } };
   function viewSwitch() {
+    const here = (location.pathname.split("/").pop() || "index.html") + location.search + location.hash;
+    let framed = false; try { framed = window.top !== window.self && /mobile\.html$/.test(window.top.location.pathname); } catch (e) { /* other site */ }
+    // inside the mobile preview (mobile.html): back to this page at full width
+    if (framed) return `<li><a class="ft-view" href="${esc(here)}" target="_top">Desktop version</a></li>`;
     if (forcedDesktop()) return `<li><button type="button" class="ft-view" data-view="mobile">Mobile version</button></li>`;
-    return matchMedia("(max-width: 820px)").matches ? `<li><button type="button" class="ft-view" data-view="desktop">Desktop version</button></li>` : "";
+    if (matchMedia("(max-width: 820px)").matches) return `<li><button type="button" class="ft-view" data-view="desktop">Desktop version</button></li>`;
+    // a laptop or desktop: see this page as a phone shows it
+    return `<li><a class="ft-view" href="mobile.html?u=${encodeURIComponent(here)}">Mobile version</a></li>`;
   }
   document.addEventListener("click", (e) => {
     const b = e.target.closest(".ft-view"); if (!b) return;
