@@ -64,8 +64,8 @@
   const byId = (list) => Object.fromEntries(list.map((x) => [x.id, x]));
   const EV = byId(D.events), AR = byId(D.artists), GE = byId(D.genres);
   // photos come in 480, 800 and 1100px wide
-  // two photos only exist at 690px: they say so, so the browser doesn't expect more detail than there is
-  const HT_srcset = (src) => (/a-(electrowave|hwoev)/.test(src) ? `${src.replace(/\.jpg/, "-sm.jpg")} 480w, ${src} 690w` : `${src.replace(/\.jpg/, "-sm.jpg")} 480w, ${src.replace(/\.jpg/, "-md.jpg")} 800w, ${src} 1100w`);
+  // one photo only exists at 690px: it says so, so the browser doesn't expect more detail than there is
+  const HT_srcset = (src) => (/a-hwoev/.test(src) ? `${src.replace(/\.jpg/, "-sm.jpg")} 480w, ${src} 690w` : `${src.replace(/\.jpg/, "-sm.jpg")} 480w, ${src.replace(/\.jpg/, "-md.jpg")} 800w, ${src} 1100w`);
   // each artist photo's crop focus, by photo file
   const FOCUS = {}; D.artists.forEach((a) => { const k = (a.img.match(/a-([a-z0-9]+)/) || [])[1]; if (k && a.focus) FOCUS[k] = a.focus; });
   const findEvent = (id) => { if (!id) return null; const k = String(id).toLowerCase(); if (EV[k]) return EV[k]; const a = D.artists.find((x) => x.slug === k || (x.aka || []).some((n) => n.toLowerCase() === k)); return a ? EV[a.id] : null; };
