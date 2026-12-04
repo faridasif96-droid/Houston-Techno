@@ -2938,3 +2938,37 @@ a.evl-name:hover { color: var(--coral); }
 /* a narrow ticket box stacks the two ticket types instead of squeezing their names */
 .detail .qty-tier { container-type: inline-size; }
 @container (max-width: 400px) { .detail .tiers { grid-template-columns: minmax(0, 1fr); } }
+/* All genres: one card per sound, in the genre's own colour */
+.gn-page .breadcrumb { margin-bottom: var(--s-4); }
+.gn-head { margin-bottom: var(--s-7); }
+.gn-head .section-sub { max-width: 56ch; }
+.gn-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-5); }
+.gn-card { --acc: hsl(var(--gh, 8) var(--gs, 70%) 64%); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-lg); background: linear-gradient(180deg, hsl(var(--gh, 0) var(--gs, 0%) 12% / .55), var(--surface) 55%); transition: border-color var(--dur-2), transform var(--dur-2) var(--ease-out); }
+.gn-card:hover { border-color: color-mix(in srgb, var(--acc) 55%, var(--line)); transform: translateY(-2px); }
+.gn-media { position: relative; aspect-ratio: 16 / 9; overflow: hidden; }
+.gn-media img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--ease-out); }
+.gn-card:hover .gn-media img { transform: scale(1.03); }
+.gn-media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgba(0, 0, 0, .55)); pointer-events: none; }
+.gn-count, .gn-fav { position: absolute; z-index: 1; bottom: 12px; padding: 4px 10px; border-radius: 999px; font-family: var(--font-label); font-weight: 700; font-size: var(--fs-xs); letter-spacing: .1em; text-transform: uppercase; }
+.gn-count { left: 12px; background: rgba(10, 10, 11, .72); color: var(--text); border: 1px solid rgba(255, 255, 255, .18); }
+.gn-fav { right: 12px; background: var(--acc); color: #0a0a0b; }
+.gn-body { flex: 1; display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-5); }
+.gn-top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); }
+.gn-name { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: var(--fs-2xl); line-height: 1.1; }
+.gn-name a { color: var(--text); }
+.gn-name a::after { content: ""; position: absolute; inset: 0; } /* the whole card opens the genre */
+.gn-card { position: relative; }
+.gn-bpm { flex: none; font-family: var(--font-label); font-weight: 700; font-size: var(--fs-xs); letter-spacing: .1em; color: var(--acc); font-variant-numeric: tabular-nums; }
+.gn-moods { margin: 0; font-family: var(--font-label); font-weight: 700; font-size: var(--fs-sm); letter-spacing: .08em; text-transform: uppercase; color: var(--acc); }
+.gn-blurb { margin: 0; color: var(--text-soft); font-size: var(--fs-sm); line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.gn-facts { margin: 0; display: grid; gap: var(--s-2); padding-top: var(--s-3); border-top: 1px solid var(--line); }
+.gn-facts > div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--s-3); align-items: baseline; }
+.gn-facts dt { font-family: var(--font-label); font-weight: 700; font-size: var(--fs-xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.gn-facts dd { margin: 0; display: flex; flex-wrap: wrap; gap: 0 var(--s-2); font-size: var(--fs-sm); color: var(--text-soft); min-width: 0; }
+.gn-facts dd a { position: relative; z-index: 1; color: var(--text); font-weight: 600; }
+.gn-facts dd a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.gn-actions { margin-top: auto; padding-top: var(--s-2); display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; }
+.gn-actions > * { position: relative; z-index: 1; }
+@media (max-width: 1100px) { .gn-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .gn-grid { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); } .gn-head { margin-bottom: var(--s-5); } }
+@media (prefers-reduced-motion: reduce) { .gn-card, .gn-media img { transition: none; } .gn-card:hover { transform: none; } .gn-card:hover .gn-media img { transform: none; } }
