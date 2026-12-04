@@ -9,7 +9,7 @@
 .hh-copy > :nth-child(2) { animation-delay: 70ms; }
 .hh-copy > :nth-child(4) { animation-delay: 210ms; }
 .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--coral); flex-shrink: 0; }
-.home-hero h1 { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-d1); line-height: .92; letter-spacing: -.015em; max-width: 12ch; }
+.home-hero h1 { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-d1); line-height: .92; letter-spacing: var(--track-display); max-width: 12ch; }
 .hh-lede { font-size: var(--fs-lg); line-height: 1.55; color: var(--text-soft); max-width: 560px; text-wrap: pretty; }
 .hh-cta { margin-top: var(--s-2); gap: 10px; }
 .hh-cta svg { width: 16px; height: 16px; transition: transform var(--dur-2) var(--ease); }
@@ -18,7 +18,7 @@
 /* Up next panel */
 .upnext { animation: enterUp .9s .3s var(--ease-out) both; position: relative; isolation: isolate; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .upnext-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
-.upnext-head h2 { display: flex; align-items: center; gap: 10px; font-family: var(--font-label); font-size: var(--fs-md); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.upnext-head h2 { display: flex; align-items: center; gap: 10px; font-family: var(--font-label); font-size: var(--fs-sm); font-weight: 700; text-transform: uppercase; letter-spacing: var(--track-label); }
 /* Sections below the hero */
 .home-body { padding-top: var(--section-gap); gap: var(--section-gap); }
 .home-body .section-head { align-items: flex-end; }
@@ -93,7 +93,7 @@
 .ag-row { display: flex; align-items: center; gap: var(--s-3); border-bottom: 1px solid var(--line); }
 .ag-link { flex: 1; min-width: 0; display: grid; grid-template-columns: 56px 72px minmax(0, 1fr) 64px 90px; align-items: center; gap: 20px; padding: var(--s-4) var(--s-3); margin-left: -12px; border-radius: var(--r); transition: background-color var(--dur-2); }
 .ag-link:hover { background: rgba(255, 255, 255, .04); }
-.ag-link:hover img { transform: scale(1.04); }
+.ag-link:hover img { transform: scale(1.03); }
 .ag-date { display: flex; flex-direction: column; align-items: center; font-family: var(--font-label); font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; color: var(--text-soft); line-height: 1.1; }
 .ag-date b { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-3xl); color: var(--text); line-height: 1; }
 .ag-link img { width: 72px; height: 72px; border-radius: var(--r); object-fit: cover; transition: transform var(--dur-3) var(--ease-out); }
@@ -196,7 +196,7 @@
 /* 7. the primary button and a quieter link to the sound map */
 .hh-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 14px 28px; margin-top: var(--s-2); }
 .hh-actions .hh-cta { margin-top: 0; }
-.hh-alt { display: inline-flex; align-items: center; gap: 6px; min-height: var(--btn-h); font-family: var(--font-label); font-size: var(--fs-md); font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--text); border-bottom: 1px solid transparent; transition: color var(--dur-2); }
+.hh-alt { display: inline-flex; align-items: center; gap: 6px; min-height: var(--btn-h); font-family: var(--font-label); font-size: var(--fs-md); font-weight: 700; text-transform: uppercase; letter-spacing: var(--track-label); color: var(--text); border-bottom: 1px solid transparent; transition: color var(--dur-2); }
 .hh-alt svg { transition: transform var(--dur-2) var(--ease); }
 .hh-alt:hover { color: var(--coral); }
 .hh-alt:hover svg { transform: translateY(2px); }
@@ -239,7 +239,7 @@
 /* 3. text sits at the bottom over a deep shade, so bright photos never fight it */
 .gx-tile::before { content: ""; position: absolute; inset: 0; z-index: -1; }
 .gx-tile:hover { border-color: var(--card-hover); transform: translateY(-2px); }
-.gx-tile:hover img { transform: scale(1.05); }
+.gx-tile:hover img { transform: scale(1.03); }
 .gx-tile:focus-visible { outline: 2px solid var(--coral); outline-offset: 3px; }
 .gx-meta { display: flex; gap: 2px var(--s-2); color: var(--text-soft); }
 /* narrower screens: the row scrolls sideways with snap, and a fade shows there is more */

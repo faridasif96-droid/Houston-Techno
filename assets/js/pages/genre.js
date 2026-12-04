@@ -4,7 +4,7 @@ HT.page((main) => {
   const OLD = { acid: "dnb", detroit: "melodic", "drum-and-bass": "dnb", "melodic-techno": "melodic" };
   if (!GE[HT.qs("g")] && OLD[(HT.qs("g") || "").toLowerCase()]) { const k = HT.qs("g").toLowerCase(); location.replace(`genre.html?g=${OLD[k]}${/^(acid|detroit)$/.test(k) ? `&was=${k}` : ""}`); return; }
   // an old genre that was folded into another says so once
-  { const was = HT.qs("was"); if (/^(acid|detroit)$/.test(was || "") && GE[HT.qs("g")]) { history.replaceState(null, "", `genre.html?g=${HT.qs("g")}`); setTimeout(() => HT.toast(`${was[0].toUpperCase() + was.slice(1)} nights are listed under ${GE[HT.qs("g")].name} now`), 400); } }
+  { const was = HT.qs("was"); if (/^(acid|detroit)$/.test(was || "") && GE[HT.qs("g")] && OLD[was] === HT.qs("g")) { history.replaceState(null, "", `genre.html?g=${HT.qs("g")}`); setTimeout(() => HT.toast(`${was[0].toUpperCase() + was.slice(1)} nights are listed under ${GE[HT.qs("g")].name} now`), 400); } }
   { const raw = (HT.qs("g") || "").trim().toLowerCase(), hit = !GE[HT.qs("g")] && raw && HT.D.genres.find((x) => x.id === raw || x.name.toLowerCase() === raw || x.name.toLowerCase().replace(/[^a-z]/g, "") === raw.replace(/[^a-z]/g, ""));
     if (hit) { location.replace(`genre.html?g=${hit.id}`); return; } }
   const g = GE[HT.qs("g")];
@@ -13,7 +13,7 @@ HT.page((main) => {
   if (!g) {
     // edit distance, for one or two mistyped letters ("hause")
     const dist = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
-    if (!HT.qs("g")) { document.title = "Genres — Houston Techno"; main.innerHTML = `<div class="page"><div class="nf"><h1 class="page-title">Pick a genre</h1><div class="sx-genres">${HT.D.genres.map((x) => `<a class="sx-genre" href="genre.html?g=${x.id}"><img src="${x.thumb}" alt="" loading="lazy"><span>${x.name}</span></a>`).join("")}</div></div></div>`; return; }
+    if (!(HT.qs("g") || "").trim()) { document.title = "Genres — Houston Techno"; main.innerHTML = `<div class="page"><div class="nf"><h1 class="page-title">Pick a genre</h1><div class="sx-genres">${HT.D.genres.map((x) => `<a class="sx-genre" href="genre.html?g=${x.id}"><img src="${x.thumb}" alt="" loading="lazy"><span>${x.name}</span></a>`).join("")}</div></div></div>`; return; }
     document.title = "Genre not found — Houston Techno";
     main.innerHTML = `<div class="page"><div class="nf"><h1 class="page-title">Genre not found</h1><p>There's no genre at this link.${(() => { const q = (HT.qs("g") || "").replace(/[-_]+/g, " ").trim(), m = q && (HT.searchAll(q).genres[0] || HT.D.genres.find((x) => [x.id, x.name.toLowerCase()].some((w) => dist(w, q.toLowerCase()) <= 2))); return m ? ` Did you mean <a class="sx-sug" href="genre.html?g=${m.id}">${m.name}</a>?` : ""; })()} Or pick one of the six:</p>
       <div class="sx-genres">${HT.D.genres.map((x) => `<a class="sx-genre" href="genre.html?g=${x.id}"><img src="${x.thumb}" alt="" loading="lazy"><span>${x.name}</span></a>`).join("")}</div></div></div>`;
@@ -68,7 +68,7 @@ HT.page((main) => {
         ${beatHTML}
         <div class="gn-actions">
           ${HT.soundBtn(g.id)}
-          <button class="ar-follow follow-btn" type="button" aria-pressed="${following()}" aria-label="Follow ${g.name}"><span class="on">Following</span><span class="off">Follow</span></button>
+          <button class="ar-follow follow-btn" type="button" aria-pressed="${following()}"><span class="on">Following</span><span class="off">Follow</span><span class="sr-only"> ${g.name}</span></button>
         </div>
       </div>
     </section>

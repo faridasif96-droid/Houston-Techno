@@ -175,7 +175,7 @@
       state.orders.forEach((o) => {
         if (o.status !== "upcoming" || !o.items.some((i) => i.eventId === id)) return;
         if (o.items.every((i) => i.eventId === id)) o.status = "cancelled"; // the whole order was this show: it shows under Past as released
-        else o.items = o.items.filter((i) => i.eventId !== id);
+        else { o.released = (o.released || 0) + o.items.filter((i) => i.eventId === id).reduce((s, i) => s + i.qty, 0); o.items = o.items.filter((i) => i.eventId !== id); }
       });
       save();
       return before;
@@ -221,7 +221,7 @@
     const undo = link && link.onClick && link.label === "Undo";
     t.innerHTML = `<span class="dot"></span><span>${esc(msg)}</span>${link ? (link.onClick ? `<button type="button"${undo ? ` aria-keyshortcuts="${isMac ? "Meta+Z" : "Control+Z"}"` : ""}>${esc(link.label)}${undo ? ` <kbd class="toast-kbd" aria-hidden="true">${isMac ? "⌘Z" : "Ctrl+Z"}</kbd>` : ""}</button>` : `<a href="${link.href}">${esc(link.label)}</a>`) : ""}`;
     wrap.appendChild(t);
-    while (wrap.children.length > 3) { const old = wrap.firstElementChild; if (liveUndo && liveUndo.toast === old) liveUndo = null; old.remove(); }
+    while (wrap.children.length > 3) { const kids = [...wrap.children], old = kids.find((x) => x !== t && !x.querySelector("button")) || kids[0]; if (liveUndo && liveUndo.toast === old) liveUndo = null; old.remove(); }
     const out = () => { if (t.classList.contains("out")) return; t.classList.add("out"); t.addEventListener("animationend", () => t.remove(), { once: true }); setTimeout(() => t.remove(), 600); };
     const act = () => {
       if (liveUndo === act) liveUndo = null;
@@ -245,7 +245,7 @@
       const prev = document.activeElement;
       const b = document.createElement("div");
       b.className = "dialog-backdrop";
-      b.innerHTML = `<div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t" aria-describedby="dlg-b"><h2 id="dlg-t">${esc(title)}</h2><p id="dlg-b">${esc(body)}</p>${extra}<div class="actions"><button type="button" class="btn btn-ghost btn-sm" data-x>Cancel</button><button type="button" class="btn ${danger ? "btn-danger" : "btn-primary"} btn-sm" data-ok>${esc(ok)}</button></div></div>`;
+      b.innerHTML = `<div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t" aria-describedby="dlg-b"><h2 id="dlg-t">${esc(title)}</h2><p id="dlg-b">${esc(body)}</p>${extra}<div class="actions"><button type="button" class="btn btn-ghost btn-sm" data-x>Cancel</button><button type="button" class="btn ${danger ? "btn-danger" : "btn-primary"} btn-sm"${danger && /erase|delete/i.test(ok) ? ' data-ico="trash"' : ""} data-ok>${esc(ok)}</button></div></div>`;
       const others = [...document.body.children].filter((el) => el !== b && !el.inert && !el.classList.contains("toast-wrap"));
       const done = (v) => { if (v && read) v = read(b); others.forEach((el) => (el.inert = false)); b.remove(); document.removeEventListener("keydown", onKey); prev?.focus?.(); res(v); };
       const onKey = (e) => {
@@ -291,7 +291,7 @@
 
   /* ---------------- Components ---------------- */
   const isFollowing = (id) => (state.follows || []).includes(id);
-  const followBtn = (a, cls = "") => `<button class="ar-follow ${cls}" type="button" data-follow="${a.id}" aria-pressed="${isFollowing(a.id)}" aria-label="Follow ${esc(a.name)}"><span class="on">Following</span><span class="off">Follow</span></button>`;
+  const followBtn = (a, cls = "") => `<button class="ar-follow ${cls}" type="button" data-follow="${a.id}" aria-pressed="${isFollowing(a.id)}"><span class="on">Following</span><span class="off">Follow</span><span class="sr-only"> ${esc(a.name)}</span></button>`;
   const heartBtn = (id, label) => `<button class="heart" type="button" data-wish="${id}" aria-pressed="${wish.has(id)}" aria-label="Save ${esc(label)} to wishlist">${I.heartSm}</button>`;
   // "Tonight" and "Tomorrow" read faster than a date for the next two nights
   const going = (e, n, short) => (short ? `Going · ${n}` : `You're going · ${n} ${e.price === 0 ? "spot" : "ticket"}${n === 1 ? "" : "s"}`);
@@ -437,7 +437,7 @@
       scope();
       void pill.offsetWidth; pill.classList.add("is-in");
       const setH = () => pill && document.body.style.setProperty("--np-h", `${pill.offsetHeight}px`);
-      setH(); if ("ResizeObserver" in window) new ResizeObserver(setH).observe(pill);
+      setH(); if ("ResizeObserver" in window) { pill.ro = new ResizeObserver(setH); pill.ro.observe(pill); }
     }
     function toggle(id) {
       if (!GE[id]) return;
@@ -490,7 +490,7 @@
     function stop(e) {
       const hadFocus = pill && pill.contains(document.activeElement);
       if (audio) audio.pause();
-      if (pill) { const p = pill; pill = null; p.classList.remove("is-in"); setTimeout(() => p.remove(), 250); }
+      if (pill) { const p = pill; pill = null; p.ro && p.ro.disconnect(); p.classList.remove("is-in"); setTimeout(() => p.remove(), 250); }
       sync();
       // closing the player hands focus back to the button that started it
       if (hadFocus || (e && e.type === "click")) (opener && document.contains(opener) ? opener : $("#main"))?.focus({ preventScroll: true });
@@ -719,29 +719,64 @@
     ["terms", "Terms", "terms rules resale resell"],
   ];
   // "tonight", "tomorrow", "this weekend", "next week" narrow shows to those dates
+  const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+  const DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+  const ord = (n) => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+  const labelled = (a, label) => Object.assign(a, { label });
+  const dayN = (d) => Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - today) / 864e5);
+  const yearOf = (y) => (!y ? 0 : y.length === 2 || y.length === 3 ? 2000 + +y.replace("'", "") : +y);
+  // one calendar date: "dec 12th", "12 dec", "12/25", "25/12", "2026-12-25", "dec 25 2026", "jan 5 26"
+  function oneDate(mo, day, yr, typed) {
+    if (mo < 0 || mo > 11 || day < 1 || day > 31) return { bad: `${typed} isn't a date` };
+    const at = (y) => { const d = new Date(y, mo, day); return d.getMonth() === mo ? d : null; };
+    const mName = MONTHS[mo][0].toUpperCase() + MONTHS[mo].slice(1);
+    let d = at(yr || today.getFullYear());
+    if (!d) { const y = yr || (at(today.getFullYear() + 1) ? today.getFullYear() : today.getFullYear() + 1); return { bad: `${mName} ${y} has no ${ord(day)}` }; }
+    let n = dayN(d);
+    // a day a few weeks back is a day that has passed, not next year's; further back with no year means next year
+    if (n < 0 && !yr && n < -30) { d = at(today.getFullYear() + 1) || d; n = dayN(d); }
+    if (n < 0) return { bad: `${fmt(localISO(d), { weekday: "short", month: "short", day: "numeric", year: "numeric" })} has passed`, past: true };
+    return labelled([n, n], `on ${fmt(localISO(d), { weekday: "short", month: "short", day: "numeric" })}`);
+  }
+  const MO_RE = "(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*";
+  const YR_RE = "(?:[ /](20\\d\\d|'?\\d\\d))?";
   const TIME_WORDS = [
-    [/\btonight\b/, () => [0, 0]], [/\btomorrow\b/, () => [1, 1]],
-    [/\b(this )?weekend\b/, () => { const wd = today.getDay(), a = wd === 6 ? -1 : wd === 0 ? -2 : 5 - wd; return [Math.max(0, a), a + 2]; }],
-    [/\bnext week\b/, () => { const toMon = ((8 - today.getDay()) % 7) || 7; return [toMon, toMon + 6]; }],
-    [/\bthis week\b/, () => [0, 6 - ((today.getDay() + 6) % 7)]],
-    [/\b(?:(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* (\d{1,2})(?:st|nd|rd|th)?|(\d{1,2})(?:st|nd|rd|th)? (?:of )?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|(\d{1,2})\/(\d{1,2}))(?:[ /](20\d\d))?\b/, (m) => {
+    [/\btonight\b/, () => labelled([0, 0], "tonight")], [/\btomorrow\b/, () => labelled([1, 1], "tomorrow")],
+    [/\b(this )?weekend\b/, () => { const wd = today.getDay(), a = wd === 6 ? -1 : wd === 0 ? -2 : 5 - wd; return labelled([Math.max(0, a), a + 2], "this weekend"); }],
+    [/\bnext week\b/, () => { const toMon = ((8 - today.getDay()) % 7) || 7; return labelled([toMon, toMon + 6], "next week"); }],
+    [/\bthis week\b/, () => labelled([0, 6 - ((today.getDay() + 6) % 7)], "this week")],
+    // "this friday", "next saturday", "friday night" (a bare "friday" still means every Friday)
+    [/\b(this|next|on) (sun|mon|tue|wed|thu|fri|sat)[a-z]*(?: night)?\b|\b(sun|mon|tue|wed|thu|fri|sat)[a-z]* night\b/, (m) => {
+      const want = DAYS.findIndex((d) => d.startsWith(m[2] || m[3])); let n = (want - today.getDay() + 7) % 7;
+      if (m[1] === "next") n += n === 0 ? 7 : today.getDay() < want ? 7 : 0;
+      return labelled([n, n], `on ${fmt(localISO(new Date(today.getTime() + n * 864e5)), { weekday: "short", month: "short", day: "numeric" })}`);
+    }],
+    // 2026-12-25 (dashes and dots become slashes before this runs)
+    [/\b(20\d\d)\/(\d{1,2})\/(\d{1,2})\b/, (m) => oneDate(+m[2] - 1, +m[3], +m[1], m[0])],
+    [new RegExp(`\\b(?:${MO_RE} (\\d{1,2})(?:st|nd|rd|th)?|(\\d{1,2})(?:st|nd|rd|th)? (?:of )?${MO_RE})${YR_RE}\\b`), (m) => {
       const MO = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
-      let mo = m[1] ? MO.indexOf(m[1]) : m[4] ? MO.indexOf(m[4]) : +m[5] - 1, day = +(m[2] || m[3] || m[6]);
-      if (m[5] && +m[5] > 12 && +m[6] <= 12) { mo = +m[6] - 1; day = +m[5]; } // 25/12 is the 25th of December
-      if (mo < 0 || mo > 11) return null;
-      const yr = m[7] ? +m[7] : 0;
-      const at = (y) => { const d = new Date(y, mo, day); return d.getMonth() === mo ? d : null; };
-      const ord = (n) => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
-      let d = at(yr || today.getFullYear()); if (!d) return { bad: `${new Date(2000, mo, 1).toLocaleDateString("en-US", { month: "long" })} has no ${ord(day)}` };
-      if (!yr && d < today) d = at(today.getFullYear() + 1) || d;
-      const n = Math.round((d - today) / 864e5); return [n, n];
+      return oneDate(MO.indexOf(m[1] || m[4]), +(m[2] || m[3]), yearOf(m[5]), m[0]);
+    }],
+    [/\b(\d{1,2})\/(\d{1,2})(?:\/(20\d\d|\d\d))?\b/, (m) => {
+      let mo = +m[1] - 1, day = +m[2];
+      if (+m[1] > 12 && +m[2] <= 12) { mo = +m[2] - 1; day = +m[1]; } // 25/12 is the 25th of December
+      return oneDate(mo, day, yearOf(m[3]), m[0]);
+    }],
+    // a month on its own, with or without a year: "december", "jan 2027"
+    [new RegExp(`\\b(${MONTHS.join("|")}|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)(?: (20\\d\\d))?\\b`), (m) => {
+      const mo = MONTHS.findIndex((x) => x.startsWith(m[1].slice(0, 3)));
+      let y = m[2] ? +m[2] : today.getFullYear();
+      if (!m[2] && new Date(y, mo + 1, 0) < today) y++;
+      const first = new Date(y, mo, 1), last = new Date(y, mo + 1, 0), label = `${MONTHS[mo][0].toUpperCase() + MONTHS[mo].slice(1)} ${y}`;
+      if (last < today) return { bad: `${label} has passed`, past: true };
+      return labelled([Math.max(0, dayN(first)), dayN(last)], `in ${label}`);
     }],
   ];
   function searchAll(q) {
     // dates are read before the rest is normalised, so "12/25" keeps its slash
-    let range = null, rest = String(q).toLowerCase().replace(/&/g, " and ").replace(/['’]/g, "").replace(/[^a-z0-9/]+/g, " ").trim();
-    let when = "", badDate = "";
-    for (const [re, fn] of TIME_WORDS) { const m = rest.match(re); if (m) { range = fn(m); if (range && range.bad) { badDate = range.bad; range = null; rest = rest.replace(re, " ").trim(); break; } if (!range) continue; when = m[0]; rest = rest.replace(re, " ").trim(); break; } }
+    let range = null, rest = String(q).toLowerCase().replace(/&/g, " and ").replace(/(\d)[.-](?=\d)/g, "$1/").replace(/['’](?=\d\d\b)/g, "").replace(/['’]/g, "").replace(/[^a-z0-9/]+/g, " ").trim();
+    let when = "", badDate = "", badPast = false;
+    for (const [re, fn] of TIME_WORDS) { const m = rest.match(re); if (m) { range = fn(m); if (range && range.bad) { badDate = range.bad; badPast = !!range.past; range = null; rest = rest.replace(re, " ").trim(); break; } if (!range) continue; when = m[0]; rest = rest.replace(re, " ").trim(); break; } }
     rest = norm(rest);
     let terms = searchTerms(rest);
     if (terms.every((w) => ["and", "the", "of", "a", "at"].includes(w))) terms = [];
@@ -750,7 +785,7 @@
       const events = upcomingEvents().filter(inRange).map((e) => ({ ...e, _score: 1 }));
       return { events, artists: [], genres: [], venues: [], terms: [], when, range };
     }
-    if (!terms.length) return { events: [], artists: [], genres: [], venues: [], terms, badDate };
+    if (!terms.length) return { events: [], artists: [], genres: [], venues: [], terms, badDate, badPast };
     const rank = (list, fields, name, tie) => list.map((x) => { scoreOf.exact = false; const sc = scoreOf(terms, fields(x), name(x)); return [x, sc, scoreOf.exact]; }).filter(([, sc]) => sc > 0).sort((p1, p2) => p2[2] - p1[2] || p2[1] - p1[1] || tie(p1[0], p2[0])).map(([x, sc, ex]) => Object.assign(x, { _score: sc, _exact: ex }));
     // the techno families: a search for "techno" also finds Minimal, Industrial and Melodic Techno
     const family = (gid) => (["minimal", "industrial", "melodic"].includes(gid) ? "techno" : "");
@@ -765,10 +800,27 @@
     // with a time word, only shows answer the question ("house this weekend")
     if (range) return { events, artists: [], genres: [], venues: [], terms, when, range };
     const help = HELP.map(([id, t, k]) => ({ id, t, _score: scoreOf(terms, [[t, 5], [k, 3]], t) })).filter((h) => h._score > 0).sort((a, b) => b._score - a._score);
-    return { events, artists, genres, venues, help, terms, when, range, badDate };
+    return { events, artists, genres, venues, help, terms, when, range, badDate, badPast };
+  }
+  // nothing on a date: which date, and the next show after it that matches the rest of the words
+  function dateAnswer(r) {
+    const rest = (r.terms || []).join(" ");
+    const from = localISO(new Date(today.getTime() + Math.max(0, r.range ? r.range[0] : 0) * 864e5));
+    const pool = rest ? searchAll(rest).events : upcomingEvents(), none = !!rest && !pool.length;
+    const next = (none ? upcomingEvents() : pool).find((e) => e.date >= from) || null;
+    const day = (r.range && r.range.label) || r.when;
+    return { rest, none, next, day, from, title: none ? `Nothing matches “${rest}”` : `Nothing ${rest ? `matching “${rest}” ` : ""}${day}` };
   }
   // a genre from a link, whatever its case or spelling ("HOUSE", "melodic techno", "drum-and-bass")
-  const genreId = (raw) => { const k = String(raw || "").trim().toLowerCase(), flat = k.replace(/[^a-z]/g, ""); if (!k) return ""; const g = D.genres.find((x) => x.id === k || x.name.toLowerCase() === k || x.name.toLowerCase().replace(/[^a-z]/g, "") === flat || x.id.replace(/[^a-z]/g, "") === flat) || ({ drumandbass: GE.dnb, melodictechno: GE.melodic }[flat]); return g ? g.id : ""; };
+  const genreId = (raw) => { const k = String(raw || "").trim().toLowerCase(), flat = k.replace(/[^a-z]/g, ""); if (!k) return ""; const g = D.genres.find((x) => x.id === k || x.name.toLowerCase() === k || x.name.toLowerCase().replace(/[^a-z]/g, "") === flat || x.id.replace(/[^a-z]/g, "") === flat) || ({ drumandbass: GE.dnb, melodictechno: GE.melodic, acid: GE.dnb, detroit: GE.melodic }[flat]); return g ? g.id : ""; };
+  // the same, and a note when the link named a folded or unknown genre
+  const genreFromLink = (raw) => {
+    const k = String(raw || "").trim(); if (!k) return "";
+    const id = genreId(k), was = k.toLowerCase();
+    if (id && /^(acid|detroit)$/.test(was)) setTimeout(() => toast(`${was[0].toUpperCase() + was.slice(1)} nights are listed under ${GE[id].name} now`), 400);
+    else if (!id) setTimeout(() => toast(`There's no genre “${k.slice(0, 24)}”, so every genre is showing`), 400);
+    return id;
+  };
   // a mistyped link or name ("kinetk"): the show whose id or title is within two letters
   function closestEvent(q) {
     const a = norm(q).replace(/ /g, ""); if (a.length < 3) return null;
@@ -800,9 +852,10 @@
       rows.splice(6);
       // nothing found: offer the nearest show name, as the search page does
       if (!rows.length && r.when && r.range) {
-        const from = localISO(new Date(today.getTime() + r.range[0] * 864e5)), nx = upcomingEvents().find((e) => e.date >= from);
-        if (nx) rows.push({ href: `event.html?id=${nx.id}`, img: nx.img, t: nx.artist ? AR[nx.artist].name : nx.title, s: `Nothing ${r.range[0] === r.range[1] ? `on ${fmt(from, { weekday: "short", month: "short", day: "numeric" })}` : esc(r.when)} · next show ${fmt(nx.date, { month: "short", day: "numeric" })}` });
+        const a = dateAnswer(r);
+        if (a.next) rows.push({ href: `event.html?id=${a.next.id}`, img: a.next.img, t: a.next.artist ? AR[a.next.artist].name : a.next.title, s: `${a.title} · next ${fmt(a.next.date, { month: "short", day: "numeric" })}` });
       }
+      if (!rows.length && r.badDate) rows.push({ href: "schedule.html", img: null, ico: I.cal, t: r.badDate, s: "See the schedule" });
       if (!rows.length) { const near = closestEvent(q); if (near) rows.push({ href: `event.html?id=${near.id}`, img: near.img, t: near.artist ? AR[near.artist].name : near.title, s: "Did you mean this?" }); }
       box.innerHTML = (rows.length ? rows.map((x, i) => `<a role="option" id="ta-opt-${i}" tabindex="-1" aria-selected="false" aria-label="${esc(`${x.t}, ${x.s}`)}" href="${x.href}">${x.img ? `<img src="${x.img}" alt="">` : `<span class="ta-ico">${x.ico || I.venue}</span>`}<span><span class="ta-title">${highlight(x.t, q)}</span><span class="ta-sub">${esc(x.s)}</span></span></a>`).join("") : `<div class="ta-empty" role="presentation">No quick matches for “${esc(q)}”</div>`) + `<a class="ta-all" role="option" id="ta-opt-all" tabindex="-1" aria-selected="false" href="search.html?q=${encodeURIComponent(q)}">See all results ${I.arrowR}</a>`;
       const live = $("#ta-live"); if (live) { clearTimeout(live.t); live.t = setTimeout(() => (live.textContent = rows.length ? `${rows.length} suggestion${rows.length === 1 ? "" : "s"}, use the arrow keys` : "No quick matches"), 400); }
@@ -900,7 +953,6 @@
     if (e.target.closest("[data-drawer-close]")) setDrawer(false);
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("drawer-open")) setDrawer(false); });
-  matchMedia("(min-width: 821px)").addEventListener("change", (e) => { if (e.matches) setDrawer(false); });
   document.addEventListener("ht:change", updateBadges);
   window.addEventListener("storage", (e) => {
     if (e.key !== KEY) return;
@@ -946,5 +998,5 @@
   }
 
   const risingArtists = (n = 4) => D.artists.filter((a) => D.rising && D.rising[a.id] && isUpcoming(EV[a.id])).sort((a, b) => D.rising[b.id].growth - D.rising[a.id].growth).slice(0, n);
-  window.HT = { srcset: HT_srcset, genreId, relDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, ticketStub, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, searchAll, reveal, page: pageInit, updateBadges };
+  window.HT = { srcset: HT_srcset, genreId, genreFromLink, dateAnswer, relDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, ticketStub, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, searchAll, reveal, page: pageInit, updateBadges };
 })();

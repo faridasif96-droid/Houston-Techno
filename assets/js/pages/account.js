@@ -61,11 +61,11 @@ HT.page((main) => {
       const genre = (g) => { const n = HT.upcomingEvents().filter((e) => e.genre === g.id).length; return `<li class="acc-f">
         <img src="${g.thumb}" alt="" loading="lazy">
         <div class="acc-f-txt"><a class="acc-f-link" href="genre.html?g=${g.id}">${esc(g.name)}</a><span>${n} upcoming show${n === 1 ? "" : "s"}</span></div>
-        <button class="ar-follow acc-fbtn" type="button" data-gfollow="${g.id}" aria-pressed="true" aria-label="Follow ${esc(g.name)}"><span class="on">Following</span><span class="off">Follow</span></button></li>`; };
+        <button class="ar-follow acc-fbtn" type="button" data-gfollow="${g.id}" aria-pressed="true"><span class="on">Following</span><span class="off">Follow</span><span class="sr-only"> ${esc(g.name)}</span></button></li>`; };
       const block = (title, list, render, empty, suggest = "") => `<section class="acc-fblock" data-reveal><h2 class="acc-h2">${title} <span>${list.length}</span></h2>${list.length ? `<ul class="acc-flist">${list.map(render).join("")}</ul>` : `<p class="acc-empty"><span>${empty}</span></p>`}${list.length < 3 && suggest.includes("<li") ? `${list.length ? `<p class="acc-note acc-more">More to follow</p>` : ""}${suggest}` : ""}</section>`;
       return `${head("Following")}
         ${block("Artists", as, artist, `You don't follow any artists yet. A few to start with, or <a href="artists.html">see all artists</a>.`, `<ul class="acc-flist acc-suggest">${HT.D.artists.filter((a) => nextOf(a) && !follows().includes(a.id)).sort((a, b) => HT.sortByDate(nextOf(a), nextOf(b))).slice(0, 4).map(artist).join("")}</ul>`)}
-        ${block("Genres", gs, genre, "You don't follow any genres yet. Pick one to hear about its new shows.", `<ul class="acc-flist acc-suggest">${HT.D.genres.filter((g) => !follows().includes(g.id)).map((g) => genre(g).replace('aria-pressed="true"', 'aria-pressed="false"')).join("")}</ul>`)}`;
+        ${block("Genres", gs, genre, "You don't follow any genres yet. Pick one to hear about its new shows.", `<ul class="acc-flist acc-suggest">${HT.D.genres.filter((g) => !follows().includes(g.id)).sort((a, b) => HT.upcomingEvents().filter((e) => e.genre === b.id).length - HT.upcomingEvents().filter((e) => e.genre === a.id).length).slice(0, 4).map((g) => genre(g).replace('aria-pressed="true"', 'aria-pressed="false"')).join("")}</ul>`)}`;
     },
     settings: () => `${head("Settings")}
       <div class="panel" data-reveal><h2>Email</h2>
@@ -75,7 +75,7 @@ HT.page((main) => {
         <div class="acc-export"><p class="acc-note">Your tickets, saved shows, follows and orders as a file. Restore it here, or on another device to carry your tickets over.</p><span class="acc-export-btns"><button class="btn btn-ghost" type="button" id="export">Download my data</button><button class="btn btn-ghost" type="button" id="import">Restore from a file</button><input type="file" id="import-file" accept=".json,application/json" hidden></span></div>
       </div>
       <div class="panel acc-danger" data-reveal><h2>Erase your data</h2>
-        <div class="danger-row"><p class="acc-note">Everything here is saved in this browser only. Erasing removes all of it; only a downloaded copy can bring it back.</p><button class="btn btn-danger" type="button" id="del">Erase data</button></div>
+        <div class="danger-row"><p class="acc-note">Everything here is saved in this browser only. Erasing removes all of it; only a downloaded copy can bring it back.</p><button class="btn btn-danger" type="button" id="del" data-ico="trash">Erase data</button></div>
       </div>`,
   };
 
@@ -169,9 +169,11 @@ HT.page((main) => {
         const fileT = held(clean.orders), nowT = held(HT.state().orders), fileS = clean.wishlist.length, nowS = (HT.state().wishlist || []).length;
         const from = /^\d{4}-\d\d-\d\d/.test(data.exported || "") ? HT.fmt(data.exported.slice(0, 10), { month: "long", day: "numeric", year: "numeric" }) : "";
         const body = `The file${from ? ` from ${from}` : ""} has ${plural(fileT, "upcoming ticket")} and ${plural(fileS, "saved show")}. This browser has ${plural(nowT, "upcoming ticket")} and ${plural(nowS, "saved show")} now, and they're replaced.${fileT < nowT ? ` You'd have ${plural(nowT - fileT, "ticket")} fewer.` : ""}${dropped ? ` ${plural(dropped, "order")} for shows no longer listed ${dropped === 1 ? "is" : "are"} left out.` : ""}`;
-        HT.confirmDialog({ title: "Restore from this file?", body, ok: "Restore", danger: true }).then((yes) => {
+        const cur = HT.state(), fp = clean.profile || {}, cp = cur.profile || {};
+        const who = (fp.name && fp.name !== cp.name) || (fp.email && fp.email !== cp.email) ? ` Your name and email become ${[fp.name, fp.email].filter(Boolean).join(", ")}.` : "";
+        HT.confirmDialog({ title: "Restore from this file?", body: body + who + " You can undo this for a few seconds after.", ok: "Restore", danger: true }).then((yes) => {
           if (!yes) return;
-          try { localStorage.setItem("houston-techno:v1", JSON.stringify(clean)); sessionStorage.setItem("ht:restored", "1"); sessionStorage.removeItem("ht:profile-draft"); } catch (err) { HT.toast("This browser blocked saving, so nothing changed"); return; }
+          try { sessionStorage.setItem("ht:pre-restore", localStorage.getItem("houston-techno:v1") || ""); localStorage.setItem("houston-techno:v1", JSON.stringify(clean)); sessionStorage.setItem("ht:restored", "1"); sessionStorage.removeItem("ht:profile-draft"); } catch (err) { HT.toast("This browser blocked saving, so nothing changed"); return; }
           location.reload();
         });
       });
@@ -217,12 +219,15 @@ HT.page((main) => {
       HT.toast(on ? `Following ${GE[id].name}` : `Unfollowed ${GE[id].name}`, on ? null : { label: "Undo", onClick: () => { s.follows = [...follows().filter((x) => x !== id), id]; HT.save(); g.setAttribute("aria-pressed", "true"); recount(); } });
     }
   });
+  document.addEventListener("ht:follow", () => { const c = pane.querySelector(".acc-fblock .acc-h2 span"); if (c && cur === "following") c.textContent = follows().filter((x) => AR[x]).length; });
   pane.addEventListener("click", (e) => {
     const b = e.target.closest(".acc-suggest [data-follow], .acc-suggest [data-gfollow]"); if (!b) return;
     const sel = b.dataset.follow ? `[data-follow="${b.dataset.follow}"]` : `[data-gfollow="${b.dataset.gfollow}"]`;
     setTimeout(() => { draw(); pane.querySelector(sel)?.focus(); }, 0);
   });
-  try { if (sessionStorage.getItem("ht:restored")) { sessionStorage.removeItem("ht:restored"); setTimeout(() => { HT.toast("Restored from your file"); pane.focus({ preventScroll: true }); }, 300); } } catch (err) { /* storage blocked */ }
+  try { if (sessionStorage.getItem("ht:restored")) { sessionStorage.removeItem("ht:restored"); setTimeout(() => { let pre = null; try { pre = sessionStorage.getItem("ht:pre-restore"); sessionStorage.removeItem("ht:pre-restore"); } catch (err) { /* storage blocked */ }
+      HT.toast("Restored from your file", pre ? { label: "Undo", onClick: () => { try { localStorage.setItem("houston-techno:v1", pre); sessionStorage.setItem("ht:unrestored", "1"); } catch (err) { /* storage blocked */ } location.reload(); } } : null); pane.focus({ preventScroll: true }); }, 300); }
+  try { if (sessionStorage.getItem("ht:unrestored")) { sessionStorage.removeItem("ht:unrestored"); setTimeout(() => HT.toast("Put back what was here before the restore"), 300); } } catch (err) { /* storage blocked */ } } catch (err) { /* storage blocked */ }
   document.addEventListener("ht:change", (e) => {
     pane.querySelectorAll("[data-pref]").forEach((sw) => sw.setAttribute("aria-checked", !!s.prefs[sw.dataset.pref]));
     const nl = pane.querySelector("#nl-desc"), to = s.prefs.newsletterEmail || s.profile.email;

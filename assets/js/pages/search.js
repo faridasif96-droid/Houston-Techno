@@ -73,6 +73,7 @@ HT.page((main) => {
     const lead = wknd.length >= 3 ? ["This weekend", wknd, "events.html?when=weekend#upcoming"] : null;
     const shows = lead ? lead[1].slice(0, 4) : [];
     return `<div class="sx-picks">
+      ${badVenue ? (() => { const vs = suggestion(rawVenue.replace(/[-_]+/g, " ")), id = vs && Object.keys(D.venues).find((k) => D.venues[k].name === vs); return `<p class="sx-bad" role="status">That venue isn't listed.${id ? ` Did you mean <a href="search.html?venue=${id}">${esc(vs)}</a>?` : ""} Here are the busiest ones.</p>`; })() : ""}
       <div class="sx-pick-group"><h2 class="sx-h">Quick picks</h2><div class="chip-row">
         ${wknd.length && wknd.length < 3 ? `<a class="chip" href="events.html?when=weekend#upcoming">This weekend · ${wknd.length}</a>` : ""}
         <a class="chip" href="events.html?when=week#upcoming">Next 7 days</a>
@@ -81,7 +82,6 @@ HT.page((main) => {
       ${shows.length ? `<section class="sx-pick-group" aria-labelledby="sx-lead"><div class="sx-row-head"><h2 class="sx-h" id="sx-lead">${lead[0]}</h2>${lead[1].length > 4 ? `<a class="link-arrow" href="${lead[2]}">All ${lead[1].length} ${I.arrowR}</a>` : ""}</div>
         <div class="event-grid sx-lead-grid">${shows.map(card).join("")}</div></section>` : ""}
       <section class="sx-pick-group" aria-labelledby="sx-genres"><h2 class="sx-h" id="sx-genres">Genres</h2><div class="sx-genres">${D.genres.map((g) => `<a class="sx-genre" href="genre.html?g=${g.id}"><img src="${g.thumb}" alt="" loading="lazy"><span>${g.name}</span></a>`).join("")}</div></section>
-      ${badVenue ? (() => { const vs = suggestion(rawVenue.replace(/[-_]+/g, " ")), id = vs && Object.keys(D.venues).find((k) => D.venues[k].name === vs); return `<p class="sx-bad" role="status">That venue isn't listed.${id ? ` Did you mean <a href="search.html?venue=${id}">${esc(vs)}</a>?` : ""} Here are the busiest ones.</p>`; })() : ""}
       <div class="sx-pick-group"><h2 class="sx-h">Busiest venues</h2><div class="chip-row">${venues.map((v) => `<a class="chip" href="search.html?venue=${v}">${esc(D.venues[v].name)} · ${byVenue[v]}</a>`).join("")}</div></div>
     </div>`;
   }
@@ -120,18 +120,15 @@ HT.page((main) => {
 
     if (!counts.all) { tabsWrap.innerHTML = ""; results.removeAttribute("role"); results.removeAttribute("aria-labelledby"); }
     if (!counts.all && r.when) {
-      const rest = (r.terms || []).join(" ");
-      const from = HT.localISO(new Date(HT.today.getTime() + (r.range ? r.range[0] : 0) * 864e5));
-      const pool = rest ? searchAll(rest).events : upcomingEvents(), none = rest && !pool.length;
-      const later = (none ? upcomingEvents() : pool).find((e) => e.date >= from);
-      const named = r.range && r.range[0] === r.range[1] ? `on ${HT.fmt(from, { weekday: "short", month: "short", day: "numeric" })}` : esc(r.when);
-      results.innerHTML = `<div class="empty">${I.search}<h2>${none ? `Nothing matches “${esc(rest)}”` : `Nothing ${rest ? `matching “${esc(rest)}” ` : ""}${named}`}</h2>
-        <p>${later ? `The next ${none ? "show" : "one"} after ${none ? HT.fmt(from, { month: "short", day: "numeric" }) : "that"} is <a class="sx-sug" href="event.html?id=${later.id}">${esc(later.title)}</a>, ${HT.fmt(later.date, { weekday: "short", month: "short", day: "numeric" })}.` : "Nothing is announced after that date yet."}</p>
+      const a = HT.dateAnswer(r), later = a.next;
+      results.innerHTML = `<div class="empty">${I.search}<h2>${esc(a.title)}</h2>
+        <p>${later ? `The next ${a.none ? "show" : "one"} after ${a.none ? HT.fmt(a.from, { month: "short", day: "numeric" }) : "that"} is <a class="sx-sug" href="event.html?id=${later.id}">${esc(later.title)}</a>, ${HT.fmt(later.date, { weekday: "short", month: "short", day: "numeric" })}.` : "Nothing is announced after that date yet."}</p>
         <a class="btn btn-primary" href="events.html#upcoming">See every show</a></div>`;
       return;
     }
     if (!counts.all && r.badDate) {
-      results.innerHTML = `<div class="empty">${I.search}<h2>${esc(r.badDate)}</h2><p>Try another day, or see the month on the <a class="sx-sug" href="schedule.html">schedule</a>.</p></div>`;
+      const nx = upcomingEvents()[0];
+      results.innerHTML = `<div class="empty">${I.search}<h2>${esc(r.badDate)}</h2><p>${r.badPast && nx ? `The next show is <a class="sx-sug" href="event.html?id=${nx.id}">${esc(nx.title)}</a>, ${HT.fmt(nx.date, { weekday: "short", month: "short", day: "numeric" })}.` : `Try another day, or see the month on the <a class="sx-sug" href="schedule.html">schedule</a>.`}</p></div>`;
       return;
     }
     if (!counts.all) {
@@ -194,6 +191,8 @@ HT.page((main) => {
   const nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
   let ownSearch = false; try { ownSearch = sessionStorage.getItem("ht:typed") === q && (!nav || nav.type === "navigate"); sessionStorage.removeItem("ht:typed"); } catch (e) { /* storage blocked */ }
   if (q && ownSearch) remember(q);
-  if (badVenue) history.replaceState(null, "", location.pathname); // the bad link doesn't stay in the address bar
+  // the bad venue leaves the address (the search stays); with a search showing, a toast says so
+  if (badVenue) { const u = new URL(location.href); u.searchParams.delete("venue"); history.replaceState(null, "", u.pathname + u.search); if (q.trim()) setTimeout(() => HT.toast("That venue isn't listed, so these are search results"), 400); else say("That venue isn't listed"); }
+  if (HT.qs("type") && HT.qs("type") !== tab && !venue) sync();
   draw();
 });

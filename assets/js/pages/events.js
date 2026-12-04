@@ -21,7 +21,7 @@ HT.page((main) => {
     when: WHEN.some(([k]) => k === qs("when")) ? qs("when") : "all",
     free: qs("free") === "1" || qs("when") === "free",
     saved: qs("saved") === "1",
-    genre: HT.genreId(qs("genre")),
+    genre: HT.genreFromLink(qs("genre")),
     collection: D.collections.some((c) => c.id === qs("collection")) ? qs("collection") : "",
     from: qs("from") || "", to: qs("to") || "", label: qs("label") || "",
     sort: ["date", "price-asc", "price-desc", "az"].includes(qs("sort")) ? qs("sort") : "date",

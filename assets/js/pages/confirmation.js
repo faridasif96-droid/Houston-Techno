@@ -40,7 +40,7 @@ HT.page((main) => {
       ${leftover.length ? `<div class="cf-left" id="cf-left" role="status"><p>${(() => { const n = leftover.reduce((t, x) => t + x.qty, 0); return `Your cart still has ${leftover.length === 1 ? `${n} ${HT.tierShort(leftover[0].e, leftover[0].tier)} ticket${n === 1 ? "" : "s"}` : `${n} more`} for ${shows.length === 1 ? "this show" : esc(leftover[0].e.title)}${leftover.length > 1 ? ` (${leftover.map((x) => `${x.qty} ${HT.tierShort(x.e, x.tier)}`).join(", ")})` : ""}.`; })()}</p><div class="nf-actions"><button type="button" class="btn btn-ghost btn-sm" id="cf-clear">Remove from cart</button><a class="btn btn-ghost btn-sm" href="cart.html">Keep and view cart</a></div></div>` : ""}
       <h2 class="sr-only">Your ${free ? "spots" : "tickets"}</h2>
       <div class="cf-tickets">${shows.map((it) => HT.ticketStub(order, it, { h: "h3" })).join("")}</div>
-      <p class="cf-note">Your ${free ? (tickets === 1 ? "spot is" : "spots are") : "tickets are"} saved on this device under Tickets. Show the barcode at the door.${free && isNew && shows.length === 1 ? ` <button type="button" class="link-btn" id="cf-release">Changed your mind? Release</button>` : ""}</p>
+      <p class="cf-note">Your ${free ? (tickets === 1 ? "spot is" : "spots are") : "tickets are"} saved on this device under Tickets (<a href="help.html#lost-phone">move them to your phone</a>). Show the barcode at the door.${free && isNew && shows.length === 1 ? ` <button type="button" class="link-btn" id="cf-release">Changed your mind? Release</button>` : ""}</p>
     </div>
   </div>`;
 
@@ -61,7 +61,7 @@ HT.page((main) => {
       box.innerHTML = `<p tabindex="-1">Put back in your cart.</p>`; return box.querySelector("p");
     } });
   });
-  main.querySelector("#cf-release")?.addEventListener("click", () => HT.releaseSpots(first.id, () => (HT.state().orders.some((x) => x.id === order.id && x.status === "upcoming") ? location.reload() : location.replace(`event.html?id=${first.id}`)), { orderId: order.id, handoff: true }));
+  main.querySelector("#cf-release")?.addEventListener("click", () => HT.releaseSpots(first.id, () => { if (HT.state().orders.some((x) => x.id === order.id && x.status === "upcoming")) { try { sessionStorage.setItem("ht:just-placed", order.id); } catch (err) { /* storage blocked */ } location.reload(); } else location.replace(`event.html?id=${first.id}`); }, { orderId: order.id, handoff: true }));
   const skip = () => { if (!intro || intro.classList.contains("done")) return; intro.classList.add("done"); setTimeout(() => { intro.remove(); reveal(); }, 200); document.removeEventListener("keydown", skip); };
   if (intro && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     intro.addEventListener("click", skip);

@@ -23,8 +23,10 @@ HT.page((main) => {
     return;
   }
   const askedQty = Math.floor(+params.get("qty")) || 1;
+  const linkId = buyId && asked && EV[buyId].artist && HT.AR[EV[buyId].artist].slug === String(asked).toLowerCase() ? String(asked).toLowerCase() : buyId;
+  let capNote = askedQty > room; // the "set to 10" note is about the link, so it shows until the stepper is used
   const express = buyId ? [{ eventId: buyId, tier: params.get("tier") === "vip" ? "vip" : "ga", qty: Math.max(1, Math.min(room, Math.floor(+params.get("qty")) || 1)) }] : null;
-  if (express && (askedQty !== express[0].qty || asked !== buyId)) history.replaceState(history.state, "", `cart.html?buy=${buyId}&tier=${express[0].tier}&qty=${express[0].qty}`);
+  if (express && askedQty !== express[0].qty) history.replaceState(history.state, "", `cart.html?buy=${linkId}&tier=${express[0].tier}&qty=${express[0].qty}`);
   let step = express || params.get("step") === "pay" ? "pay" : "cart";
   const setURL = (push) => { if (express) return; const url = step === "pay" ? "?step=pay" : location.pathname; if (push && step === "pay") history.pushState({ step }, "", url); else history.replaceState({ step }, "", url); };
   window.addEventListener("popstate", () => { if (express) return; const want = new URLSearchParams(location.search).get("step") === "pay" ? "pay" : "cart"; if (want === step) return; step = want; draw(); (main.querySelector(step === "pay" ? "#pay" : "#go-pay") || main.querySelector("h1"))?.focus(); });
@@ -57,8 +59,8 @@ HT.page((main) => {
     main.innerHTML = `<div class="top-row top-row-end">${back}</div><div class="cart-layout">
       <div>
         <h1 class="page-title">${heading} <span class="cart-n">${mixLabel(lines, count, unit)}</span></h1>
-        <ol class="co-steps" aria-label="Checkout steps">${[express ? (free ? "Reserve" : "Buy now") : "Cart", free ? "Confirm" : "Pay", "Done"].map((l, i) => `<li${i === (paying ? 1 : 0) ? ' aria-current="step"' : ""}${i < (paying ? 1 : 0) ? ' class="done"' : ""}>${l}</li>`).join("")}</ol>
-        ${express && askedQty > room && express[0].qty === room && !HT.orders.heldFor(buyId) && !HT.cart.held(buyId) ? `<p class="cart-aside">10 is the most per show, so this is set to 10.</p>` : express && askedQty > room && express[0].qty === room ? `<p class="cart-aside">${express[0].qty} more ${express[0].qty === 1 ? "fits" : "fit"} for this show (10 per show${[HT.orders.heldFor(buyId) && `you hold ${HT.orders.heldFor(buyId)}`, HT.cart.held(buyId) && `${HT.cart.held(buyId)} in your cart`].filter(Boolean).map((x) => `, ${x}`).join("")}).</p>` : ""}
+        <ol class="co-steps" aria-label="Checkout steps">${[express ? (free ? "Reserve" : "Buy now") : "Cart", free ? "Confirm" : "Pay", "Done"].map((l, i) => `<li${i === (paying ? 1 : 0) ? ' aria-current="step"' : ""}${i < (paying ? 1 : 0) ? ' class="done"' : ""}><span>${l}</span></li>`).join("")}</ol>
+        ${express && capNote && !HT.orders.heldFor(buyId) && !HT.cart.held(buyId) ? `<p class="cart-aside">10 is the most per show, so this is set to 10.</p>` : express && room < 10 ? `<p class="cart-aside">${express[0].qty} more ${express[0].qty === 1 ? "fits" : "fit"} for this show (10 per show${[HT.orders.heldFor(buyId) && `you hold ${HT.orders.heldFor(buyId)}`, HT.cart.held(buyId) && `${HT.cart.held(buyId)} in your cart`].filter(Boolean).map((x) => `, ${x}`).join("")}).</p>` : ""}
         ${express && HT.cart.count() ? `<p class="cart-aside">Only this show is in this checkout. The ${HT.cart.count()} ticket${HT.cart.count() === 1 ? "" : "s"} in <a href="cart.html">your cart</a> stay there.</p>` : ""}
         <h2 class="sr-only">${free ? "Spots" : "Tickets"} ${paying ? (free ? "you're reserving" : "you're buying") : "in your cart"}</h2>
         <div class="cart-items${editable ? "" : " is-locked"}">${lines.map((i, n) => {
@@ -66,13 +68,13 @@ HT.page((main) => {
           return `<div class="cart-item${cont ? " cont" : ""}" data-idx="${i.idx ?? ""}">
             <a class="thumb" href="event.html?id=${e.id}" tabindex="-1" aria-hidden="true"><img src="${e.img}" alt=""></a>
             <div><h3><a href="event.html?id=${e.id}"${cont ? ' tabindex="-1"' : ""}>${esc(e.title)}</a></h3><div class="sub"><span class="nowrap">${day(e.date)} · ${HT.time(e.start)}</span><span class="cart-venue"><span class="sep" aria-hidden="true"> · </span><span class="nowrap">${esc(venueName(e.venue))}</span></span></div><span class="tier-tag">${tag(e, i.tier)}</span>${editable && !HT.cart.room(e.id) && lines.find((x) => x.eventId === e.id) === i ? `<span class="cap-note">${HT.orders.heldFor(e.id) ? `You hold ${HT.orders.heldFor(e.id)}. ` : ""}10 is the most per show</span>` : ""}</div>
-            ${editable ? `<div class="qty"><button type="button" class="minus" data-q="-1" aria-label="One fewer ${HT.tierShort(e, i.tier)} ticket for ${esc(e.title)}" ${i.qty <= 1 ? "disabled" : ""}>−</button><output aria-live="polite">${i.qty}</output><button type="button" class="plus" data-q="1" aria-label="One more ${HT.tierShort(e, i.tier)} ticket for ${esc(e.title)}" ${!HT.cart.room(e.id) ? "disabled" : ""}>+</button></div>` : expressQty ? `<div class="qty"><button type="button" class="minus" data-xq="-1" aria-label="One fewer ticket" ${i.qty <= 1 ? "disabled" : ""}>−</button><output aria-live="polite">${i.qty}</output><button type="button" class="plus" data-xq="1" aria-label="One more ticket" ${i.qty >= room ? "disabled" : ""}>+</button></div>` : `<div class="qty-ro">× ${i.qty}</div>`}
+            ${editable ? `<div class="qty"><button type="button" class="minus" data-q="-1" aria-label="One fewer ${e.price === 0 ? "spot" : `${HT.tierShort(e, i.tier)} ticket`} for ${esc(e.title)}" ${i.qty <= 1 ? "disabled" : ""}>−</button><output aria-live="polite">${i.qty}</output><button type="button" class="plus" data-q="1" aria-label="One more ${e.price === 0 ? "spot" : `${HT.tierShort(e, i.tier)} ticket`} for ${esc(e.title)}" ${!HT.cart.room(e.id) ? "disabled" : ""}>+</button></div>` : expressQty ? `<div class="qty"><button type="button" class="minus" data-xq="-1" aria-label="One fewer ticket" ${i.qty <= 1 ? "disabled" : ""}>−</button><output aria-live="polite">${i.qty}</output><button type="button" class="plus" data-xq="1" aria-label="One more ticket" ${i.qty >= room ? "disabled" : ""}>+</button></div>` : `<div class="qty-ro">× ${i.qty}</div>`}
             <div class="line">${e.price === 0 ? "Free" : money(tierPrice(e, i.tier) * i.qty)}</div>
-            ${editable ? `<button type="button" class="trash" data-rm aria-label="Remove ${HT.tierShort(e, i.tier)}, ${esc(e.title)}">${I.trash}</button>` : "<span></span>"}
+            ${editable ? `<button type="button" class="trash" data-rm aria-label="Remove ${e.price === 0 ? "spots" : HT.tierShort(e, i.tier)}, ${esc(e.title)}">${I.trash}</button>` : "<span></span>"}
           </div>`;
         }).join("")}</div>
       </div>
-      <div class="cart-dock"><div><strong>${free ? "Free" : money(t.total)}</strong><span>${count} ${unit}${count === 1 ? "" : "s"}</span></div>${paying ? `<button type="submit" form="co" class="btn btn-primary">${free ? "Reserve" : "Place order"}</button>` : `<button type="button" class="btn btn-primary" data-go-pay>${free ? "Reserve" : "Checkout"}</button>`}</div>
+      <div class="cart-dock"><div><strong>${free ? "Free" : money(t.total)}</strong><span>${mixLabel(lines, count, unit)}</span></div>${paying ? `<button type="submit" form="co" class="btn btn-primary">${free ? "Reserve" : "Place order"}</button>` : `<button type="button" class="btn btn-primary" data-go-pay>${free ? "Reserve" : "Checkout"}</button>`}</div>
       <section class="summary" id="summary" aria-labelledby="sum-h">
         ${!paying ? `
         <h2 id="sum-h">Order summary</h2>
@@ -108,12 +110,12 @@ HT.page((main) => {
       e.preventDefault();
       const btn = main.querySelector("#pay");
       if (btn.disabled) return;
-      btn.disabled = true; btn.textContent = "Placing your order…"; placing = true;
+      btn.disabled = true; btn.textContent = "Placing your order…"; btn.setAttribute("aria-busy", "true"); placing = true;
       const lines = JSON.parse(JSON.stringify(express || shownLines));
       main.querySelectorAll(".qty button, [data-rm]").forEach((b) => (b.disabled = true));
       main.querySelectorAll('.cart-dock [type="submit"]').forEach((b) => { b.disabled = true; b.textContent = "Placing…"; b.setAttribute("aria-busy", "true"); });
       // BF5-04: no way back to an editable cart while the order is being placed
-      main.querySelectorAll(".back-btn").forEach((b) => { b.setAttribute("aria-disabled", "true"); b.style.pointerEvents = "none"; });
+      main.querySelectorAll(".back-btn").forEach((b) => { b.setAttribute("aria-disabled", "true"); b.setAttribute("tabindex", "-1"); b.style.pointerEvents = "none"; });
       setTimeout(() => {
         const id = HT.orders.place(lines, { fromCart: !express, strict: true });
         if (id) { location.href = `confirmation.html?order=${id}`; return; }
@@ -125,7 +127,7 @@ HT.page((main) => {
   }
 
   main.addEventListener("click", (ev) => {
-    if (placing) return;
+    if (placing) { if (ev.target.closest("a, [data-cart-back]")) ev.preventDefault(); return; }
     if (ev.target.closest("[data-go-pay]")) {
       step = "pay"; setURL(true); draw();
       main.querySelector("#summary").scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
@@ -135,8 +137,8 @@ HT.page((main) => {
     if (ev.target.closest("[data-cart-back]")) { ev.preventDefault(); if (history.state && history.state.step === "pay") { history.back(); return; } step = "cart"; setURL(); draw(); main.querySelector("#go-pay")?.focus(); return; }
     const xq = ev.target.closest("[data-xq]");
     if (xq && express && !xq.disabled) {
-      express[0].qty = Math.max(1, Math.min(room, express[0].qty + +xq.dataset.xq));
-      history.replaceState(history.state, "", `cart.html?buy=${buyId}&tier=${express[0].tier}&qty=${express[0].qty}`);
+      express[0].qty = Math.max(1, Math.min(room, express[0].qty + +xq.dataset.xq)); capNote = false;
+      history.replaceState(history.state, "", `cart.html?buy=${linkId}&tier=${express[0].tier}&qty=${express[0].qty}`);
       draw();
       const again = main.querySelector(`[data-xq="${xq.dataset.xq}"]`), other = main.querySelector(`[data-xq="${-xq.dataset.xq}"]`);
       (again && !again.disabled ? again : other).focus();

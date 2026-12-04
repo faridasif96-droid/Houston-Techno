@@ -69,7 +69,8 @@ HT.page((main) => {
   const roster = main.querySelector("#roster"), meta = main.querySelector("#all .results-meta");
   // filter and sort live in the address bar, so Back and shared links keep them
   const okFilter = (f) => f === "all" || f === "following" || D.genres.some((g) => g.id === f);
-  let filter = okFilter(HT.qs("filter")) ? HT.qs("filter") : "all", sort = ["next", "followers", "az"].includes(HT.qs("sort")) ? HT.qs("sort") : "next";
+  const fq = (HT.qs("filter") || "").trim(), fqLow = fq.toLowerCase();
+  let filter = okFilter(fq) ? fq : fqLow === "following" || fqLow === "all" ? fqLow : fq ? HT.genreFromLink(fq) || "all" : "all", sort = ["next", "followers", "az"].includes(HT.qs("sort")) ? HT.qs("sort") : "next";
   const syncURL = () => { const p = new URLSearchParams(); if (filter !== "all") p.set("filter", filter); if (sort !== "next") p.set("sort", sort); history.replaceState(null, "", (p.toString() ? `?${p}` : location.pathname) + location.hash); };
 
   function tile(a, size, span = 0) {
@@ -123,7 +124,8 @@ HT.page((main) => {
     const cols = parseInt(getComputedStyle(roster).getPropertyValue("--cols")) || 4, phone = cols === 2;
     const cells = list.length + [...plan.values()].length * (phone ? 1 : 3), gap = cells % cols ? cols - (cells % cols) : 0;
     const stretch = gap === 1 && list.length > cols; // a single gap: the last tile takes two columns; otherwise the row just ends
-    roster.innerHTML = list.length ? list.map((a, i) => tile(a, plan.get(i) || "", i === list.length - 1 && stretch && !plan.has(i) ? 2 : 0)).join("")
+    const soon = () => HT.D.artists.filter((a) => !isFollowing(a.id) && HT.EV[a.id] && HT.isUpcoming(HT.EV[a.id])).sort((a, b) => HT.sortByDate(HT.EV[a.id], HT.EV[b.id])).slice(0, 4).map((a) => tile(a, "", 0)).join("");
+    roster.innerHTML = list.length ? list.map((a, i) => tile(a, plan.get(i) || "", i === list.length - 1 && stretch && !plan.has(i) ? 2 : 0)).join("") + (filter === "following" && list.length < 3 ? `<li class="empty empty-inline ar-more">More playing soon:</li>${soon()}` : "")
       : filter === "following" ? `<li class="empty empty-inline">You're not following anyone yet. A few playing soon:</li>${HT.D.artists.filter((a) => HT.EV[a.id] && HT.isUpcoming(HT.EV[a.id])).sort((a, b) => HT.sortByDate(HT.EV[a.id], HT.EV[b.id])).slice(0, 4).map((a) => tile(a, "", 0)).join("")}`
       : `<li class="empty empty-inline">No artists in this genre yet.</li>`;
     main.querySelectorAll("[data-f]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.f === filter));
