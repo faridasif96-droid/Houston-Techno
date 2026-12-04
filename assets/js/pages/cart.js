@@ -107,11 +107,11 @@ HT.page((main) => {
         ${free ? "" : `<p class="sum-note">Refunds if a show is cancelled or moved. <a href="help.html#refunds">How refunds work</a></p>`}` : `
         <h2 id="sum-h">${free ? (count === 1 ? "Your spot" : "Your spots") : "Order summary"}</h2>
         <form class="co-form" id="co" novalidate>
-          <p class="co-note">By ${free ? "reserving" : "buying"} you agree to the <a href="help.html#terms" target="_blank" rel="noopener">venue's entry rules<span class="sr-only"> (opens in a new tab)</span></a>.${free ? "" : " Refunds only if a show is cancelled or moved."}</p>
           ${(() => { const nm = HT.state().profile.name; return `<p class="co-where"><span class="co-where-i" aria-hidden="true">${I.ticket}</span><span>Saved to <a href="orders.html">Tickets</a> on this device${nm ? `, in the name of <strong>${esc(nm)}</strong>. Bring photo ID that matches. <a href="account.html#profile">Change name</a>` : `. <a href="account.html#profile">Add your name</a> so it matches your photo ID.`}</span></p>`; })()}
           ${free ? "" : cardFields()}
           <div class="co-sum">${summaryRows(t)}</div>
           <button class="btn btn-primary btn-lg btn-block" id="pay">${free ? `Reserve ${count} spot${count === 1 ? "" : "s"}` : `Place order · ${money(t.total)}`}</button>
+          <p class="co-note">By ${free ? "reserving" : "buying"} you agree to the <a href="help.html#terms" target="_blank" rel="noopener">venue's entry rules<span class="sr-only"> (opens in a new tab)</span></a>.${free ? "" : " Refunds only if a show is cancelled or moved."}</p>
         </form>`}
       </section>
     </div>${!paying && !express ? savedRow(lines) : ""}`;
@@ -124,16 +124,14 @@ HT.page((main) => {
     const t = [...new Set(lines.map((l) => l.eventId))].map((id) => HT.night.tonight(EV[id])).find(Boolean);
     return t ? `<p class="cart-tonight"><span class="tb-dot" data-state="${t.state}" aria-hidden="true"></span><span><strong>${esc(t.e.title)} is tonight.</strong> ${t.state === "on" ? `It's on now, until ${HT.night.hm(t.end)}.` : t.state === "doors" ? `Doors are open; it starts at ${HT.night.hm(t.start)}.` : `Doors open at ${HT.night.hm(t.doors)}, so check out soon.`}</span></p>` : "";
   }
-  // Review: the ticket you'll show at the door, and the rules at that door
+  // Review: the rules at each show's door, in one short list
   function review(lines, free) {
     const shows = HT.orders.shows({ items: lines.map(({ eventId, tier, qty }) => ({ eventId, tier, qty })) });
     const rules = shows.filter((x) => HT.entryOf(x.e));
-    return `<section class="co-preview" aria-labelledby="co-prev-h">
-      <h2 class="co-h" id="co-prev-h">What you'll show at the door</h2>
-      <div class="co-stubs">${shows.map((x) => HT.ticketStub({ id: "", items: lines.filter((l) => l.eventId === x.eventId) }, x, { preview: true })).join("")}</div>
-      ${rules.length ? `<h2 class="co-h" id="co-door-h">At the door</h2>
-      <ul class="co-door" aria-labelledby="co-door-h">${rules.map((x) => { const tn = HT.night && HT.night.tonight(x.e); return `<li>${shows.length > 1 || tn ? `<strong>${esc(x.e.title)}${tn ? ` <span class="ci-tonight">Tonight</span>` : ""}</strong>` : ""}<span>${esc(HT.entryOf(x.e).replace(/^./, (c) => c.toUpperCase()))}</span></li>`; }).join("")}</ul>
-      <p class="co-door-more"><a href="help.html#door">What to expect at the door</a></p>` : ""}
+    if (!rules.length) return "";
+    return `<section class="co-preview" aria-labelledby="co-door-h">
+      <h2 class="co-h" id="co-door-h">At the door</h2>
+      <ul class="co-door">${rules.map((x) => { const tn = HT.night && HT.night.tonight(x.e); return `<li>${shows.length > 1 || tn ? `<strong>${esc(x.e.title)}${tn ? ` <span class="ci-tonight">Tonight</span>` : ""}</strong>` : ""}<span>${esc(HT.entryOf(x.e).replace(/^./, (c) => c.toUpperCase()))}</span></li>`; }).join("")}</ul>
     </section>`;
   }
   // a few saved shows under the cart, each one tap from the cart
@@ -159,13 +157,13 @@ HT.page((main) => {
   function cardFields() {
     return `<fieldset class="co-card">
       <legend class="co-h">Payment</legend>
-      <p class="co-demo"><strong>Demo checkout: card details are optional.</strong> Place the order as it is, or try the form with 4242 4242 4242 4242, any future date and any 3-digit code. Nothing you type here is saved or sent.</p>
+      <p class="co-demo"><strong>Demo: card details are optional.</strong> Try 4242 4242 4242 4242, any future date and code. Nothing is saved or sent.</p>
       ${field("name", "Name on card", `autocomplete="cc-name" autocapitalize="words" spellcheck="false" value="${esc(HT.state().profile.name || "")}"`)}
       ${field("num", "Card number", `inputmode="numeric" autocomplete="cc-number" placeholder="1234 1234 1234 1234" maxlength="23" spellcheck="false"`, `<span class="cc-brand" aria-live="polite"></span>`)}
       <div class="cc-row">
         ${field("exp", "Expiry", `inputmode="numeric" autocomplete="cc-exp" placeholder="MM / YY" maxlength="7"`)}
-        ${field("cvc", "Security code", `inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4"`)}
-        ${field("zip", "Billing postcode", `autocomplete="postal-code" maxlength="10" spellcheck="false"`)}
+        ${field("cvc", "CVC", `inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4"`)}
+        ${field("zip", "Postcode", `autocomplete="postal-code" maxlength="10" spellcheck="false"`)}
       </div>
     </fieldset>`;
   }

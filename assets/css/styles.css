@@ -2987,3 +2987,22 @@ a.evl-name:hover { color: var(--coral); }
   .detail .ev-mini .evn-track { grid-column: 1; grid-row: 2; margin-top: 4px; }
   .detail .ev-mini .evn-ends { grid-column: 1; grid-row: 3; }
 }
+/* Review: a shorter order summary, so Place order sits in the first view */
+.summary:has(.co-form) { padding: var(--s-5); gap: var(--s-3); }
+.summary:has(.co-form) h2 { margin-bottom: 0; }
+.co-form { gap: var(--s-3); }
+.co-form .co-note { margin: 0; }
+.co-card { gap: 10px; }
+.co-card .field { gap: 4px; }
+.co-card .field-err:empty { display: none; }
+.co-card .input { height: 44px; }
+.co-demo { padding: 8px 10px; font-size: var(--fs-xs); line-height: 1.5; }
+.cc-row { grid-template-columns: 1.1fr .8fr 1fr; gap: 10px; }
+.cc-row .cc-zip { grid-column: auto; }
+.co-sum { gap: 6px; padding-top: var(--s-3); }
+.co-sum .t { padding-top: var(--s-2); }
+.co-form > .co-note { text-align: center; font-size: var(--fs-xs); }
+@media (min-width: 901px) {
+  /* the summary starts level with the Back button, so Place order sits in the first view */
+  .summary:has(.co-form) { margin-top: calc(-1 * (var(--btn-h) + var(--s-5))); }
+}
