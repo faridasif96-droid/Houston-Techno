@@ -2866,7 +2866,7 @@ a.evl-name:hover { color: var(--coral); }
 
 /* the title block and, beside the name, the night in small */
 .ev-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3) var(--s-5); flex-wrap: wrap; }
-.ev-head h1 { min-width: 0; flex: 1 1 auto; }
+.ev-head h1 { min-width: 0; flex: 1 1 260px; }
 .ev-mini { margin: 0; flex: 0 1 230px; min-width: 200px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
 .ev-mini .evn-now-txt { margin: 0; display: flex; align-items: center; gap: 8px; font-family: var(--font-label); font-weight: 700; font-size: var(--fs-sm); letter-spacing: .06em; text-transform: uppercase; color: var(--wc, var(--coral)); white-space: nowrap; }
 .ev-mini .evn-now-txt:empty { display: none; }
@@ -2914,3 +2914,5 @@ a.evl-name:hover { color: var(--coral); }
   .detail .ph-col { align-self: center; }
   .detail .info-card { margin-top: var(--s-4); }
 }
+/* a long show name steps down a size, so it shares its row with the night box */
+.detail h1.is-long { font-size: clamp(30px, 3vw, 44px); line-height: 1.08; text-wrap: balance; }
