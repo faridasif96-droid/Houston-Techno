@@ -1,12 +1,12 @@
 HT.page((main) => {
   const { D, AR, EV, GE, I, esc, fmt, venueName, money } = HT;
-  // the featured artist: the most followed artist playing in the next month who isn't already in the home page's
-  // Up next (its first four shows), so this page leads with someone new (else whoever plays soonest)
-  const upNext = new Set(HT.upcomingEvents().slice(0, 4).map((e) => e.artist).filter(Boolean));
-  const soonest = D.artists.filter((a) => EV[a.id] && HT.isUpcoming(EV[a.id]) && !upNext.has(a.id)).sort((a, b) => HT.sortByDate(EV[a.id], EV[b.id]));
-  const inMonth = soonest.filter((a) => (HT.parseDate(EV[a.id].date) - HT.today) / 864e5 <= 31).sort((a, b) => b.followers - a.followers);
-  const big = (a) => !a.smallPhoto;
-  const star = inMonth.find(big) || soonest.find(big) || inMonth[0] || soonest[0] || AR.sonicflux, starEv = EV[star.id];
+  // the featured artist: picked at random on each visit from everyone with a show coming up (and a photo big
+  // enough for the hero), never the same artist twice in a row
+  const pool = D.artists.filter((a) => EV[a.id] && HT.isUpcoming(EV[a.id]) && !a.smallPhoto);
+  let lastStar = ""; try { lastStar = sessionStorage.getItem("ht:star") || ""; } catch (err) { /* storage blocked */ }
+  const picks = pool.length > 1 ? pool.filter((a) => a.id !== lastStar) : pool;
+  const star = picks[Math.floor(Math.random() * picks.length)] || AR.sonicflux, starEv = EV[star.id];
+  try { sessionStorage.setItem("ht:star", star.id); } catch (err) { /* storage blocked */ }
   const rising = HT.risingArtists(4);
   const k = (n) => `${(n / 1000).toFixed(1)}k`;
   const day = (iso) => fmt(iso, { weekday: "short", month: "short", day: "numeric" });
