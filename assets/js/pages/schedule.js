@@ -29,7 +29,7 @@ HT.page((main) => {
   const months = [...new Set(all.map((e) => e.date.slice(0, 7)))];
   const askDay = /^\d{4}-\d{2}-\d{2}$/.test(HT.qs("day") || "") ? HT.qs("day") : "";
   let focusDay = askDay;
-  const mByName = (() => { const r = /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*(?:[ _-]?(20\d\d))?$/i.exec((HT.qs("m") || "").trim()); if (!r) return ""; const pad = String(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"].indexOf(r[1].toLowerCase()) + 1).padStart(2, "0"); const hit = months.find((m) => m.endsWith(`-${pad}`) && (!r[2] || m.startsWith(r[2]))); if (hit) return hit; const now = HT.localISO().slice(0, 7); return `${r[2] || (`${now.slice(0, 4)}-${pad}` >= now ? now.slice(0, 4) : +now.slice(0, 4) + 1)}-${pad}`; })();
+  const mByName = (() => { const r = /^(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:[ _-]?(20\d\d))?$/i.exec((HT.qs("m") || "").trim()); if (!r) return ""; const pad = String(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"].indexOf(r[1].toLowerCase().slice(0, 3)) + 1).padStart(2, "0"); const hit = months.find((m) => m.endsWith(`-${pad}`) && (!r[2] || m.startsWith(r[2]))); if (hit) return hit; const now = HT.localISO().slice(0, 7); return `${r[2] || (`${now.slice(0, 4)}-${pad}` >= now ? now.slice(0, 4) : +now.slice(0, 4) + 1)}-${pad}`; })();
   const want = askDay ? askDay.slice(0, 7) : mByName || HT.qs("m");
   let mi = Math.max(0, months.indexOf(months.includes(want) ? want : months[0]));
   if (!askDay && !HT.qs("m") && (genre || mine)) { const hit = months.findIndex((m) => events().some((e) => e.date.startsWith(m))); if (hit > 0) mi = hit; }

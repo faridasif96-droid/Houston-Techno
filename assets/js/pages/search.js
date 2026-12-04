@@ -98,7 +98,8 @@ HT.page((main) => {
     results.removeAttribute("role");
     if (!term) { tabsWrap.innerHTML = ""; results.removeAttribute("aria-labelledby"); results.innerHTML = startState(); status.textContent = ""; return; }
     const r = searchAll(term);
-    r.help = r.help || [];
+    r.help = r.help || []; r.artists = r.artists.filter((a) => !r.events.some((e) => e.id === a.id));
+    const hl = (r.union || r.terms || []).join(" ");
     const counts = { all: r.artists.length + r.events.length + r.genres.length + r.venues.length + r.help.length, events: r.events.length, artists: r.artists.length, genres: r.genres.length, venues: r.venues.length, help: r.help.length };
     if (!counts[tab]) tab = "all";
     const kinds = TABS.filter(([k]) => k !== "all" && counts[k]).length;
@@ -140,8 +141,8 @@ HT.page((main) => {
       ["events", r.events, () => `<div class="event-grid">${lim(r.events, 4).map(card).join("")}</div>${more("events", r.events, 4)}`],
       ["artists", r.artists, () => `<div class="artist-grid">${lim(r.artists, 4).map((a) => artistCard(a, { follow: true })).join("")}</div>${more("artists", r.artists, 4)}`],
       ["genres", r.genres, () => `<div class="genre-tiles">${r.genres.map(HT.genreTile).join("")}</div>`],
-      ["venues", r.venues, () => `<div class="result-list">${r.venues.map((v) => { const n = showsAt(v.id).length; return `<a class="result-row" href="search.html?venue=${v.id}"><span class="ico">${I.venue}</span><span><strong>${highlight(v.name, term)}</strong><span>${esc(v.area)} · ${n} upcoming show${n === 1 ? "" : "s"}</span></span><span class="go">${I.chevR}</span></a>`; }).join("")}</div>`],
-      ["help", r.help, () => `<div class="result-list">${r.help.map((h) => `<a class="result-row" href="help.html#${h.id}"><span class="ico">${I.wave || I.search}</span><span><strong>${highlight(h.t, term)}</strong><span>Help</span></span><span class="go">${I.chevR}</span></a>`).join("")}</div>`],
+      ["venues", r.venues, () => `<div class="result-list">${r.venues.map((v) => { const n = showsAt(v.id).length; return `<a class="result-row" href="search.html?venue=${v.id}"><span class="ico">${I.venue}</span><span><strong>${highlight(v.name, hl)}</strong><span>${esc(v.area)} · ${n} upcoming show${n === 1 ? "" : "s"}</span></span><span class="go">${I.chevR}</span></a>`; }).join("")}</div>`],
+      ["help", r.help, () => `<div class="result-list">${r.help.map((h) => `<a class="result-row" href="help.html#${h.id}"><span class="ico">${I.wave || I.search}</span><span><strong>${highlight(h.t, hl)}</strong><span>Help</span></span><span class="go">${I.chevR}</span></a>`).join("")}</div>`],
     ];
     // in All, a group whose top result is an exact name match leads (search "house" and the genre comes first);
     // otherwise shows come first, then artists, genres and venues
@@ -149,13 +150,13 @@ HT.page((main) => {
     if (tab === "all") groups.sort((a, b) => exact(b[1]) - exact(a[1]));
     const was = r.artists.find((a) => (a.aka || []).some((n) => HT.searchTerms(n).join(" ") === HT.searchTerms(term).join(" ")));
     const fg = !was && r.folded && HT.genreId(r.folded);
-    results.innerHTML = (r.ageNote ? `<p class="sx-renamed" role="status">${esc(r.ageNote)}.</p>` : r.union ? `<p class="sx-renamed" role="status">Shows for ${r.union.map((p) => `“${esc(p)}”`).join(" or ")}${r.unionWhen ? `, ${esc(r.unionWhen)}` : ""}.</p>` : "") + (r.excluded ? `<p class="sx-renamed" role="status">Leaving out ${r.excluded.map((w) => `“${esc(w)}”`).join(" and ")}.</p>` : "") + (r.all ? `<p class="sx-renamed" role="status">Those words don't narrow it down, so here's every upcoming show.</p>` : r.cap != null ? `<p class="sx-renamed" role="status">Shows at $${r.cap} or less${r.range ? ` ${esc(r.range.label)}` : ""}, cheapest first.</p>` : "") + (r.clash ? `<p class="sx-renamed" role="status">${esc(r.clash)}, so here's that day.</p>` : r.range && r.cap == null && r.events.length ? `<p class="sx-renamed" role="status">Shows ${esc(r.range.label)}.</p>` : "") + (was ? `<p class="sx-renamed" role="status">${esc(was.aka[0])} is now <a href="event.html?id=${was.slug}">${esc(was.name)}</a>.</p>` : fg ? `<p class="sx-renamed" role="status">${r.events.some((e) => e.genre === fg) || !r.terms.length ? "" : `These match “${esc(r.terms.join(" "))}”. `}${r.folded[0].toUpperCase() + r.folded.slice(1)} nights are listed under <a href="genre.html?g=${fg}">${HT.GE[fg].name}</a>.</p>` : "") + groups.filter(([k, arr]) => show(k) && arr.length).map(([k, , html]) => `<div class="result-group"><h2 class="sx-h">${TABS.find(([x]) => x === k)[1]}</h2>${html()}</div>`).join("");
-    results.querySelectorAll(".event-card .card-link, .artist-card .card-link").forEach((a) => (a.innerHTML = highlight(a.textContent, term)));
+    results.innerHTML = (r.ageNote ? `<p class="sx-renamed" role="status">${esc(r.ageNote)}.</p>` : r.union ? `<p class="sx-renamed" role="status">Shows for ${r.union.map((p) => `“${esc(p)}”`).join(" or ")}${r.unionWhen ? `, ${esc(r.unionWhen)}` : ""}.</p>` : "") + (r.excluded ? `<p class="sx-renamed" role="status">${r.allBut ? "Every upcoming show except" : "Leaving out"} ${r.excluded.map((w) => `“${esc(w)}”`).join(" and ")}.</p>` : "") + (r.all ? `<p class="sx-renamed" role="status">Those words don't narrow it down, so here's every upcoming show.</p>` : r.cap != null ? `<p class="sx-renamed" role="status">Shows at $${r.cap} or less${r.range ? ` ${esc(r.range.label)}` : ""}, cheapest first.</p>` : "") + (r.clash ? `<p class="sx-renamed" role="status">${esc(r.clash)}, so here's that day.</p>` : r.range && r.cap == null && r.events.length ? `<p class="sx-renamed" role="status">Shows ${esc(r.range.label)}.</p>` : "") + (was ? `<p class="sx-renamed" role="status">${esc(was.aka[0])} is now <a href="event.html?id=${was.slug}">${esc(was.name)}</a>.</p>` : fg ? `<p class="sx-renamed" role="status">${r.events.some((e) => e.genre === fg) || !r.terms.length ? "" : `These match “${esc(r.terms.join(" "))}”. `}${r.folded[0].toUpperCase() + r.folded.slice(1)} nights are listed under <a href="genre.html?g=${fg}">${HT.GE[fg].name}</a>.</p>` : "") + groups.filter(([k, arr]) => show(k) && arr.length).map(([k, , html]) => `<div class="result-group"><h2 class="sx-h">${TABS.find(([x]) => x === k)[1]}</h2>${html()}</div>`).join("");
+    results.querySelectorAll(".event-card .card-link, .artist-card .card-link").forEach((a) => (a.innerHTML = highlight(a.textContent, hl)));
   }
 
   let t;
   const sync = () => { const p = new URLSearchParams(); if (venue) p.set("venue", venue); else { if (q.trim()) p.set("q", q.trim()); if (tab !== "all") p.set("type", tab); } history.replaceState(null, "", p.toString() ? `?${p}` : location.pathname); };
-  input.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { q = input.value; venue = ""; tab = "all"; draw(); sync(); }, 160); });
+  input.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { q = HT.typing(input.value) || input.value; venue = ""; tab = "all"; draw(); sync(); }, 160); });
   main.querySelector("#sform").addEventListener("submit", (e) => { e.preventDefault(); q = input.value; venue = ""; remember(q); draw(); sync(); input.blur(); });
   clear.addEventListener("click", () => { input.value = q = ""; venue = ""; draw(); sync(); input.focus(); });
   main.addEventListener("click", (e) => {

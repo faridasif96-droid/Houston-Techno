@@ -10,7 +10,7 @@ HT.page((main) => {
   { const raw = (HT.qs("g") || "").trim(); if (raw && !GE[raw] && raw.toLowerCase() !== "techno") { const gid = HT.guessGenre(raw.replace(/[-_]+/g, " ")); if (gid) { history.replaceState(null, "", `genre.html?g=${gid}`); setTimeout(() => HT.toast(`Showing ${GE[gid].name} for “${raw.slice(0, 24)}”`), 400); } } }
   const g = GE[HT.qs("g")];
   // "techno" is a family, not one genre: show all of it
-  if (!g && (HT.qs("g") || "").toLowerCase() === "techno") { location.replace("search.html?q=techno"); return; }
+  if (!g && ((HT.qs("g") || "").toLowerCase() === "techno" || HT.lev((HT.qs("g") || "").toLowerCase().replace(/[^a-z]/g, ""), "techno") <= 2)) { location.replace("search.html?q=techno"); return; }
   if (!g) {
     // edit distance, for one or two mistyped letters ("hause")
     const dist = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
@@ -138,6 +138,6 @@ HT.page((main) => {
     HT.save();
     const on = following();
     fb.setAttribute("aria-pressed", on);
-    HT.toast(on ? `Following ${g.name}: it's one tap away in Account` : `Unfollowed ${g.name}`, on ? { href: "account.html#following", label: "View" } : { label: "Undo", onClick: () => { s.follows = [...s.follows.filter((x) => x !== g.id), g.id]; HT.save(); fb.setAttribute("aria-pressed", "true"); setTimeout(() => HT.toast(`Following ${g.name} again`), 50); return fb; } });
+    HT.toast(on ? `Following ${g.name}: see it under Account` : `Unfollowed ${g.name}`, on ? { href: "account.html#following", label: "View" } : { label: "Undo", onClick: () => { s.follows = [...s.follows.filter((x) => x !== g.id), g.id]; HT.save(); fb.setAttribute("aria-pressed", "true"); setTimeout(() => HT.toast(`Following ${g.name} again`), 50); return fb; } });
   });
 });

@@ -39,7 +39,7 @@ HT.page((main) => {
         if (qs("to") === null) return `From ${mo(a)} ${a.getDate()}, ${a.getFullYear()}`;
         if (f === t) return `${mo(a)} ${a.getDate()}${yr}`;
         return a.getMonth() === b.getMonth() ? `${mo(a)} ${a.getDate()}–${b.getDate()}${yr}` : `${mo(a)} ${a.getDate()} – ${mo(b)} ${b.getDate()}${yr}`; })();
-      return { from: good ? f : "", to: good ? t : "", label: good ? (season ? `${season}: ${span}` : span) : "" };
+      return { openTo: qs("to") === null, from: good ? f : "", to: good ? t : "", label: good ? (season ? `${season}: ${span}` : span) : "" };
     })(),
     sort: ["date", "price-asc", "price-desc", "az"].includes(qs("sort")) ? qs("sort") : "date",
     shown: Math.max(0, parseInt(qs("n"), 10) || 0),
@@ -113,7 +113,7 @@ HT.page((main) => {
     if (st.saved) p.set("saved", "1");
     if (st.genre) p.set("genre", st.genre);
     if (st.collection) p.set("collection", st.collection);
-    if (st.from) { p.set("from", st.from); p.set("to", st.to); if (st.label) p.set("label", st.label); }
+    if (st.from) { p.set("from", st.from); if (!st.openTo) p.set("to", st.to); if (st.label) p.set("label", st.label); }
     if (st.sort !== "date") p.set("sort", st.sort);
     if (grew && st.shown > batch()) p.set("n", st.shown);
     const q = p.toString();
@@ -215,7 +215,7 @@ HT.page((main) => {
       <p>${onlySaved ? "Tap the heart on any show to keep it here." : "Remove a filter to see more."}</p>
       <div class="ev-empty-chips">${on.map(([k, l]) => `<button class="chip" type="button" data-drop="${k}" aria-label="Remove ${esc(l)}">${esc(l)} ${I.close || "×"}</button>`).join("")}${on.length > 1 ? `<button class="btn btn-ghost" type="button" data-reset>Clear all filters</button>` : ""}</div></div>`;
   }
-  const clearRange = () => { st.from = st.to = st.label = ""; main.querySelector("[data-range-clear]")?.remove(); };
+  const clearRange = () => { st.from = st.to = st.label = ""; st.openTo = false; main.querySelector("[data-range-clear]")?.remove(); };
   // after a filter change, bring the top of the results back into view if the list was scrolled past
   const changed = () => { grew = false; st.shown = batch(); draw(); const up = main.querySelector("#upcoming"); if (up.getBoundingClientRect().top < 0) up.scrollIntoView({ block: "start" }); };
 

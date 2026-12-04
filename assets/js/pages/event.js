@@ -93,7 +93,7 @@ HT.page((main) => {
     document.addEventListener("ht:change", (ev) => { if (!ev.detail || !ev.detail.remote || key() === was || document.querySelector(".dialog-backdrop")) { was = key(); return; }
       try { sessionStorage.setItem("ht:ev-note", `Updated: your tickets or cart for ${e.title} changed in another tab`); } catch (err) { /* storage blocked */ }
       const u = new URL(location.href); if (qty > 1) u.searchParams.set("qty", qty); else u.searchParams.delete("qty"); if (tier === "vip") u.searchParams.set("tier", "vip"); else u.searchParams.delete("tier"); location.replace(u); });
-    try { const m = sessionStorage.getItem("ht:ev-note"); if (m) { sessionStorage.removeItem("ht:ev-note"); setTimeout(() => HT.toast(m), 300); } } catch (err) { /* storage blocked */ } }
+    try { const m = sessionStorage.getItem("ht:ev-note"); if (m) { sessionStorage.removeItem("ht:ev-note"); setTimeout(() => HT.toast(m), 300); } if (sessionStorage.getItem("ht:ev-focus") === "reserve") { sessionStorage.removeItem("ht:ev-focus"); setTimeout(() => main.querySelector("#reserve")?.focus({ preventScroll: true }), 50); } } catch (err) { /* storage blocked */ } }
   main.querySelector("#release")?.addEventListener("click", () => HT.releaseSpots(e.id, () => location.reload(), { handoff: true }));
   if (past || (free && held >= 10)) return;
   const out = main.querySelector(".qty output"), minus = main.querySelector('[data-q="-1"]'), plus = main.querySelector('[data-q="1"]'), total = main.querySelector("#total");

@@ -137,9 +137,14 @@ HT.page((main) => {
   // another tab placed or released something: the list shows what's real
   const seenKey = () => JSON.stringify([HT.state().orders, HT.cart.count()]);
   let seenOrders = seenKey(), pending = false;
-  const catchUp = () => { pending = false; seenOrders = seenKey(); draw(); HT.toast("Your tickets changed in another tab"); };
+  let lastOrders = JSON.stringify(HT.state().orders);
+  const catchUp = () => { pending = false; seenOrders = seenKey(); const ordersNow = JSON.stringify(HT.state().orders), mine = ordersNow !== lastOrders; lastOrders = ordersNow;
+    const a = document.activeElement, art = a && a.closest && a.closest(".order")?.dataset.key, ctl = a && a !== document.body && main.contains(a) ? (a.matches("[data-toggle]") ? "[data-toggle]" : a.id ? `#${CSS.escape(a.id)}` : "") : "";
+    draw();
+    if (ctl) (art && !ctl.startsWith("#") ? main.querySelector(`.order[data-key="${CSS.escape(art)}"] ${ctl}`) : main.querySelector(ctl))?.focus({ preventScroll: true });
+    HT.toast(mine ? "Your tickets changed in another tab" : "Your cart changed in another tab"); };
   document.addEventListener("ht:change", (ev) => {
-    if (!ev.detail || !ev.detail.remote) { seenOrders = seenKey(); return; }
+    if (!ev.detail || !ev.detail.remote) { seenOrders = seenKey(); lastOrders = JSON.stringify(HT.state().orders); return; }
     if (seenKey() === seenOrders) return;
     if (document.querySelector(".dialog-backdrop")) { pending = true; return; }
     catchUp();

@@ -1,7 +1,7 @@
 HT.page((main) => {
   const { esc, I, AR, GE, D, fmt, venueName, followBtn } = HT;
   const s = HT.state();
-  const initials = () => s.profile.name.split(/\s+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "HT";
+  const initials = () => s.profile.name.split(/\s+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "?";
   const mail = (m) => (m ? esc(m).replace("@", "@<wbr>") : "Add your details below");
   const tabs = [["profile", "Profile"], ["following", "Following"], ["settings", "Settings"]];
   // older links still land in the right place
@@ -39,7 +39,7 @@ HT.page((main) => {
       return `${head("Profile")}
       <div class="acc-stats" data-reveal>
         ${stat("orders.html", up, up === 1 ? "Ticket booked" : "Tickets booked", t ? `Next: ${esc(t.title)}, ${day(t.date)}` : "Nothing booked yet")}
-        ${stat("wishlist.html", s.wishlist.filter((id) => HT.EV[id]).length, "Saved shows", w ? `Next: ${esc(w.title)}, ${day(w.date)}` : "Tap the heart on a show to save it")}
+        ${stat("wishlist.html", s.wishlist.filter((id) => HT.EV[id]).length, "Saved shows", w ? `Next: ${esc(w.title)}, ${day(w.date)}` : "Save a show with its heart")}
         ${stat("orders.html?tab=all", HT.orders.all().length, "All orders", "Receipts and past nights")}
       </div>
       <form class="panel" id="pform" data-reveal novalidate>
@@ -147,13 +147,14 @@ HT.page((main) => {
       if (name === s.profile.name && email === s.profile.email && b === s.profile.bio) { pdraft = {}; keepDraft(); showDirty(); HT.toast("Nothing to save, your details are up to date"); return; }
       const prevP = { ...s.profile };
       s.profile = { name, email, bio: b };
+      if (email !== prevP.email && s.prefs && s.prefs.newsletterEmail) s.prefs = { ...s.prefs, newsletterEmail: email };
       HT.save();
       main.querySelector("#un").textContent = name; main.querySelector("#ue").innerHTML = mail(email); main.querySelector("#ue").title = email; main.querySelector("#av").textContent = initials();
       pdraft = {}; keepDraft(); showDirty();
       const savedP = { ...s.profile };
       HT.toast("Profile saved", { label: "Undo", onClick: () => { const p = HT.state().profile, ks = Object.keys(savedP).filter((k) => savedP[k] !== prevP[k]);
         if (ks.some((k) => p[k] !== savedP[k])) { setTimeout(() => HT.toast("Not undone: your details changed in another tab"), 50); return pane.querySelector("#f-name"); }
-        ks.forEach((k) => (p[k] = prevP[k])); HT.save(); if (cur === "profile") draw(); setTimeout(() => HT.toast("Your details are back as they were"), 50); return pane.querySelector("#f-name"); } });
+        ks.forEach((k) => (p[k] = prevP[k])); HT.save(); if (cur === "profile") draw(); setTimeout(() => HT.toast(ks.length === 1 ? `Your ${ks[0]} is back as it was` : ks.length === 3 ? "Your details are back as they were" : `Your ${ks.join(" and ")} are back as they were`), 50); return pane.querySelector("#f-name"); } });
     });
   }
 
@@ -166,7 +167,7 @@ HT.page((main) => {
       f.text().then((txt) => {
         let data = null; try { data = JSON.parse(txt); } catch (err) { /* not JSON */ }
         const st = data && data.restore;
-        if (!st || typeof st !== "object" || !Array.isArray(st.orders) || !Array.isArray(st.cart)) { HT.toast("That file isn't a Houston Techno download, so nothing changed"); return; }
+        if (!st || typeof st !== "object" || !Array.isArray(st.orders) || !Array.isArray(st.cart)) { HT.toast("That file isn't a Houston Techno download, so nothing changed. Pick the .json file that Download my data saved", { label: "Choose again", onClick: () => { file.click(); return pane.querySelector("#import"); } }); return; }
         // only shows this site still lists come back; anything else is left out and said so
         st.orders = st.orders.map((o) => (o && Array.isArray(o.items) ? { ...o, items: o.items.map((i) => (i && Number.isInteger(i.qty) && i.qty > 10 ? { ...i, qty: 10 } : i)) } : o));
         const okItem = (i) => i && HT.EV[i.eventId] && Number.isInteger(i.qty) && i.qty > 0 && i.qty <= 10;
@@ -176,7 +177,8 @@ HT.page((main) => {
         if (!clean.profile || typeof clean.profile !== "object") clean.profile = HT.state().profile;
         if (!clean.prefs || typeof clean.prefs !== "object") clean.prefs = HT.state().prefs;
         HT.tidy(clean);
-        ["name", "email"].forEach((k) => { if (!clean.profile[k] && HT.state().profile[k]) clean.profile[k] = HT.state().profile[k]; });
+        ["name", "email", "bio"].forEach((k) => { if (!clean.profile[k] && HT.state().profile[k]) clean.profile[k] = HT.state().profile[k]; });
+        if (!Array.isArray(st.recent)) clean.recent = (HT.state().recent || []).slice();
         const unread = st.orders.filter((o) => !readable(o)).length, dropped = st.orders.length - orders.length - unread;
         const held = (list) => list.filter((o) => o.status === "upcoming").reduce((a, o) => a + o.items.filter((i) => HT.EV[i.eventId] && HT.isUpcoming(HT.EV[i.eventId])).reduce((t, i) => t + i.qty, 0), 0);
         const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
@@ -193,7 +195,11 @@ HT.page((main) => {
         const lose = (also.length ? ` Also gone: ${also.join(", ")}.` : "") + (!cartNow && cartFile ? ` Your cart gets the file's ${plural(cartFile, "ticket")}.` : "");
         const nm = fp.name && fp.name !== cp.name, em = fp.email && fp.email !== cp.email;
         const who = nm && em ? ` Your name and email become ${fp.name}, ${fp.email}.` : nm ? ` Your name becomes ${fp.name}.` : em ? ` Your email becomes ${fp.email}.` : "";
-        HT.confirmDialog({ title: "Restore from this file?", body: [body, lose, nl, who, "You can undo this for a few seconds after."].map((x) => x.trim()).filter(Boolean).join("\n"), ok: "Restore", danger: true }).then((yes) => {
+        const fl = fFile !== fNow ? `Follows: ${fNow} now, ${fFile} after.` : JSON.stringify([...(HT.state().follows || [])].sort()) !== JSON.stringify([...clean.follows].sort()) ? "Some of the artists and genres you follow change." : "";
+        const bi = (fp.bio || "") !== (cp.bio || "") ? "Your bio changes." : "";
+        const said = [body, lose, nl, who, fl, bi].some((x) => x.trim() && !/^From [^\n]*$/.test(x.trim()));
+        const other = said ? "" : "Some ticket or order details differ from what's here.";
+        HT.confirmDialog({ title: "Restore from this file?", body: [body, lose, nl, who, fl, bi, other, "You can undo this for a few seconds after."].map((x) => x.trim()).filter(Boolean).join("\n"), ok: "Restore", danger: true }).then((yes) => {
           if (!yes) return;
           try { sessionStorage.setItem("ht:pre-restore", localStorage.getItem("houston-techno:v1") || ""); localStorage.setItem("houston-techno:v1", JSON.stringify(clean)); sessionStorage.setItem("ht:restored", "1"); sessionStorage.removeItem("ht:profile-draft"); } catch (err) { HT.toast("This browser blocked saving, so nothing changed"); return; }
           location.reload();

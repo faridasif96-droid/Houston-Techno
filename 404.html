@@ -12,13 +12,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Righteous&family=Roboto+Condensed:wght@400;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=20261203205656">
+<link rel="stylesheet" href="assets/css/styles.css?v=20261203211615">
 </head>
 <body data-page="404" data-sidebar="false" data-footer="true">
 <main id="main" class="page" tabindex="-1"><noscript><p class="noscript">Houston Techno needs JavaScript to show listings and tickets. Turn it on and reload the page. <a href="index.html">Home</a> · <a href="help.html">Help</a></p></noscript><div class="nf nf-404"><h1 class="page-title">This page went quiet</h1><p>There's nothing at this address. It may have moved, or the link has a typo.</p><div class="nf-actions"><a class="btn btn-primary" href="events.html">Find a show</a><a class="btn btn-ghost" href="index.html">Home</a></div></div></main>
-<script src="assets/js/data.js?v=20261203205656"></script>
-<script src="assets/js/wave.js?v=20261203205656"></script>
-<script src="assets/js/app.js?v=20261203205656"></script>
+<script src="assets/js/data.js?v=20261203211615"></script>
+<script src="assets/js/wave.js?v=20261203211615"></script>
+<script src="assets/js/app.js?v=20261203211615"></script>
 <script>
   HT.page((main) => {
     // the last part of the bad address is usually what they were looking for
@@ -30,14 +30,15 @@
     const word = flat(guess.replace(/\b(my|us|the|page|music|shows?|nights?)\b/gi, " ")).replace(/page$/, "") || flat(guess);
     Object.assign(PAGES, { lineup: ["artists.html", "Artists"], lineups: ["artists.html", "Artists"], calendar: ["schedule.html", "Schedule"], login: ["account.html", "Your account"], signin: ["account.html", "Your account"], signup: ["account.html", "Your account"], register: ["account.html", "Your account"], profile: ["account.html", "Your account"], privacy: ["help.html#privacy", "Privacy"], terms: ["help.html#terms", "Terms"], refund: ["help.html#refunds", "Refunds"], refunds: ["help.html#refunds", "Refunds"], about: ["help.html", "Help"], checkout: ["cart.html", "Your cart"], basket: ["cart.html", "Your cart"], free: ["events.html?free=1#upcoming", "Free shows"] });
     const near = (a, b) => { if (a.length === b.length) { const d = [...a].map((c, i) => (c === b[i] ? -1 : i)).filter((i) => i >= 0); if (d.length === 2 && d[1] === d[0] + 1 && a[d[0]] === b[d[1]] && a[d[1]] === b[d[0]]) return true; } if (Math.abs(a.length - b.length) > 1) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i); };
-    const page = word && (Object.keys(PAGES).find((k) => word === k || word === k.replace(/s$/, "")) || (word.length > 3 && Object.keys(PAGES).find((k) => near(word, k))) || (word.length >= 7 && Object.keys(PAGES).find((k) => k.length >= 6 && HT.lev && HT.lev(word, k) <= 2)));
+    Object.assign(PAGES, { event: ["event.html", (HT.EV[new URLSearchParams(location.search).get("id")] || {}).title || "That show"], genre: ["genre.html", "Genres"] });
+    const page = word && (Object.keys(PAGES).find((k) => word === k) || Object.keys(PAGES).find((k) => word === k.replace(/s$/, "")) || (word.length > 3 && Object.keys(PAGES).find((k) => near(word, k))) || (word.length >= 7 && Object.keys(PAGES).find((k) => k.length >= 6 && HT.lev && HT.lev(word, k) <= 2)));
     const dr = guess && !page ? HT.searchAll(guess) : null, dated = dr && dr.range ? dr : null;
     const gid = !page && !dated ? (HT.genreId(guess) || HT.guessGenre(guess.replace(/\b(music|shows?|nights?|events?)\b/gi, " ").trim())) : "";
     const foldNote = gid && /^(acid|detroit)$/i.test(guess) ? ` (${guess.toLowerCase()} nights are listed there)` : "";
     // a show only when its name matches the whole guess (spaces and dashes ignored)
     const ven = guess && !page && !gid && !dated ? Object.entries(HT.D.venues).find(([id, v]) => flat(v.name) === flat(guess) || flat(id) === flat(guess)) : null;
     const show = guess && !page && !gid && !ven && !dated ? HT.upcomingEvents().find((e) => (flat(guess).length >= 4 && flat(e.title).startsWith(flat(guess))) || (e.artist && flat(HT.AR[e.artist].name) === flat(guess))) || (guess.length > 3 && HT.closestEvent ? HT.closestEvent(guess) : null) : null;
-    const hit = page ? { href: PAGES[page][0] + (/^search\.html$/.test(PAGES[page][0]) ? location.search : ""), title: PAGES[page][1] } : dated ? (dated.events.length ? { href: `search.html?q=${encodeURIComponent(guess)}`, title: `${dated.terms.length ? `${dated.terms.join(" ")} ` : ""}shows ${dated.range.label}` } : (() => { const a = HT.dateAnswer(dated), what = a.none ? "" : `${dated.terms.join(" ")} `.trimStart(); return a.next ? { lead: `Nothing ${dated.terms.length && !a.none ? `for ${dated.terms.join(" ")} ` : ""}${dated.range.label} yet. The next ${what}show is`, href: `event.html?id=${a.next.id}`, title: a.next.title, note: `, ${HT.fmt(a.next.date, { weekday: "short", month: "short", day: "numeric" })}` } : null; })()) : gid ? { href: `genre.html?g=${gid}`, title: HT.GE[gid].name, note: foldNote } : ven ? { href: `search.html?venue=${ven[0]}`, title: `shows at ${ven[1].name}` } : show ? { href: `event.html?id=${show.id}`, title: show.title } : (() => { const n = dr && !dr.all ? dr.events.length : 0; return n ? { href: `search.html?q=${encodeURIComponent(guess)}`, title: `the ${n === 1 ? "show" : `${n} shows`} matching “${guess}”` } : null; })();
+    const hit = page ? { href: PAGES[page][0] + (/#/.test(PAGES[page][0]) ? "" : location.search), title: PAGES[page][1] } : dated ? (dated.events.length ? { href: `search.html?q=${encodeURIComponent(guess)}`, title: `${dated.terms.length ? `${dated.terms.join(" ")} ` : ""}shows ${dated.range.label}` } : (() => { const a = HT.dateAnswer(dated), what = a.none ? "" : `${dated.terms.join(" ")} `.trimStart(); return a.next ? { lead: `Nothing ${dated.terms.length && !a.none ? `for ${dated.terms.join(" ")} ` : ""}${dated.range.label} yet. The next ${what}show is`, href: `event.html?id=${a.next.id}`, title: a.next.title, note: `, ${HT.fmt(a.next.date, { weekday: "short", month: "short", day: "numeric" })}` } : null; })()) : gid ? { href: `genre.html?g=${gid}`, title: HT.GE[gid].name, note: foldNote } : ven ? { href: `search.html?venue=${ven[0]}`, title: `shows at ${ven[1].name}` } : show ? { href: `event.html?id=${show.id}`, title: show.title } : (() => { const n = dr && !dr.all ? dr.events.length : 0; return n ? { href: `search.html?q=${encodeURIComponent(guess)}`, title: `the ${n === 1 ? "show" : `${n} shows`} matching “${guess}”` } : null; })();
     main.innerHTML = `<div class="nf nf-404">
       <span class="nf-wave" aria-hidden="true">${Array.from({ length: 40 }, (_, i) => `<i style="--h:${Math.round(20 + 80 * Math.abs(Math.sin(i / 40 * Math.PI * 2.5)))}%"></i>`).join("")}</span>
       <h1 class="page-title">This page went quiet</h1>

@@ -2,14 +2,15 @@
    Colour: near-black surfaces, one coral accent. Coral is for what you can press (primary buttons, links), the
    selected toggle and the focus ring. Labels, tags, counts and states use --text / --text-soft. Errors use --danger / --danger-text. Coral tints: --coral-tint-1/2/3; card hover: --card-hover.
    Controls: action buttons are --r (12px) rectangles, --btn-h (44px) or --btn-h-lg (56px). Pills (--r-pill) are only
-   for toggles (filter chips, Follow, play). Fields are --field-h (52px), --field-h-sm (44px) in compact rows.
+   for toggles (filter chips, Follow, play); link chips (genre and drawer links) are --r rectangles. Fields are --field-h (52px), --field-h-sm (44px) in compact rows.
    Spacing: --s-1..8 (4-64px). Off-scale values (6, 10, 14, 18, 20px) are allowed only inside a component.
    Cards: photo cards sit on --bg-2 with a shadow; list rows sit on --surface with a --line border.
    Empty states: .empty (stacked, a wave behind it, no icon) and the inline family (.cart-empty, .tk-none, .acc-empty, .empty-inline, .sx-bad).
    Everything respects prefers-reduced-motion (durations and delays drop to zero).
    Tabs: two families. Pills for periods and filters (.chip, home seasons, schedule months); underline .tabs for
    content panes (orders, search). The account side nav and the genre photo tabs are the two named exceptions.
-   You are here: white text with a white bar or underline --mark-w (2px) thick (nav, tabs, steps, account nav, drawer, tab bar, genre tabs).
+   You are here: white text with a white bar or underline --mark-w (2px) thick (nav, tabs, steps, account nav, drawer, tab bar, genre tabs, genre menu, help contents list).
+   Hover never looks like "you are here": the desktop nav's hover underline is faint.
    Coral exceptions (live marks and brand moments): what is sounding now (eq bars, play progress, the playing tile
    or day), header cart/saved counts, today on the schedule, a show that is on now, the home hero word, the
    confirmation tick and the sound wave behind page tops. Follow is the one quiet toggle (grey with a coral tick),
@@ -22,12 +23,12 @@
    The search page's hero field is 80px tall with --r-lg (24px): the 12px field family scaled to its height.
    Motion: --dur-1/2/3 for state changes, --dur-zoom for photo zoom, --dur-enter for entrances, --dur-xfade for the up-next photo crossfade.
    Saved hearts are coral; unsaved hearts are white until hovered.
-   Shadows: --shadow-pop (menus, typeahead), --shadow-float (toasts, peeks), --shadow-2 (the player); cards keep their own.
+   Shadows: --shadow-pop (menus, typeahead), --shadow-float (toasts, peeks), --shadow-2 (the player); cards, the primary button's hover and the tab bar keep their own.
    Event photo frames (data-frame) are the one per-genre exception to the radius and shadow rules.
    Focus: a 2px coral ring at --focus-offset. Where a container clips or rows touch (event rows, schedule rows and days,
-   .tabs, scrolling chip rows, home season tabs, genre photo tabs, the rising-artist strip) it sits inside at
+   .tabs, scrolling chip rows, home season tabs, genre photo tabs, the rising-artist strip, the phone tab bar, the scrolling account tabs) it sits inside at
    --focus-offset-in. In scrolling chip rows and home season tabs (the filled toggles in clipping rows) the ring on the
-   selected, coral toggle is --bg so it shows. The up-next queue uses 6px. Fields take the same 2px ring, with their soft halo.
+   selected, coral toggle is --bg so it shows. The up-next queue uses 6px. Fields (the two search boxes too) take the same 2px ring with their soft halo; on keyboard focus their border stays grey so the ring is the one coral line.
    Hover: photo cards lift 2px and take a --card-hover outline (or border where the card has one);
    list rows (event, schedule, search result, home season, followed rows) take --row-hover, or --row-hover-raised where the row sits on --surface.
    Brand entrances (logo, intro, photo frames, hero copy) keep their own timings; everything else uses --dur-*.
@@ -182,8 +183,9 @@ a.badge-solid:hover { border-color: var(--coral); }
 .logo .logo-word { font-family: var(--font-display); font-size: var(--fs-2xl); line-height: 1; white-space: nowrap; }
 .main-nav { display: flex; align-items: center; gap: 28px; }
 .main-nav > a, .nav-genres-btn { position: relative; display: inline-flex; align-items: center; gap: var(--s-1); min-height: var(--btn-h); font-family: var(--font-label); font-size: var(--fs-md); font-weight: 400; letter-spacing: var(--track-label); text-transform: uppercase; color: var(--text); transition: color var(--dur-2); }
-.main-nav > a::after, .nav-genres-btn::after { content: ""; position: absolute; left: 0; right: 0; bottom: 8px; height: 2px; background: var(--text); transform: scaleX(0); transform-origin: left; transition: transform var(--dur-2) var(--ease); }
-.main-nav > a:hover::after, .main-nav > a[aria-current="page"]::after, .nav-genres-btn:hover::after, .nav-genres-btn[data-current]::after, .nav-genres.is-open .nav-genres-btn::after { transform: scaleX(1); }
+.main-nav > a::after, .nav-genres-btn::after { content: ""; position: absolute; left: 0; right: 0; bottom: 8px; height: var(--mark-w); background: var(--text); transform: scaleX(0); transform-origin: left; transition: transform var(--dur-2) var(--ease); }
+.main-nav > a[aria-current="page"]::after, .nav-genres-btn[data-current]::after, .nav-genres.is-open .nav-genres-btn::after { transform: scaleX(1); }
+.main-nav > a:not([aria-current]):hover::after, .nav-genres-btn:not([data-current]):hover::after { transform: scaleX(1); opacity: .35; }
 .main-nav > a[aria-current="page"], .nav-genres-btn[data-current] { color: var(--text); }
 .header-right { display: flex; align-items: center; gap: 36px; }
 .header-search { position: relative; width: 300px; }
@@ -287,7 +289,8 @@ a.badge-solid:hover { border-color: var(--coral); }
 .media .heart { position: absolute !important; top: 12px; right: 12px; z-index: 3; }
 .genre-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--s-5); }
 .genre-tile { display: flex; height: 96px; border-radius: var(--r); overflow: hidden; background: var(--surface-2); outline: 2px solid transparent; outline-offset: -2px; transition: outline-color var(--dur-2), transform var(--dur-3) var(--ease-out); }
-.genre-tile:hover { transform: translateY(-2px); }
+.genre-tile:hover { transform: translateY(-2px); outline-color: var(--card-hover); }
+.genre-tile:focus-visible { outline-color: var(--coral); outline-offset: var(--focus-offset); }
 .genre-tile .media { width: 104px; flex-shrink: 0; }
 .genre-tile .media::after { display: none; }
 .genre-tile:hover img { transform: scale(1.03); }
@@ -320,8 +323,8 @@ a.badge-solid:hover { border-color: var(--coral); }
 .toast { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) 18px; background: var(--surface-3); border: 1px solid var(--line-strong); border-radius: var(--r); box-shadow: var(--shadow-float); font-size: var(--fs-sm); pointer-events: auto; animation: toastIn var(--dur-3) var(--ease-out) both; }
 .toast.out { animation: toastOut var(--dur-2) var(--ease) both; }
 .toast .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-soft); flex-shrink: 0; }
-.toast a { color: var(--coral); font-family: var(--font-label); text-transform: uppercase; font-size: var(--fs-sm); font-weight: 700; margin-left: var(--s-1); white-space: nowrap; display: inline-flex; align-items: center; min-height: var(--btn-h); padding: 0 6px; border-radius: var(--r-sm); text-decoration: none; }
-.toast a:hover { background: var(--coral-tint-2); }
+.toast :is(a, button) { color: var(--coral); font-family: var(--font-label); text-transform: uppercase; font-size: var(--fs-sm); font-weight: 700; margin-left: var(--s-1); white-space: nowrap; display: inline-flex; align-items: center; min-height: var(--btn-h); padding: 0 6px; border-radius: var(--r-sm); text-decoration: none; }
+.toast :is(a, button):hover { background: var(--coral-tint-2); }
 @keyframes toastIn { from { opacity: 0; transform: translateY(16px) scale(.96); } to { opacity: 1; transform: none; } }
 @keyframes toastOut { to { opacity: 0; transform: translateY(10px); } }
 /* ---------- Dialog ---------- */
@@ -485,7 +488,7 @@ body.drawer-open { overflow: hidden; }
 .acc-nav a, .acc-nav button { text-align: left; padding: var(--s-3); border-radius: var(--r-sm); font-size: var(--fs-md); font-weight: 500; transition: background-color var(--dur-2), color var(--dur-2); white-space: nowrap; }
 .acc-nav a:hover, .acc-nav button:hover { background: var(--surface); }
 .acc-nav [aria-selected="true"] { background: var(--surface-2); color: var(--text); box-shadow: inset var(--mark-w) 0 0 var(--text); }
-@media (max-width: 1100px) { .acc-nav [aria-selected="true"] { box-shadow: inset 0 calc(var(--mark-w) * -1) 0 var(--text); } }
+@media (max-width: 1120px) { .acc-nav [aria-selected="true"] { box-shadow: inset 0 calc(var(--mark-w) * -1) 0 var(--text); } }
 .acc-main { padding: var(--s-7); display: flex; flex-direction: column; min-width: 0; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-5); margin-top: var(--s-5); }
 .form-grid .full { grid-column: 1 / -1; }
@@ -496,7 +499,8 @@ body.drawer-open { overflow: hidden; }
 .switch[aria-checked="true"]::after { transform: translateX(20px); }
 .setting-row { display: flex; justify-content: space-between; align-items: center; gap: var(--s-4); padding: 18px 0; border-top: 1px solid var(--line); }
 .setting-row:first-of-type { border-top: 0; }
-.setting-row p { font-size: var(--fs-sm); color: var(--muted); }
+.setting-row p { font-size: var(--fs-sm); color: var(--muted); overflow-wrap: anywhere; }
+.setting-row > div { min-width: 0; }
 /* Orders */
 .tabs { display: flex; gap: var(--s-6); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
@@ -722,8 +726,6 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 .help-form { display: grid; gap: 18px; margin-top: 20px; max-width: 520px; }
 @media (max-width: 820px) {
   .help { grid-template-columns: 1fr; gap: var(--s-5); }
-  .help-toc { position: static; flex-direction: row; flex-wrap: wrap; gap: var(--s-2); }
-  .help-toc a { border: 1px solid var(--line-strong); border-radius: var(--r); padding: 0 14px; min-height: var(--btn-h); }
   .help-body h2 { font-size: var(--fs-2xl); }
 }
 /* ---------- Events page ---------- */
@@ -1132,7 +1134,7 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
   .acc-links a { gap: 6px; font-size: var(--fs-sm); }
 }
 @media (max-width: 820px) {
-  /* four short tabs fit across a phone: no sideways scroll */
+  /* three short tabs fit across a phone: no sideways scroll */
   .acc-nav { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; overflow: visible; gap: var(--s-1); padding-bottom: var(--s-3); }
   .acc-nav button { text-align: center; padding: 10px var(--s-1); font-size: var(--fs-sm); }
   .acc-links { order: 3; padding-bottom: var(--s-4); }
@@ -1192,8 +1194,6 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 .qty .minus:hover, .qty .plus:hover { background: rgba(255, 255, 255, .18); }
 .qty .minus:active, .qty .plus:active { background: var(--coral); color: var(--bg); }
 /* toasts with an action (Undo) */
-.toast button { color: var(--coral); font-family: var(--font-label); text-transform: uppercase; font-size: var(--fs-sm); font-weight: 700; margin-left: var(--s-1); white-space: nowrap; padding: 0 6px; border-radius: var(--r-sm); }
-.toast button:hover { background: var(--coral-tint-2); }
 /* ---------- Sound: preview buttons and the now-playing pill ---------- */
 .snd-btn { display: inline-flex; align-items: center; gap: 10px; height: var(--btn-h); padding: 0 18px 0 6px; border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: rgba(10, 10, 11, .5); font-family: var(--font-label); font-size: var(--fs-sm); font-weight: 700; text-transform: uppercase; letter-spacing: var(--track-label); white-space: nowrap; transition: border-color var(--dur-2), background-color var(--dur-2), transform var(--dur-1); }
 .snd-btn:hover { border-color: var(--coral); }
@@ -1443,7 +1443,6 @@ b, strong { font-weight: 700; }
 .ar-follow-sm, .acc-fbtn { height: var(--btn-h); }
 .switch::after { content: ""; }
 .switch::before { content: ""; position: absolute; inset: -8px; }
-.toast button { min-height: var(--btn-h); }
 .order-main { cursor: pointer; }
 .order-main .amt button { position: relative; min-height: var(--btn-h); padding: 0 6px; }
 /* errors: a filled field state that focus doesn't have, and a mark that isn't read aloud */
@@ -1456,7 +1455,6 @@ b, strong { font-weight: 700; }
 .buy-row .total { font-size: var(--fs-3xl); }
 /* meta lines read as sentences; nothing thin */
 .field label, .event-card .date, .sort span { font-weight: 400; }
-.genre-tile:hover { outline-color: var(--card-hover); }
 /* long text keeps a readable measure and doesn't leave one word alone */
 .about p, .lead, .ev-sub, .hero-copy p, .help-body li, .gn-copy p, p.muted { text-wrap: pretty; }
 .detail h1 { word-break: break-word; }
@@ -1619,7 +1617,7 @@ kbd, .toast-kbd { font-family: var(--font-body); font-size: var(--fs-xs); paddin
 .co-steps { list-style: none; margin: 10px 0 0; padding: 0; display: flex; gap: var(--s-2); align-items: center; font-family: var(--font-label); font-size: var(--fs-sm); font-weight: 700; text-transform: uppercase; letter-spacing: var(--track-label); color: var(--dim); }
 .co-steps li + li::before { content: "→"; margin-right: var(--s-2); color: var(--dim); }
 .co-steps li[aria-current="step"] { color: var(--text); }
-.co-steps li[aria-current="step"] > span { border-bottom: 2px solid var(--text); padding-bottom: 2px; }
+.co-steps li[aria-current="step"] > span { border-bottom: var(--mark-w) solid var(--text); padding-bottom: 2px; }
 .co-steps li.done { color: var(--muted); }
 .tk-release { justify-self: start; }
 /* profile: unsaved changes, with Discard */
@@ -1627,7 +1625,7 @@ kbd, .toast-kbd { font-family: var(--font-body); font-size: var(--fs-xs); paddin
 .acc-save-row .acc-save { margin-top: 0; }
 .acc-dirty { font-size: var(--fs-sm); color: var(--muted); }
 .link-btn { color: var(--coral); }
-.acc-export { display: flex; justify-content: space-between; align-items: center; gap: var(--s-4); flex-wrap: wrap; padding: var(--s-1) 0 18px; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
+.acc-export { display: flex; justify-content: space-between; align-items: center; gap: var(--s-4); flex-wrap: wrap; padding: var(--s-1) 0 0; }
 .acc-export .acc-note { margin-top: 0; }
 /* help: venues and their door rules */
 .help-venues { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--s-2) var(--s-5); }
@@ -1770,8 +1768,6 @@ kbd, .toast-kbd { font-family: var(--font-body); font-size: var(--fs-xs); paddin
 }
 /* Help: plain jump links (pills are for things that change state); comfortable line length */
 @media (max-width: 1120px) {
-  .help-toc { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s-4); }
-  .help-toc a { border: 0; border-radius: 0; padding: 0; border-bottom: 1px solid var(--line); text-decoration: none; }
   .acc-links { flex-direction: column; gap: 0; }
   .acc-links a { border: 0; border-radius: 0; border-bottom: 1px solid var(--line); padding: 0 var(--s-1); }
 }
@@ -2052,7 +2048,6 @@ img[src*="e-reduction-card"] { object-position: 60% 78%; }
 @media (min-width: 821px) and (max-width: 1120px) {
   .help { grid-template-columns: 200px minmax(0, 1fr); gap: 40px; }
   .help-toc { display: flex; flex-direction: column; position: sticky; top: calc(var(--header-h) + 24px); gap: 0; }
-  .help-toc a { border: 0; padding: 0; }
   .help-jump { display: none; }
 }
 .help-jump label { font-size: var(--fs-sm); color: var(--muted); }
@@ -2430,7 +2425,8 @@ body.is-tinted.near-coral .ev-backdrop::before { filter: blur(60px) brightness(.
 .g-short { display: none; }
 div.noscript p + p { margin-top: var(--s-3); }
 /* focus inside sideways-scrolling rows is drawn inside the control, so the row's clipping can't hide it */
-.tabs :focus-visible, .chip-row.scroll :focus-visible, .ag-tabs :focus-visible, .gn-switch-in :focus-visible, .ar-rise :focus-visible { outline-offset: var(--focus-offset-in); }
+.tabs :focus-visible, .chip-row.scroll :focus-visible, .ag-tabs :focus-visible, .gn-switch-in :focus-visible, .ar-rise :focus-visible, .tabbar a:focus-visible { outline-offset: var(--focus-offset-in); }
+@media (max-width: 1120px) { .acc-nav :focus-visible { outline-offset: var(--focus-offset-in); } }
 /* the genre badge over an event title gets a full tap area */
 a.badge-solid { position: relative; }
 a.badge-solid::after { content: ""; position: absolute; inset: -11px -4px; }
@@ -2495,3 +2491,14 @@ p .link-btn { min-height: 0; padding-block: 12px; margin-block: -12px; }
 .help-more summary:hover { background: var(--coral-tint-2); }
 .help-more summary::after { content: ""; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform var(--dur-2) var(--ease); }
 .help-more[open] summary::after { transform: translateY(2px) rotate(-135deg); }
+/* DSY21-03: the help contents bar sits in a gutter, and rows hover like the account nav */
+.help-toc a { padding-left: var(--s-3); border-radius: var(--r-sm); transition: color var(--dur-2), background-color var(--dur-2); }
+.help-toc a:hover { background: var(--surface); }
+/* DSY21-05: the search boxes take the field ring */
+.header-search form:has(input:focus-visible), .big-search:has(input:focus-visible) { outline: 2px solid var(--coral); outline-offset: var(--focus-offset); }
+/* DSY21-06: on keyboard focus the ring is the one coral line */
+.input:focus-visible:not([aria-invalid="true"]), .select:focus-visible:not([aria-invalid="true"]), .textarea:focus-visible:not([aria-invalid="true"]), .header-search form:has(input:focus-visible), .big-search:has(input:focus-visible) { border-color: var(--line-strong); }
+/* DSY21-10: search keeps its header icon, marked as the page you're on */
+body[data-page="search"] .header-icons .search-btn { display: inline-flex; }
+/* DSY21-11: the heart follows the title in tab order; it still sits on the photo */
+.event-card > .heart { position: absolute !important; top: 12px; right: 12px; z-index: 3; }
