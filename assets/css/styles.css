@@ -2976,3 +2976,14 @@ a.evl-name:hover { color: var(--coral); }
 .page.gn-page { row-gap: 0; }
 .page.gn-page > .breadcrumb { margin-bottom: 12px; }
 .page.gn-page > .gn-head { margin-bottom: var(--s-6); }
+/* the night under the ticket box: one long, low strip, as wide as the box */
+.detail .ev-mini { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: var(--s-5); row-gap: 6px; align-items: center; width: 100%; max-width: none; min-width: 0; margin: var(--s-4) 0 0; padding: 14px var(--s-5); flex: none; }
+.detail .ev-mini .evn-now-txt { grid-column: 1; grid-row: 1 / 3; }
+.detail .ev-mini .evn-track { grid-column: 2; grid-row: 1; margin: 0; align-self: end; }
+.detail .ev-mini .evn-ends { grid-column: 2; grid-row: 2; margin: 0; }
+@media (max-width: 640px) {
+  .detail .ev-mini { grid-template-columns: minmax(0, 1fr); padding: 12px var(--s-4); }
+  .detail .ev-mini .evn-now-txt { grid-row: 1; }
+  .detail .ev-mini .evn-track { grid-column: 1; grid-row: 2; margin-top: 4px; }
+  .detail .ev-mini .evn-ends { grid-column: 1; grid-row: 3; }
+}

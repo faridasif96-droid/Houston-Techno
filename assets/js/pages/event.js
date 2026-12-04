@@ -43,10 +43,10 @@ HT.page((main) => {
     <div class="top-row">${HT.backBtn(`genre.html?g=${g.id}`)}<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><a href="genre.html?g=${g.id}">${g.name}</a><span>›</span><span aria-current="page">${esc(e.title)}</span></nav></div>
     ${s ? `<div class="ev-backdrop" aria-hidden="true" style="--bd:url('${new URL((e.photo || e.img).replace(".jpg", "-sm.jpg"), location.href).href}')"></div>` : ""}
     <div class="detail"${s ? ` data-look="${s.look}" data-frame="${s.tex}"` : ""}>
-      <div class="ph-col"><div class="photo"><img src="${e.photo || e.img}" alt="${esc(e.title)}"${a && a.focus ? ` style="object-position:${a.focus}"` : ""}>${HT.heartBtn(e.id, e.title)}</div><canvas class="ph-wave" aria-hidden="true"></canvas></div>
+      <div class="ph-col"><div class="photo"><img src="${e.photo || e.img}" alt="${esc(e.title)}"${a && a.focus ? ` style="object-position:${a.focus}"` : ""}>${HT.heartBtn(e.id, e.title)}</div></div>
       <div data-reveal>
         <a class="badge badge-solid" href="genre.html?g=${g.id}">${a ? (a.tag === g.name ? g.name : `${esc(a.tag)} · ${g.name}`) : `${g.name} night`}<span class="sr-only">, more shows like this</span></a>
-        <div class="ev-head"><h1${e.title.length > 14 ? ' class="is-long"' : ""}>${esc(e.title)}</h1>${past || !HT.night ? "" : nightRun()}</div>
+        <div class="ev-head"><h1${e.title.length > 14 ? ' class="is-long"' : ""}>${esc(e.title)}</h1></div>
         <p class="ev-sub">${a && e.subtitle ? `${esc(e.subtitle)} · ` : ""}${when} · ${HT.time(e.start)}–${HT.time(e.end)}</p>
         <div class="info-card">
           ${held ? `<a class="ev-going" href="orders.html#t-${e.id}"><span>You're going · ${held} ${free ? "spot" : "ticket"}${held === 1 ? "" : "s"}</span><span class="link-arrow">${free ? `See your spot${held === 1 ? "" : "s"}` : `Your ticket${held === 1 ? "" : "s"}`} ${I.arrowR}</span></a>` : ""}
@@ -72,6 +72,7 @@ HT.page((main) => {
             <div class="buy-btns"><button type="button" class="btn btn-ghost" id="add">Add to cart</button><button type="button" class="btn btn-primary" id="buy">Buy now</button></div></div>
           <p class="ev-facts">Refunds only if the show is cancelled or moved. <a href="help.html#refunds">How refunds work</a></p>`}
         </div>
+        ${past || !HT.night ? "" : nightRun()}
       </div>
     </div>
     <div class="ev-after">
