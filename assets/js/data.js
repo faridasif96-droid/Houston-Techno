@@ -61,7 +61,7 @@
 
   const genres = [
     {
-      id: "house", name: "House", thumb: img("g-house-hero"), hero: img("g-house-hero"), mobile: img("m-house"), pill: img("pill-house"),
+      id: "house", name: "House", thumb: "assets/img/g-house-crowd-thumb.jpg", hero: "assets/img/g-house-crowd-hero.jpg", mobile: img("m-house"), pill: img("pill-house"),
       blurb: "Born in Chicago warehouses and raised in Houston clubs. Four-to-the-floor kicks, soulful chords and rolling basslines: the warm heartbeat of the dance floor.",
       related: ["minimal", "melodic", "trance"],
     },

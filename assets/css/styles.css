@@ -2525,3 +2525,5 @@ body[data-page="search"] .header-icons .search-btn { display: inline-flex; }
 }
 /* DSY23-02: a card's keyboard ring appears at once; only its hover outline fades */
 .event-card:has(.card-link:focus-visible), .ar-rc:has(.ar-rc-link:focus-visible), .ax-tile:has(.ax-name:focus-visible) { transition-property: transform, box-shadow, opacity; }
+/* House: the crowd photo is portrait, so its wide crops keep the dancer's face and the light strip in frame */
+img[src*="g-house-crowd-"] { object-position: center 30%; }
