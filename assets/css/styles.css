@@ -2641,7 +2641,7 @@ img[src*="e-echo-chamber"] { object-position: 62% center; }
 /* ==========================================================================
    Cart and Review: tonight, the ticket preview, the door, where tickets go, saved shows
    ========================================================================== */
-.cart-item.is-tonight { border-color: var(--coral-tint-3); box-shadow: inset 3px 0 0 var(--coral); }
+.cart-item.is-tonight { border-color: var(--coral); background: linear-gradient(var(--coral-tint-1), var(--coral-tint-1)), var(--surface); }
 .ci-tonight { color: var(--coral); font-weight: 700; }
 .cart-tonight { display: flex; align-items: center; gap: 12px; margin: 0 0 var(--s-4); padding: 12px var(--s-4); border-radius: var(--r); background: var(--coral-tint-1); border: 1px solid var(--coral-tint-3); font-size: var(--fs-sm); color: var(--text-soft); text-wrap: pretty; }
 .cart-tonight strong { color: var(--text); }
