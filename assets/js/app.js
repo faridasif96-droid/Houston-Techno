@@ -625,21 +625,28 @@
       logo.addEventListener("focus", wave);
     });
   }
+  // Explore: genres, artists and venues side by side, each column ending on its full list
+  function exploreMenu() {
+    const up = upcomingEvents(), cnt = (n) => `${n} show${n === 1 ? "" : "s"}`;
+    const genres = D.genres.map((g) => { const n = up.filter((e) => e.genre === g.id).length; return `<a href="genre.html?g=${g.id}" aria-label="${g.name}, ${cnt(n)}"${page === "genre" && qs("g") === g.id ? ' aria-current="page"' : ""}><span>${g.name}</span><small>${n}</small></a>`; }).join("");
+    // the six most-followed artists with a show coming up, each with the date of their next one
+    const firstShow = up.filter((e, i, l) => e.artist && AR[e.artist] && l.findIndex((x) => x.artist === e.artist) === i);
+    const artists = firstShow.sort((x, y) => AR[y.artist].followers - AR[x.artist].followers).slice(0, 6)
+      .map((e) => `<a href="event.html?id=${e.id}"><span>${esc(AR[e.artist].name)}</span><small>${parseDate(e.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</small></a>`).join("");
+    const venues = busiestVenues(6).map((v) => { const n = up.filter((e) => e.venue === v).length; return `<a href="venue.html?v=${v}" aria-label="${esc(D.venues[v].name)}, ${cnt(n)}"${page === "venue" && qs("v") === v ? ' aria-current="page"' : ""}><span>${esc(D.venues[v].name)}</span><small>${n}</small></a>`; }).join("");
+    const col = (h, links, href, all, cur) => `<div class="nx-col"><p class="nx-h" aria-hidden="true">${h}</p>${links}<a class="nav-genres-all" href="${href}"${cur ? ' aria-current="page"' : ""}>${all} ${I.arrowR}</a></div>`;
+    return col("Genres", genres, "genres.html", "All genres", page === "genres") + col("Artists", artists, "artists.html", "All artists", page === "artists") + col("Venues", venues, "venues.html", "All venues", page === "venues");
+  }
   function header() {
     return `<header class="site-header">
       <div class="header-left">
         <a class="logo" href="index.html" aria-label="Houston Techno home">${logoInner()}</a>
         <nav class="main-nav" aria-label="Main">
           <a href="events.html"${navCur("events")}>Events</a>
-          <div class="nav-genres">
-            <button type="button" class="nav-genres-btn" aria-expanded="false" aria-controls="nav-genres-menu"${(page === "genre" && GE[qs("g")]) || page === "genres" ? ' data-current="true"' : ""}>Genres<svg class="nav-chev" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-            <div class="nav-genres-menu" id="nav-genres-menu" hidden>
-              ${D.genres.map((g) => { const n = upcomingEvents().filter((e) => e.genre === g.id).length; return `<a href="genre.html?g=${g.id}" aria-label="${g.name}, ${n} show${n === 1 ? "" : "s"}"${page === "genre" && qs("g") === g.id ? ' aria-current="page"' : ""}><span>${g.name}</span><small>${n} show${n === 1 ? "" : "s"}</small></a>`; }).join("")}
-              <a class="nav-genres-all" href="genres.html"${page === "genres" ? ' aria-current="page"' : ""}>All genres ${I.arrowR}</a>
-            </div>
+          <div class="nav-genres nav-explore">
+            <button type="button" class="nav-genres-btn" aria-expanded="false" aria-controls="nav-genres-menu"${["genre", "genres", "artists", "venue", "venues"].includes(page) ? ' data-current="true"' : ""}>Explore<svg class="nav-chev" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="nav-genres-menu nx-menu" id="nav-genres-menu" hidden>${exploreMenu()}</div>
           </div>
-          <a href="artists.html"${navCur("artists")}>Artists</a>
-          <a href="venues.html"${page === "venues" || page === "venue" ? ' aria-current="page"' : ""}>Venues</a>
           <a href="schedule.html"${navCur("schedule")}>Schedule</a>
         </nav>
       </div>
@@ -1196,7 +1203,11 @@
     const wrap = $(".nav-genres"); if (!wrap) return;
     const btn = wrap.querySelector(".nav-genres-btn"), menu = wrap.querySelector(".nav-genres-menu");
     let t = 0, openT = 0;
-    const set = (open) => { clearTimeout(t); clearTimeout(openT); menu.hidden = !open; btn.setAttribute("aria-expanded", open); wrap.classList.toggle("is-open", open); };
+    const set = (open) => {
+      clearTimeout(t); clearTimeout(openT); menu.hidden = !open; btn.setAttribute("aria-expanded", open); wrap.classList.toggle("is-open", open);
+      // a wide menu never runs off the right edge of the screen
+      if (open) { menu.style.left = ""; const over = menu.getBoundingClientRect().right - (document.documentElement.clientWidth - 16); if (over > 0) menu.style.left = `${parseFloat(getComputedStyle(menu).left) - over}px`; }
+    };
     btn.addEventListener("click", () => set(menu.hidden));
     wrap.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { clearTimeout(t); openT = setTimeout(() => set(true), 140); } });
     wrap.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") { clearTimeout(openT); t = setTimeout(() => set(false), 160); } });

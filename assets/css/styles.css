@@ -3077,3 +3077,14 @@ a.evl-name:hover { color: var(--coral); }
   .vns-page .ag-body { padding: var(--s-4); }
   .vns-page .ag-facts > div { grid-template-columns: 64px minmax(0, 1fr); }
 }
+
+/* Explore menu: genres, artists and venues in three columns */
+.nx-menu { width: min(720px, calc(100vw - 48px)); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--s-2); padding: var(--s-3); }
+.nx-col { display: flex; flex-direction: column; min-width: 0; }
+.nx-col + .nx-col { padding-left: var(--s-2); border-left: 1px solid var(--line); }
+.nx-h { margin: 0 0 var(--s-1); padding: 0 var(--s-3); font-family: var(--font-label); font-size: var(--fs-xs); font-weight: 700; letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); line-height: 2.4; }
+.nx-menu a { font-size: var(--fs-md); min-height: 40px; }
+.nx-menu a span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nx-menu a small { flex: none; font-variant-numeric: tabular-nums; }
+.nx-menu .nav-genres-all { margin-top: auto; padding-top: 0; border-radius: var(--r-sm); justify-content: flex-start; }
+.nx-col > a:nth-last-child(2) { margin-bottom: var(--s-2); }
