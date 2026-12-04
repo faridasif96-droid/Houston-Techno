@@ -1254,7 +1254,8 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 .cf-tickets .ticket .media { height: 140px; }
 .cf-actions { display: grid; gap: var(--s-3); margin-top: 28px; }
 .cf-sub { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
-.cf-sub svg { width: 16px; height: 16px; }
+.cf-sub svg, .cf-back svg { width: 16px; height: 16px; }
+.cf-back { gap: 6px; }
 .cf-note { margin-top: 20px; font-size: var(--fs-sm); color: var(--muted); }
 /* ---------- Tickets ---------- */
 .tk-cart { display: flex; align-items: center; gap: var(--s-4); padding: var(--s-4) 20px; border-radius: var(--r); border: 1px solid var(--coral-tint-3); background: var(--coral-tint-1); transition: border-color var(--dur-2); }
