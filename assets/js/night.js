@@ -189,5 +189,76 @@
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 0)) : setTimeout(boot, 0);
   document.addEventListener("ht:change", () => strip());
 
-  HT.night = { run, tonight, liveShows, hm, checkBtn, check, drop };
+
+  /* ---------- Artist waves: a line per artist in their own texture and colour, pulsing on their tempo ----------
+     Used by the confirmation intro and the event poster. o.env(t, dt) says how loud the moment is:
+     { amp, fm (frequency squeeze, for risers), kick (how hard the beat lands), beat (seconds on the beat grid) }. */
+  function waveVoices(evs, max = 3) {
+    const out = [];
+    evs.forEach((e) => { if (!e || out.length >= max) return; const a = e.artist ? HT.AR[e.artist] : null, g = HT.GE[e.genre], key = a ? a.id : `g:${e.genre}`;
+      if (out.some((v) => v.key === key)) return;
+      if (a && a.sig) out.push({ key, name: a.name, ...a.sig });
+      else { const gs = (g && g.sig) || {}; out.push({ key, name: e.title, bpm: parseInt(gs.bpm) || 128, tex: "smooth", look: "glow", hue: gs.hue || 0, sat: gs.sat || 0 }); } });
+    return out;
+  }
+  const waveMono = (v) => v.sat < 12;
+  const waveCol = (v, al = 1) => waveMono(v) ? `rgba(236,236,242,${al})` : `hsla(${v.hue},${Math.min(92, Math.max(58, v.sat * 2))}%,${v.look === "night" ? 60 : v.look === "warm" ? 63 : 67}%,${al})`;
+  function waves(cv, voices, o = {}) {
+    const c = cv && cv.getContext("2d"); if (!c || !voices.length) return null;
+    const dpr = Math.min(2, devicePixelRatio || 1); let w = 0, h = 0, raf = 0, on = true, flashT = null, last = 0, t = 0;
+    const size = () => { const r = cv.getBoundingClientRect(); w = r.width; h = r.height; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); c.setTransform(dpr, 0, 0, dpr, 0, 0); if (o.still != null) draw(o.still, 0); };
+    const hash = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+    const win = (u) => Math.pow(Math.sin(Math.PI * u), 0.7); // the ends taper to nothing
+    const n = voices.length, offs = n === 1 ? [0] : n === 2 ? [-0.11, 0.11] : [-0.17, 0, 0.17], scale = o.scale || 0.36;
+    const line = (f, step = 4) => { c.beginPath(); for (let x = 0; x <= w + step; x += step) { const y = f(Math.min(x, w) / w, Math.min(x, w)); x ? c.lineTo(Math.min(x, w), y) : c.moveTo(0, y); } c.stroke(); };
+    const TEX = {
+      smooth: (cy, A, t, fm) => { for (let L = 0; L < 3; L++) { c.globalAlpha = 1 - L * 0.3; c.lineWidth = 3.2 - L * 0.8; line((u) => cy + Math.sin(u * 9 * fm + t * 3.2 + L * 0.9) * A * win(u) * (0.65 + 0.35 * Math.sin(u * 3 - t + L))); } },
+      jagged: (cy, A, t, fm, k, bt) => { c.lineWidth = 2.8; c.lineJoin = "miter"; const seg = 18; for (let L = 0; L < 2; L++) { c.globalAlpha = L ? 0.45 : 1; line((u, x) => { const i = Math.round(x / seg); const saw = ((u * 12 * fm + t * 2.4 + L * 0.5) % 1) * 2 - 1; return cy + (saw * 0.6 + (hash(i * 7 + bt * 13 + L) - 0.5) * 1.1) * A * win(u); }, seg); } },
+      dense: (cy, A, t, fm, k) => { c.lineWidth = 1.4; for (let L = 0; L < 9; L++) { c.globalAlpha = 0.35 + 0.65 * (1 - Math.abs(L - 4) / 4); const off = (L - 4) * (3 + k * 3); line((u) => cy + off + Math.sin(u * 22 * fm + t * 5 + L * 0.45) * A * 0.6 * win(u) * (0.5 + 0.5 * Math.sin(u * 5 + t * 1.3)), 3); } },
+      sparse: (cy, A, t, fm, k, bt) => { c.lineWidth = 1.2; c.globalAlpha = 0.35; line(() => cy, 24); c.globalAlpha = 1; c.lineWidth = 2.8;
+        for (let j = 0; j < 7; j++) { const u = 0.08 + 0.84 * hash(j * 31 + (bt % 4) * 3), x = u * w, s = (hash(j * 17 + bt) > 0.5 ? 1 : -1) * A * (0.4 + 0.8 * k) * win(u) * (1.2 + 0.6 * Math.sin(t * 6 * fm + j));
+          c.beginPath(); c.moveTo(x - 10, cy); c.lineTo(x - 3, cy - s * 0.35); c.lineTo(x, cy + s); c.lineTo(x + 4, cy - s * 0.5); c.lineTo(x + 10, cy); c.stroke();
+          c.beginPath(); c.arc(x, cy + s + Math.sign(s) * 6, 2.2, 0, 7); c.fill(); } },
+      round: (cy, A, t, fm, k, bt, col) => { c.lineCap = "round"; const f = (L) => (u) => cy + Math.sin(u * 4.2 * fm + t * 2 + L * 1.6) * A * 1.15 * win(u);
+        c.globalAlpha = 0.14; c.fillStyle = col; c.beginPath(); for (let x = 0; x <= w; x += 6) c.lineTo(x, f(0)(x / w)); for (let x = w; x >= 0; x -= 6) c.lineTo(x, f(1)(x / w)); c.fill();
+        for (let L = 0; L < 2; L++) { c.globalAlpha = L ? 0.6 : 1; c.lineWidth = L ? 4 : 9; line(f(L), 6); } },
+    };
+    function draw(t, dt) {
+      const st = o.env ? o.env(t, dt) : { amp: 1, fm: 1, kick: 1, beat: t };
+      c.clearRect(0, 0, w, h); if (!w || !h) return;
+      const flashing = flashT != null && t >= flashT && t < flashT + 0.45;
+      voices.forEach((v, vi) => {
+        const p = 60 / v.bpm, b = st.beat == null ? t : st.beat, ph = ((b % p) + p) % p, bt = Math.floor(b / p), k = b < 0 ? 0 : Math.exp(-6 * ph / p) * (st.kick == null ? 1 : st.kick);
+        const cy = h * (0.5 + offs[vi]), A = h * scale * st.amp * (0.55 + 0.45 * k) / Math.sqrt(n), col = waveCol(v);
+        // a faint mirrored spectrum behind each line, its bars kicking on the beat
+        c.globalAlpha = 0.28; c.fillStyle = col; const bw = 6, gap = 4;
+        for (let x = (vi * 3) % (bw + gap), i = 0; x < w; x += bw + gap, i++) { const u = x / w, bh = h * 0.34 * st.amp * win(u) * (0.25 + 0.75 * hash(i * 3 + bt * 11 + vi)) * (0.4 + 0.6 * k) / Math.sqrt(n); c.fillRect(x, cy - bh, bw, bh * 2); }
+        c.save(); c.strokeStyle = col; c.fillStyle = col; c.globalAlpha = 1;
+        if (v.look === "glow" || flashing) { c.shadowColor = col; c.shadowBlur = 10 + 14 * k; }
+        (TEX[v.tex] || TEX.smooth)(cy, A, t * (v.bpm / 128), st.fm || 1, k, bt, col);
+        c.restore();
+      });
+      // a drop: a white line snaps across the middle and two scan bars sweep out from the centre
+      if (flashing) { const r = (t - flashT) / 0.45, fade = 1 - r;
+        c.globalAlpha = 0.9 * fade; c.fillStyle = "#fff"; c.fillRect(0, h / 2 - 1.5 * fade, w, 3 * fade);
+        c.globalAlpha = 0.7 * fade; const dx = (w / 2) * (1 - Math.pow(1 - r, 3)); c.fillRect(w / 2 - dx - 2, 0, 4, h); c.fillRect(w / 2 + dx - 2, 0, 4, h); }
+      c.globalAlpha = 1;
+    }
+    const frame = (now) => { const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now; t += dt; draw(t, dt); if (o.end != null && t > o.end) return; if (on) raf = requestAnimationFrame(frame); };
+    const ro = window.ResizeObserver ? new ResizeObserver(size) : null; if (ro) ro.observe(cv); else addEventListener("resize", size);
+    size();
+    if (o.flashAt != null) flashT = o.flashAt;
+    // off screen or in a hidden tab it rests; it picks up where it was
+    const go = () => { if (raf || o.still != null) return; last = 0; raf = requestAnimationFrame(frame); };
+    const rest = () => { cancelAnimationFrame(raf); raf = 0; };
+    const io = window.IntersectionObserver && o.observe ? new IntersectionObserver(([en]) => { on = en.isIntersecting && !document.hidden; on ? go() : rest(); }) : null;
+    const vis = () => { on = !document.hidden; on ? go() : rest(); };
+    if (io) { io.observe(cv); document.addEventListener("visibilitychange", vis); } else go();
+    return {
+      flash() { flashT = t; },
+      stop() { on = false; rest(); if (ro) ro.disconnect(); else removeEventListener("resize", size); if (io) { io.disconnect(); document.removeEventListener("visibilitychange", vis); } },
+    };
+  }
+
+  HT.night = { run, tonight, liveShows, hm, checkBtn, check, drop, waves, waveVoices, waveCol };
 })();

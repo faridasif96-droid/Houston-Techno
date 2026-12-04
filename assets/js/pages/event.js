@@ -41,15 +41,26 @@ HT.page((main) => {
 
   main.innerHTML = `
     <div class="top-row">${HT.backBtn(`genre.html?g=${g.id}`)}<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><a href="genre.html?g=${g.id}">${g.name}</a><span>›</span><span aria-current="page">${esc(e.title)}</span></nav></div>
-    ${s ? `<div class="ev-backdrop" aria-hidden="true" style="--bd:url('${new URL((e.photo || e.img).replace(".jpg", "-sm.jpg"), location.href).href}')"></div>` : ""}
-    <div class="detail"${s ? ` data-look="${s.look}" data-frame="${s.tex}"` : ""}>
-      <div class="photo"><img src="${e.photo || e.img}" alt="${esc(e.title)}"${a && a.focus ? ` style="object-position:${a.focus}"` : ""}>${HT.heartBtn(e.id, e.title)}</div>
-      <div data-reveal>
-        <a class="badge badge-solid" href="genre.html?g=${g.id}">${a ? (a.tag === g.name ? g.name : `${esc(a.tag)} · ${g.name}`) : `${g.name} night`}<span class="sr-only">, more shows like this</span></a>
-        <h1>${esc(e.title)}</h1>
-        <p class="ev-sub">${a && e.subtitle ? `${esc(e.subtitle)} · ` : ""}${when} · ${HT.time(e.start)}–${HT.time(e.end)}</p>
-        ${HT.night ? HT.night.checkBtn(a) : ""}
-
+    <section class="ev-poster"${s ? ` data-look="${s.look}" data-tex="${s.tex}"` : ""} aria-labelledby="ev-title">
+      <img class="evp-img" src="${e.photo || e.img}" alt="${esc(e.title)}"${a && a.focus ? ` style="object-position:${a.focus}"` : ""}>
+      <canvas class="evp-wave" aria-hidden="true"></canvas>
+      <div class="evp-in">
+        <div class="evp-main">
+          <a class="badge badge-solid" href="genre.html?g=${g.id}">${a ? (a.tag === g.name ? g.name : `${esc(a.tag)} · ${g.name}`) : `${g.name} night`}<span class="sr-only">, more shows like this</span></a>
+          ${a && e.subtitle ? `<p class="evp-kicker">${esc(e.subtitle)}</p>` : ""}
+          <h1 id="ev-title" class="evp-title" style="--len:${Math.max(5, [...e.title].length)}">${esc(e.title)}</h1>
+          <p class="evp-lines ev-sub"><span>${when}</span><span>${HT.time(e.start)}–${HT.time(e.end)}</span><span>${esc(venueName(e.venue))}${D_area(e)}</span>${past ? "" : `<span>${free ? "Free" : `From ${money(tierPrice(e, "ga"))}`}</span>`}</p>
+          <div class="evp-acts">
+            ${past || (free && held >= 10) ? "" : `<button type="button" class="btn btn-primary btn-lg" data-poster-go>${free ? (held ? "Add spots" : "Reserve") : "Get tickets"}</button>`}
+            ${HT.night ? HT.night.checkBtn(a) : ""}
+            ${HT.heartBtn(e.id, e.title)}
+          </div>
+        </div>
+        ${s ? `<div class="evp-side" aria-hidden="true"><b>${s.bpm}</b><span>BPM</span><span>${s.tex}</span></div>` : ""}
+      </div>
+    </section>
+    <div class="detail ev-body">
+      <div class="evb-buy">
         <div class="info-card">
           <div class="row"><div><span class="label">Venue</span><div class="v">${esc(venueName(e.venue))}${D_area(e)}</div></div><a class="link-arrow self-end" target="_blank" rel="noopener" href="${HT.mapsUrl(e)}">Directions ${I.arrowR}</a></div>
           ${HT.entryOf(e) ? `<p class="ev-entry"><span class="label">Entry</span> ${esc(HT.entryOf(e))} · <a href="help.html#door">At the door</a></p>` : ""}
@@ -76,7 +87,8 @@ HT.page((main) => {
             <div class="buy-btns"><button type="button" class="btn btn-ghost" id="add">Add to cart</button><button type="button" class="btn btn-primary" id="buy">Buy now</button></div></div>
           <p class="ev-facts">Refunds only if the show is cancelled or moved. <a href="help.html#refunds">How refunds work</a></p>`}
         </div>
-
+      </div>
+      <div class="evb-more">
         ${past || !HT.night ? "" : nightRun()}
         <div class="info-card ev-more">
           ${a ? `<p class="lead">${esc(a.bio)}</p>` : ""}
@@ -117,6 +129,32 @@ HT.page((main) => {
     txt.textContent = t.long;
   }
   nightNow(); setInterval(nightNow, 30000);
+  posterWaves();
+
+  /* The poster's waves (HT.night.waves) idle at the artist's tempo. Sound check takes them over: kick only for two
+     bars, the beat opens up, then on bar five (when the bass comes in) they hit a drop with the poster. */
+  function posterWaves() {
+    const cv = main.querySelector(".evp-wave"), poster = main.querySelector(".ev-poster"), mode = HT.waveMode()[0];
+    if (!cv || !HT.night || mode === "off") { if (cv) cv.remove(); return; }
+    const voices = HT.night.waveVoices([e], 1), v = voices[0], col = HT.night.waveCol(v);
+    poster.style.setProperty("--wc", col); poster.style.setProperty("--wc2", HT.night.waveCol(v, 0.22));
+    const calm = mode === "calm", idle = calm ? 0.22 : 0.34, reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let lvl = idle, playT = -1, dropped = false, wv = null;
+    const btn = main.querySelector("[data-check]");
+    const env = (t, dt) => {
+      const playing = !!btn && btn.getAttribute("aria-pressed") === "true", paused = !!document.querySelector(".np-check.is-paused");
+      if (!playing) { playT = -1; dropped = false; } else if (playT < 0) playT = 0;
+      if (playing && !paused) playT += dt;
+      const bar = 4 * 60 / v.bpm, x = playT - 0.08; // the loop starts 80 ms after the press
+      let target = idle;
+      if (playing) target = x < 2 * bar ? 0.75 : x < 4 * bar ? 1 : 1.35;
+      if (playing && !dropped && x >= 4 * bar) { dropped = true; wv && wv.flash(); poster.classList.remove("is-drop"); void poster.offsetWidth; poster.classList.add("is-drop"); }
+      poster.classList.toggle("is-live", playing && !paused);
+      lvl += (target - lvl) * Math.min(1, dt * 5);
+      return { amp: lvl * (calm ? 0.7 : 1), fm: 1, kick: playing ? (paused ? 0.15 : 1) : 0.5, beat: playing ? x : t };
+    };
+    wv = HT.night.waves(cv, voices, { env, observe: true, scale: 0.42, still: reduce ? 1.2 : null });
+  }
 
   function D_area(ev) { const v = HT.D.venues[ev.venue]; return v && v.area ? `, ${esc(v.area)}` : ", Houston"; }
 
@@ -205,7 +243,10 @@ HT.page((main) => {
   let last = null;
   const wide = matchMedia("(min-width: 821px)"), buyBtn = main.querySelector("#buy, #reserve") || buyRow;
   // wide screens: only while the Buy button is wholly below the fold, so the bar never sits on top of it
-  const check = () => { const on = !atLimit() && (wide.matches && !covered() ? buyBtn.getBoundingClientRect().top >= innerHeight : buyRow.getBoundingClientRect().bottom > innerHeight - covered()); if (on !== last) { last = on; show(on); } };
+  // nor while the poster's own Get tickets button is in full view
+  const posterGo = main.querySelector("[data-poster-go]");
+  const posterIn = () => { if (!posterGo) return false; const r = posterGo.getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight - covered() - (sticky.offsetHeight || 0); };
+  const check = () => { const on = !atLimit() && !posterIn() && (wide.matches && !covered() ? buyBtn.getBoundingClientRect().top >= innerHeight : buyRow.getBoundingClientRect().bottom > innerHeight - covered()); if (on !== last) { last = on; show(on); } };
   addEventListener("scroll", check, { passive: true }); addEventListener("resize", () => { check(); if (last !== null) show(last); }); check();
   sticky.querySelector("[data-jump]").addEventListener("click", () => {
     if (atLimit()) { location.href = HT.cart.held(e.id) ? "cart.html" : `orders.html#t-${e.id}`; return; }
@@ -215,6 +256,7 @@ HT.page((main) => {
     scrollBy({ top: dy, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     (main.querySelector('[data-tier][aria-pressed="true"]') || main.querySelector("#reserve")).focus({ preventScroll: true });
   });
+  main.querySelector("[data-poster-go]")?.addEventListener("click", () => sticky.querySelector("[data-jump]").click());
   if (tier === "vip") main.querySelectorAll("[data-tier]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.tier === "vip"));
   update();
   if (evNoted) main.querySelectorAll(".ev-limit[role]").forEach((p) => p.removeAttribute("role"));
