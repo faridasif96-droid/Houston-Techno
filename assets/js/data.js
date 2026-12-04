@@ -206,7 +206,7 @@
     E("hallow-techno", "Hallow-Techno Industrial", "industrial", "2027-10-31", "iron-horse", 50, "in-1"),
     E("afterglow-tour", "Afterglow Tour", "melodic", "2027-07-04", "post-oak", 60, "e-afterglow", "20:00", "01:00"),
     E("melodies-under-the-sky", "Melodies Under the Sky", "melodic", "2027-08-24", "miller", 0, "de-2", "18:00", "23:00"),
-    E("ascend-live", "Ascend Live", "melodic", "2027-09-18", "smart-financial", 75, "de-1", "20:00", "01:00"),
+    E("ascend-live", "Ascend Live", "melodic", "2027-09-18", "smart-financial", 75, "e-ascend", "20:00", "01:00"),
     E("trance-vibes", "Trance Vibes Festival", "trance", "2027-07-03", "skyline", 60, "g-trance-tex", "16:00", "02:00"),
     E("harmony-haven", "Harmony Haven", "trance", "2027-08-28", "jade-garden", 0, "tr-3", "17:00", "23:00"),
     E("magic-of-trance", "Magic of Trance Show", "trance", "2027-09-25", "harmony-center", 75, "tr-1", "20:00", "02:00"),
