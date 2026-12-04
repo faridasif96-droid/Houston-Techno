@@ -2274,27 +2274,8 @@ body[data-page="genre"] main > .page { padding-bottom: 80px; }
 /* phones: the print mat keeps the page gutter, so it reads as a print, not a slab */
 @media (max-width: 820px) { .detail[data-frame="sparse"] .photo { margin-inline: 0; } }
 
-/* genre hero: the beat, drawn as a drum machine's 16 steps in the genre's colour; a playhead walks it at the genre's tempo */
-.gn-beat { margin: var(--s-1) 0 2px; }
-.gn-beat-grid { display: inline-grid; gap: 6px; padding: var(--s-3) 14px; border-radius: var(--r); background: color-mix(in srgb, var(--bg) 70%, transparent); border: 1px solid var(--line); backdrop-filter: blur(8px); }
-.gn-beat-row { display: grid; grid-template-columns: 44px repeat(16, 14px); gap: var(--s-1); align-items: center; }
-.gn-beat-row i:nth-of-type(4n + 1):not(.on) { background: hsl(var(--hue, 0) var(--chroma, 24%) 26%); }
-.gn-beat-l { font-family: var(--font-label); font-size: var(--fs-xs); font-weight: 700; letter-spacing: var(--track-caps); text-transform: uppercase; color: var(--muted); }
-.gn-beat-row i { height: 14px; border-radius: 3px; background: hsl(var(--hue, 0) var(--chroma, 24%) 18%); transition: background-color var(--dur-1) linear, transform var(--dur-1) var(--ease-out); }
-.gn-beat-row i.is-now { background: hsl(var(--hue, 0) var(--chroma, 24%) 32%); }
-.gn-beat-row i.on.is-now { background: var(--text); transform: scaleY(1.25); }
-@media (min-width: 1121px) {
-  .gn-hero .gn-copy { position: relative; }
-  .gn-beat { position: absolute; right: 0; bottom: 0; margin: 0; }
-}
-@media (max-width: 420px) {
-  .gn-beat-row { grid-template-columns: 38px repeat(16, minmax(0, 1fr)); gap: 3px; }
-  .gn-beat-grid { display: grid; padding: 10px; }
-}
-
 /* the spotlight takes the headliner's colour */
 .gn-spot[style*="--gh"] { background: linear-gradient(135deg, hsl(var(--gh) var(--gs) 12%), hsl(var(--gh) var(--gs) 7%) 60%); border-color: hsl(var(--gh) var(--gs) 20%); }
-.gn-copy > :nth-child(6) { animation-delay: 350ms; }
 
 /* tinted pages: the bars and toasts over the page share its hue */
 body.is-tinted .tabbar, body.is-tinted .ev-sticky, body.is-tinted .cart-dock { background: color-mix(in srgb, var(--bg) 96%, transparent); }
@@ -2302,7 +2283,6 @@ body.is-tinted .tabbar, body.is-tinted .ev-sticky, body.is-tinted .cart-dock { b
 /* genre hero: mood words keep together */
 .gn-mood-w { display: inline-flex; flex-wrap: wrap; align-items: center; }
 .gn-mood-w > span + span::before { content: ""; display: inline-block; width: 4px; height: 4px; margin: 0 var(--s-3); border-radius: 50%; vertical-align: middle; }
-.gn-beat figcaption { margin-bottom: 6px; font-family: var(--font-label); font-size: var(--fs-xs); font-weight: 700; letter-spacing: var(--track-caps); text-transform: uppercase; color: var(--muted); }
 /* genres you've been to this visit carry a small mark */
 .gn-tab.is-seen::after { content: ""; position: absolute; top: 8px; right: 8px; width: 12px; height: 12px; background: var(--text-soft); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat; }
 /* a lone artist card keeps a card's width */
@@ -2317,9 +2297,7 @@ body.is-tinted .tabbar, body.is-tinted .ev-sticky, body.is-tinted .cart-dock { b
 .t-short { display: none; }
 @media (max-width: 420px) { .tabs .t-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } .tabs .t-short { display: inline; } }
 
-/* the hue's colour stays off coral's ground: near coral (hue within ~30 degrees) the cells and dots go grey (--chroma), so coral stays the one accent */
-.gn-beat-row i.on { background: hsl(var(--hue, 0) var(--chroma, 24%) 46%); }
-.gn-beat-row[data-row="kick"] i.on { background: hsl(var(--hue, 0) var(--chroma, 24%) 56%); }
+/* the hue's colour stays off coral's ground: near coral (hue within ~30 degrees) the mood dots go grey (--chroma), so coral stays the one accent */
 .gn-mood-w > span + span::before { background: hsl(var(--hue, 0) var(--chroma, 24%) 60%); }
 /* the mood words keep a clear gap when they wrap */
 .gn-moods { column-gap: var(--s-4); }

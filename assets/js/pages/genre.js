@@ -37,17 +37,6 @@ HT.page((main) => {
     if (quiet) document.body.style.setProperty("--glow-s", "8%");
     window.HT_WAVE_SIG = { fill: `hsl(${s.hue} ${HT.nearCoral(s.hue) ? Math.min(s.sat, 15) : s.sat}% 6%)`, seed: at * 977 + 11, speed: parseInt(s.bpm) / 128, grit: s.grit };
   }
-  // the genre's beat as a drum machine draws it: 16 steps, kick / snare / hats ("x" plays)
-  const BEAT = {
-    house: ["x...x...x...x...", "....x.......x...", "..x...x...x...x."],
-    dnb: ["x.........x.....", "....x.......x...", "x.x.x.x.x.x.x.x."],
-    industrial: ["x..xx...x..xx.x.", "....x.......x..x", "x.xxx.xxx.xxx.xx"],
-    melodic: ["x...x...x...x...", "........x.......", "x.x.x.x.x.x.x.x."],
-    trance: ["x...x...x...x...", "....x.......xxxx", "xxxxxxxxxxxxxxxx"],
-    minimal: ["x.....x...x.....", "......x......x..", "...x.......x...."],
-  };
-  const beat = BEAT[g.id];
-  const beatHTML = beat ? `<figure class="gn-beat" aria-label="The ${g.name} beat: kick, snare and hats over one bar"><figcaption aria-hidden="true">One bar of ${g.name}</figcaption><div class="gn-beat-grid">${beat.map((row, r) => `<div class="gn-beat-row" data-row="${["kick", "snare", "hats"][r]}"><span class="gn-beat-l" aria-hidden="true">${["Kick", "Snare", "Hats"][r]}</span>${[...row].map((c) => `<i${c === "x" ? ' class="on"' : ""}></i>`).join("")}</div>`).join("")}</div></figure>` : "";
   // the next night's headliner lends the spotlight their colour
   const spotSig = (x) => (x && x.artist && HT.AR[x.artist].sig ? ` style="--gh:${HT.AR[x.artist].sig.hue};--gs:${capSat(HT.AR[x.artist].sig.hue, HT.AR[x.artist].sig.sat)}%"` : "");
   let seen = []; try { seen = JSON.parse(sessionStorage.getItem("ht:genres-seen") || "[]"); if (!seen.includes(g.id)) seen.push(g.id); sessionStorage.setItem("ht:genres-seen", JSON.stringify(seen)); } catch (err) { /* storage blocked */ }
@@ -66,7 +55,6 @@ HT.page((main) => {
         <h1>${g.name}</h1>
         ${s ? `<p class="gn-moods"><span class="gn-mood-w">${s.moods.map((m) => `<span>${m}</span>`).join("")}</span></p>` : ""}
         <p class="gn-blurb">${esc(g.blurb)}</p>
-        ${beatHTML}
         <div class="gn-actions">
           ${HT.soundBtn(g.id)}
           <button class="ar-follow follow-btn" type="button" data-gfollow="${g.id}" aria-pressed="${following()}"><span class="on" aria-hidden="true">Following</span><span class="off" aria-hidden="true">Follow</span><span class="sr-only">Follow ${g.name}</span></button>
@@ -115,18 +103,6 @@ HT.page((main) => {
     more.textContent = open ? "Show fewer" : `Show all ${events.length} shows`;
     if (open) main.querySelectorAll("[data-more]")[0]?.querySelector("a")?.focus(); else more.focus();
   });
-  const grid = main.querySelector(".gn-beat-grid");
-  if (grid && s && matchMedia("(prefers-reduced-motion: no-preference)").matches) {
-    const cols = [...grid.querySelectorAll(".gn-beat-row")].map((r) => [...r.querySelectorAll("i")]);
-    const stepMs = 60000 / parseInt(s.bpm) / 4;
-    let step = 0, timer = 0, left = 0, playing = false;
-    const clear = () => cols.forEach((r) => r.forEach((c) => c.classList.remove("is-now")));
-    const tick = () => { cols.forEach((r) => { r[(step + 15) % 16].classList.remove("is-now"); r[step].classList.add("is-now"); }); step = (step + 1) % 16; if (!playing && --left <= 0) { clearInterval(timer); timer = 0; setTimeout(clear, stepMs); } };
-    const run = (bars) => { clearInterval(timer); step = 0; left = bars * 16; timer = setInterval(tick, stepMs); };
-    // two bars to show what it is, then it waits for the music
-    new IntersectionObserver(([en], obs) => { if (en.isIntersecting) { run(2); obs.disconnect(); } }).observe(grid);
-    document.addEventListener("ht:sound", (ev) => { if (ev.detail.id !== g.id) return; playing = ev.detail.playing; if (playing) run(1); else { clearInterval(timer); timer = 0; clear(); } });
-  }
   // the current genre's tab sits in view on phones
   const cur = main.querySelector('.gn-tab[aria-current="page"]');
   if (cur) { const rail = cur.parentElement; rail.scrollLeft = cur.offsetLeft - (rail.clientWidth - cur.offsetWidth) / 2; }
