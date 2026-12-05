@@ -16,7 +16,7 @@ HT.page((main) => {
   const leftover = isNew ? HT.cart.items().filter((i) => boughtIds.has(i.eventId)).map((i) => ({ ...i, e: HT.EV[i.eventId] })) : [];
   const when = (e) => fmt(e.date, { weekday: "short", month: "short", day: "numeric" });
   const rel = (e) => { const n = Math.round((HT.parseDate(e.date) - HT.parseDate(HT.localISO())) / 864e5); return n === 0 ? "tonight" : n === 1 ? "tomorrow" : n < 14 ? `in ${n} days` : n < 60 ? `in ${Math.round(n / 7)} weeks` : `in ${Math.round(n / 30.4)} months`; };
-  const head = (afterRelease && order.released ? `${order.released} ${order.released === 1 ? "spot" : "spots"} released. ` : "") + (added ? `${added} more spot${added === 1 ? "" : "s"} added, ${tickets} in all. ` : "") + (short ? `${short} didn't fit: 10 is the most per show. ` : "") + (shows.length === 1 ? `See you ${rel(first)}` : `You're going to ${shows.length} shows, the first ${rel(first)}`);
+  const head = (afterRelease && order.released ? `${order.released} ${order.released === 1 ? "spot" : "spots"} released. ` : "") + (added ? `${added} more spot${added === 1 ? "" : "s"} added, ${tickets} in all. ` : "") + (short ? `${short} didn't fit: 10 is the most per show. ` : "") + (shows.length === 1 ? `See you ${rel(first)}${/^to/.test(rel(first)) ? ` at ${HT.time(first.start)}` : ""}` : `You're going to ${shows.length} shows, the first ${rel(first)}`);
   const words = free ? ["You're", "on", "the", "list!"] : ["Your", `ticket${tickets === 1 ? "" : "s"}`, tickets === 1 ? "is" : "are", "in!"];
   const title = free ? (afterRelease && order.released ? "Reservation updated" : tickets === 1 ? "Spot reserved" : "Spots reserved") : tickets === 1 ? "Ticket confirmed" : "Tickets confirmed";
   document.title = `${title} — Houston Techno`;
@@ -35,17 +35,18 @@ HT.page((main) => {
     <div class="confirm-card">
       <div class="check is-stamp" aria-hidden="true">${I.ticket.replace("</svg>", '<path d="M12 12.4l4 4 8.5-8.8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>')}</div>
       <h1 tabindex="-1">${title}</h1>
-      <p class="cf-lede">${head}.${free ? "" : ` ${money(HT.orders.total(order))} paid, including the ${money(HT.orders.fees(order))} booking fee${order.card ? `, with ${esc(order.card.brand)} ending ${esc(order.card.last4)}` : ""}.`}</p>
+      <p class="cf-lede">${head}.${free ? "" : ` Total ${money(HT.orders.total(order))}, including the ${money(HT.orders.fees(order))} booking fee${order.card ? `, on ${esc(order.card.brand)} ending ${esc(order.card.last4)}` : ""}. This is a demo, so nothing was charged.`}</p>
       <h2 class="sr-only">Your ${free ? "spot" : "ticket"}${tickets === 1 ? "" : "s"}</h2>
       <div class="cf-tickets">${shows.map((it) => HT.ticketStub(order, it, { h: "h3" })).join("")}</div>
       <p class="cf-keep"><strong>Saved only in this browser.</strong> Clearing it removes your ${free ? "spots" : "tickets"}, so keep a copy on your phone. <a href="help.html#lost-phone">Other ways to move ${tickets === 1 ? "it" : "them"}</a></p>
       <div class="cf-actions">
-        <button type="button" class="btn btn-primary btn-lg btn-block" id="cf-img">${I.ticket} Save ${tickets === 1 ? (free ? "spot" : "ticket") : (free ? "spots" : "tickets")} to your phone</button>
+        <button type="button" class="btn btn-primary btn-lg btn-block" id="cf-img">${I.ticket} ${HT.saveWord(tickets, free)}</button>
+        ${HT.onPhone() ? "" : `<p class="cf-send">Then send it to your phone, for example by AirDrop or by emailing it to yourself.</p>`}
         <div class="cf-sub">
           <button type="button" class="btn btn-ghost" id="cal">${I.calendar} Add to calendar</button>
           <a class="btn btn-ghost" href="${HT.mapsUrl(first)}" target="_blank" rel="noopener">${I.pin} Directions${shows.length > 1 ? " to the first show" : ""}</a>
         </div>
-        <div class="cf-links"><a class="link-btn" href="orders.html${shows.length === 1 ? `#t-${first.id}` : ""}">${free ? `See your ${tickets === 1 ? "spot" : "spots"} in Tickets` : "Go to your tickets"}</a></div>
+        <div class="cf-links"><a class="link-btn" href="orders.html${shows.length === 1 ? `#t-${first.id}` : ""}">Open My tickets</a></div>
       </div>
       ${leftover.length ? `<div class="cf-left" id="cf-left" role="status"><p>Your cart still has ${leftover.map((x) => `${x.qty} ${HT.tierShort(x.e, x.tier)}`).join(" + ")} for ${shows.length === 1 ? "this show" : "these shows"}.</p><div class="nf-actions"><button type="button" class="btn btn-ghost btn-sm" id="cf-clear">Remove from cart</button><a class="btn btn-ghost btn-sm" href="cart.html">Keep and view cart</a></div></div>` : ""}
       <p class="cf-note">Show the barcode at the door.${free && (isNew || afterRelease) && shows.length === 1 ? ` <button type="button" class="link-btn" id="cf-release">Changed your mind? Release</button>` : ""}</p>
@@ -56,30 +57,8 @@ HT.page((main) => {
     HT.calendarFile(shows.map((s) => s.e), `houston-techno-${order.id}.ics`);
     HT.toast(shows.length === 1 ? "Calendar file saved, with a reminder the day before" : `${shows.length} shows saved to a calendar file`);
   });
-  // the ticket as a PNG: the same name, date, venue, barcode and order number as the card, for a phone's photos
-  main.querySelector("#cf-img").addEventListener("click", () => {
-    const W = 720, rows = main.querySelectorAll(".cf-tickets .ticket"), H = 420 * rows.length + 40;
-    const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d"), css = getComputedStyle(document.body);
-    const col = (v, f) => css.getPropertyValue(v).trim() || f, font = css.getPropertyValue("--font-body").trim() || "sans-serif";
-    g.fillStyle = col("--bg", "#111"); g.fillRect(0, 0, W, H);
-    rows.forEach((t, n) => {
-      const y = 20 + n * 420, txt = (sel) => (t.querySelector(sel)?.textContent || "").trim();
-      g.fillStyle = col("--surface", "#1b1b1b"); g.fillRect(20, y, W - 40, 400);
-      g.fillStyle = col("--coral", "#ff6b4a"); g.font = `700 20px ${font}`; g.fillText(txt(".k").toUpperCase(), 50, y + 50);
-      g.fillStyle = col("--text", "#fff"); g.font = `700 36px ${font}`; g.fillText(txt(".nm"), 50, y + 100, W - 100);
-      g.font = `400 22px ${font}`; g.fillStyle = col("--muted", "#aaa");
-      [...t.querySelectorAll(".grid > div")].forEach((d, i) => { const x = 50 + (i % 2) * 320, yy = y + 150 + Math.floor(i / 2) * 60; g.fillText(d.querySelector(".label").textContent, x, yy); g.fillStyle = col("--text", "#fff"); g.fillText(d.querySelector("strong").textContent, x, yy + 28, 300); g.fillStyle = col("--muted", "#aaa"); });
-      const bars = [...t.querySelectorAll(".barcode i")], bx = 50, bw = W - 100, step = bw / bars.length;
-      g.fillStyle = col("--text", "#fff");
-      bars.forEach((b, i) => { const w = parseFloat(b.style.getPropertyValue("--w")) * 2, h = parseFloat(b.style.getPropertyValue("--h")) / 100 * 80; g.fillRect(bx + i * step, y + 340 - h, w, h); });
-      g.fillStyle = col("--muted", "#aaa"); g.font = `400 18px ${font}`; g.fillText(`${free ? "Reservation" : "Order"} ${order.id} · Houston Techno`, 50, y + 375);
-    });
-    cv.toBlob((b) => {
-      // on a phone the share sheet offers Save Image straight into Photos; elsewhere the PNG downloads
-      const file = new File([b], `houston-techno-${order.id}.png`, { type: "image/png" });
-      if (navigator.canShare && matchMedia("(pointer: coarse)").matches && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: `${first.title} tickets` }).catch(() => {}); return; }
-      const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `houston-techno-${order.id}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); HT.toast("Image saved. Open it on your phone and keep it in your photos"); });
-  });
+  // the tickets as a PNG for the phone's photos (on a laptop it downloads, with how to get it across)
+  main.querySelector("#cf-img").addEventListener("click", () => HT.saveTicketImage(main.querySelectorAll(".cf-tickets .ticket"), `houston-techno-${order.id}`, `${first.title} tickets`));
   const stage = main.querySelector(".confirm-stage"), intro = main.querySelector(".intro"), skipBtn = main.querySelector(".intro-skip");
   // once the card is up, focus its heading so it's announced
   const reveal = () => { stage.classList.add("revealed"); if (isNew && !matchMedia("(prefers-reduced-motion: reduce)").matches) main.querySelectorAll(".cf-tickets .ticket").forEach((t, i) => setTimeout(() => t.classList.add("tear-snap"), 520 + i * 160)); setTimeout(() => main.querySelector(".confirm-card h1").focus({ preventScroll: true }), 50); };

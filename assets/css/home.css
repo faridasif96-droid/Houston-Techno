@@ -231,10 +231,8 @@
 }
 /* ---------- Coming up ---------- */
 .ag-time-inline { display: none; }
-/* desktop: the price stays, the Tickets button shows on the row you're pointing at or tabbing through */
+/* desktop: the Tickets button always shows; the whole row links to the show as well */
 @media (hover: hover) and (min-width: 821px) {
-  .ag-buy { opacity: 0; transform: translateX(-4px); transition: opacity var(--dur-2), transform var(--dur-2) var(--ease); }
-  .ag-row:hover .ag-buy, .ag-row:focus-within .ag-buy { opacity: 1; transform: none; }
 }
 /* the season tabs fade at the edge on phones */
 .ag-tabs-wrap { position: relative; }

@@ -47,7 +47,7 @@ HT.page((main) => {
       <div data-reveal>
         <a class="badge badge-solid" href="genre.html?g=${g.id}">${a ? (a.tag === g.name ? g.name : `${esc(a.tag)} · ${g.name}`) : `${g.name} night`}<span class="sr-only">, more shows like this</span></a>
         <div class="ev-head"><h1${e.title.length > 14 ? ' class="is-long"' : ""}>${esc(e.title)}</h1></div>
-        <p class="ev-sub">${a && e.subtitle ? `“${esc(e.subtitle)}” · ` : ""}${when} · ${HT.time(e.start)}–${HT.time(e.end)}</p>
+        <p class="ev-sub">${a && e.subtitle ? `“${esc(e.subtitle)}” · ` : ""}${when} · ${HT.time(e.start)}–${HT.time(e.end)}${a ? "" : " · Lineup TBA"}</p>
         <p class="ev-where"><a href="venue.html?v=${e.venue}">${esc(venueName(e.venue))}</a>${HT.D.venues[e.venue] ? `, ${esc(HT.D.venues[e.venue].area)}` : ""}</p>
         <div class="info-card">
           ${held ? `<a class="ev-going" href="orders.html#t-${e.id}"><span>You're going · ${held} ${free ? "spot" : "ticket"}${held === 1 ? "" : "s"}</span><span class="link-arrow">${free ? `See your spot${held === 1 ? "" : "s"}` : `Your ticket${held === 1 ? "" : "s"}`} ${I.arrowR}</span></a>` : ""}
@@ -62,7 +62,7 @@ HT.page((main) => {
           <h2 class="sr-only">Buy tickets</h2>
           <div class="qty-tier">
             <span class="label">Ticket type</span>
-            <div class="tiers" role="group" aria-label="Ticket type">
+            <div class="tiers" role="radiogroup" aria-label="Ticket type">
               ${stubBtn("ga", "General admission", money(HT.allIn(e, "ga")), "Standard entry", true)}
               ${stubBtn("vip", "VIP", money(HT.allIn(e, "vip")), "Fast entry + lounge", false)}
             </div>
@@ -93,7 +93,7 @@ HT.page((main) => {
   function stubBtn(id, name, price, perk, on) {
     let sd = [...(e.id + id)].reduce((n, c) => n + c.charCodeAt(0), 0);
     const bars = Array.from({ length: 16 }, (_, i) => { sd = (sd * 9301 + 49297) % 233280; return `<i style="--h:${Math.round(35 + 65 * Math.abs(Math.sin(i / 16 * Math.PI * 2)) * (0.6 + 0.4 * sd / 233280))}%"></i>`; }).join("");
-    return `<button type="button" class="tier tstub" data-tier="${id}" aria-pressed="${on}">
+    return `<button type="button" class="tier tstub" data-tier="${id}" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}">
                 <span class="ts-ghost" aria-hidden="true"></span><span class="ts-ghost" aria-hidden="true"></span>
                 <span class="ts-body"><span class="ts-main"><strong>${name}</strong><span class="sr-only">, </span><span class="ts-price">${price}</span><span class="ts-perk"><span class="sr-only">, </span>${perk}</span></span>
                 <span class="ts-tear" aria-hidden="true"><span class="ts-admit">Admit <b class="ts-n">1</b></span><span class="ts-bars">${bars}</span></span></span>
@@ -226,7 +226,7 @@ HT.page((main) => {
       const a = document.activeElement, fsel = !a || !main.contains(a) ? "" : a.matches("[data-q]") ? `[data-q="${a.dataset.q}"]` : a.matches("[data-tier]") ? `[data-tier="${a.dataset.tier}"]` : a.id ? `#${a.id}` : "";
       try { sessionStorage.setItem("ht:ev-note", `Your tickets or cart for ${e.title} changed in another tab${!fit ? ": 10 is the most per show, so no more fit" : qty < was2 ? `: ${fit} more fit${fit === 1 ? "s" : ""}, so this is set to ${fit}` : ""}`); if (fsel) sessionStorage.setItem("ht:ev-focus", fsel); } catch (err) { /* storage blocked */ }
       const u = new URL(location.href); if (qty > 1) u.searchParams.set("qty", qty); else u.searchParams.delete("qty"); if (tier === "vip") u.searchParams.set("tier", "vip"); else u.searchParams.delete("tier"); location.replace(u); });
-    try { const m = sessionStorage.getItem("ht:ev-note"); if (m) { evNoted = true; sessionStorage.removeItem("ht:ev-note"); setTimeout(() => HT.toast(m), 300); } { const fv = sessionStorage.getItem("ht:ev-focus"); if (fv) { sessionStorage.removeItem("ht:ev-focus"); setTimeout(() => { const t = main.querySelector(fv === "reserve" ? "#reserve" : fv); (t && !t.disabled && t.offsetParent ? t : (/^\[data-q/.test(fv) && [...main.querySelectorAll("[data-q]")].find((b) => !b.disabled && b.offsetParent)) || main.querySelector(".ev-limit[tabindex]") || main.querySelector('[data-tier][aria-pressed="true"]') || main.querySelector("#reserve"))?.focus({ preventScroll: true }); }, 50); } } } catch (err) { /* storage blocked */ } }
+    try { const m = sessionStorage.getItem("ht:ev-note"); if (m) { evNoted = true; sessionStorage.removeItem("ht:ev-note"); setTimeout(() => HT.toast(m), 300); } { const fv = sessionStorage.getItem("ht:ev-focus"); if (fv) { sessionStorage.removeItem("ht:ev-focus"); setTimeout(() => { const t = main.querySelector(fv === "reserve" ? "#reserve" : fv); (t && !t.disabled && t.offsetParent ? t : (/^\[data-q/.test(fv) && [...main.querySelectorAll("[data-q]")].find((b) => !b.disabled && b.offsetParent)) || main.querySelector(".ev-limit[tabindex]") || main.querySelector('[data-tier][aria-checked="true"]') || main.querySelector("#reserve"))?.focus({ preventScroll: true }); }, 50); } } } catch (err) { /* storage blocked */ } }
   main.querySelector("#release")?.addEventListener("click", () => HT.releaseSpots(e.id, () => location.reload(), { handoff: true }));
   if (past || (free && held >= 10)) return;
   const out = main.querySelector(".qty output"), minus = main.querySelector('[data-q="-1"]'), plus = main.querySelector('[data-q="1"]'), total = main.querySelector("#total");
@@ -243,7 +243,7 @@ HT.page((main) => {
         co.hidden = !on; buy.hidden = on; add.textContent = on ? "Add more" : "Add to cart";
         co.href = others ? "cart.html" : "cart.html?step=pay"; co.textContent = others ? `Review cart · ${all} in all` : `Check out · ${n} in cart`; } }
     const jump = main.querySelector("[data-jump]");
-    if (jump) jump.firstChild.textContent = atLimit() ? (HT.cart.held(e.id) ? "View cart" : "Your tickets") : free ? (held ? "Add spots" : "Reserve") : "Get tickets";
+    if (jump) jump.firstChild.textContent = atLimit() ? (HT.cart.held(e.id) ? "View cart" : "Your tickets") : free ? (held ? "Add spots" : "Reserve") : HT.cart.held(e.id) && !touched ? "Check out" : "Get tickets";
     if (!atLimit()) {
       const mine = HT.cart.items().filter((i) => i.eventId === e.id);
       if (mine.length) box.insertAdjacentHTML("afterbegin", `<p class="ev-limit ev-incart" role="status">${I.check}<span>In your cart: ${mine.map((i) => `${i.qty} × ${HT.tierShort(e, i.tier)}`).join(" + ")}${free ? "" : ` · ${money(mine.reduce((t, i) => t + HT.allIn(e, i.tier) * i.qty, 0))}`}${room() < 5 ? ` · ${room()} more allowed (limit 10 per show)` : ""}</span><span class="ev-incart-a"><a href="cart.html">View cart</a></span></p>`);
@@ -265,12 +265,15 @@ HT.page((main) => {
     if (barPrice && touched) barPrice.textContent = free ? `${qty} spot${qty === 1 ? "" : "s"}` : `${tier === "vip" ? "VIP" : "GA"} × ${qty} · ${money(tierPrice(e, tier) * qty + HT.lineFee(e, qty))}`;
     { const ts = main.querySelector(".tiers"); if (ts) { ts.dataset.qty = Math.min(qty, 3); ts.querySelectorAll(".tstub").forEach((b) => { b.querySelector(".ts-n").textContent = b.dataset.tier === tier ? qty : 1; }); } }
     out.textContent = qty; minus.disabled = qty <= 1; plus.disabled = qty >= max;
+    { const co = main.querySelector("#ev-checkout"); if (co && !co.hidden && touched) co.textContent = `Add ${qty} & check out`; }
     if (qty === 10 && !held && !HT.cart.held(e.id) && !box.querySelector(".ev-limit")) box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status">10 is the most per show</p>`);
     if (free) { main.querySelector("#reserve").textContent = `Reserve ${qty}${held ? " more" : ""} spot${qty === 1 ? "" : "s"}`; return; }
     const fee = HT.lineFee(e, qty);
-    main.querySelector("#total-l").textContent = HT.cart.held(e.id) && !atLimit() ? `Adding ${qty} more` : "Total";
+    const inC = HT.cart.held(e.id) && !atLimit(), quiet = inC && !touched;
+    main.querySelector("#total-l").textContent = quiet ? "Add more?" : inC ? `Adding ${qty} more` : "Total";
     total.textContent = money(tierPrice(e, tier) * qty + fee);
     const tf = main.querySelector("#total-fee");
+    total.hidden = quiet; tf.hidden = quiet;
     if (!tf.firstChild) { tf.innerHTML = `<span></span>&nbsp;· <button type="button" class="r-help link-btn" aria-expanded="false" aria-controls="ev-fee-why">What's this?</button><span class="ev-fee-why" id="ev-fee-why" hidden>Every paid ticket carries a ${money(HT.FEE)} booking fee. Every price on the site already includes it, so this total is what you pay.</span>`;
       tf.querySelector("button").addEventListener("click", (be) => { const w = tf.querySelector("#ev-fee-why"), on = w.hidden; w.hidden = !on; be.currentTarget.setAttribute("aria-expanded", on); }); }
     tf.firstChild.textContent = `Includes ${money(fee)} booking fee`;
@@ -278,7 +281,7 @@ HT.page((main) => {
   main.addEventListener("click", (ev) => {
     if (ev.target.closest("[data-q], [data-tier]")) touched = true;
     const q = ev.target.closest("[data-q]"); if (q) { qty = Math.max(1, Math.min(10, qty + +q.dataset.q)); update(); speak(); }
-    const t = ev.target.closest("[data-tier]"); if (t) { tier = t.dataset.tier; main.querySelectorAll("[data-tier]").forEach((b) => b.setAttribute("aria-pressed", b === t)); update(); speak(); }
+    const t = ev.target.closest("[data-tier]"); if (t) { tier = t.dataset.tier; main.querySelectorAll("[data-tier]").forEach((b) => { b.setAttribute("aria-checked", b === t); b.tabIndex = b === t ? 0 : -1; }); update(); speak(); }
   });
   if (free) {
     // a free show: one tap, straight into Tickets
@@ -299,6 +302,10 @@ HT.page((main) => {
       { const u = new URL(location.href); u.searchParams.delete("qty"); u.searchParams.delete("tier"); history.replaceState(history.state, "", u.pathname + u.search + u.hash); }
       if (atLimit()) main.querySelector(".ev-limit")?.focus();
     });
+    // F4: a stepper changed since the last add is added on the way to checkout, so nothing picked is dropped
+    main.querySelector("#ev-checkout").addEventListener("click", (ce) => { if (!touched) return; ce.preventDefault();
+      const n = HT.cart.add(e.id, qty, tier); if (!n) { HT.toast(`You already have 10 tickets for ${e.title} in your cart, the most per show`); return; }
+      location.href = ce.currentTarget.href; });
     // buy now: a checkout for just this show; anything already in the cart stays there
     main.querySelector("#buy").addEventListener("click", () => { location.href = `cart.html?buy=${a && a.slug ? a.slug : e.id}&tier=${tier}&qty=${qty}`; });
   }
@@ -315,19 +322,23 @@ HT.page((main) => {
   const buyRow = main.querySelector(".buy-row"), tabbar = document.querySelector(".tabbar");
   const covered = () => (tabbar && getComputedStyle(tabbar).display !== "none" ? tabbar.offsetHeight : 0);
   let last = null;
-  const wide = matchMedia("(min-width: 821px)"), buyBtn = main.querySelector("#buy, #reserve") || buyRow;
+  const wide = matchMedia("(min-width: 821px)"), buyBtn = () => main.querySelector("#buy:not([hidden]), #ev-checkout:not([hidden]), #reserve") || buyRow;
   // wide screens: only while the Buy button is wholly below the fold, so the bar never sits on top of it
-  const check = () => { const on = !atLimit() && (wide.matches && !covered() ? buyBtn.getBoundingClientRect().top >= innerHeight : buyRow.getBoundingClientRect().bottom > innerHeight - covered()); if (on !== last) { last = on; show(on); } };
+  const check = () => { const on = !atLimit() && (wide.matches && !covered() ? buyBtn().getBoundingClientRect().top >= innerHeight : buyRow.getBoundingClientRect().bottom > innerHeight - covered()); if (on !== last) { last = on; show(on); } };
   addEventListener("scroll", check, { passive: true }); addEventListener("resize", () => { check(); if (last !== null) show(last); }); check();
   sticky.querySelector("[data-jump]").addEventListener("click", () => {
     if (atLimit()) { location.href = HT.cart.held(e.id) ? "cart.html" : `orders.html#t-${e.id}`; return; }
+    if (!free && HT.cart.held(e.id) && !touched) { location.href = main.querySelector("#ev-checkout").href; return; }
     const r = buyRow.getBoundingClientRect(), top = box.getBoundingClientRect().top, room2 = innerHeight - covered() - 16;
     // the box's top if it all fits; otherwise far enough that the Buy row clears the tab bar
     const dy = r.bottom - top <= room2 - 72 ? top - 72 : r.bottom - room2;
     scrollBy({ top: dy, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    (main.querySelector('[data-tier][aria-pressed="true"]') || main.querySelector("#reserve")).focus({ preventScroll: true });
+    (main.querySelector('[data-tier][aria-checked="true"]') || main.querySelector("#reserve")).focus({ preventScroll: true });
   });
-  if (tier === "vip") main.querySelectorAll("[data-tier]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.tier === "vip"));
+  if (tier === "vip") main.querySelectorAll("[data-tier]").forEach((b) => { b.setAttribute("aria-checked", b.dataset.tier === "vip"); b.tabIndex = b.dataset.tier === "vip" ? 0 : -1; });
+  // arrow keys move between ticket types, as in any radio group
+  main.querySelector(".tiers")?.addEventListener("keydown", (ke) => { const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[ke.key]; if (!k) return; ke.preventDefault();
+    const bs = [...main.querySelectorAll("[data-tier]")], to = bs[(bs.indexOf(ke.target.closest("[data-tier]")) + k + bs.length) % bs.length]; to.click(); to.focus(); });
   update();
   if (evNoted) main.querySelectorAll(".ev-limit[role]").forEach((p) => p.removeAttribute("role"));
 });

@@ -423,7 +423,7 @@
     // bars rise and fall like a waveform: a slow swell with a kick every few bars
     const bars = Array.from({ length: 64 }, (_, i) => { const env = 0.35 + 0.65 * Math.abs(Math.sin(i / 64 * Math.PI * 3)), kick = i % 8 === 0 ? 1 : 0.55 + rnd() * 0.45; return `<i style="--w:${1 + Math.round(rnd() * 3)}px;--h:${Math.round(Math.max(18, env * kick * 100))}%;--d:${(0.6 + i * 0.008).toFixed(3)}s"></i>`; }).join("");
     // a past show's ticket is torn at the perforation, its code spent
-    return `<article class="ticket${opts.torn ? " is-torn" : ""}">
+    return `<article class="ticket${opts.torn ? " is-torn" : ""}" data-order="${esc(o.id)}"${orders.total(o) === 0 ? " data-free" : ""}>
       <div class="media"><img src="${e.img}" alt=""></div>
       <div class="tb"><span class="perf" aria-hidden="true"></span>
         <span class="k">${fmt(opts.date || e.date, { weekday: "long", month: "long", day: "numeric", ...(opts.torn ? { year: "numeric" } : {}) })}${opts.torn ? "" : ` · ${time(e.start)}`}</span>
@@ -438,6 +438,35 @@
         ${opts.preview ? `<span class="ticket-id">Your barcode and ${orders.total(o) === 0 ? "reservation" : "order"} number come on the next screen</span>` : `<span class="ticket-id">${orders.total(o) === 0 ? "Reservation" : "Order"} ${esc(o.id)} · <a href="help.html?order=${encodeURIComponent(o.id)}#contact">Problem with this ${orders.total(o) === 0 ? "reservation" : "order"}?</a></span>`}
       </div>
     </article>`;
+  }
+  // a phone (touch first) saves the ticket image through the share sheet; a laptop downloads it
+  const onPhone = () => matchMedia("(pointer: coarse)").matches;
+  const saveWord = (n = 1, free = false) => (onPhone() ? `Save ${n === 1 ? (free ? "spot" : "ticket") : free ? "spots" : "tickets"} to your phone` : `Download ${free ? "spot" : "ticket"} image`);
+  // the tickets on screen as one PNG: the same name, date, venue, barcode and order number as each card
+  function saveTicketImage(list, name, title) {
+    const rows = [...list]; if (!rows.length) return;
+    const W = 720, H = 420 * rows.length + 40;
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d"), css = getComputedStyle(document.body);
+    const col = (v, f) => css.getPropertyValue(v).trim() || f, font = css.getPropertyValue("--font-body").trim() || "sans-serif";
+    g.fillStyle = col("--bg", "#111"); g.fillRect(0, 0, W, H);
+    rows.forEach((t, n) => {
+      const y = 20 + n * 420, txt = (sel) => (t.querySelector(sel)?.textContent || "").trim();
+      g.fillStyle = col("--surface", "#1b1b1b"); g.fillRect(20, y, W - 40, 400);
+      g.fillStyle = col("--coral", "#ff6b4a"); g.font = `700 20px ${font}`; g.fillText(txt(".k").toUpperCase(), 50, y + 50);
+      g.fillStyle = col("--text", "#fff"); g.font = `700 36px ${font}`; g.fillText(txt(".nm"), 50, y + 100, W - 100);
+      g.font = `400 22px ${font}`; g.fillStyle = col("--muted", "#aaa");
+      [...t.querySelectorAll(".grid > div")].forEach((d, i) => { const x = 50 + (i % 2) * 320, yy = y + 150 + Math.floor(i / 2) * 60; g.fillText(d.querySelector(".label").textContent, x, yy); g.fillStyle = col("--text", "#fff"); g.fillText(d.querySelector("strong").textContent, x, yy + 28, 300); g.fillStyle = col("--muted", "#aaa"); });
+      const bars = [...t.querySelectorAll(".barcode i")], bx = 50, bw = W - 100, step = bw / bars.length;
+      g.fillStyle = col("--text", "#fff");
+      bars.forEach((b, i) => { const w = parseFloat(b.style.getPropertyValue("--w")) * 2, h = parseFloat(b.style.getPropertyValue("--h")) / 100 * 80; g.fillRect(bx + i * step, y + 340 - h, w, h); });
+      g.fillStyle = col("--muted", "#aaa"); g.font = `400 18px ${font}`; g.fillText(`${t.hasAttribute("data-free") ? "Reservation" : "Order"} ${t.dataset.order || ""} · Houston Techno`, 50, y + 375);
+    });
+    cv.toBlob((b) => {
+      const file = new File([b], `${name}.png`, { type: "image/png" });
+      if (onPhone() && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title }).catch(() => {}); return; }
+      const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `${name}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      toast(onPhone() ? "Image saved. Keep it in your photos" : "Image downloaded. Send it to your phone, for example by AirDrop or by emailing it to yourself");
+    });
   }
   const mapsUrl = (e) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venueName(e.venue) + " Houston TX")}`;
   function downloadData() {
@@ -670,7 +699,7 @@
         <div class="header-icons">
           <a class="icon-btn search-btn" href="search.html" aria-label="Search" title="Search"${page === "search" ? ' aria-current="page"' : ""}>${I.search}</a>
           <a class="icon-btn" href="wishlist.html" aria-label="Wishlist" title="Wishlist"${navCur("wishlist")}>${I.heart}<span class="count-badge wish-count"></span></a>
-          <a class="icon-btn has-l" href="orders.html" aria-label="My tickets" title="My tickets"${["orders", "confirmation"].includes(page) ? ' aria-current="page"' : ""}>${I.ticket}<span class="ib-l" aria-hidden="true">My tickets</span></a>
+          <a class="icon-btn has-l" href="orders.html" aria-label="My tickets" title="My tickets"${["orders", "confirmation"].includes(page) ? ' aria-current="page"' : ""}>${I.ticket}<span class="ib-l" aria-hidden="true"><span class="ib-my">My </span>tickets</span></a>
           <a class="icon-btn has-l" href="cart.html" aria-label="Cart" title="Cart"${page === "cart" ? ' aria-current="page"' : ""}>${I.bag}<span class="ib-l" aria-hidden="true">Cart</span><span class="count-badge cart-count"></span></a>
           <a class="icon-btn" href="account.html" aria-label="Account" title="Account"${navCur("account")}>${I.user}</a>
         </div>
@@ -1331,5 +1360,5 @@
   }
 
   const risingArtists = (n = 4) => D.artists.filter((a) => D.rising && D.rising[a.id] && isUpcoming(EV[a.id])).sort((a, b) => D.rising[b.id].growth - D.rising[a.id].growth).slice(0, n);
-  window.HT = { loadSample, WAVE_COLORS, waveColor, WAVE_MODES, waveMode, byFavourite, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, ticketStub, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, allIn, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, shareBtn, searchAll, reveal, page: pageInit, updateBadges };
+  window.HT = { loadSample, WAVE_COLORS, waveColor, WAVE_MODES, waveMode, byFavourite, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, ticketStub, saveTicketImage, saveWord, onPhone, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, allIn, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, shareBtn, searchAll, reveal, page: pageInit, updateBadges };
 })();

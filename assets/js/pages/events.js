@@ -62,7 +62,7 @@ HT.page((main) => {
       <div class="ev-hero-media" aria-hidden="true"><img src="${hero.img}" alt=""></div>
       <div class="hero-copy">
         <span class="badge badge-solid">${heroBadge}</span>
-        <h2 class="ev-hero-h">${esc(heroTitle)}</h2>
+        <h2 class="ev-hero-h">${esc(hero.title)}</h2>${hero.artist && hero.subtitle ? `<p class="ev-hero-subt">“${esc(hero.subtitle)}”</p>` : ""}
         ${heroWhy()}
         <p>${esc(heroWhen)} · ${HT.time(hero.start)}${heroWhy().includes(esc(HT.venueName(hero.venue))) ? (D.venues[hero.venue] ? ` · ${esc(D.venues[hero.venue].area)}` : "") : ` at ${esc(HT.venueName(hero.venue))}${D.venues[hero.venue] ? `, ${esc(D.venues[hero.venue].area)}` : ""}`}${heroBlurb ? `.${esc(heroBlurb)}` : ""}</p>
         <div class="ev-hero-actions"><a class="btn btn-primary btn-lg" href="event.html?id=${hero.id}">${hero.price === 0 ? "Reserve a free spot" : `<span class="ev-cta-long">Get tickets · </span>${HT.money(HT.allIn(hero))}<span class="ev-cta-short"> · Tickets</span>`}</a>${HT.heartBtn(hero.id, heroTitle)}</div>

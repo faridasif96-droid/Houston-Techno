@@ -25,13 +25,14 @@ HT.page((main) => {
     const counts = { upcoming: rest.length, past: receipts.past.length, all: receipts.all.length };
     const inCart = HT.cart.count();
     main.innerHTML = `
-      <h1 class="page-title">Tickets</h1>
+      <h1 class="page-title">My tickets</h1>
       ${next ? `<section class="tk-next" aria-labelledby="tk-next-h">
         <div class="tk-next-copy">
           <h2 class="sx-h" id="tk-next-h" tabindex="-1">Your next show</h2>
           <p class="tk-when">${esc(next.s.e.title)}</p>
           <p class="tk-when-sub">${until(next.s.e)} · ${fmt(next.s.e.date, { weekday: "short", month: "short", day: "numeric" })}${until(next.s.e).includes("nowrap") ? "" : ` · <span class="nowrap">${HT.time(next.s.e.start)}</span>`} · ${esc(venueName(next.s.e.venue))}</p>
           <div class="tk-next-actions">
+            <button type="button" class="btn btn-primary btn-sm" data-save>${I.ticket} ${HT.saveWord(next.qty, next.s.e.price === 0)}</button>
             <button type="button" class="btn btn-ghost btn-sm" data-cal="${next.s.eventId}" aria-label="Add to calendar">${I.calendar} <span class="cal-long">Add to calendar</span><span class="cal-short">Add to calendar</span></button>
             <a class="btn btn-ghost btn-sm" href="${HT.mapsUrl(next.s.e)}" target="_blank" rel="noopener">${I.pin} Directions</a>
             ${next.s.e.price === 0 ? `<button type="button" class="btn btn-ghost btn-sm" data-release="${next.s.eventId}">Release ${next.qty === 1 ? "your spot" : "your spots"}</button>` : ""}
@@ -63,7 +64,7 @@ HT.page((main) => {
         <div class="st"><span>${qty} ${e.price === 0 ? "spot" : "ticket"}${qty === 1 ? "" : "s"}</span></div>
         <div class="amt"><button type="button" data-toggle aria-expanded="${isOpen}" aria-controls="od-${key}">${e.price === 0 ? (isOpen ? "Hide spots" : "Show spots") : isOpen ? "Hide ticket" : "Show ticket"}<span class="sr-only"> for ${esc(e.title)}</span></button></div>
       </div>
-      <div class="order-detail" id="od-${key}"${isOpen ? "" : " inert"}><div><div class="inner has-tickets">${parts.map((x) => HT.ticketStub(x.o, x.s, { h: "h4" })).join("")}${e.price === 0 ? `<button type="button" class="btn btn-ghost btn-sm tk-release" data-release="${e.id}">Can't make it? Release ${qty === 1 ? "your spot" : "your spots"}</button>` : ""}</div></div></div>
+      <div class="order-detail" id="od-${key}"${isOpen ? "" : " inert"}><div><div class="inner has-tickets">${parts.map((x) => HT.ticketStub(x.o, x.s, { h: "h4" })).join("")}<button type="button" class="btn btn-ghost btn-sm tk-save" data-save>${I.ticket} ${HT.saveWord(qty, e.price === 0)}<span class="sr-only"> for ${esc(e.title)}</span></button>${e.price === 0 ? `<button type="button" class="btn btn-ghost btn-sm tk-release" data-release="${e.id}">Can't make it? Release ${qty === 1 ? "your spot" : "your spots"}</button>` : ""}</div></div></div>
     </article>`;
   }
   // BF11-13: tickets and free spots are counted apart; "2 tickets + 1 spot"
@@ -86,7 +87,7 @@ HT.page((main) => {
         <div><span class="label">Placed</span><div>${fmt(o.placed, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}</div></div>
         <div><span class="label">${amount === 0 ? "Spots" : "Tickets"}</span><div>${shows.map((x) => `${esc(x.e.title)}: ${x.tiers.map((t) => `${t.qty} × ${HT.seatOf(x.e, t.tier)}`).join(", ")}`).join("<br>")}</div></div>
         ${((st === "completed" && o.eventDate && o.eventDate !== e.date) || st === "cancelled") && HT.isUpcoming(e) ? `<div><span class="label">${o.eventDate && o.eventDate !== e.date ? "Plays again" : "Still on"}</span><div><a href="event.html?id=${e.id}">${fmt(e.date, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}</a></div></div>` : ""}
-        ${amount === 0 ? "" : `<div><span class="label">${st === "cancelled" ? "Refunded" : "Paid"}</span><div>${money(amount)}<span class="muted"> · incl. ${money(HT.orders.fees(o))} booking fee${o.card && st !== "cancelled" ? ` · ${esc(o.card.brand)} ending ${esc(o.card.last4)}` : ""}</span></div></div>`}
+        ${amount === 0 ? "" : `<div><span class="label">${st === "cancelled" ? "Refunded" : "Total"}</span><div>${money(amount)}<span class="muted"> · incl. ${money(HT.orders.fees(o))} booking fee${o.card && st !== "cancelled" ? ` · ${esc(o.card.brand)} ending ${esc(o.card.last4)}` : ""}</span></div></div>`}
       </div>${st === "completed" ? `<div class="inner has-tickets rc-stubs">${shows.map((x) => HT.ticketStub(o, x, { h: "h4", torn: true, date: o.eventDate })).join("")}</div>` : ""}</div></div>
     </article>`;
   }
@@ -104,6 +105,8 @@ HT.page((main) => {
       HT.releaseSpots(rid, () => { draw(); if (open && !rowOf()) { open = null; draw(); } }, { focus: () => main.querySelector(`[data-release="${CSS.escape(rid)}"]`) || rowOf()?.querySelector("[data-toggle]") || main.querySelector(`#tt-${tab}`) });
       return;
     }
+    const sv = e.target.closest("[data-save]");
+    if (sv) { const box = sv.closest(".tk-next, .order"), t1 = box.querySelector(".ticket .nm")?.textContent || "Houston Techno"; HT.saveTicketImage(box.querySelectorAll(".ticket"), `houston-techno-${box.dataset.key || "next"}`, `${t1} tickets`); return; }
     const c = e.target.closest("[data-cal]");
     if (c) { const ev = HT.EV[c.dataset.cal]; HT.calendarFile([ev], `${ev.id}.ics`); HT.toast(`${ev.title} saved to a calendar file, with a reminder the day before`); return; }
     const tg = e.target.closest("[data-toggle]");
@@ -143,7 +146,7 @@ HT.page((main) => {
   let lastOrders = JSON.stringify(HT.state().orders);
   const catchUp = () => { pending = false; seenOrders = seenKey(); const ordersNow = JSON.stringify(HT.state().orders), mine = ordersNow !== lastOrders; lastOrders = ordersNow;
     const a = document.activeElement, mine2 = a && a !== document.body && main.contains(a), art = mine2 && a.closest(".order")?.dataset.key;
-    const ctl = !mine2 ? "" : a.matches("[data-toggle]") ? "[data-toggle]" : a.id ? `#${CSS.escape(a.id)}` : (() => { for (const k of ["data-cal", "data-release", "data-dir"]) if (a.hasAttribute(k)) return `[${k}="${CSS.escape(a.getAttribute(k))}"]`; if (a.classList.contains("tk-cart")) return ".tk-cart"; const h = a.getAttribute("href"); return h ? `a[href="${CSS.escape(h)}"]` : ""; })();
+    const ctl = !mine2 ? "" : a.matches("[data-toggle]") ? "[data-toggle]" : a.id ? `#${CSS.escape(a.id)}` : (() => { for (const k of ["data-cal", "data-release", "data-dir", "data-save"]) if (a.hasAttribute(k)) return `[${k}="${CSS.escape(a.getAttribute(k))}"]`; if (a.classList.contains("tk-cart")) return ".tk-cart"; const h = a.getAttribute("href"); return h ? `a[href="${CSS.escape(h)}"]` : ""; })();
     draw();
     if (mine2) { const row = art ? main.querySelector(`.order[data-key="${CSS.escape(art)}"]`) : null;
       const t = (ctl && (ctl.startsWith("#") ? main.querySelector(ctl) : (row || main).querySelector(ctl))) || row?.querySelector("[data-toggle]") || main.querySelector('[role="tab"][aria-selected="true"]') || main.querySelector("h1");

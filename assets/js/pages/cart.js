@@ -83,7 +83,7 @@ HT.page((main) => {
           return lim || stay ? `<p class="cart-aside">${[lim, stay].filter(Boolean).join(" ")}</p>` : ""; })() : ""}
         ${tonightNote(lines)}
         <h2 class="sr-only">${free ? "Spots" : "Tickets"} ${paying ? (free ? "you're reserving" : "you're buying") : "in your cart"}</h2>
-        ${paying && !express ? "" : `<div class="cart-items${editable ? "" : " is-locked"}">${lines.map((i, n) => {
+        ${paying ? "" : `<div class="cart-items${editable ? "" : " is-locked"}">${lines.map((i, n) => {
           const e = EV[i.eventId], cont = n > 0 && lines[n - 1].eventId === i.eventId;
           const tn = HT.night && HT.night.tonight(e);
           return `<div class="cart-item${cont ? " cont" : ""}${tn ? " is-tonight" : ""}" data-idx="${i.idx ?? ""}" data-ev="${e.id}">
@@ -97,7 +97,7 @@ HT.page((main) => {
             ${editable ? `<button type="button" class="trash" data-rm aria-label="Remove ${e.price === 0 ? "spots" : HT.tierShort(e, i.tier)}, ${esc(e.title)}">${I.trash}</button>` : ""}
           </div>`;
         }).join("")}</div>`}
-        ${paying && !express ? `<div class="co-top"><ul>${lines.map((i) => { const e = EV[i.eventId]; return `<li><b>${esc(e.title)}</b> · <span class="nowrap">${day(e.date)} · ${e.price === 0 ? "Free" : HT.tierShort(e, i.tier)} × ${i.qty}</span></li>`; }).join("")}</ul><strong>${free ? "Free" : money(t.total)}</strong><a href="cart.html" data-local data-cart-back>Edit<span class="sr-only"> your cart</span></a></div>` : ""}
+        ${paying ? `<div class="co-top"><ul>${lines.map((i) => { const e = EV[i.eventId]; return `<li><b>${esc(e.title)}</b> · <span class="nowrap">${day(e.date)} · ${e.price === 0 ? "Free" : HT.tierShort(e, i.tier)} × ${i.qty}</span></li>`; }).join("")}</ul><strong>${free ? "Free" : money(t.total)}</strong>${express ? `<a href="event.html?id=${buyId}&tier=${express[0].tier}&qty=${express[0].qty}">Edit<span class="sr-only"> on the show page</span></a>` : `<a href="cart.html" data-local data-cart-back>Edit<span class="sr-only"> your cart</span></a>`}</div>` : ""}
         ${paying ? review(lines, free) : ""}
         ${paying ? payForm(free) : ""}
       </div>
@@ -109,7 +109,7 @@ HT.page((main) => {
         <button type="button" class="btn btn-primary btn-lg btn-block" id="go-pay" data-go-pay>${free ? "Continue to reserve" : "Continue to payment"}</button>
         ${free ? "" : `<p class="sum-note">Refunds if a show is cancelled or moved. <a href="help.html#refunds">How refunds work</a></p>`}` : `
         <h2 id="sum-h">${free ? (count === 1 ? "Your spot" : "Your spots") : "Order summary"}</h2>
-        ${express ? "" : `<ul class="co-lines">${lines.map((i) => { const e = EV[i.eventId]; return `<li><span><b>${esc(e.title)}</b><small>${day(e.date)} · ${e.price === 0 ? "Free" : HT.tierShort(e, i.tier)} × ${i.qty}</small></span><strong>${e.price === 0 ? "Free" : money(HT.allIn(e, i.tier) * i.qty)}</strong></li>`; }).join("")}</ul>`}
+        ${`<ul class="co-lines">${lines.map((i) => { const e = EV[i.eventId]; return `<li><span><b>${esc(e.title)}</b><small>${day(e.date)} · ${e.price === 0 ? "Free" : HT.tierShort(e, i.tier)} × ${i.qty}</small></span><strong>${e.price === 0 ? "Free" : money(HT.allIn(e, i.tier) * i.qty)}</strong></li>`; }).join("")}</ul>`}
         <div class="co-sum">${summaryRows(t)}</div>
         <button class="btn btn-primary btn-lg btn-block" id="pay" type="submit" form="co">${free ? `Reserve ${count} spot${count === 1 ? "" : "s"}` : `Place order · ${money(t.total)}`}</button>
         <p class="co-note">By ${free ? "reserving" : "buying"} you agree to the <a href="help.html#terms" target="_blank" rel="noopener">venue's entry rules<span class="sr-only"> (opens in a new tab)</span></a>.${free ? "" : " Refunds only if a show is cancelled or moved. This is a demo: no payment is taken."}</p>`}
@@ -178,7 +178,7 @@ HT.page((main) => {
       <div class="cc-row">
         ${field("exp", "Expiry", `inputmode="numeric" autocomplete="cc-exp" placeholder="MM / YY" maxlength="7"`)}
         ${field("cvc", "CVC", `inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4"`)}
-        ${field("zip", "ZIP code", `inputmode="numeric" autocomplete="postal-code" placeholder="77002" maxlength="10" spellcheck="false"`)}
+        ${field("zip", "ZIP code", `inputmode="numeric" autocomplete="postal-code" placeholder="5 digits" maxlength="10" spellcheck="false"`)}
       </div>
     </fieldset>`;
   }
@@ -270,8 +270,8 @@ HT.page((main) => {
     if (tn) {
       let cardOwn = !!(cn && cn.value && cn.value !== tn.value);
       if (cn) cn.addEventListener("input", () => { cardOwn = true; });
-      tn.addEventListener("input", () => { if (cn && !cardOwn) cn.value = tn.value; if (tn.getAttribute("aria-invalid") && tn.value.trim().length >= 2) { tn.removeAttribute("aria-invalid"); main.querySelector("#e-co-name").textContent = ""; } });
-      tn.addEventListener("blur", () => { const bad = tn.value.trim().length < 2; main.querySelector("#e-co-name").textContent = bad ? "Enter the name on your photo ID" : ""; if (bad) tn.setAttribute("aria-invalid", "true"); else tn.removeAttribute("aria-invalid"); });
+      tn.addEventListener("input", () => { tn.dataset.touched = "1"; if (cn && !cardOwn) cn.value = tn.value; if (tn.getAttribute("aria-invalid") && tn.value.trim().length >= 2) { tn.removeAttribute("aria-invalid"); main.querySelector("#e-co-name").textContent = ""; } });
+      tn.addEventListener("blur", () => { if (!tn.dataset.touched) return; const bad = tn.value.trim().length < 2; main.querySelector("#e-co-name").textContent = bad ? "Enter the name on your photo ID" : ""; if (bad) tn.setAttribute("aria-invalid", "true"); else tn.removeAttribute("aria-invalid"); });
     }
     f.addEventListener("submit", (e) => {
       e.preventDefault();
@@ -449,12 +449,13 @@ HT.page((main) => {
     const setDock = (on) => document.documentElement.style.setProperty("--dock", on && dock && getComputedStyle(dock).display !== "none" ? `${dock.offsetHeight}px` : "0px");
     if (!dock || !btn || !("IntersectionObserver" in window)) { setDock(false); return; }
     if (watchDock.io) watchDock.io.disconnect();
-    { const r = btn.getBoundingClientRect(), seen = r.bottom > 0 && r.top < innerHeight; dock.classList.toggle("is-hidden", seen); setDock(!seen); }
-    watchDock.io = new IntersectionObserver(([en]) => { dock.classList.toggle("is-hidden", en.isIntersecting); setDock(!en.isIntersecting); });
+    const tb = document.querySelector(".tabbar"), cover = tb && getComputedStyle(tb).display !== "none" ? tb.offsetHeight : 0;
+    { const r = btn.getBoundingClientRect(), seen = r.top >= 0 && r.bottom <= innerHeight - cover; dock.classList.toggle("is-hidden", seen); setDock(!seen); }
+    watchDock.io = new IntersectionObserver(([en]) => { const seen = en.intersectionRatio > 0.98; dock.classList.toggle("is-hidden", seen); setDock(!seen); }, { rootMargin: `0px 0px -${cover}px 0px`, threshold: [0, 0.5, 0.99, 1] });
     watchDock.io.observe(btn);
   };
   const drawAll = draw;
-  draw = () => { drawAll(); watchDock(); };
+  draw = () => { drawAll(); const has = !!main.querySelector(".cart-layout"); document.body.classList.toggle("is-checkout", has); document.body.classList.toggle("is-paying", has && step === "pay"); watchDock(); };
   draw();
   if (express) { const h = main.querySelector("h1"); h.tabIndex = -1; h.focus({ preventScroll: true }); }
   else if (step === "pay") { const h = main.querySelector("h1"); h.tabIndex = -1; h.focus({ preventScroll: true }); }
