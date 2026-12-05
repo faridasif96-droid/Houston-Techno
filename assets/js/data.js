@@ -86,7 +86,7 @@
       related: ["dnb", "house", "minimal"],
     },
     {
-      id: "minimal", name: "Minimal", thumb: "assets/img/g-minimal-astro-thumb.jpg", hero: "assets/img/g-minimal-astro-hero.jpg", mobile: img("m-minimal"), pill: img("pill-ambient"),
+      id: "minimal", name: "Minimal", thumb: img("e-minimal-hero"), hero: "assets/img/g-minimal-astro-hero.jpg", mobile: img("m-minimal"), pill: img("pill-ambient"),
       blurb: "Less is more. Stripped-back grooves, hypnotic repetition and micro-detail that rewards close listening on a dark floor at 3 a.m.",
       related: ["house", "melodic", "trance"],
     },
@@ -220,7 +220,8 @@
     ...artists.map((a) => ({ id: a.id, artist: a.id, title: a.name, subtitle: a.ev.title, genre: a.genre, date: a.ev.date, start: a.ev.start, end: a.ev.end, venue: a.ev.venue, price: a.ev.price, img: a.img, blurb: a.bio, about: a.about })),
     ...extraEvents.map((e) => {
       const g = genres.find((x) => x.id === e.genre);
-      return { ...e, artist: null, subtitle: `${g.name} night`, blurb: `${e.title} at ${venues[e.venue].name}. ${g.blurb.split(". ")[0]}.`, about: g.blurb };
+      // F10: every paid price ends the same way (.99, so .49 all-in) as the headline shows
+      return { ...e, price: e.price > 0 && Number.isInteger(e.price) ? +(e.price - 0.01).toFixed(2) : e.price, artist: null, subtitle: `${g.name} night`, blurb: `${e.title} at ${venues[e.venue].name}. ${g.blurb.split(". ")[0]}.`, about: g.blurb };
     }),
   ];
 

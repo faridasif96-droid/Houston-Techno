@@ -67,9 +67,9 @@ HT.page((main) => {
       </section>
 
       <section class="section" aria-labelledby="soon-title">
-        <div class="section-head"><div><h2 class="section-title" id="soon-title">Coming up</h2><p class="section-sub">Beyond the next four nights: the rest of each season, grouped by month.</p></div><a class="link-arrow" href="events.html#upcoming">View all events ${I.arrowR}</a></div>
+        <div class="section-head"><div><h2 class="section-title" id="soon-title">Coming up</h2><p class="section-sub">Beyond the next four nights: the rest of each season, grouped by month. Prices include fees.</p></div><a class="link-arrow" href="events.html#upcoming">View all events ${I.arrowR}</a></div>
         <div class="ag-tabs-wrap"><div class="ag-tabs" role="tablist" aria-label="Season">
-          ${months.map((m, i) => `<button type="button" role="tab" id="ag-tab-${m.key}" aria-controls="ag-panel" data-m="${m.key}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}"><span>${m.name} <small>${m.range}</small></span><span class="sr-only">, </span><b>${m.list.length}</b><span class="sr-only"> shows</span></button>`).join("")}
+          ${months.map((m, i) => `<button type="button" role="tab" id="ag-tab-${m.key}" aria-controls="ag-panel" data-m="${m.key}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" aria-label="${m.range}, ${m.name}, ${m.list.length} show${m.list.length === 1 ? "" : "s"}"><span>${m.range} <small>${m.name}</small></span><b>${m.list.length}</b></button>`).join("")}
         </div></div>
         <div class="ag" id="ag-panel" role="tabpanel" tabindex="-1"></div>
       </section>

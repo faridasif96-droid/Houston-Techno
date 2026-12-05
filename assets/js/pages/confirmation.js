@@ -1,4 +1,4 @@
-/* Confirmation: a short stamp right after checkout (tap or any key skips it), then what to do next,
+/* Confirmation: a short stamp right after checkout (tap, Skip or Esc ends it), then what to do next,
    then a ticket for every show in the order. Opened without an order, it goes to your Tickets. */
 HT.page((main) => {
   const { esc, fmt, venueName, money, I } = HT;
@@ -26,13 +26,12 @@ HT.page((main) => {
   const DROP = 1.55, END = 2.9; // seconds: build, breakdown, the drop, then the card
 
   main.innerHTML = `<div class="confirm-stage">
-    ${isNew ? `<button type="button" class="intro" aria-label="Skip" style="--drop:${DROP}s${glowOf ? `;--ig:${colOf(glowOf, 0.2)};--if:${colOf(glowOf)}` : ""}">
+    ${isNew ? `<p class="sr-only" role="status" id="cf-live"></p><div class="intro" aria-hidden="true" style="--drop:${DROP}s${glowOf ? `;--ig:${colOf(glowOf, 0.2)};--if:${colOf(glowOf)}` : ""}">
       <span class="ticket-ico">${I.ticket}</span>
       <span class="intro-h">${words.map((w, i) => `<span class="${i === 1 || i === 3 ? "hl" : ""}" style="--d:${(0.2 + i * 0.07).toFixed(2)}s">${w}</span>`).join(" ")}</span>
       <span class="intro-who">${voices.map((v) => `<span style="--c:${colOf(v)}">${esc(v.name)} <em>${v.bpm} BPM</em></span>`).join("")}</span>
       <canvas class="intro-wave" aria-hidden="true"></canvas>
-      <span class="intro-skip">Tap or press any key to skip</span>
-    </button>` : ""}
+    </div><button type="button" class="btn btn-ghost btn-sm intro-skip">Skip</button>` : ""}
     <div class="confirm-card">
       <div class="check">${I.check}</div>
       <h1 tabindex="-1">${title}</h1>
@@ -40,15 +39,15 @@ HT.page((main) => {
       <h2 class="sr-only">Your ${free ? "spot" : "ticket"}${tickets === 1 ? "" : "s"}</h2>
       <div class="cf-tickets">${shows.map((it) => HT.ticketStub(order, it, { h: "h3" })).join("")}</div>
       <div class="cf-actions">
-        <a class="btn btn-primary btn-lg btn-block" href="orders.html${shows.length === 1 ? `#t-${first.id}` : ""}">${free ? `See your ${tickets === 1 ? "spot" : "spots"}` : "Go to your tickets"}</a>
+        <button type="button" class="btn btn-primary btn-lg btn-block" id="cal">${I.calendar} Add to calendar</button>
         <div class="cf-sub">
-          <button type="button" class="btn btn-ghost" id="cal">${I.calendar} Add to calendar</button>
+          <button type="button" class="btn btn-ghost" id="cf-img">${I.ticket} Save as image</button>
           <a class="btn btn-ghost" href="${HT.mapsUrl(first)}" target="_blank" rel="noopener">${I.pin} Directions${shows.length > 1 ? " to the first show" : ""}</a>
         </div>
-        <a class="link-btn cf-back" href="events.html">${I.chevL} Back to events</a>
+        <div class="cf-links"><a class="link-btn" href="orders.html${shows.length === 1 ? `#t-${first.id}` : ""}">${free ? `See your ${tickets === 1 ? "spot" : "spots"} in Tickets` : "Go to your tickets"}</a><a class="link-btn cf-back" href="events.html">${I.chevL} Back to events</a></div>
       </div>
       ${leftover.length ? `<div class="cf-left" id="cf-left" role="status"><p>Your cart still has ${leftover.map((x) => `${x.qty} ${HT.tierShort(x.e, x.tier)}`).join(" + ")} for ${shows.length === 1 ? "this show" : "these shows"}.</p><div class="nf-actions"><button type="button" class="btn btn-ghost btn-sm" id="cf-clear">Remove from cart</button><a class="btn btn-ghost btn-sm" href="cart.html">Keep and view cart</a></div></div>` : ""}
-      <p class="cf-note">Your ${free ? (tickets === 1 ? "spot is" : "spots are") : (tickets === 1 ? "ticket is" : "tickets are")} saved on this device under Tickets (<a href="help.html#lost-phone">move ${tickets === 1 ? "it" : "them"} to your phone</a>). Show the barcode at the door.${free && (isNew || afterRelease) && shows.length === 1 ? ` <button type="button" class="link-btn" id="cf-release">Changed your mind? Release</button>` : ""}</p>
+      <p class="cf-note">Your ${free ? (tickets === 1 ? "spot is" : "spots are") : (tickets === 1 ? "ticket is" : "tickets are")} saved in this browser under Tickets. Bought on a computer? Send the saved image to your phone, or <a href="help.html#lost-phone">move ${tickets === 1 ? "the ticket" : "them"} over</a>. Show the barcode at the door.${free && (isNew || afterRelease) && shows.length === 1 ? ` <button type="button" class="link-btn" id="cf-release">Changed your mind? Release</button>` : ""}</p>
     </div>
   </div>`;
 
@@ -56,7 +55,27 @@ HT.page((main) => {
     HT.calendarFile(shows.map((s) => s.e), `houston-techno-${order.id}.ics`);
     HT.toast(shows.length === 1 ? "Calendar file saved, with a reminder the day before" : `${shows.length} shows saved to a calendar file`);
   });
-  const stage = main.querySelector(".confirm-stage"), intro = main.querySelector(".intro");
+  // the ticket as a PNG: the same name, date, venue, barcode and order number as the card, for a phone's photos
+  main.querySelector("#cf-img").addEventListener("click", () => {
+    const W = 720, rows = main.querySelectorAll(".cf-tickets .ticket"), H = 420 * rows.length + 40;
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d"), css = getComputedStyle(document.body);
+    const col = (v, f) => css.getPropertyValue(v).trim() || f, font = css.getPropertyValue("--font-body").trim() || "sans-serif";
+    g.fillStyle = col("--bg", "#111"); g.fillRect(0, 0, W, H);
+    rows.forEach((t, n) => {
+      const y = 20 + n * 420, txt = (sel) => (t.querySelector(sel)?.textContent || "").trim();
+      g.fillStyle = col("--surface", "#1b1b1b"); g.fillRect(20, y, W - 40, 400);
+      g.fillStyle = col("--coral", "#ff6b4a"); g.font = `700 20px ${font}`; g.fillText(txt(".k").toUpperCase(), 50, y + 50);
+      g.fillStyle = col("--text", "#fff"); g.font = `700 36px ${font}`; g.fillText(txt(".nm"), 50, y + 100, W - 100);
+      g.font = `400 22px ${font}`; g.fillStyle = col("--muted", "#aaa");
+      [...t.querySelectorAll(".grid > div")].forEach((d, i) => { const x = 50 + (i % 2) * 320, yy = y + 150 + Math.floor(i / 2) * 60; g.fillText(d.querySelector(".label").textContent, x, yy); g.fillStyle = col("--text", "#fff"); g.fillText(d.querySelector("strong").textContent, x, yy + 28, 300); g.fillStyle = col("--muted", "#aaa"); });
+      const bars = [...t.querySelectorAll(".barcode i")], bx = 50, bw = W - 100, step = bw / bars.length;
+      g.fillStyle = col("--text", "#fff");
+      bars.forEach((b, i) => { const w = parseFloat(b.style.getPropertyValue("--w")) * 2, h = parseFloat(b.style.getPropertyValue("--h")) / 100 * 80; g.fillRect(bx + i * step, y + 340 - h, w, h); });
+      g.fillStyle = col("--muted", "#aaa"); g.font = `400 18px ${font}`; g.fillText(`${free ? "Reservation" : "Order"} ${order.id} · Houston Techno`, 50, y + 375);
+    });
+    cv.toBlob((b) => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `houston-techno-${order.id}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); HT.toast("Image saved. Open it on your phone and keep it in your photos"); });
+  });
+  const stage = main.querySelector(".confirm-stage"), intro = main.querySelector(".intro"), skipBtn = main.querySelector(".intro-skip");
   // once the card is up, focus its heading so it's announced
   const reveal = () => { stage.classList.add("revealed"); if (isNew && !matchMedia("(prefers-reduced-motion: reduce)").matches) main.querySelectorAll(".cf-tickets .ticket").forEach((t, i) => setTimeout(() => t.classList.add("tear-snap"), 520 + i * 160)); setTimeout(() => main.querySelector(".confirm-card h1").focus({ preventScroll: true }), 50); };
   main.addEventListener("click", (ce) => { if (!ce.target.closest("#cf-clear")) return;
@@ -87,12 +106,14 @@ HT.page((main) => {
     return wv && wv.stop;
   };
   let stopWaves = null;
-  const skip = () => { if (!intro || intro.classList.contains("done")) return; intro.classList.add("done"); setTimeout(() => stopWaves && stopWaves(), 260); setTimeout(() => { intro.remove(); reveal(); }, 200); document.removeEventListener("keydown", skip); };
+  const onKey = (ke) => { if (ke.key === "Escape") skip(); };
+  const skip = () => { if (!intro || intro.classList.contains("done")) return; intro.classList.add("done"); skipBtn?.remove(); setTimeout(() => stopWaves && stopWaves(), 260); setTimeout(() => { intro.remove(); reveal(); }, 200); document.removeEventListener("keydown", onKey); };
+  if (intro) main.querySelector("#cf-live").textContent = `${title}. ${free ? "Reservation" : "Order"} ${order.id}.`;
   if (intro && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    intro.addEventListener("click", skip);
-    document.addEventListener("keydown", skip);
+    intro.addEventListener("click", skip); skipBtn.addEventListener("click", skip);
+    document.addEventListener("keydown", onKey);
     stopWaves = waves(intro.querySelector(".intro-wave"));
     setTimeout(() => intro.isConnected && !intro.classList.contains("done") && intro.classList.add("drop"), DROP * 1000);
     setTimeout(skip, END * 1000);
-  } else { intro?.remove(); reveal(); }
+  } else { intro?.remove(); skipBtn?.remove(); reveal(); }
 });

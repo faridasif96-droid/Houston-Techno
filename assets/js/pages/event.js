@@ -48,7 +48,7 @@ HT.page((main) => {
         <a class="badge badge-solid" href="genre.html?g=${g.id}">${a ? (a.tag === g.name ? g.name : `${esc(a.tag)} · ${g.name}`) : `${g.name} night`}<span class="sr-only">, more shows like this</span></a>
         <div class="ev-head"><h1${e.title.length > 14 ? ' class="is-long"' : ""}>${esc(e.title)}</h1></div>
         <p class="ev-sub">${a && e.subtitle ? `${esc(e.subtitle)} · ` : ""}${when} · ${HT.time(e.start)}–${HT.time(e.end)}</p>
-        <p class="ev-where"><a href="venue.html?v=${e.venue}">${esc(venueName(e.venue))}</a>${HT.D.venues[e.venue] ? `, ${esc(HT.D.venues[e.venue].area)}` : ""}${a ? "" : ` · <span class="ev-tba">Lineup not announced yet</span>`}</p>
+        <p class="ev-where"><a href="venue.html?v=${e.venue}">${esc(venueName(e.venue))}</a>${HT.D.venues[e.venue] ? `, ${esc(HT.D.venues[e.venue].area)}` : ""}${a ? "" : ` · <span class="ev-tba">Lineup to be announced</span>`}</p>
         <div class="info-card">
           ${held ? `<a class="ev-going" href="orders.html#t-${e.id}"><span>You're going · ${held} ${free ? "spot" : "ticket"}${held === 1 ? "" : "s"}</span><span class="link-arrow">${free ? `See your spot${held === 1 ? "" : "s"}` : `Your ticket${held === 1 ? "" : "s"}`} ${I.arrowR}</span></a>` : ""}
           ${past ? `<div class="row"><p class="muted">This show has ended.</p></div>` : free && held >= 10 ? `<p class="ev-facts">10 spots is the most per show.</p><button type="button" class="btn btn-ghost btn-sm" id="release">Can't make it? Release your spots</button>` : free ? `
@@ -78,7 +78,7 @@ HT.page((main) => {
     </div>
     <div class="ev-after">
       <div class="ev-flyer">
-        ${a ? `<div class="evf-quote"><h2 class="label">About ${esc(a.name)}${a.tag ? ` · ${esc(a.tag)}` : ""}</h2><p>${esc(a.bio)}</p></div>` : ""}
+        ${a ? `<div class="evf-quote"><h2 class="label">About ${esc(a.name)}${a.tag ? ` · ${esc(a.tag)}` : ""}</h2><p>${esc(a.bio)}</p></div>` : `<div class="evf-quote evf-tba"><h2 class="label">Lineup</h2><p>To be announced by the venue. What's set: a ${esc(g.name)} night at ${esc(venueName(e.venue))}${HT.D.venues[e.venue] ? ` in ${esc(HT.D.venues[e.venue].area)}` : ""}, ${HT.time(e.start)} to ${HT.time(e.end)}.</p></div>`}
         <div class="evf-about"><h2 class="label">About the show</h2><p>${esc(e.about)}</p>${aboutFacts()}${whyNow()}</div>
       </div>
       ${venueBlock()}
@@ -109,7 +109,7 @@ HT.page((main) => {
         <span class="evn-seg evn-show" style="left:${pc(r.start)}"></span>
         <span class="evn-now" hidden><i></i></span>
       </div>
-      <p class="evn-ends"><span><b>${hm(r.start)}</b> ${a ? esc(a.name) : "Show"}</span><span><b>${hm(r.end)}</b> Close</span></p>
+      <p class="evn-ends"><span><b>${hm(r.start)}</b> ${a ? esc(a.name) : `${esc(g.name)} night`}</span><span><b>${hm(r.end)}</b> Close</span></p>
     </section>`;
   }
   // the show at a glance: only what the listing already knows
@@ -240,7 +240,9 @@ HT.page((main) => {
     const jump = main.querySelector("[data-jump]");
     if (jump) jump.firstChild.textContent = atLimit() ? (HT.cart.held(e.id) ? "View cart" : "Your tickets") : free ? (held ? "Add spots" : "Reserve") : "Get tickets";
     if (!atLimit()) {
-      if (room() < 5) box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status">${inCart ? `${inCart} already in your cart · ` : ""}${room()} more allowed (limit 10 per show)${inCart ? `. <a href="cart.html">View cart</a>` : ""}</p>`);
+      const mine = HT.cart.items().filter((i) => i.eventId === e.id);
+      if (mine.length) box.insertAdjacentHTML("beforeend", `<p class="ev-limit ev-incart" role="status">${I.check}<span>In your cart: ${mine.map((i) => `${i.qty} × ${HT.tierShort(e, i.tier)}`).join(" + ")}${room() < 5 ? ` · ${room()} more allowed (limit 10 per show)` : ""}</span><span class="ev-incart-a"><a href="cart.html">View cart</a><a href="cart.html?step=pay">Check out</a></span></p>`);
+      else if (room() < 5) box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status">${room()} more allowed (limit 10 per show)</p>`);
       return;
     }
     box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status" tabindex="-1">${inCart ? `You have ${[held && `${held} ticket${held === 1 ? "" : "s"}`, `${inCart} in your cart`].filter(Boolean).join(" and ")}. ` : ""}10 is the most per show.${inCart ? ` <a href="cart.html">View cart</a>` : ""}</p>`);
@@ -262,7 +264,10 @@ HT.page((main) => {
     if (free) { main.querySelector("#reserve").textContent = `Reserve ${qty}${held ? " more" : ""} spot${qty === 1 ? "" : "s"}`; return; }
     const fee = HT.lineFee(e, qty);
     total.textContent = money(tierPrice(e, tier) * qty + fee);
-    main.querySelector("#total-fee").innerHTML = `Includes ${money(fee)} booking fee · <a href="help.html#fees">What's this?</a>`;
+    const tf = main.querySelector("#total-fee");
+    if (!tf.firstChild) { tf.innerHTML = `<span></span> · <button type="button" class="link-btn" aria-expanded="false" aria-controls="ev-fee-why">What's this?</button><span class="ev-fee-why" id="ev-fee-why" hidden>Every paid ticket carries a ${money(HT.FEE)} booking fee. Every price on the site already includes it, so this total is what you pay.</span>`;
+      tf.querySelector("button").addEventListener("click", (be) => { const w = tf.querySelector("#ev-fee-why"), on = w.hidden; w.hidden = !on; be.currentTarget.setAttribute("aria-expanded", on); }); }
+    tf.firstChild.textContent = `Includes ${money(fee)} booking fee`;
   };
   main.addEventListener("click", (ev) => {
     if (ev.target.closest("[data-q], [data-tier]")) touched = true;

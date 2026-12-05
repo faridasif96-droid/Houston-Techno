@@ -70,7 +70,7 @@ HT.page((main) => {
     </section>
 
     <section class="section" id="upcoming" aria-labelledby="upcoming-title">
-      <div class="section-head"><h2 class="section-title" id="upcoming-title">Upcoming events</h2><span class="results-meta" aria-live="polite"></span></div>
+      <div class="section-head"><div><h2 class="section-title" id="upcoming-title">Upcoming events</h2><p class="section-sub">Prices include fees.</p></div><span class="results-meta" aria-live="polite"></span></div>
       <div class="ev-filters" data-open="false">
         <div class="ev-filter-top">
         <button class="chip ev-filter-toggle" type="button" aria-expanded="false" aria-controls="ev-more-filters">Filters<span class="ev-filter-n" hidden></span></button>

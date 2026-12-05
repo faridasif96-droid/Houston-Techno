@@ -97,10 +97,11 @@ HT.page((main) => {
             ${editable ? `<button type="button" class="trash" data-rm aria-label="Remove ${e.price === 0 ? "spots" : HT.tierShort(e, i.tier)}, ${esc(e.title)}">${I.trash}</button>` : ""}
           </div>`;
         }).join("")}</div>`}
-        ${paying ? review(lines, free) : ""}
+        ${paying && !express ? `<p class="co-top"><span>${lines.map((i) => { const e = EV[i.eventId]; return `${esc(e.title)} · ${e.price === 0 ? "Free" : HT.tierShort(e, i.tier)} × ${i.qty}`; }).join(", ")}</span><strong>${free ? "Free" : money(t.total)}</strong><a href="cart.html" data-local data-cart-back>Edit<span class="sr-only"> your cart</span></a></p>` : ""}
         ${paying ? payForm(free) : ""}
+        ${paying ? review(lines, free) : ""}
       </div>
-      <div class="cart-dock"><div><strong>${free ? "Free" : money(t.total)}</strong><span>${mixLabel(lines, count, unit)}</span></div>${paying ? `<button type="button" class="btn btn-primary" data-dock-pay data-final="${free ? "Reserve" : "Place order"}">Enter details</button>` : `<button type="button" class="btn btn-primary" data-go-pay>${free ? "Continue to reserve" : "Continue to payment"}</button>`}</div>
+      <div class="cart-dock"><div><strong>${free ? "Free" : money(t.total)}</strong><span>${mixLabel(lines, count, unit)}</span></div>${paying ? `<button type="button" class="btn btn-primary" data-dock-pay>${free ? "Review & reserve" : "Review & pay"}</button>` : `<button type="button" class="btn btn-primary" data-go-pay>${free ? "Continue to reserve" : "Continue to payment"}</button>`}</div>
       <section class="summary" id="summary" aria-labelledby="sum-h">
         ${!paying ? `
         <h2 id="sum-h">Order summary</h2>
@@ -140,8 +141,7 @@ HT.page((main) => {
       <fieldset class="co-tix">
         <legend class="co-h" id="co-tix-h">Your ${unit}s</legend>
         <div class="co-where"><span class="co-where-i" aria-hidden="true">${I.ticket}</span><div>
-          <p>Saved to <a href="orders.html">Tickets</a> in this browser. Show the barcode at the door.</p>
-          <details class="co-keep"><summary>Keep them safe</summary><p>Before the night, add the show to your calendar and screenshot the ${unit}. To move them to your phone, choose Download my data in Account › Settings here, then Restore from a file on the phone.</p></details>
+          <p>Your ${unit}s appear right after you ${free ? "reserve" : "pay"}, with ways to get them onto your phone. Show the barcode at the door.</p>
         </div></div>
         <div class="field co-name"><label for="co-name">Name on the ${unit}s</label><input class="input" id="co-name" autocomplete="name" autocapitalize="words" spellcheck="false" value="${esc(nm)}" aria-describedby="co-name-h e-co-name"><p class="co-hint" id="co-name-h">${nm ? "Filled in from your profile; change it if needed. " : ""}Bring photo ID that matches.</p><p class="field-err" id="e-co-name"></p></div>
       </fieldset>
@@ -250,18 +250,20 @@ HT.page((main) => {
   }
   function bindPay() {
     const f = main.querySelector("#co");
-    // the phone bar: first it brings the form into view; only once the form has been on screen does it place the order
+    // the phone bar: it only brings the summary (total, terms, Place order) into view; ordering is always that button
     const dock = main.querySelector("[data-dock-pay]");
-    if (dock) {
-      let armedAt = 0;
-      const arm = () => { if (armedAt) return; armedAt = Date.now(); dock.textContent = dock.dataset.final; };
-      const seen = main.querySelector(".co-card") || main.querySelector(".co-tix");
-      if (seen && window.IntersectionObserver) new IntersectionObserver(([en], o) => { if (en.isIntersecting) { arm(); o.disconnect(); } }, { threshold: 0.4 }).observe(seen);
-      dock.addEventListener("click", () => {
-        if (!armedAt) { const n = main.querySelector("#co-name"); n.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); n.focus({ preventScroll: true }); arm(); return; }
-        if (Date.now() - armedAt < 700) return; // a double-tap never turns into an order
-        f.requestSubmit();
-      });
+    if (dock) dock.addEventListener("click", () => {
+      const pay = main.querySelector("#pay"), r = pay.getBoundingClientRect();
+      window.scrollTo({ top: window.scrollY + r.top - (innerHeight - r.height) / 2, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      pay.focus({ preventScroll: true });
+    });
+    // F14: the ticket name is checked when you leave it, and fills the card name until you change that yourself
+    const tn = main.querySelector("#co-name"), cn = main.querySelector("#cc-name");
+    if (tn) {
+      let cardOwn = !!(cn && cn.value && cn.value !== tn.value);
+      if (cn) cn.addEventListener("input", () => { cardOwn = true; });
+      tn.addEventListener("input", () => { if (cn && !cardOwn) cn.value = tn.value; if (tn.getAttribute("aria-invalid") && tn.value.trim().length >= 2) { tn.removeAttribute("aria-invalid"); main.querySelector("#e-co-name").textContent = ""; } });
+      tn.addEventListener("blur", () => { const bad = tn.value.trim().length < 2; main.querySelector("#e-co-name").textContent = bad ? "Enter the name on your photo ID" : ""; if (bad) tn.setAttribute("aria-invalid", "true"); else tn.removeAttribute("aria-invalid"); });
     }
     f.addEventListener("submit", (e) => {
       e.preventDefault();

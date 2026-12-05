@@ -3202,3 +3202,48 @@ body[data-page="cart"]:has(.co-main) .ft-news-slot { display: none; }
 @media (max-width: 820px) { body:not([data-page="home"]):not([data-page="events"]) .tonight-bar { display: none; } }
 /* the Tonight strip sits on a solid base, so a bright artist backdrop behind it can never wash out its text */
 .tonight-bar { background: linear-gradient(90deg, var(--coral-tint-2), var(--coral-tint-1) 60%, transparent), var(--bg); }
+/* Pay on phones and tablets: what you're buying, in one line with Edit, before the form (the summary sits beside it on wide screens) */
+.co-top { display: none; }
+@media (max-width: 1120px) {
+  .co-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--s-3); margin-top: var(--s-4); padding: var(--s-3) var(--s-4); border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+  .co-top span { flex: 1 1 60%; min-width: 0; color: var(--text-soft); font-size: var(--fs-sm); }
+  .co-top strong { font-variant-numeric: tabular-nums; }
+  .co-top a { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; display: inline-flex; align-items: center; }
+}
+/* the card brand is a quiet label, not an alert colour */
+.cc-brand { color: var(--text); background: var(--surface-2); border: 1px solid var(--line-strong); }
+
+/* confirmation: a real Skip button over the intro, and the secondary links in one row */
+.confirm-stage > .intro-skip { position: fixed; left: 50%; right: auto; bottom: 24px; transform: translateX(-50%); z-index: calc(var(--z-nav) + 1); color: var(--text-soft); }
+@media (max-width: 820px) { .confirm-stage > .intro-skip { bottom: calc(84px + env(safe-area-inset-bottom)); } }
+.cf-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; }
+.cf-links .link-btn { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
+
+/* ticket stubs: only the chosen stub says how many it admits; names in full text colour; narrow columns stack them */
+.tstub[aria-pressed="false"] .ts-admit { visibility: hidden; }
+.tstub strong { color: var(--text); }
+@container (max-width: 560px) { .detail .tiers { grid-template-columns: minmax(0, 1fr); } }
+/* the event's ticket box after adding: what's in the cart, with the two ways on */
+.ev-incart { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: var(--s-3); padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); color: var(--text); }
+.ev-incart svg { width: 16px; height: 16px; color: var(--coral); flex: none; }
+.ev-incart > span:first-of-type { flex: 1 1 auto; min-width: 0; }
+.ev-incart-a { display: inline-flex; gap: 16px; font-weight: 700; }
+.ev-incart-a a { min-height: 32px; display: inline-flex; align-items: center; }
+.ev-fee-why { display: block; margin-top: 6px; color: var(--text-soft); max-width: 46ch; }
+.total-fee .link-btn { font-size: inherit; }
+
+/* empty states with actions: one column, text then buttons, so nothing floats at in-between widths */
+.cart-empty:has(.cart-empty-actions) { flex-direction: column; align-items: flex-start; }
+.cart-empty:has(.cart-empty-actions) .cart-empty-actions { justify-content: flex-start; }
+
+/* buying pages keep the header quiet at every width: no Tonight bar on an event, the cart or the confirmation */
+body[data-page="event"] .tonight-bar, body[data-page="cart"] .tonight-bar, body[data-page="confirmation"] .tonight-bar { display: none; }
+
+/* the Events hero is a compact banner, so the list starts higher */
+@media (min-width: 821px) {
+  .ev-hero { min-height: 240px; }
+  .ev-hero .hero-copy { padding: 28px 36px; gap: 12px; }
+  .ev-hero .ev-hero-h { font-size: var(--fs-d3); }
+}
+.ev-incart svg path { stroke: currentColor; }
+.cf-actions .btn svg { width: 18px; height: 18px; flex: none; }
