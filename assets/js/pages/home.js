@@ -94,7 +94,7 @@ HT.page((main) => {
     stageBody.innerHTML = `
       <span class="unf-meta">${fmt(f.date, { weekday: "short", month: "short", day: "numeric" })} · ${HT.time(f.start)} · ${esc(venueName(f.venue))}</span>
       <h3><a href="event.html?id=${f.id}">${esc(f.title)}</a></h3>
-      <span class="unf-sub">${esc(tagOf(f))}${f.subtitle && f.artist ? " · " + esc(f.subtitle) : ""}</span>
+      <span class="unf-sub">${esc(tagOf(f))}${f.subtitle && f.artist ? " · “" + esc(f.subtitle) + "”" : ""}</span>
       <div class="unf-count" aria-hidden="true"><span>Starts in</span>
         <b data-u="d">00</b><i>d</i><b data-u="h">00</b><i>h</i><b data-u="m">00</b><i>m</i></div>
       <div class="unf-actions">${HT.orders.heldFor(f.id) ? `<a class="btn btn-ghost btn-sm" href="orders.html#t-${f.id}">You're going · your ${f.price === 0 ? "spots" : "tickets"}</a>` : `<a class="btn btn-primary btn-sm" href="event.html?id=${f.id}">${f.price === 0 ? "Reserve free" : "Get tickets · " + money(HT.allIn(f))}</a>`}${HT.heartBtn(f.id, f.title)}</div>`;

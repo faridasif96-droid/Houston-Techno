@@ -79,7 +79,7 @@ HT.page((main) => {
         ${express ? (() => { const hd = HT.orders.heldFor(buyId), inC = HT.cart.held(buyId), c = HT.cart.items(), onlyThis = c.length && c.every((i) => i.eventId === buyId);
           const lim = capNote && !hd && !inC ? "10 is the most per show, so this is set to 10." : express[0].qty === room && room === 10 ? "10 is the most per show." : room < 4 ? `${room} more ${room === 1 ? "fits" : "fit"} for this show (10 per show${hd ? `, you hold ${hd}` : ""}${inC ? `, ${inC} in your cart` : ""}).` : "";
           const sp = c.filter((i) => EV[i.eventId].price === 0).reduce((t, i) => t + i.qty, 0), tk = HT.cart.count() - sp;
-          const stay = !c.length ? "" : inC && onlyThis && lim.includes("in your cart") ? `Those stay in <a href="cart.html">your cart</a>.` : `The ${[tk && `${tk} ticket${tk === 1 ? "" : "s"}`, sp && `${sp} spot${sp === 1 ? "" : "s"}`].filter(Boolean).join(" + ")} in <a href="cart.html">your cart</a> stay there.`;
+          const stay = !c.length ? "" : inC && onlyThis && lim.includes("in your cart") ? `Those stay in <a href="cart.html">your cart</a>.` : inC ? `<a href="cart.html">Your cart</a> already has ${inC} for this show${onlyThis ? "" : ", plus other tickets"}; ${inC === 1 ? "it stays" : "they stay"} there unless you remove ${inC === 1 ? "it" : "them"}, so this buys ${express[0].qty} more.` : `The ${[tk && `${tk} ticket${tk === 1 ? "" : "s"}`, sp && `${sp} spot${sp === 1 ? "" : "s"}`].filter(Boolean).join(" + ")} in <a href="cart.html">your cart</a> stay there.`;
           return lim || stay ? `<p class="cart-aside">${[lim, stay].filter(Boolean).join(" ")}</p>` : ""; })() : ""}
         ${tonightNote(lines)}
         <h2 class="sr-only">${free ? "Spots" : "Tickets"} ${paying ? (free ? "you're reserving" : "you're buying") : "in your cart"}</h2>
@@ -88,7 +88,7 @@ HT.page((main) => {
           const tn = HT.night && HT.night.tonight(e);
           return `<div class="cart-item${cont ? " cont" : ""}${tn ? " is-tonight" : ""}" data-idx="${i.idx ?? ""}" data-ev="${e.id}">
             <a class="thumb" href="event.html?id=${e.id}" tabindex="-1" aria-hidden="true"><img src="${e.img}" alt=""></a>
-            <div><h3><a href="event.html?id=${e.id}"${cont ? ' tabindex="-1"' : ""}>${esc(e.title)}</a></h3><div class="sub"><span class="nowrap">${tn ? `<span class="ci-tonight">${tn.label}</span> · ` : ""}${day(e.date)} · ${HT.time(e.start)}</span><span class="cart-venue"><span class="sep" aria-hidden="true"> · </span><span class="nowrap">${esc(venueName(e.venue))}</span></span></div><span class="tier-tag">${tag(e, i.tier)}</span>${express && e.price ? ` <button type="button" class="link-btn tier-switch" data-xt="${i.tier === "vip" ? "ga" : "vip"}">Switch to ${i.tier === "vip" ? "general admission" : "VIP"}</button>` : ""}${editable && lines.find((x) => x.eventId === e.id) === i ? (() => { const hd = HT.orders.heldFor(e.id), fit = Math.max(0, 10 - hd), two = lines.filter((x) => x.eventId === e.id).length > 1;
+            <div><h3><a href="event.html?id=${e.id}"${cont ? ' tabindex="-1"' : ""}>${esc(e.title)}</a></h3><div class="sub"><span class="nowrap">${tn ? `<span class="ci-tonight">${tn.label}</span> · ` : ""}${day(e.date)} · ${HT.time(e.start)}</span><span class="cart-venue"><span class="sep" aria-hidden="true"> · </span><span class="nowrap">${esc(venueName(e.venue))}</span></span></div><span class="tier-tag">${tag(e, i.tier)}</span>${e.price && (express || (editable && lines.filter((x) => x.eventId === e.id).length === 1)) ? ` <button type="button" class="link-btn tier-switch" data-xt="${i.tier === "vip" ? "ga" : "vip"}"${express ? "" : ` data-xi="${i.idx}"`}>Switch to ${i.tier === "vip" ? "general admission" : "VIP"}<span class="sr-only"> for ${esc(e.title)}</span></button>` : ""}${editable && lines.find((x) => x.eventId === e.id) === i ? (() => { const hd = HT.orders.heldFor(e.id), fit = Math.max(0, 10 - hd), two = lines.filter((x) => x.eventId === e.id).length > 1;
               const inC = HT.cart.held(e.id);
               if (hd + inC > 10) return `<p class="line-err" id="over-${i.idx}" data-live>${!fit ? "You already hold 10 for this show." : hd ? `You hold ${hd}, so ${fit} more ${fit === 1 ? "fits" : "fit"}; this cart has ${inC}${two ? " across both lines" : ""}.` : `10 is the most per show; this cart has ${inC}${two ? " across both lines" : ""}.`} <button type="button" class="link-btn" data-fit="${e.id}">${fit ? (two ? `Lower this show to ${fit}` : `Lower to ${fit}`) : "Remove"}</button></p>`;
               return !HT.cart.room(e.id) ? `<span class="cap-note">${hd ? `You hold ${hd}. ` : ""}10 is the most per show</span>` : ""; })() : ""}</div>
@@ -97,9 +97,9 @@ HT.page((main) => {
             ${editable ? `<button type="button" class="trash" data-rm aria-label="Remove ${e.price === 0 ? "spots" : HT.tierShort(e, i.tier)}, ${esc(e.title)}">${I.trash}</button>` : ""}
           </div>`;
         }).join("")}</div>`}
-        ${paying && !express ? `<div class="co-top"><ul>${lines.map((i) => { const e = EV[i.eventId]; return `<li><b>${esc(e.title)}</b> · ${day(e.date)} · ${e.price === 0 ? "Free" : HT.tierShort(e, i.tier)} × ${i.qty}</li>`; }).join("")}</ul><strong>${free ? "Free" : money(t.total)}</strong><a href="cart.html" data-local data-cart-back>Edit<span class="sr-only"> your cart</span></a></div>` : ""}
-        ${paying ? payForm(free) : ""}
+        ${paying && !express ? `<div class="co-top"><ul>${lines.map((i) => { const e = EV[i.eventId]; return `<li><b>${esc(e.title)}</b> · <span class="nowrap">${day(e.date)} · ${e.price === 0 ? "Free" : HT.tierShort(e, i.tier)} × ${i.qty}</span></li>`; }).join("")}</ul><strong>${free ? "Free" : money(t.total)}</strong><a href="cart.html" data-local data-cart-back>Edit<span class="sr-only"> your cart</span></a></div>` : ""}
         ${paying ? review(lines, free) : ""}
+        ${paying ? payForm(free) : ""}
       </div>
       <div class="cart-dock"><div><strong>${free ? "Free" : money(t.total)}</strong><span>${mixLabel(lines, count, unit)}</span></div>${paying ? `<button type="button" class="btn btn-primary" data-dock-pay>${free ? "Review & reserve" : "Review & pay"}</button>` : `<button type="button" class="btn btn-primary" data-go-pay>${free ? "Continue to reserve" : "Continue to payment"}</button>`}</div>
       <section class="summary" id="summary" aria-labelledby="sum-h">
@@ -109,7 +109,7 @@ HT.page((main) => {
         <button type="button" class="btn btn-primary btn-lg btn-block" id="go-pay" data-go-pay>${free ? "Continue to reserve" : "Continue to payment"}</button>
         ${free ? "" : `<p class="sum-note">Refunds if a show is cancelled or moved. <a href="help.html#refunds">How refunds work</a></p>`}` : `
         <h2 id="sum-h">${free ? (count === 1 ? "Your spot" : "Your spots") : "Order summary"}</h2>
-        ${express ? "" : `<ul class="co-lines">${lines.map((i) => { const e = EV[i.eventId]; return `<li><span><a href="event.html?id=${e.id}">${esc(e.title)}</a><small>${day(e.date)} · ${e.price === 0 ? "Free" : HT.tierShort(e, i.tier)} × ${i.qty}</small></span><strong>${e.price === 0 ? "Free" : money(HT.allIn(e, i.tier) * i.qty)}</strong></li>`; }).join("")}</ul>`}
+        ${express ? "" : `<ul class="co-lines">${lines.map((i) => { const e = EV[i.eventId]; return `<li><span><b>${esc(e.title)}</b><small>${day(e.date)} · ${e.price === 0 ? "Free" : HT.tierShort(e, i.tier)} × ${i.qty}</small></span><strong>${e.price === 0 ? "Free" : money(HT.allIn(e, i.tier) * i.qty)}</strong></li>`; }).join("")}</ul>`}
         <div class="co-sum">${summaryRows(t)}</div>
         <button class="btn btn-primary btn-lg btn-block" id="pay" type="submit" form="co">${free ? `Reserve ${count} spot${count === 1 ? "" : "s"}` : `Place order · ${money(t.total)}`}</button>
         <p class="co-note">By ${free ? "reserving" : "buying"} you agree to the <a href="help.html#terms" target="_blank" rel="noopener">venue's entry rules<span class="sr-only"> (opens in a new tab)</span></a>.${free ? "" : " Refunds only if a show is cancelled or moved. This is a demo: no payment is taken."}</p>`}
@@ -144,7 +144,7 @@ HT.page((main) => {
         <div class="co-where"><span class="co-where-i" aria-hidden="true">${I.ticket}</span><div>
           <p>Your ${unit}s appear right after you ${free ? "reserve" : "pay"}, with ways to get them onto your phone. Show the barcode at the door.</p>
         </div></div>
-        <div class="field co-name"><label for="co-name">Name on the ${unit}s</label><input class="input" id="co-name" autocomplete="name" autocapitalize="words" spellcheck="false" value="${esc(nm)}" aria-describedby="co-name-h e-co-name"><p class="co-hint" id="co-name-h">${nm ? "Filled in from your profile; change it if needed. " : ""}Bring photo ID that matches.${group ? ` One barcode per show admits your whole group, so this person arrives with everyone. <a href="help.html#transfer">Arriving separately?</a>` : ""}</p><p class="field-err" id="e-co-name"></p></div>
+        <div class="field co-name"><label for="co-name">Name on the ${unit}s</label><input class="input" id="co-name" autocomplete="name" autocapitalize="words" spellcheck="false" value="${esc(nm)}" aria-describedby="e-co-name co-name-h"><p class="field-err" id="e-co-name"></p><p class="co-hint" id="co-name-h">${nm ? "Filled in from your profile; change it if needed. " : ""}Bring photo ID that matches.${group ? ` One barcode per show admits your whole group, so this person arrives with everyone. <button type="button" class="link-btn r-help" aria-expanded="false" aria-controls="co-apart" data-why>Arriving separately?</button><span class="co-apart" id="co-apart" hidden>Then buy separately: each person checks out their own tickets for the same show, under their own name. One order means one barcode, scanned once.</span>` : ""}</p></div>
       </fieldset>
       ${free ? "" : cardFields()}
     </form>`;
@@ -240,7 +240,7 @@ HT.page((main) => {
   function summaryRows(t) {
     if (t.total === 0) return `<div class="t"><span>Total</span><strong>Free</strong></div>`;
     return `<div class="t"><span>Total</span><strong>${money(t.total)}</strong></div>
-      ${t.fee ? `<p class="r-incl">Includes ${money(t.fee)} booking fee (${money(HT.FEE)} a ticket) <span class="nowrap">· <button type="button" class="r-help link-btn" aria-expanded="false" aria-controls="fee-why" data-fee-why>What's this?</button></span></p>
+      ${t.fee ? `<p class="r-incl">Includes ${money(t.fee)} booking fee (${money(HT.FEE)} a ticket)&nbsp;· <button type="button" class="r-help link-btn" aria-expanded="false" aria-controls="fee-why" data-fee-why>What's this?</button></p>
       <p class="r-why" id="fee-why" hidden>Every paid ticket carries a ${money(HT.FEE)} booking fee. Every price on the site already includes it, so the total is what you pay.</p>` : ""}`;
   }
 
@@ -251,6 +251,7 @@ HT.page((main) => {
   }
   function bindPay() {
     const f = main.querySelector("#co");
+    main.querySelector("[data-why]")?.addEventListener("click", (we) => { const b = we.currentTarget, w = main.querySelector(`#${b.getAttribute("aria-controls")}`), on = w.hidden; w.hidden = !on; b.setAttribute("aria-expanded", on); });
     // the phone bar: it only brings the summary (total, terms, Place order) into view; ordering is always that button
     const dock = main.querySelector("[data-dock-pay]");
     const smooth = () => matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
@@ -334,7 +335,8 @@ HT.page((main) => {
     }
     if (ev.target.closest("[data-go-pay]")) {
       step = "pay"; setURL(true); draw();
-      { const sm = main.querySelector("#summary"), r = sm.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight * 0.6) sm.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" }); }
+      if (matchMedia("(min-width: 901px)").matches) { const sm = main.querySelector("#summary"), r = sm.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight * 0.6) sm.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" }); }
+      else window.scrollTo({ top: 0, behavior: "auto" });
       { const h = main.querySelector("h1"); h.tabIndex = -1; h.focus({ preventScroll: true }); }
       return;
     }
@@ -349,6 +351,13 @@ HT.page((main) => {
     }
     if (ev.target.closest("[data-cart-back]")) { ev.preventDefault(); if (history.state && history.state.step === "pay") { history.back(); return; } step = "cart"; setURL(); draw(); main.querySelector("#go-pay")?.focus(); return; }
     const xt = ev.target.closest("[data-xt]");
+    if (xt && !express && xt.dataset.xi !== undefined) {
+      const st = HT.state(), it = st.cart[+xt.dataset.xi]; if (!it) return;
+      const from = it.tier; it.tier = xt.dataset.xt === "vip" ? "vip" : "ga"; HT.save(); HT.updateBadges(); draw();
+      HT.toast(`Switched to ${it.tier === "vip" ? "VIP" : "general admission"} for ${EV[it.eventId].title}`, { label: "Undo", onClick: () => { const x = HT.state().cart.find((y) => y === it); if (x) { x.tier = from; HT.save(); draw(); } } });
+      main.querySelector(`[data-ev="${it.eventId}"] [data-xt]`)?.focus();
+      return;
+    }
     if (xt && express) {
       express[0].tier = xt.dataset.xt === "vip" ? "vip" : "ga";
       history.replaceState(history.state, "", `cart.html?buy=${linkId}&tier=${express[0].tier}&qty=${express[0].qty}`);

@@ -38,16 +38,17 @@ HT.page((main) => {
       <p class="cf-lede">${head}.${free ? "" : ` ${money(HT.orders.total(order))} paid, including the ${money(HT.orders.fees(order))} booking fee${order.card ? `, with ${esc(order.card.brand)} ending ${esc(order.card.last4)}` : ""}.`}</p>
       <h2 class="sr-only">Your ${free ? "spot" : "ticket"}${tickets === 1 ? "" : "s"}</h2>
       <div class="cf-tickets">${shows.map((it) => HT.ticketStub(order, it, { h: "h3" })).join("")}</div>
+      <p class="cf-keep"><strong>Saved only in this browser.</strong> Clearing it removes your ${free ? "spots" : "tickets"}, so keep a copy on your phone. <a href="help.html#lost-phone">Other ways to move ${tickets === 1 ? "it" : "them"}</a></p>
       <div class="cf-actions">
-        <button type="button" class="btn btn-primary btn-lg btn-block" id="cal">${I.calendar} Add to calendar</button>
+        <button type="button" class="btn btn-primary btn-lg btn-block" id="cf-img">${I.ticket} Save ${tickets === 1 ? (free ? "spot" : "ticket") : (free ? "spots" : "tickets")} to your phone</button>
         <div class="cf-sub">
-          <button type="button" class="btn btn-ghost" id="cf-img">${I.ticket} Save as image</button>
+          <button type="button" class="btn btn-ghost" id="cal">${I.calendar} Add to calendar</button>
           <a class="btn btn-ghost" href="${HT.mapsUrl(first)}" target="_blank" rel="noopener">${I.pin} Directions${shows.length > 1 ? " to the first show" : ""}</a>
         </div>
-        <div class="cf-links"><a class="link-btn" href="orders.html${shows.length === 1 ? `#t-${first.id}` : ""}">${free ? `See your ${tickets === 1 ? "spot" : "spots"} in Tickets` : "Go to your tickets"}</a><a class="link-btn cf-back" href="events.html">${I.chevL} Back to events</a></div>
+        <div class="cf-links"><a class="link-btn" href="orders.html${shows.length === 1 ? `#t-${first.id}` : ""}">${free ? `See your ${tickets === 1 ? "spot" : "spots"} in Tickets` : "Go to your tickets"}</a></div>
       </div>
       ${leftover.length ? `<div class="cf-left" id="cf-left" role="status"><p>Your cart still has ${leftover.map((x) => `${x.qty} ${HT.tierShort(x.e, x.tier)}`).join(" + ")} for ${shows.length === 1 ? "this show" : "these shows"}.</p><div class="nf-actions"><button type="button" class="btn btn-ghost btn-sm" id="cf-clear">Remove from cart</button><a class="btn btn-ghost btn-sm" href="cart.html">Keep and view cart</a></div></div>` : ""}
-      <p class="cf-note">Your ${free ? (tickets === 1 ? "spot is" : "spots are") : (tickets === 1 ? "ticket is" : "tickets are")} saved in this browser under Tickets. Bought on a computer? Send the saved image to your phone, or <a href="help.html#lost-phone">move ${tickets === 1 ? "the ticket" : "them"} over</a>. Show the barcode at the door.${free && (isNew || afterRelease) && shows.length === 1 ? ` <button type="button" class="link-btn" id="cf-release">Changed your mind? Release</button>` : ""}</p>
+      <p class="cf-note">Show the barcode at the door.${free && (isNew || afterRelease) && shows.length === 1 ? ` <button type="button" class="link-btn" id="cf-release">Changed your mind? Release</button>` : ""}</p>
     </div>
   </div>`;
 
@@ -73,7 +74,11 @@ HT.page((main) => {
       bars.forEach((b, i) => { const w = parseFloat(b.style.getPropertyValue("--w")) * 2, h = parseFloat(b.style.getPropertyValue("--h")) / 100 * 80; g.fillRect(bx + i * step, y + 340 - h, w, h); });
       g.fillStyle = col("--muted", "#aaa"); g.font = `400 18px ${font}`; g.fillText(`${free ? "Reservation" : "Order"} ${order.id} · Houston Techno`, 50, y + 375);
     });
-    cv.toBlob((b) => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `houston-techno-${order.id}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); HT.toast("Image saved. Open it on your phone and keep it in your photos"); });
+    cv.toBlob((b) => {
+      // on a phone the share sheet offers Save Image straight into Photos; elsewhere the PNG downloads
+      const file = new File([b], `houston-techno-${order.id}.png`, { type: "image/png" });
+      if (navigator.canShare && matchMedia("(pointer: coarse)").matches && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: `${first.title} tickets` }).catch(() => {}); return; }
+      const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `houston-techno-${order.id}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); HT.toast("Image saved. Open it on your phone and keep it in your photos"); });
   });
   const stage = main.querySelector(".confirm-stage"), intro = main.querySelector(".intro"), skipBtn = main.querySelector(".intro-skip");
   // once the card is up, focus its heading so it's announced

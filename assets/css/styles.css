@@ -3273,3 +3273,23 @@ body[data-page="event"] .tonight-bar, body[data-page="cart"] .tonight-bar, body[
 .buy-row:has(#ev-checkout:not([hidden])) .buy-btns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); width: 100%; }
 .ev-incart:first-child { margin: 0 0 var(--s-2); }
 .co-hint a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+
+/* round 5: phone Pay shows the order once (the recap at the top); the age line in the ticket box; the group answer in place */
+@media (max-width: 900px) { .summary .co-lines { display: none; } }
+.ev-door { margin-top: var(--s-3); font-size: var(--fs-sm); color: var(--text-soft); }
+.ev-door .label { margin-right: 6px; }
+.co-apart { display: block; margin-top: 6px; color: var(--text-soft); }
+.co-hint .r-help.link-btn { margin-left: 0; }
+.co-lines li b { font-weight: 700; color: var(--text); }
+/* confirmation: where the tickets live, said right under them */
+.cf-keep { margin-top: var(--s-4); padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface); font-size: var(--fs-sm); color: var(--text-soft); text-align: left; }
+.cf-keep strong { color: var(--text); }
+.cf-keep a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+/* phone tab bar: Cart takes Search's place while the cart has something in it */
+.tabbar a[hidden] { display: none !important; }
+.tabbar .tab-cart-n { position: absolute; top: 6px; left: calc(50% + 6px); right: auto; }
+/* a TBA genre night: the genre's moods and tempo */
+.evf-sound { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-top: var(--s-3); }
+.evf-sound span { font-family: var(--font-label); font-size: var(--fs-xs); letter-spacing: .12em; text-transform: uppercase; color: var(--text-soft); }
+.evf-sound b { font-variant-numeric: tabular-nums; }
+.evf-sound small { color: var(--muted); font-size: var(--fs-sm); }

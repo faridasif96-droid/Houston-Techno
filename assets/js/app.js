@@ -402,7 +402,7 @@
       <div class="media"><img src="${e.img}" alt="" loading="lazy"><span class="badge">${esc(e.artist ? AR[e.artist].tag : g.name)}</span></div>
       <div class="body">
         <div class="row"><${opts.h || "h3"}><a class="card-link" href="event.html?id=${e.id}">${esc(e.title)}</a></${opts.h || "h3"}><span class="date">${(opts.rel && relDay(e.date)) || `${fmt(e.date, { weekday: "short" })}, ${fmtShort(e.date)}`}</span></div>
-        ${opts.venue ? `<p class="desc desc-1"><span class="card-time">${time(e.start)}</span> · ${esc(venueName(e.venue))}${e.artist && e.subtitle ? `<span class="card-sub"> · ${esc(e.subtitle)}</span>` : ""}</p>` : `<p class="desc">${esc(e.blurb)}</p>`}
+        ${opts.venue ? `<p class="desc desc-1"><span class="card-time">${time(e.start)}</span> · ${esc(venueName(e.venue))}${e.artist && e.subtitle ? `<span class="card-sub"> · “${esc(e.subtitle)}”</span>` : ""}</p>` : `<p class="desc">${esc(e.blurb)}</p>`}
         ${opts.quiet ? `<div class="foot">${held ? `<span class="going">You're going · ${held} ${unit}${held === 1 ? "" : "s"}</span>` : `<span class="price">${e.price === 0 ? "Free" : money(allIn(e))}</span>`}<span class="card-go" aria-hidden="true">${I.arrowR}</span></div>` : ""}
         ${opts.buy && !isUpcoming(e) ? `<div class="foot"><span class="price muted">Ended</span></div>` : opts.buy ? (opts.going ? `<div class="foot"><span class="going"><span class="g-long">You're going · ${opts.going} ${unit}${opts.going === 1 ? "" : "s"}</span><span class="g-short" aria-hidden="true">Going · ${opts.going}</span></span><a class="btn btn-ghost btn-sm" href="orders.html#t-${e.id}">Your ${unit}${opts.going === 1 ? "" : "s"}<span class="sr-only"> for ${esc(e.title)}</span></a></div>` : `<div class="foot"><span class="price">${e.price === 0 ? "Free" : money(allIn(e))}</span><a class="btn btn-ghost btn-sm" href="event.html?id=${e.id}">${e.price === 0 ? "Reserve" : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></a></div>`) : ""}
       </div>
@@ -670,7 +670,7 @@
         <div class="header-icons">
           <a class="icon-btn search-btn" href="search.html" aria-label="Search" title="Search"${page === "search" ? ' aria-current="page"' : ""}>${I.search}</a>
           <a class="icon-btn" href="wishlist.html" aria-label="Wishlist" title="Wishlist"${navCur("wishlist")}>${I.heart}<span class="count-badge wish-count"></span></a>
-          <a class="icon-btn has-l" href="orders.html" aria-label="Tickets" title="Tickets"${["orders", "confirmation"].includes(page) ? ' aria-current="page"' : ""}>${I.ticket}<span class="ib-l" aria-hidden="true">Tickets</span></a>
+          <a class="icon-btn has-l" href="orders.html" aria-label="My tickets" title="My tickets"${["orders", "confirmation"].includes(page) ? ' aria-current="page"' : ""}>${I.ticket}<span class="ib-l" aria-hidden="true">My tickets</span></a>
           <a class="icon-btn has-l" href="cart.html" aria-label="Cart" title="Cart"${page === "cart" ? ' aria-current="page"' : ""}>${I.bag}<span class="ib-l" aria-hidden="true">Cart</span><span class="count-badge cart-count"></span></a>
           <a class="icon-btn" href="account.html" aria-label="Account" title="Account"${navCur("account")}>${I.user}</a>
         </div>
@@ -763,13 +763,13 @@
   function tabbar() {
     const t = (href, p, icon, label, extra = "") => `<a href="${href}"${page === p ? ' aria-current="page"' : ""}>${icon}<span>${label}</span>${extra}</a>`;
     const tk = ["orders", "confirmation"].includes(page);
-    return `<nav class="tabbar" aria-label="Primary">${t("index.html", "home", I.home, "Home")}${t("events.html", "events", I.calendar, "Events")}${t("search.html", "search", I.search, "Search")}<a href="orders.html"${tk ? ' aria-current="page"' : ""}>${I.ticket}<span>Tickets</span></a>${t("account.html", "account", I.user, "Account")}</nav>`;
+    return `<nav class="tabbar" aria-label="Primary">${t("index.html", "home", I.home, "Home")}${t("events.html", "events", I.calendar, "Events")}<a href="search.html" data-tab-search${page === "search" ? ' aria-current="page"' : ""}>${I.search}<span>Search</span></a><a href="cart.html" data-tab-cart hidden${page === "cart" ? ' aria-current="page"' : ""}>${I.bag || I.cart || I.ticket}<span>Cart</span><span class="count-badge tab-cart-n" aria-hidden="true"></span></a><a href="orders.html"${tk ? ' aria-current="page"' : ""}>${I.ticket}<span>My tickets</span></a>${t("account.html", "account", I.user, "Account")}</nav>`;
   }
   function drawer() {
     return `<div class="drawer-backdrop" data-drawer-close></div>
     <aside class="drawer" id="site-drawer" role="dialog" aria-modal="true" aria-label="Menu">
       <div class="drawer-top"><a class="logo" href="index.html" aria-label="Houston Techno home">${logoInner()}</a><button class="drawer-close" data-drawer-close aria-label="Close menu">${I.close}</button></div>
-      <nav class="drawer-nav" aria-label="Site"><a class="in-tabbar" href="index.html"${navCur("home")}>Home</a><a class="in-tabbar" href="events.html"${navCur("events")}>Events</a><a href="artists.html"${navCur("artists")}>Artists</a><a href="venues.html"${page === "venues" || page === "venue" ? ' aria-current="page"' : ""}>Venues</a><a href="schedule.html"${navCur("schedule")}>Calendar</a><a class="in-tabbar" href="search.html"${navCur("search")}>Search</a><a href="wishlist.html"${navCur("wishlist")}>Wishlist</a><a class="in-tabbar" href="orders.html"${(["orders", "confirmation"].includes(page) ? ' aria-current="page"' : "")}>Tickets</a><a href="cart.html"${navCur("cart")}>Cart<span class="count-badge cart-count"></span></a><a href="help.html"${navCur("help")}>Help</a></nav>
+      <nav class="drawer-nav" aria-label="Site"><a class="in-tabbar" href="index.html"${navCur("home")}>Home</a><a class="in-tabbar" href="events.html"${navCur("events")}>Events</a><a href="artists.html"${navCur("artists")}>Artists</a><a href="venues.html"${page === "venues" || page === "venue" ? ' aria-current="page"' : ""}>Venues</a><a href="schedule.html"${navCur("schedule")}>Calendar</a><a class="in-tabbar" href="search.html"${navCur("search")}>Search</a><a href="wishlist.html"${navCur("wishlist")}>Wishlist</a><a class="in-tabbar" href="orders.html"${(["orders", "confirmation"].includes(page) ? ' aria-current="page"' : "")}>My tickets</a><a href="cart.html"${navCur("cart")}>Cart<span class="count-badge cart-count"></span></a><a href="help.html"${navCur("help")}>Help</a></nav>
       <div class="side-group"><div class="label">Genres</div><div class="chip-row">${D.genres.map((g) => `<a class="chip chip-light" href="genre.html?g=${g.id}"${page === "genre" && qs("g") === g.id ? ' aria-current="page"' : ""}>${g.name}</a>`).join("")}<a class="chip chip-light" href="genres.html"${navCur("genres")}>All genres</a></div></div>
       <div class="side-group"><div class="label">Busiest venues</div><nav class="side-venues" aria-label="Busiest venues">${busiestVenues().map((v) => `<a href="venue.html?v=${v}">${D.venues[v].name}</a>`).join("")}<a class="side-all" href="venues.html"${navCur("venues")}>All venues ${I.arrowR}</a></nav></div>
     </aside>`;
@@ -785,8 +785,11 @@
       b.textContent = c; b.classList.toggle("show", c > 0); b.setAttribute("aria-hidden", "true");
       const a = b.closest("a"); if (!a) return;
       if (a.getAttribute("href") === "cart.html") a.setAttribute("aria-label", c ? `Cart, ${c} ticket${c === 1 ? "" : "s"}` : "Cart");
-      else a.setAttribute("aria-label", c ? `Tickets, ${c} in your cart` : "Tickets");
+      else a.setAttribute("aria-label", c ? `My tickets, ${c} in your cart` : "My tickets");
     });
+    { const ct = $(".tabbar [data-tab-cart]"), sr = $(".tabbar [data-tab-search]"), on = c > 0 || page === "cart";
+      if (ct && sr) { ct.hidden = !on; sr.hidden = on; ct.setAttribute("aria-label", c ? `Cart, ${c} ticket${c === 1 ? "" : "s"}` : "Cart"); const n = ct.querySelector(".tab-cart-n"); n.textContent = c; n.classList.toggle("show", c > 0);
+        $$('.drawer-nav a[href="search.html"]').forEach((a) => a.classList.toggle("in-tabbar", !on)); } }
     $$(".wish-count").forEach((b) => { b.textContent = w; b.classList.toggle("show", w > 0); b.setAttribute("aria-hidden", "true"); b.closest("a")?.setAttribute("aria-label", w ? `Wishlist, ${w} saved` : "Wishlist"); });
   }
 
