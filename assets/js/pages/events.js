@@ -12,7 +12,7 @@ HT.page((main) => {
   const heroWhen = fmt(hero.date, { weekday: "long", month: "long", day: "numeric" });
   // the badge says how far off the big show is, not just "soon"
   const heroDays = Math.round((HT.parseDate(hero.date) - HT.parseDate(HT.localISO())) / 864e5);
-  const heroBadge = !(soon.length && hero.artist) ? "Coming up" : heroDays <= 6 ? "Big show this week" : heroDays <= 13 ? "Big show next week" : `Big show in ${Math.round(heroDays / 7)} weeks`;
+  const heroBadge = !(soon.length && hero.artist) ? "Coming up" : `Most-followed act ${heroDays <= 6 ? "this week" : heroDays <= 13 ? "next week" : `in ${Math.round(heroDays / 7)} weeks`}`;
   // one sentence of the blurb, unless it only repeats the venue already named above it
   const heroBlurb = (() => { const t = (hero.about || "").split(/(?<=\.)\s/)[0]; return t && !t.includes(HT.venueName(hero.venue)) ? ` ${t}` : ""; })();
 

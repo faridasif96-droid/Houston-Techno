@@ -32,7 +32,7 @@ HT.page((main) => {
           <p class="tk-when">${esc(next.s.e.title)}</p>
           <p class="tk-when-sub">${until(next.s.e)} · ${fmt(next.s.e.date, { weekday: "short", month: "short", day: "numeric" })}${until(next.s.e).includes("nowrap") ? "" : ` · <span class="nowrap">${HT.time(next.s.e.start)}</span>`} · ${esc(venueName(next.s.e.venue))}</p>
           <div class="tk-next-actions">
-            <button type="button" class="btn btn-ghost btn-sm" data-cal="${next.s.eventId}" aria-label="Add to calendar">${I.calendar} <span class="cal-long">Add to calendar</span><span class="cal-short">Calendar</span></button>
+            <button type="button" class="btn btn-ghost btn-sm" data-cal="${next.s.eventId}" aria-label="Add to calendar">${I.calendar} <span class="cal-long">Add to calendar</span><span class="cal-short">Add to calendar</span></button>
             <a class="btn btn-ghost btn-sm" href="${HT.mapsUrl(next.s.e)}" target="_blank" rel="noopener">${I.pin} Directions</a>
             ${next.s.e.price === 0 ? `<button type="button" class="btn btn-ghost btn-sm" data-release="${next.s.eventId}">Release ${next.qty === 1 ? "your spot" : "your spots"}</button>` : ""}
           </div>

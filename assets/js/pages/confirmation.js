@@ -15,8 +15,8 @@ HT.page((main) => {
   const boughtIds = new Set(shows.map((x) => x.eventId));
   const leftover = isNew ? HT.cart.items().filter((i) => boughtIds.has(i.eventId)).map((i) => ({ ...i, e: HT.EV[i.eventId] })) : [];
   const when = (e) => fmt(e.date, { weekday: "short", month: "short", day: "numeric" });
-  const rel = (e) => { const n = Math.round((HT.parseDate(e.date) - HT.parseDate(HT.localISO())) / 864e5); return n === 0 ? "tonight" : n === 1 ? "tomorrow" : when(e); };
-  const head = (afterRelease && order.released ? `${order.released} ${order.released === 1 ? "spot" : "spots"} released. ` : "") + (added ? `${added} more spot${added === 1 ? "" : "s"} added, ${tickets} in all. ` : "") + (short ? `${short} didn't fit: 10 is the most per show. ` : "") + (shows.length === 1 ? `See you ${rel(first)} at ${esc(venueName(first.venue))}` : `You're going to ${shows.length} shows`);
+  const rel = (e) => { const n = Math.round((HT.parseDate(e.date) - HT.parseDate(HT.localISO())) / 864e5); return n === 0 ? "tonight" : n === 1 ? "tomorrow" : n < 14 ? `in ${n} days` : n < 60 ? `in ${Math.round(n / 7)} weeks` : `in ${Math.round(n / 30.4)} months`; };
+  const head = (afterRelease && order.released ? `${order.released} ${order.released === 1 ? "spot" : "spots"} released. ` : "") + (added ? `${added} more spot${added === 1 ? "" : "s"} added, ${tickets} in all. ` : "") + (short ? `${short} didn't fit: 10 is the most per show. ` : "") + (shows.length === 1 ? `See you ${rel(first)}` : `You're going to ${shows.length} shows, the first ${rel(first)}`);
   const words = free ? ["You're", "on", "the", "list!"] : ["Your", `ticket${tickets === 1 ? "" : "s"}`, tickets === 1 ? "is" : "are", "in!"];
   const title = free ? (afterRelease && order.released ? "Reservation updated" : tickets === 1 ? "Spot reserved" : "Spots reserved") : tickets === 1 ? "Ticket confirmed" : "Tickets confirmed";
   document.title = `${title} — Houston Techno`;
@@ -33,9 +33,9 @@ HT.page((main) => {
       <canvas class="intro-wave" aria-hidden="true"></canvas>
     </div><button type="button" class="btn btn-ghost btn-sm intro-skip">Skip</button>` : ""}
     <div class="confirm-card">
-      <div class="check">${I.check}</div>
+      <div class="check is-stamp" aria-hidden="true">${I.ticket.replace("</svg>", '<path d="M12 12.4l4 4 8.5-8.8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>')}</div>
       <h1 tabindex="-1">${title}</h1>
-      <p class="cf-lede">${head}. <span class="nowrap">${free ? "Reservation" : "Order"} ${esc(order.id)}</span>${free ? "" : ` · ${money(HT.orders.total(order))} total, incl. ${money(HT.orders.fees(order))} booking fee${order.card ? `, paid with ${esc(order.card.brand)} ending ${esc(order.card.last4)}` : ""}`}.</p>
+      <p class="cf-lede">${head}.${free ? "" : ` ${money(HT.orders.total(order))} paid, including the ${money(HT.orders.fees(order))} booking fee${order.card ? `, with ${esc(order.card.brand)} ending ${esc(order.card.last4)}` : ""}.`}</p>
       <h2 class="sr-only">Your ${free ? "spot" : "ticket"}${tickets === 1 ? "" : "s"}</h2>
       <div class="cf-tickets">${shows.map((it) => HT.ticketStub(order, it, { h: "h3" })).join("")}</div>
       <div class="cf-actions">

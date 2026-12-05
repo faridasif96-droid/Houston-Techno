@@ -434,7 +434,7 @@
           ${typeof o.name === "string" && o.name ? `<div class="tk-name"><span class="label">Name</span><strong>${esc(o.name)}</strong></div>` : ""}
         </div>
         ${opts.preview ? `<div class="barcode is-preview" aria-hidden="true">${bars}</div>` : `<div class="barcode" role="img" aria-label="${e.price === 0 ? "Reservation barcode for" : "Ticket barcode for order"} ${esc(o.id)}">${bars}</div>`}
-        ${opts.torn ? `<p class="ticket-entry">Scanned at the door${(it.tiers || [it]).reduce((s, x) => s + x.qty, 0) > 1 ? ` · admitted ${(it.tiers || [it]).reduce((s, x) => s + x.qty, 0)}` : ""}</p>` : entryOf(e) && !opts.preview ? `<p class="ticket-entry">${(it.tiers || [it]).reduce((s, x) => s + x.qty, 0) > 1 ? `This code admits ${(it.tiers || [it]).reduce((s, x) => s + x.qty, 0)} · ` : ""}${esc(entryOf(e))}</p>` : ""}
+        ${opts.torn ? `<p class="ticket-entry">Scanned at the door${(it.tiers || [it]).reduce((s, x) => s + x.qty, 0) > 1 ? ` · admitted ${(it.tiers || [it]).reduce((s, x) => s + x.qty, 0)}` : ""}</p>` : entryOf(e) && !opts.preview ? `<p class="ticket-entry">${(it.tiers || [it]).reduce((s, x) => s + x.qty, 0) > 1 ? `This code admits ${(it.tiers || [it]).reduce((s, x) => s + x.qty, 0)}, arriving together · ` : ""}${esc(entryOf(e))}</p>` : ""}
         ${opts.preview ? `<span class="ticket-id">Your barcode and ${orders.total(o) === 0 ? "reservation" : "order"} number come on the next screen</span>` : `<span class="ticket-id">${orders.total(o) === 0 ? "Reservation" : "Order"} ${esc(o.id)} · <a href="help.html?order=${encodeURIComponent(o.id)}#contact">Problem with this ${orders.total(o) === 0 ? "reservation" : "order"}?</a></span>`}
       </div>
     </article>`;

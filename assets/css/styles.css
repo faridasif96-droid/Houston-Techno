@@ -1535,7 +1535,7 @@ body.drawer-open .np { visibility: hidden; }
 .co-note { font-size: var(--fs-sm); color: var(--muted); }
 .ev-limit { font-size: var(--fs-sm); color: var(--muted); }
 /* the event page's price-and-buy bar, at every width, while the Buy button is out of view (event.js) */
-.ev-sticky { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-sticky); align-items: center; justify-content: space-between; gap: var(--s-4); padding: var(--s-3) var(--gutter); background: rgba(14, 14, 16, .97); border-top: 1px solid var(--line); transform: translateY(110%); visibility: hidden; transition: transform var(--dur-2) var(--ease-out), visibility var(--dur-2); }
+.ev-sticky { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-sticky); align-items: center; justify-content: space-between; gap: var(--s-4); padding: var(--s-3) var(--gutter); background: var(--bg); border-top: 1px solid var(--line); transform: translateY(110%); visibility: hidden; transition: transform var(--dur-2) var(--ease-out), visibility var(--dur-2); }
 .ev-sticky.is-on { transform: none; visibility: visible; }
 .ev-sticky > div { display: flex; flex-direction: column; line-height: 1.2; }
 .ev-sticky strong { font-size: var(--fs-xl); }
@@ -2276,7 +2276,7 @@ body[data-page="genre"] main > .page { padding-bottom: 80px; }
 .gn-spot[style*="--gh"] { background: linear-gradient(135deg, hsl(var(--gh) var(--gs) 12%), hsl(var(--gh) var(--gs) 7%) 60%); border-color: hsl(var(--gh) var(--gs) 20%); }
 
 /* tinted pages: the bars and toasts over the page share its hue */
-body.is-tinted .tabbar, body.is-tinted .ev-sticky, body.is-tinted .cart-dock { background: color-mix(in srgb, var(--bg) 96%, transparent); }
+body.is-tinted .tabbar, body.is-tinted .ev-sticky, body.is-tinted .cart-dock { background: var(--bg); }
 
 /* genre hero: mood words keep together */
 .gn-mood-w { display: inline-flex; flex-wrap: wrap; align-items: center; }
@@ -2345,14 +2345,14 @@ body.is-tinted.near-coral .ev-backdrop::before { filter: blur(60px) brightness(.
 /* on phones the venue sits on its own line, without a leading dot */
 @media (max-width: 820px) { .cart-item .cart-venue { display: block; } .cart-item .cart-venue .sep { display: none; } }
 
-/* between phone and desktop the cart is one column too, so the pay bar shows there as well */
-@media (max-width: 1120px) {
-  .cart-dock { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-sticky); align-items: center; justify-content: space-between; gap: var(--s-4); padding: var(--s-3) var(--gutter); background: rgba(14, 14, 16, .97); border-top: 1px solid var(--line); }
+/* the cart is one column up to 900px (two from 901px), so the pay bar shows up to there */
+@media (max-width: 900px) {
+  .cart-dock { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-sticky); align-items: center; justify-content: space-between; gap: var(--s-4); padding: var(--s-3) var(--gutter); background: var(--bg); border-top: 1px solid var(--line); }
   .cart-dock > div { display: flex; flex-direction: column; line-height: 1.2; }
   .cart-dock strong { font-size: var(--fs-xl); }
   .cart-dock span { font-size: var(--fs-sm); color: var(--muted); }
 }
-@media (min-width: 821px) and (max-width: 1120px) { body:has(.cart-dock) main { padding-bottom: 120px; } }
+@media (min-width: 821px) and (max-width: 900px) { body:has(.cart-dock) main { padding-bottom: 120px; } }
 /* the narrowest phones: the thumbnail fits its column */
 @media (max-width: 359px) { .cart-item .thumb, .cart-item .thumb img { width: 64px; height: 56px; } }
 /* short tab labels are still full-size targets */
@@ -3204,9 +3204,10 @@ body[data-page="cart"]:has(.co-main) .ft-news-slot { display: none; }
 .tonight-bar { background: linear-gradient(90deg, var(--coral-tint-2), var(--coral-tint-1) 60%, transparent), var(--bg); }
 /* Pay on phones and tablets: what you're buying, in one line with Edit, before the form (the summary sits beside it on wide screens) */
 .co-top { display: none; }
-@media (max-width: 1120px) {
+@media (max-width: 900px) {
   .co-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--s-3); margin-top: var(--s-4); padding: var(--s-3) var(--s-4); border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
-  .co-top span { flex: 1 1 60%; min-width: 0; color: var(--text-soft); font-size: var(--fs-sm); }
+  .co-top ul { flex: 1 1 60%; min-width: 0; margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; color: var(--text-soft); font-size: var(--fs-sm); }
+  .co-top li b { color: var(--text); font-weight: 700; }
   .co-top strong { font-variant-numeric: tabular-nums; }
   .co-top a { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; display: inline-flex; align-items: center; }
 }
@@ -3247,3 +3248,28 @@ body[data-page="event"] .tonight-bar, body[data-page="cart"] .tonight-bar, body[
 }
 .ev-incart svg path { stroke: currentColor; }
 .cf-actions .btn svg { width: 18px; height: 18px; flex: none; }
+
+/* phones: Back is enough at the top of an event; the breadcrumb takes a line for little gain */
+@media (max-width: 820px) { body[data-page="event"] .top-row .breadcrumb { display: none; } }
+/* the event's buttons once the show is in the cart: Add more and Check out share the row */
+.buy-btns [hidden] { display: none; }
+
+/* confirmation: the intro's ticket stamps in as the success mark */
+.check.is-stamp { width: 96px; height: 96px; border-radius: 0; background: none; color: var(--coral); transform: none; opacity: 0; }
+.check.is-stamp svg { width: 100%; height: 100%; }
+.check.is-stamp path { stroke-dasharray: none; stroke-dashoffset: 0; animation: none !important; }
+@keyframes stampMark { 0% { transform: scale(2.2) rotate(-14deg); opacity: 0; } 55% { transform: scale(.92) rotate(3deg); opacity: 1; } 100% { transform: rotate(-4deg); opacity: 1; } }
+.confirm-stage.revealed .check.is-stamp { animation: stampMark .7s .25s var(--ease-out) forwards; }
+@media (prefers-reduced-motion: reduce) { .check.is-stamp { opacity: 1; } .confirm-stage.revealed .check.is-stamp { animation: none; } }
+
+/* Events: on wider screens every filter sits on one row, sort at its end */
+@media (min-width: 821px) {
+  .ev-filters { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .ev-filter-top, .ev-filter-row { display: contents; }
+  .ev-filters [data-dates]:empty { display: none; }
+}
+/* in-cart state: the total for "Add more" on its own line, the two buttons full width below */
+.buy-row:has(#ev-checkout:not([hidden])) { flex-direction: column; align-items: stretch; }
+.buy-row:has(#ev-checkout:not([hidden])) .buy-btns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); width: 100%; }
+.ev-incart:first-child { margin: 0 0 var(--s-2); }
+.co-hint a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }

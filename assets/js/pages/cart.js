@@ -97,7 +97,7 @@ HT.page((main) => {
             ${editable ? `<button type="button" class="trash" data-rm aria-label="Remove ${e.price === 0 ? "spots" : HT.tierShort(e, i.tier)}, ${esc(e.title)}">${I.trash}</button>` : ""}
           </div>`;
         }).join("")}</div>`}
-        ${paying && !express ? `<p class="co-top"><span>${lines.map((i) => { const e = EV[i.eventId]; return `${esc(e.title)} · ${e.price === 0 ? "Free" : HT.tierShort(e, i.tier)} × ${i.qty}`; }).join(", ")}</span><strong>${free ? "Free" : money(t.total)}</strong><a href="cart.html" data-local data-cart-back>Edit<span class="sr-only"> your cart</span></a></p>` : ""}
+        ${paying && !express ? `<div class="co-top"><ul>${lines.map((i) => { const e = EV[i.eventId]; return `<li><b>${esc(e.title)}</b> · ${day(e.date)} · ${e.price === 0 ? "Free" : HT.tierShort(e, i.tier)} × ${i.qty}</li>`; }).join("")}</ul><strong>${free ? "Free" : money(t.total)}</strong><a href="cart.html" data-local data-cart-back>Edit<span class="sr-only"> your cart</span></a></div>` : ""}
         ${paying ? payForm(free) : ""}
         ${paying ? review(lines, free) : ""}
       </div>
@@ -137,13 +137,14 @@ HT.page((main) => {
   // Pay: where the tickets go and whose name they carry, then the card (the totals and the button stay in the summary)
   function payForm(free) {
     const unit = free ? "spot" : "ticket", nm = HT.state().profile.name || "";
+    const group = (express || HT.cart.items()).some((i) => i.qty > 1);
     return `<form class="co-form co-main" id="co" novalidate aria-labelledby="co-tix-h">
       <fieldset class="co-tix">
         <legend class="co-h" id="co-tix-h">Your ${unit}s</legend>
         <div class="co-where"><span class="co-where-i" aria-hidden="true">${I.ticket}</span><div>
           <p>Your ${unit}s appear right after you ${free ? "reserve" : "pay"}, with ways to get them onto your phone. Show the barcode at the door.</p>
         </div></div>
-        <div class="field co-name"><label for="co-name">Name on the ${unit}s</label><input class="input" id="co-name" autocomplete="name" autocapitalize="words" spellcheck="false" value="${esc(nm)}" aria-describedby="co-name-h e-co-name"><p class="co-hint" id="co-name-h">${nm ? "Filled in from your profile; change it if needed. " : ""}Bring photo ID that matches.</p><p class="field-err" id="e-co-name"></p></div>
+        <div class="field co-name"><label for="co-name">Name on the ${unit}s</label><input class="input" id="co-name" autocomplete="name" autocapitalize="words" spellcheck="false" value="${esc(nm)}" aria-describedby="co-name-h e-co-name"><p class="co-hint" id="co-name-h">${nm ? "Filled in from your profile; change it if needed. " : ""}Bring photo ID that matches.${group ? ` One barcode per show admits your whole group, so this person arrives with everyone. <a href="help.html#transfer">Arriving separately?</a>` : ""}</p><p class="field-err" id="e-co-name"></p></div>
       </fieldset>
       ${free ? "" : cardFields()}
     </form>`;
@@ -239,7 +240,7 @@ HT.page((main) => {
   function summaryRows(t) {
     if (t.total === 0) return `<div class="t"><span>Total</span><strong>Free</strong></div>`;
     return `<div class="t"><span>Total</span><strong>${money(t.total)}</strong></div>
-      ${t.fee ? `<p class="r-incl">Includes ${money(t.fee)} booking fee (${money(HT.FEE)} a ticket) · <button type="button" class="r-help link-btn" aria-expanded="false" aria-controls="fee-why" data-fee-why>What's this?</button></p>
+      ${t.fee ? `<p class="r-incl">Includes ${money(t.fee)} booking fee (${money(HT.FEE)} a ticket) <span class="nowrap">· <button type="button" class="r-help link-btn" aria-expanded="false" aria-controls="fee-why" data-fee-why>What's this?</button></span></p>
       <p class="r-why" id="fee-why" hidden>Every paid ticket carries a ${money(HT.FEE)} booking fee. Every price on the site already includes it, so the total is what you pay.</p>` : ""}`;
   }
 
@@ -252,7 +253,13 @@ HT.page((main) => {
     const f = main.querySelector("#co");
     // the phone bar: it only brings the summary (total, terms, Place order) into view; ordering is always that button
     const dock = main.querySelector("[data-dock-pay]");
+    const smooth = () => matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
     if (dock) dock.addEventListener("click", () => {
+      const nm = main.querySelector("#co-name");
+      if (nm && nm.value.trim().length < 2) {
+        main.querySelector("#e-co-name").textContent = "Enter the name on your photo ID"; nm.setAttribute("aria-invalid", "true");
+        const nr = nm.getBoundingClientRect(); window.scrollTo({ top: window.scrollY + nr.top - innerHeight / 3, behavior: smooth() }); nm.focus({ preventScroll: true }); return;
+      }
       const pay = main.querySelector("#pay"), r = pay.getBoundingClientRect();
       window.scrollTo({ top: window.scrollY + r.top - (innerHeight - r.height) / 2, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
       pay.focus({ preventScroll: true });
@@ -433,6 +440,7 @@ HT.page((main) => {
     const setDock = (on) => document.documentElement.style.setProperty("--dock", on && dock && getComputedStyle(dock).display !== "none" ? `${dock.offsetHeight}px` : "0px");
     if (!dock || !btn || !("IntersectionObserver" in window)) { setDock(false); return; }
     if (watchDock.io) watchDock.io.disconnect();
+    { const r = btn.getBoundingClientRect(), seen = r.bottom > 0 && r.top < innerHeight; dock.classList.toggle("is-hidden", seen); setDock(!seen); }
     watchDock.io = new IntersectionObserver(([en]) => { dock.classList.toggle("is-hidden", en.isIntersecting); setDock(!en.isIntersecting); });
     watchDock.io.observe(btn);
   };
