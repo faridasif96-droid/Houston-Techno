@@ -32,7 +32,7 @@ HT.page((main) => {
         <div class="hh-copy">
           <h1 id="hh-title">Find your <span class="coral">sound</span> in Houston's underground</h1>
           <p class="hh-lede">Discover rising artists and genres you haven't heard yet, and see who's playing next.</p>
-          <div class="hh-actions"><a class="btn btn-primary btn-lg hh-cta" href="events.html"><span>Plan <span class="hh-long">your next</span><span class="hh-short">a</span> night out</span>${I.arrowR}</a><a class="hh-alt" href="artists.html">or meet the artists ${I.arrowR}</a></div>
+          <div class="hh-actions"><a class="btn btn-ghost btn-lg hh-cta" href="events.html"><span>Plan <span class="hh-long">your next</span><span class="hh-short">a</span> night out</span>${I.arrowR}</a><a class="hh-alt" href="artists.html">or meet the artists ${I.arrowR}</a></div>
         </div>
         <aside class="upnext" aria-labelledby="un-title" aria-roledescription="carousel">
           <div class="upnext-head"><h2 id="un-title"><span class="live-dot"></span>Up next in Houston</h2><button type="button" class="un-pause" aria-pressed="false" aria-label="Pause the show rotation"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect class="p1" x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect class="p2" x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><path class="pl" d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg></button><a class="link-arrow" href="schedule.html">Calendar ${I.arrowR}</a></div>
@@ -69,7 +69,7 @@ HT.page((main) => {
       <section class="section" aria-labelledby="soon-title">
         <div class="section-head"><div><h2 class="section-title" id="soon-title">Coming up</h2><p class="section-sub">Beyond the next four nights: the rest of each season, grouped by month.</p></div><a class="link-arrow" href="events.html#upcoming">View all events ${I.arrowR}</a></div>
         <div class="ag-tabs-wrap"><div class="ag-tabs" role="tablist" aria-label="Season">
-          ${months.map((m, i) => `<button type="button" role="tab" id="ag-tab-${m.key}" aria-controls="ag-panel" data-m="${m.key}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}"><span>${m.name} <small>${m.range}</small></span><span class="sr-only">, </span><b>${m.list.length + m.above}</b><span class="sr-only"> shows</span></button>`).join("")}
+          ${months.map((m, i) => `<button type="button" role="tab" id="ag-tab-${m.key}" aria-controls="ag-panel" data-m="${m.key}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}"><span>${m.name} <small>${m.range}</small></span><span class="sr-only">, </span><b>${m.list.length}</b><span class="sr-only"> shows</span></button>`).join("")}
         </div></div>
         <div class="ag" id="ag-panel" role="tabpanel" tabindex="-1"></div>
       </section>
@@ -97,7 +97,7 @@ HT.page((main) => {
       <span class="unf-sub">${esc(tagOf(f))}${f.subtitle && f.artist ? " · " + esc(f.subtitle) : ""}</span>
       <div class="unf-count" aria-hidden="true"><span>Starts in</span>
         <b data-u="d">00</b><i>d</i><b data-u="h">00</b><i>h</i><b data-u="m">00</b><i>m</i></div>
-      <div class="unf-actions">${HT.orders.heldFor(f.id) ? `<a class="btn btn-ghost btn-sm" href="orders.html#t-${f.id}">You're going · your ${f.price === 0 ? "spots" : "tickets"}</a>` : `<a class="btn btn-ghost btn-sm" href="event.html?id=${f.id}">${f.price === 0 ? "Reserve free" : "Get tickets · " + money(f.price)}</a>`}${HT.heartBtn(f.id, f.title)}</div>`;
+      <div class="unf-actions">${HT.orders.heldFor(f.id) ? `<a class="btn btn-ghost btn-sm" href="orders.html#t-${f.id}">You're going · your ${f.price === 0 ? "spots" : "tickets"}</a>` : `<a class="btn btn-primary btn-sm" href="event.html?id=${f.id}">${f.price === 0 ? "Reserve free" : "Get tickets · " + money(HT.allIn(f))}</a>`}${HT.heartBtn(f.id, f.title)}</div>`;
     const target = HT.houstonDate(f.date, f.start), units = {};
     stageBody.querySelectorAll("[data-u]").forEach((b) => (units[b.dataset.u] = b));
     const step = () => {
@@ -167,12 +167,12 @@ HT.page((main) => {
     let lastMonth = "";
     const head = (e) => { const mn = monthName(e.date); if (mn === lastMonth) return ""; lastMonth = mn; return `<li class="ag-month" aria-hidden="true">${mn}</li>`; };
     ag.innerHTML = `${m.above ? `<p class="ag-above">${m.above} of these ${m.above === 1 ? "is" : "are"} in Up next above</p>` : ""}<ol class="ag-list">${shown.map((e) => `${head(e)}<li class="ag-row">
-        <a class="ag-link" href="event.html?id=${e.id}" aria-label="${esc(`${fmt(e.date, { weekday: "long", month: "long", day: "numeric" })} at ${HT.time(e.start)}: ${e.title}, ${e.artist ? AR[e.artist].tag : GE[e.genre].name}, ${venueName(e.venue)}${D.venues[e.venue] ? `, ${D.venues[e.venue].area}` : ""}, ${e.price === 0 ? "free" : money(e.price)}`)}">
+        <a class="ag-link" href="event.html?id=${e.id}" aria-label="${esc(`${fmt(e.date, { weekday: "long", month: "long", day: "numeric" })} at ${HT.time(e.start)}: ${e.title}, ${e.artist ? AR[e.artist].tag : GE[e.genre].name}, ${venueName(e.venue)}${D.venues[e.venue] ? `, ${D.venues[e.venue].area}` : ""}, ${e.price === 0 ? "free" : money(HT.allIn(e))}`)}">
           <span class="ag-date"><b>${fmt(e.date, { day: "2-digit" })}</b>${fmt(e.date, { weekday: "short" })}</span>
           <img src="${e.img}" alt="" loading="lazy">
           <span class="ag-info"><strong>${esc(e.title)}</strong><span class="ag-where"><span class="ag-time-inline">${HT.time(e.start)} · </span>${esc(e.artist ? AR[e.artist].tag : GE[e.genre].name)} · ${esc(venueName(e.venue))}${D.venues[e.venue] ? `, ${esc(D.venues[e.venue].area)}` : ""}</span></span>
           <span class="ag-time">${HT.time(e.start)}</span>
-          ${HT.orders.heldFor(e.id) ? `<span class="ag-price going">${HT.going(e, HT.orders.heldFor(e.id), true)}</span>` : `<span class="ag-price">${e.price === 0 ? "Free" : money(e.price)}</span>`}
+          ${HT.orders.heldFor(e.id) ? `<span class="ag-price going">${HT.going(e, HT.orders.heldFor(e.id), true)}</span>` : `<span class="ag-price">${e.price === 0 ? "Free" : money(HT.allIn(e))}</span>`}
         </a>${HT.heartBtn(e.id, e.title)}${HT.orders.heldFor(e.id) ? "" : `<a class="btn btn-ghost btn-sm ag-buy" href="event.html?id=${e.id}" tabindex="-1" aria-hidden="true">Tickets</a>`}</li>`).join("")}</ol>
       ${more > 0 ? `<a class="ag-more" href="events.html?from=${m.list[0].date}&to=${m.list[m.list.length - 1].date}&label=${encodeURIComponent(`${m.name}: ${m.range}`)}&n=${m.list.length}#upcoming">See all ${m.list.length} ${m.name.toLowerCase()} shows ${I.arrowR}</a>` : ""}`;
     ag.classList.remove("swap"); void ag.offsetWidth; ag.classList.add("swap");

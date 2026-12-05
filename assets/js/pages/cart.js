@@ -67,14 +67,14 @@ HT.page((main) => {
     const t = totalsOf(lines), free = t.total === 0, paying = step === "pay";
     const editable = !paying && !express, expressQty = !!express;
     const unit = free ? "spot" : "ticket";
-    const heading = paying ? (free ? "Reserve" : "Review") : "Cart";
+    const heading = paying ? (free ? "Reserve" : "Pay") : "Cart";
     document.title = `${heading} — Houston Techno`;
     if (express) document.querySelectorAll('a[href="cart.html"][aria-current]').forEach((a) => a.removeAttribute("aria-current"));
     const back = paying ? (express ? HT.backBtn(`event.html?id=${buyId}&tier=${express[0].tier}&qty=${express[0].qty}`, "Back to the show", "data-local") : HT.backBtn("cart.html", "Back to cart", "data-local data-cart-back")) : HT.backBtn("events.html");
     main.innerHTML = `<div class="top-row top-row-end">${back}</div><div class="cart-layout">
       <div>
         <h1 class="page-title">${heading} <span class="cart-n">${mixLabel(lines, count, unit)}</span></h1>
-        <ol class="co-steps" aria-label="Checkout steps">${[express ? "Show" : "Cart", free ? "Confirm" : "Review", "Done"].map((l, i) => `<li${i === (paying ? 1 : 0) ? ' aria-current="step"' : ""}${i < (paying ? 1 : 0) ? ' class="done"' : ""}><span>${l}</span>${i < (paying ? 1 : 0) ? '<span class="sr-only">, done</span>' : ""}</li>`).join("")}</ol>
+        <ol class="co-steps" aria-label="Checkout steps">${[express ? "Show" : "Cart", free ? "Confirm" : "Pay", "Done"].map((l, i) => `<li${i === (paying ? 1 : 0) ? ' aria-current="step"' : ""}${i < (paying ? 1 : 0) ? ' class="done"' : ""}><span>${l}</span>${i < (paying ? 1 : 0) ? '<span class="sr-only">, done</span>' : ""}</li>`).join("")}</ol>
         ${express ? (() => { const hd = HT.orders.heldFor(buyId), inC = HT.cart.held(buyId), c = HT.cart.items(), onlyThis = c.length && c.every((i) => i.eventId === buyId);
           const lim = capNote && !hd && !inC ? "10 is the most per show, so this is set to 10." : express[0].qty === room && room === 10 ? "10 is the most per show." : room < 4 ? `${room} more ${room === 1 ? "fits" : "fit"} for this show (10 per show${hd ? `, you hold ${hd}` : ""}${inC ? `, ${inC} in your cart` : ""}).` : "";
           const sp = c.filter((i) => EV[i.eventId].price === 0).reduce((t, i) => t + i.qty, 0), tk = HT.cart.count() - sp;
@@ -97,22 +97,19 @@ HT.page((main) => {
           </div>`;
         }).join("")}</div>
         ${paying ? review(lines, free) : ""}
+        ${paying ? payForm(free) : ""}
       </div>
       <div class="cart-dock"><div><strong>${free ? "Free" : money(t.total)}</strong><span>${mixLabel(lines, count, unit)}</span></div>${paying ? `<button type="submit" form="co" class="btn btn-primary">${free ? "Reserve" : "Place order"}</button>` : `<button type="button" class="btn btn-primary" data-go-pay>${free ? "Reserve" : "Review"}</button>`}</div>
       <section class="summary" id="summary" aria-labelledby="sum-h">
         ${!paying ? `
         <h2 id="sum-h">Order summary</h2>
         ${summaryRows(t)}
-        <button type="button" class="btn btn-primary btn-lg btn-block" id="go-pay" data-go-pay>${free ? "Continue to reserve" : "Continue to review"}</button>
+        <button type="button" class="btn btn-primary btn-lg btn-block" id="go-pay" data-go-pay>${free ? "Continue to reserve" : "Continue to payment"}</button>
         ${free ? "" : `<p class="sum-note">Refunds if a show is cancelled or moved. <a href="help.html#refunds">How refunds work</a></p>`}` : `
         <h2 id="sum-h">${free ? (count === 1 ? "Your spot" : "Your spots") : "Order summary"}</h2>
-        <form class="co-form" id="co" novalidate>
-          ${(() => { const nm = HT.state().profile.name; return `<p class="co-where"><span class="co-where-i" aria-hidden="true">${I.ticket}</span><span>Saved to <a href="orders.html">Tickets</a> on this device${nm ? `, in the name of <strong>${esc(nm)}</strong>. Bring photo ID that matches. <a href="account.html#profile">Change name</a>` : `. <a href="account.html#profile">Add your name</a> so it matches your photo ID.`}</span></p>`; })()}
-          ${free ? "" : cardFields()}
-          <div class="co-sum">${summaryRows(t)}</div>
-          <button class="btn btn-primary btn-lg btn-block" id="pay">${free ? `Reserve ${count} spot${count === 1 ? "" : "s"}` : `Place order · ${money(t.total)}`}</button>
-          <p class="co-note">By ${free ? "reserving" : "buying"} you agree to the <a href="help.html#terms" target="_blank" rel="noopener">venue's entry rules<span class="sr-only"> (opens in a new tab)</span></a>.${free ? "" : " Refunds only if a show is cancelled or moved."}</p>
-        </form>`}
+        <div class="co-sum">${summaryRows(t)}</div>
+        <button class="btn btn-primary btn-lg btn-block" id="pay" type="submit" form="co">${free ? `Reserve ${count} spot${count === 1 ? "" : "s"}` : `Place order · ${money(t.total)}`}</button>
+        <p class="co-note">By ${free ? "reserving" : "buying"} you agree to the <a href="help.html#terms" target="_blank" rel="noopener">venue's entry rules<span class="sr-only"> (opens in a new tab)</span></a>.${free ? "" : " Refunds only if a show is cancelled or moved."}</p>`}
       </section>
     </div>${!paying && !express ? savedRow(lines) : ""}`;
     main.querySelectorAll(".line-err[data-live]").forEach((p) => { const id = p.querySelector("[data-fit]").dataset.fit; main.querySelectorAll(".cart-item").forEach((row) => { const it = HT.state().cart[+row.dataset.idx]; if (!it || it.eventId !== id) return; row.classList.add("is-over"); row.querySelectorAll(".qty button, [data-rm]").forEach((b) => b.setAttribute("aria-describedby", p.id)); }); });
@@ -134,17 +131,32 @@ HT.page((main) => {
       <ul class="co-door">${rules.map((x) => { const tn = HT.night && HT.night.tonight(x.e); return `<li>${shows.length > 1 || tn ? `<strong>${esc(x.e.title)}${tn ? ` <span class="ci-tonight">Tonight</span>` : ""}</strong>` : ""}<span>${esc(HT.entryOf(x.e).replace(/^./, (c) => c.toUpperCase()))}</span></li>`; }).join("")}</ul>
     </section>`;
   }
+  // Pay: where the tickets go and whose name they carry, then the card (the totals and the button stay in the summary)
+  function payForm(free) {
+    const unit = free ? "spot" : "ticket", nm = HT.state().profile.name || "";
+    return `<form class="co-form co-main" id="co" novalidate aria-labelledby="co-tix-h">
+      <fieldset class="co-tix">
+        <legend class="co-h" id="co-tix-h">Your ${unit}s</legend>
+        <div class="co-where"><span class="co-where-i" aria-hidden="true">${I.ticket}</span><div>
+          <p>Saved to <a href="orders.html">Tickets</a> in this browser. Show the barcode at the door.</p>
+          <details class="co-keep"><summary>Keep them safe</summary><p>Before the night, add the show to your calendar and screenshot the ${unit}. To move them to your phone, choose Download my data in Account › Settings here, then Restore from a file on the phone.</p></details>
+        </div></div>
+        <div class="field co-name"><label for="co-name">Name on the ${unit}s</label><input class="input" id="co-name" autocomplete="name" autocapitalize="words" spellcheck="false" value="${esc(nm)}" aria-describedby="co-name-h e-co-name"><p class="co-hint" id="co-name-h">Bring photo ID that matches. This also updates your profile.</p><p class="field-err" id="e-co-name"></p></div>
+      </fieldset>
+      ${free ? "" : cardFields()}
+    </form>`;
+  }
   // a few saved shows under the cart, each one tap from the cart
   function savedRow(lines) {
     const inCart = new Set(lines.map((l) => l.eventId));
-    const saved = HT.state().wishlist.map((id) => EV[id]).filter((e) => e && HT.isUpcoming(e) && !inCart.has(e.id) && e.price > 0 && HT.cart.room(e.id) > 0).sort(HT.sortByDate).slice(0, 4);
+    const saved = HT.state().wishlist.map((id) => EV[id]).filter((e) => e && HT.isUpcoming(e) && !inCart.has(e.id) && e.price > 0 && !HT.orders.heldFor(e.id) && HT.cart.room(e.id) > 0).sort(HT.sortByDate).slice(0, 4);
     if (!saved.length) return "";
     return `<section class="section cart-saved" aria-labelledby="cs-h">
       <div class="section-head"><h2 class="section-title" id="cs-h">From your wishlist</h2><a class="link-arrow" href="wishlist.html">All saved shows ${I.arrowR}</a></div>
       <ul class="cs-list">${saved.map((e) => `<li class="cs-item">
         <a class="cs-thumb" href="event.html?id=${e.id}" tabindex="-1" aria-hidden="true"><img src="${e.img}" alt="" loading="lazy"></a>
         <div class="cs-txt"><a class="cs-name" href="event.html?id=${e.id}">${esc(e.title)}</a><span>${day(e.date)} · ${esc(venueName(e.venue))}</span></div>
-        <button type="button" class="btn btn-ghost btn-sm" data-add-saved="${e.id}">Add · ${money(tierPrice(e, "ga"))}<span class="sr-only"> general admission ticket for ${esc(e.title)}</span></button>
+        <button type="button" class="btn btn-ghost btn-sm" data-add-saved="${e.id}">Add · ${money(HT.allIn(e))}<span class="sr-only"> general admission ticket for ${esc(e.title)}</span></button>
       </li>`).join("")}</ul>
     </section>`;
   }
@@ -163,7 +175,7 @@ HT.page((main) => {
       <div class="cc-row">
         ${field("exp", "Expiry", `inputmode="numeric" autocomplete="cc-exp" placeholder="MM / YY" maxlength="7"`)}
         ${field("cvc", "CVC", `inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4"`)}
-        ${field("zip", "Postcode", `autocomplete="postal-code" maxlength="10" spellcheck="false"`)}
+        ${field("zip", "ZIP code", `inputmode="numeric" autocomplete="postal-code" placeholder="77002" maxlength="10" spellcheck="false"`)}
       </div>
     </fieldset>`;
   }
@@ -172,9 +184,9 @@ HT.page((main) => {
     const n = digits(main.querySelector("#cc-num")?.value || ""), amex = brandOf(n) === "Amex";
     if (id === "name") return v.trim().length < 2 ? "Enter the name on the card" : "";
     if (id === "num") { const d = digits(v); return !d ? "Enter your card number" : d.length < (amex ? 15 : 16) || (amex && d.length > 15) ? "That card number is too short" : !luhn(d) ? "That card number isn't valid. Check the digits" : ""; }
-    if (id === "exp") { const d = digits(v); if (d.length < 4) return "Enter the expiry as MM / YY"; const m = +d.slice(0, 2), y = 2000 + +d.slice(2, 4), now = new Date(); if (m < 1 || m > 12) return "The month must be 01 to 12"; return y < now.getFullYear() || (y === now.getFullYear() && m < now.getMonth() + 1) ? "This card has expired" : y > now.getFullYear() + 20 ? "Check the year" : ""; }
+    if (id === "exp") { const d = digits(v); if (d.length >= 2 && (+d.slice(0, 2) < 1 || +d.slice(0, 2) > 12)) return "The month must be 01 to 12"; if (d.length < 4) return "Enter the expiry as MM / YY"; const m = +d.slice(0, 2), y = 2000 + +d.slice(2, 4), now = new Date(); if (m < 1 || m > 12) return "The month must be 01 to 12"; return y < now.getFullYear() || (y === now.getFullYear() && m < now.getMonth() + 1) ? "This card has expired" : y > now.getFullYear() + 20 ? "Check the year" : ""; }
     if (id === "cvc") { const d = digits(v); return d.length !== (amex ? 4 : 3) ? `Enter the ${amex ? "4" : "3"}-digit code ${amex ? "on the front" : "on the back"} of the card` : ""; }
-    if (id === "zip") return /^[A-Za-z0-9][A-Za-z0-9 -]{2,9}$/.test(v.trim()) ? "" : "Enter your billing postcode";
+    if (id === "zip") return /^\d{5}(-\d{4})?$/.test(v.trim()) ? "" : "Enter the 5-digit ZIP code of the card's billing address";
     return "";
   }
   function showCardError(id) {
@@ -192,6 +204,16 @@ HT.page((main) => {
     if (bad.length) { main.querySelector(`#cc-${bad[0]}`).focus(); HT.toast(bad.length === 1 ? "Check the marked card detail" : `Check the ${bad.length} marked card details`); }
     return !bad.length;
   }
+  // the name on the tickets: required, and kept on the profile so the next order has it
+  function nameOk() {
+    const inp = main.querySelector("#co-name"); if (!inp) return true;
+    const v = inp.value.trim(), msg = v.length < 2 ? "Enter the name on your photo ID" : "";
+    main.querySelector("#e-co-name").textContent = msg;
+    if (msg) { inp.setAttribute("aria-invalid", "true"); inp.focus(); HT.toast("Add the name for the tickets"); return false; }
+    inp.removeAttribute("aria-invalid");
+    if (HT.state().profile.name !== v) { HT.state().profile.name = v; HT.save(); }
+    return true;
+  }
   const cardSummary = () => { const n = digits(main.querySelector("#cc-num")?.value || ""); return n.length >= 13 ? { brand: brandOf(n) || "Card", last4: n.slice(-4) } : null; };
   function bindCard() {
     const box = main.querySelector(".co-card"); if (!box) return;
@@ -201,7 +223,8 @@ HT.page((main) => {
       num.value = b === "Amex" ? [d.slice(0, 4), d.slice(4, 10), d.slice(10)].filter(Boolean).join(" ") : d.replace(/(.{4})/g, "$1 ").trim();
       brand.textContent = b; brand.classList.toggle("is-on", !!b); cvc.maxLength = b === "Amex" ? 4 : 3; };
     num.addEventListener("input", () => { const at = num.selectionStart, before = num.value.slice(0, at).replace(/\D/g, "").length; fmtNum(); let i = 0, seen = 0; while (i < num.value.length && seen < before) { if (/\d/.test(num.value[i])) seen++; i++; } num.setSelectionRange(i, i); });
-    exp.addEventListener("input", (e) => { let d = digits(exp.value); if (/^[2-9]/.test(d)) d = "0" + d; d = d.slice(0, 4); /* "4" means April: 04 */ exp.value = d.length > 2 ? `${d.slice(0, 2)} / ${d.slice(2)}` : d.length === 2 && e.inputType !== "deleteContentBackward" ? `${d} / ` : d; });
+    exp.addEventListener("input", (e) => { let d = digits(exp.value); if (/^[2-9]/.test(d)) d = "0" + d; d = d.slice(0, 4); /* "4" means April: 04 */ exp.value = d.length > 2 ? `${d.slice(0, 2)} / ${d.slice(2)}` : d.length === 2 && e.inputType !== "deleteContentBackward" ? `${d} / ` : d;
+      if (d.length >= 2 && (+d.slice(0, 2) < 1 || +d.slice(0, 2) > 12)) showCardError("exp"); });
     cvc.addEventListener("input", () => { cvc.value = digits(cvc.value).slice(0, cvc.maxLength); });
     fmtNum();
     // a field is checked once you leave it, and again as you fix it
@@ -214,7 +237,8 @@ HT.page((main) => {
   function summaryRows(t) {
     if (t.total === 0) return `<div class="t"><span>Total</span><strong>Free</strong></div>`;
     return `<div class="r"><span>Tickets</span><strong>${money(t.sub)}</strong></div>
-      ${t.fee ? `<div class="r"><span>Booking fee (${money(HT.FEE)} a ticket) <a class="r-help" href="help.html#fees">What's this?</a></span><strong>${money(t.fee)}</strong></div>` : ""}
+      ${t.fee ? `<div class="r"><span>Booking fee (${money(HT.FEE)} a ticket) <button type="button" class="r-help link-btn" aria-expanded="false" aria-controls="fee-why" data-fee-why>What's this?</button></span><strong>${money(t.fee)}</strong></div>
+      <p class="r-why" id="fee-why" hidden>Every paid ticket carries a ${money(HT.FEE)} booking fee. It's already in the total below, so the total is what you pay.</p>` : ""}
       <div class="t"><span>Total</span><strong>${money(t.total)}</strong></div>`;
   }
 
@@ -229,6 +253,7 @@ HT.page((main) => {
       e.preventDefault();
       const btn = main.querySelector("#pay");
       if (btn.disabled || btn.getAttribute("aria-disabled") === "true") return;
+      if (!nameOk()) return;
       if (!cardOk()) return;
       const card = cardSummary();
       btn.setAttribute("aria-disabled", "true"); btn.disabled = false; btn.textContent = "Placing your order…"; btn.setAttribute("aria-busy", "true"); placing = true;
@@ -278,10 +303,16 @@ HT.page((main) => {
     if (ev.target.closest("[data-go-pay]") && main.querySelector(".line-err[data-live]")) {
       const b = main.querySelector(".line-err[data-live] [data-fit]"); b && b.focus(); HT.toast("Fix the marked line first: 10 is the most per show"); return;
     }
+    if (ev.target.closest("[data-fee-why]")) {
+      const b = ev.target.closest("[data-fee-why]"), why = main.querySelector("#fee-why"), open = b.getAttribute("aria-expanded") !== "true";
+      main.querySelectorAll("[data-fee-why]").forEach((x) => x.setAttribute("aria-expanded", String(open)));
+      if (why) why.hidden = !open;
+      return;
+    }
     if (ev.target.closest("[data-go-pay]")) {
       step = "pay"; setURL(true); draw();
       { const sm = main.querySelector("#summary"), r = sm.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight * 0.6) sm.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" }); }
-      main.querySelector("#pay")?.focus({ preventScroll: true });
+      { const h = main.querySelector("h1"); h.tabIndex = -1; h.focus({ preventScroll: true }); }
       return;
     }
     const addS = ev.target.closest("[data-add-saved]");
@@ -393,5 +424,5 @@ HT.page((main) => {
   draw = () => { drawAll(); watchDock(); };
   draw();
   if (express) { const h = main.querySelector("h1"); h.tabIndex = -1; h.focus({ preventScroll: true }); }
-  else if (step === "pay") main.querySelector("#pay")?.focus({ preventScroll: true });
+  else if (step === "pay") { const h = main.querySelector("h1"); h.tabIndex = -1; h.focus({ preventScroll: true }); }
 });

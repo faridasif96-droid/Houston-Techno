@@ -51,7 +51,7 @@ HT.page((main) => {
 
   main.innerHTML = `
     <div class="sc-head">
-      <div><h1 class="page-title">Schedule</h1><p class="page-lede">Every show on sale, month by month.</p></div>
+      <div><h1 class="page-title">Calendar</h1><p class="page-lede">The same shows as Events, laid out day by day.</p></div>
     </div>
     <div class="sc-body">
     <div class="sc-controls">
@@ -178,8 +178,8 @@ HT.page((main) => {
         ${es.map((e) => { const mk = mineOf(e, t, s); return `<div class="sc-row${mk ? ` is-${mk}` : ""}">
           <img src="${e.img}" alt="" loading="lazy">
           <span class="sc-time">${HT.time(e.start)}</span>
-          <span class="sc-info"><a class="sc-row-link" href="event.html?id=${e.id}" aria-label="${esc(`${e.title}, ${HT.time(e.start)}, ${venueName(e.venue)}, ${styleOf(e)}, ${e.price === 0 ? "free" : money(e.price)}${mk === "ticket" ? ", you have tickets" : mk === "saved" ? ", saved" : ""}`)}">${esc(e.title)}</a><span>${esc(e.artist ? `${e.subtitle} · ` : "")}${esc(venueName(e.venue))} · ${esc(styleOf(e))}</span>${mk ? `<span class="sc-tag">${mk === "ticket" ? `${I.ticket}Your ticket` : `${I.heartSm}Saved`}</span>` : ""}</span>
-          <span class="sc-price">${e.price === 0 ? "Free" : money(e.price)}</span>
+          <span class="sc-info"><a class="sc-row-link" href="event.html?id=${e.id}" aria-label="${esc(`${e.title}, ${HT.time(e.start)}, ${venueName(e.venue)}, ${styleOf(e)}, ${e.price === 0 ? "free" : money(HT.allIn(e))}${mk === "ticket" ? ", you have tickets" : mk === "saved" ? ", saved" : ""}`)}">${esc(e.title)}</a><span>${esc(e.artist ? `${e.subtitle} · ` : "")}${esc(venueName(e.venue))} · ${esc(styleOf(e))}</span>${mk ? `<span class="sc-tag">${mk === "ticket" ? `${I.ticket}Your ticket` : `${I.heartSm}Saved`}</span>` : ""}</span>
+          <span class="sc-price">${e.price === 0 ? "Free" : money(HT.allIn(e))}</span>
           <button class="sc-icon-btn" type="button" data-remind="${e.id}" aria-label="Add ${esc(e.title)} to your calendar, with a reminder the day before">${ICON_ADD}</button>
         </div>`; }).join("")}
       </section>`;
@@ -228,7 +228,7 @@ HT.page((main) => {
   function showPeek(a) {
     if (!fine.matches) return;
     const iso = a.dataset.day, es = inMonth.filter((e) => e.date === iso), t = ticketIds(), s = savedIds();
-    peek.innerHTML = `<span class="sc-peek-day">${dayName(iso)}</span>${es.map((e) => `<div class="sc-peek-row"><img src="${e.img}" alt=""><div><strong>${esc(e.title)}</strong><span>${HT.time(e.start)} · ${esc(venueName(e.venue))}</span><span>${e.price === 0 ? "Free" : money(e.price)}${mineOf(e, t, s) === "ticket" ? " · You have tickets" : mineOf(e, t, s) === "saved" ? " · Saved" : ""}</span></div></div>`).join("")}`;
+    peek.innerHTML = `<span class="sc-peek-day">${dayName(iso)}</span>${es.map((e) => `<div class="sc-peek-row"><img src="${e.img}" alt=""><div><strong>${esc(e.title)}</strong><span>${HT.time(e.start)} · ${esc(venueName(e.venue))}</span><span>${e.price === 0 ? "Free" : money(HT.allIn(e))}${mineOf(e, t, s) === "ticket" ? " · You have tickets" : mineOf(e, t, s) === "saved" ? " · Saved" : ""}</span></div></div>`).join("")}`;
     const cell = a.parentElement, wrap = cal.parentElement.getBoundingClientRect(), r = cell.getBoundingClientRect();
     peek.classList.add("is-on");
     const pw = peek.offsetWidth, ph = peek.offsetHeight;
@@ -386,7 +386,7 @@ HT.page((main) => {
         <div class="sc-next-copy">
           <h2><a href="event.html?id=${e.id}">${esc(name(e))}</a></h2>
           <p><span class="sc-next-label" id="next-label"></span> · ${dayName(e.date)} · ${HT.time(e.start)} · ${esc(venueName(e.venue))}</p>
-          <a class="btn btn-primary btn-sm" href="event.html?id=${e.id}">${yours ? "View your tickets" : e.price === 0 ? "Reserve" : `Tickets · ${money(e.price)}`}</a>
+          <a class="btn btn-primary btn-sm" href="event.html?id=${e.id}">${yours ? "View your tickets" : e.price === 0 ? "Reserve" : `Tickets · ${money(HT.allIn(e))}`}</a>
         </div>
         <div class="sc-cd" aria-hidden="true">${["Days", "Hrs", "Min", "Sec"].map((l) => `<div><strong>00</strong><span>${l}</span></div>`).join("")}</div>`;
       if (yours) nextEl.querySelector(".btn").href = `orders.html#t-${e.id}`;

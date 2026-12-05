@@ -10,6 +10,11 @@ HT.page((main) => {
   const hero = (soon.length ? soon : all.slice(4).length ? all.slice(4) : all).slice().sort((a, b) => (b.artist ? AR[b.artist].followers : 0) - (a.artist ? AR[a.artist].followers : 0) || HT.sortByDate(a, b))[0];
   const heroTitle = hero.artist ? `${hero.title}: ${hero.subtitle}` : hero.title;
   const heroWhen = fmt(hero.date, { weekday: "long", month: "long", day: "numeric" });
+  // the badge says how far off the big show is, not just "soon"
+  const heroDays = Math.round((HT.parseDate(hero.date) - HT.parseDate(HT.localISO())) / 864e5);
+  const heroBadge = !(soon.length && hero.artist) ? "Coming up" : heroDays <= 6 ? "Big show this week" : heroDays <= 13 ? "Big show next week" : `Big show in ${Math.round(heroDays / 7)} weeks`;
+  // one sentence of the blurb, unless it only repeats the venue already named above it
+  const heroBlurb = (() => { const t = (hero.about || "").split(/(?<=\.)\s/)[0]; return t && !t.includes(HT.venueName(hero.venue)) ? ` ${t}` : ""; })();
 
   // filters live in the address bar, so Back and shared links keep them
   const WHEN = [["all", "All dates"], ["weekend", "This weekend"], ["week", "Next 7 days"], ["month", "This month"], ["quarter", "Next 3 months"]];
@@ -56,11 +61,11 @@ HT.page((main) => {
     <section class="ev-hero"${filteredView() || st.sort !== "date" ? " hidden" : ""}>
       <div class="ev-hero-media" aria-hidden="true"><img src="${hero.img}" alt=""></div>
       <div class="hero-copy">
-        <span class="badge badge-solid">${soon.length && hero.artist ? "Big show soon" : "Coming up"}</span>
+        <span class="badge badge-solid">${heroBadge}</span>
         <h2 class="ev-hero-h">${esc(heroTitle)}</h2>
         ${heroWhy()}
-        <p>${esc(heroWhen)} · ${HT.time(hero.start)} at ${esc(HT.venueName(hero.venue))}${D.venues[hero.venue] ? `, ${esc(D.venues[hero.venue].area)}` : ""}. ${esc((hero.about || "").split(/(?<=\.)\s/)[0])}</p>
-        <div class="ev-hero-actions"><a class="btn btn-primary btn-lg" href="event.html?id=${hero.id}">${hero.price === 0 ? "Reserve a free spot" : `<span class="ev-cta-long">Get tickets · </span>${HT.money(hero.price)}<span class="ev-cta-short"> · Tickets</span>`}</a>${HT.heartBtn(hero.id, heroTitle)}</div>
+        <p>${esc(heroWhen)} · ${HT.time(hero.start)}${heroWhy().includes(esc(HT.venueName(hero.venue))) ? (D.venues[hero.venue] ? ` · ${esc(D.venues[hero.venue].area)}` : "") : ` at ${esc(HT.venueName(hero.venue))}${D.venues[hero.venue] ? `, ${esc(D.venues[hero.venue].area)}` : ""}`}${heroBlurb ? `.${esc(heroBlurb)}` : ""}</p>
+        <div class="ev-hero-actions"><a class="btn btn-primary btn-lg" href="event.html?id=${hero.id}">${hero.price === 0 ? "Reserve a free spot" : `<span class="ev-cta-long">Get tickets · </span>${HT.money(HT.allIn(hero))}<span class="ev-cta-short"> · Tickets</span>`}</a>${HT.heartBtn(hero.id, heroTitle)}</div>
       </div>
     </section>
 
@@ -69,10 +74,10 @@ HT.page((main) => {
       <div class="ev-filters" data-open="false">
         <div class="ev-filter-top">
         <button class="chip ev-filter-toggle" type="button" aria-expanded="false" aria-controls="ev-more-filters">Filters<span class="ev-filter-n" hidden></span></button>
+        <select class="select ev-select" data-when aria-label="When"><option value="range" hidden>Picked dates</option>${WHEN.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select>
         <div class="chip-row scroll" role="group" aria-label="Dates" data-dates>
           ${st.from ? `<button class="chip is-active" type="button" data-range-clear aria-label="Showing ${esc(st.label || "selected dates")}. Remove this filter">${esc(st.label || "Selected dates")} ${I.close || "×"}</button>` : ""}
           ${st.collection ? `<button class="chip is-active" type="button" data-coll-clear aria-label="Showing ${esc(D.collections.find((c) => c.id === st.collection).name)}. Remove this filter">${esc(D.collections.find((c) => c.id === st.collection).name)} ${I.close || "×"}</button>` : ""}
-          ${WHEN.map(([k, l]) => `<button class="chip" type="button" data-when="${k}" aria-pressed="false">${l}</button>`).join("")}
         </div>
         </div>
         <div class="ev-filter-row" id="ev-more-filters">
@@ -198,7 +203,7 @@ HT.page((main) => {
     grid.dataset.shown = shown;
     more.hidden = list.length <= shown;
     count.textContent = list.length && shown < list.length ? `Showing ${shown + heroOut} of ${list.length + heroOut}` : grew && list.length ? `All ${list.length + heroOut} shown` : "";
-    main.querySelectorAll("[data-when]").forEach((b) => b.setAttribute("aria-pressed", !st.from && b.dataset.when === st.when));
+    sel("when").value = st.from ? "range" : st.when; sel("when").classList.toggle("is-set", !!st.from || st.when !== "all");
     sel("free").setAttribute("aria-pressed", st.free);
     sel("saved").setAttribute("aria-pressed", st.saved);
     sel("genre").value = st.genre; sel("sort").value = st.sort;
@@ -228,8 +233,6 @@ HT.page((main) => {
   const changed = () => { grew = false; st.shown = first(); draw(); const up = main.querySelector("#upcoming"); if (up.getBoundingClientRect().top < 0) up.scrollIntoView({ block: "start" }); };
 
   main.addEventListener("click", (e) => {
-    const w = e.target.closest("[data-when]");
-    if (w) { st.when = w.dataset.when; clearRange(); changed(); return; }
     if (e.target.closest("[data-coll-clear]")) { st.collection = ""; main.querySelector("[data-coll-clear]")?.remove(); changed(); main.querySelector("[data-when]").focus(); return; }
     if (e.target.closest("[data-range-clear]")) { clearRange(); changed(); main.querySelector("[data-when]").focus(); return; }
     if (e.target.closest("[data-free]")) { st.free = !st.free; changed(); return; }
@@ -244,6 +247,7 @@ HT.page((main) => {
     if (tg) { const open = tg.getAttribute("aria-expanded") !== "true"; tg.setAttribute("aria-expanded", open); main.querySelector(".ev-filters").dataset.open = open; return; }
     if (e.target.closest("[data-reset]")) { Object.assign(st, { when: "all", free: false, saved: false, genre: "", collection: "" }); clearRange(); changed(); main.querySelector("[data-when]").focus(); }
   });
+  sel("when").addEventListener("change", (e) => { if (e.target.value === "range") return; st.when = e.target.value; clearRange(); changed(); });
   sel("genre").addEventListener("change", (e) => { st.genre = e.target.value; changed(); });
   sel("sort").addEventListener("change", (e) => { st.sort = e.target.value; draw(); });
   // show more: add the next two rows without redrawing the ones already there, and move focus to the first new card

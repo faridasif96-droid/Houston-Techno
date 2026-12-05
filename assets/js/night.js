@@ -11,14 +11,17 @@
 
   /* ---------- The night's run: doors, start, close as real times ---------- */
   function run(e) {
-    const day = HT.parseDate(e.date), at = (t) => { const [h, m] = t.split(":").map(Number); const d = new Date(day); d.setHours(h, m || 0, 0, 0); return d; };
-    const start = at(e.start), end = at(e.end || e.start);
-    if (end <= start) end.setDate(end.getDate() + 1); // a show that runs past midnight
+    // Houston wall-clock times as real instants, so a visitor in another time zone sees the same countdown as the hero
+    const start = HT.houstonDate(e.date, e.start), end = HT.houstonDate(e.date, e.end || e.start);
+    if (end <= start) end.setTime(end.getTime() + 864e5); // a show that runs past midnight
     const v = D.venues[e.venue], before = (v && v.entry && v.entry.doorsBefore) || 0;
     const doors = new Date(start.getTime() - before * 6e4);
     return { doors, start, end };
   }
-  const hm = (d) => HT.time(`${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`);
+  // shown and compared in Houston time, whatever the visitor's clock says
+  const HOU = { timeZone: "America/Chicago" };
+  const hm = (d) => { const p = new Intl.DateTimeFormat("en-US", { ...HOU, hour: "numeric", minute: "2-digit", hourCycle: "h23" }).formatToParts(d), g = (t) => (p.find((x) => x.type === t) || {}).value; return HT.time(`${+g("hour")}:${g("minute")}`); };
+  const hDay = (d) => d.toLocaleDateString("en-CA", HOU);
   const span = (ms) => { const m = Math.max(1, Math.round(ms / 6e4)); return m < 60 ? `${m} min` : m < 90 ? "1h" : `${Math.round(m / 60)}h`; };
 
   /* ---------- Tonight: where a show stands right now ---------- */
@@ -26,7 +29,7 @@
   function tonight(e, now = new Date()) {
     if (!e || !e.start) return null;
     const r = run(e);
-    const sameDay = (d) => d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+    const sameDay = (d) => hDay(d) === hDay(now);
     if (now >= r.end || !(sameDay(r.doors) || sameDay(r.start) || now >= r.doors)) return null;
     if (now >= r.start) return { e, ...r, state: "on", label: "On now", long: `On now · until ${hm(r.end)}` };
     if (now >= r.doors) return { e, ...r, state: "doors", label: "Doors open", long: `Doors open · starts ${hm(r.start)}` };

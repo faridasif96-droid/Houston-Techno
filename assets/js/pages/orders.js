@@ -29,7 +29,8 @@ HT.page((main) => {
       ${next ? `<section class="tk-next" aria-labelledby="tk-next-h">
         <div class="tk-next-copy">
           <h2 class="sx-h" id="tk-next-h" tabindex="-1">Your next show</h2>
-          <p class="tk-when">${until(next.s.e)}</p>
+          <p class="tk-when">${esc(next.s.e.title)}</p>
+          <p class="tk-when-sub">${until(next.s.e)} · ${fmt(next.s.e.date, { weekday: "short", month: "short", day: "numeric" })}${until(next.s.e).includes("nowrap") ? "" : ` · <span class="nowrap">${HT.time(next.s.e.start)}</span>`} · ${esc(venueName(next.s.e.venue))}</p>
           <div class="tk-next-actions">
             <button type="button" class="btn btn-ghost btn-sm" data-cal="${next.s.eventId}" aria-label="Add to calendar">${I.calendar} <span class="cal-long">Add to calendar</span><span class="cal-short">Calendar</span></button>
             <a class="btn btn-ghost btn-sm" href="${HT.mapsUrl(next.s.e)}" target="_blank" rel="noopener">${I.pin} Directions</a>

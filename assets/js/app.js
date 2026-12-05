@@ -98,6 +98,8 @@
   const tierPrice = (e, tier) => (e.price === 0 ? 0 : tier === "vip" ? +(e.price + 20).toFixed(2) : e.price);
   const FEE = 2.5;
   const lineFee = (e, qty) => (e.price === 0 ? 0 : FEE * qty);
+  // the price a person pays for one ticket, booking fee included: what every list and button shows
+  const allIn = (e, tier = "ga") => (e.price === 0 ? 0 : +(tierPrice(e, tier) + FEE).toFixed(2));
   const sortByDate = (a, b) => parseDate(a.date, a.start) - parseDate(b.date, b.start);
   const upcomingEvents = () => D.events.filter(isUpcoming).sort(sortByDate);
   const qs = (k) => new URLSearchParams(location.search).get(k);
@@ -395,8 +397,8 @@
       <div class="body">
         <div class="row"><${opts.h || "h3"}><a class="card-link" href="event.html?id=${e.id}">${esc(e.title)}</a></${opts.h || "h3"}><span class="date">${(opts.rel && relDay(e.date)) || `${fmt(e.date, { weekday: "short" })}, ${fmtShort(e.date)}`}</span></div>
         ${opts.venue ? `<p class="desc desc-1"><span class="card-time">${time(e.start)}</span> · ${esc(venueName(e.venue))}${e.artist && e.subtitle ? `<span class="card-sub"> · ${esc(e.subtitle)}</span>` : ""}</p>` : `<p class="desc">${esc(e.blurb)}</p>`}
-        ${opts.quiet ? `<div class="foot">${held ? `<span class="going">You're going · ${held} ${unit}${held === 1 ? "" : "s"}</span>` : `<span class="price">${e.price === 0 ? "Free" : money(e.price)}</span>`}<span class="card-go" aria-hidden="true">${I.arrowR}</span></div>` : ""}
-        ${opts.buy && !isUpcoming(e) ? `<div class="foot"><span class="price muted">Ended</span></div>` : opts.buy ? (opts.going ? `<div class="foot"><span class="going"><span class="g-long">You're going · ${opts.going} ${unit}${opts.going === 1 ? "" : "s"}</span><span class="g-short" aria-hidden="true">Going · ${opts.going}</span></span><a class="btn btn-ghost btn-sm" href="orders.html#t-${e.id}">Your ${unit}${opts.going === 1 ? "" : "s"}<span class="sr-only"> for ${esc(e.title)}</span></a></div>` : `<div class="foot"><span class="price">${e.price === 0 ? "Free" : money(e.price)}</span><a class="btn btn-ghost btn-sm" href="event.html?id=${e.id}">${e.price === 0 ? "Reserve" : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></a></div>`) : ""}
+        ${opts.quiet ? `<div class="foot">${held ? `<span class="going">You're going · ${held} ${unit}${held === 1 ? "" : "s"}</span>` : `<span class="price">${e.price === 0 ? "Free" : money(allIn(e))}</span>`}<span class="card-go" aria-hidden="true">${I.arrowR}</span></div>` : ""}
+        ${opts.buy && !isUpcoming(e) ? `<div class="foot"><span class="price muted">Ended</span></div>` : opts.buy ? (opts.going ? `<div class="foot"><span class="going"><span class="g-long">You're going · ${opts.going} ${unit}${opts.going === 1 ? "" : "s"}</span><span class="g-short" aria-hidden="true">Going · ${opts.going}</span></span><a class="btn btn-ghost btn-sm" href="orders.html#t-${e.id}">Your ${unit}${opts.going === 1 ? "" : "s"}<span class="sr-only"> for ${esc(e.title)}</span></a></div>` : `<div class="foot"><span class="price">${e.price === 0 ? "Free" : money(allIn(e))}</span><a class="btn btn-ghost btn-sm" href="event.html?id=${e.id}">${e.price === 0 ? "Reserve" : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></a></div>`) : ""}
       </div>
     ${heartBtn(e.id, e.title)}</article>`;
   }
@@ -595,7 +597,7 @@
       <div class="when"><div class="m">${fmt(e.date, { month: "short" })}</div><div class="d">${fmt(e.date, { day: "2-digit" })}</div><div class="w">${fmt(e.date, { weekday: "short" })}</div>${parseDate(e.date).getFullYear() !== today.getFullYear() ? `<div class="y">’${String(parseDate(e.date).getFullYear()).slice(2)}</div>` : ""}</div>
       <img class="er-img" src="${/\/g-[a-z]+-hero\./.test(e.img) && GE[e.genre] ? GE[e.genre].thumb : e.img}" alt="" loading="lazy">
       <div class="er-info"><${h}><a class="er-link" href="event.html?id=${e.id}">${esc(e.title)}</a></${h}><div class="venue">${time(e.start)} · ${esc(venueName(e.venue))}</div></div>
-      ${(() => { const n = orders.heldFor(e.id); return n ? `<div class="price going">${going(e, n, true)}</div>` : `<div class="price">${e.price === 0 ? "Free" : money(e.price)}</div>`; })()}
+      ${(() => { const n = orders.heldFor(e.id); return n ? `<div class="price going">${going(e, n, true)}</div>` : `<div class="price">${e.price === 0 ? "Free" : money(allIn(e))}</div>`; })()}
       ${heartBtn(e.id, e.title)}
     </div>`;
   }
@@ -650,7 +652,7 @@
             <button type="button" class="nav-genres-btn" aria-expanded="false" aria-controls="nav-genres-menu"${["genre", "genres", "artists", "venue", "venues"].includes(page) ? ' data-current="true"' : ""}>Explore<svg class="nav-chev" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <div class="nav-genres-menu nx-menu" id="nav-genres-menu" hidden>${exploreMenu()}</div>
           </div>
-          <a href="schedule.html"${navCur("schedule")}>Schedule</a>
+          <a href="schedule.html"${navCur("schedule")}>Calendar</a>
         </nav>
       </div>
       <div class="header-right">
@@ -661,8 +663,8 @@
         <div class="header-icons">
           <a class="icon-btn search-btn" href="search.html" aria-label="Search" title="Search"${page === "search" ? ' aria-current="page"' : ""}>${I.search}</a>
           <a class="icon-btn" href="wishlist.html" aria-label="Wishlist" title="Wishlist"${navCur("wishlist")}>${I.heart}<span class="count-badge wish-count"></span></a>
-          <a class="icon-btn" href="orders.html" aria-label="Tickets" title="Tickets"${["orders", "confirmation"].includes(page) ? ' aria-current="page"' : ""}>${I.ticket}</a>
-          <a class="icon-btn" href="cart.html" aria-label="Cart" title="Cart"${page === "cart" ? ' aria-current="page"' : ""}>${I.bag}<span class="count-badge cart-count"></span></a>
+          <a class="icon-btn has-l" href="orders.html" aria-label="Tickets"${["orders", "confirmation"].includes(page) ? ' aria-current="page"' : ""}>${I.ticket}<span class="ib-l" aria-hidden="true">Tickets</span></a>
+          <a class="icon-btn has-l" href="cart.html" aria-label="Cart"${page === "cart" ? ' aria-current="page"' : ""}>${I.bag}<span class="ib-l" aria-hidden="true">Cart</span><span class="count-badge cart-count"></span></a>
           <a class="icon-btn" href="account.html" aria-label="Account" title="Account"${navCur("account")}>${I.user}</a>
         </div>
       </div>
@@ -760,7 +762,7 @@
     return `<div class="drawer-backdrop" data-drawer-close></div>
     <aside class="drawer" id="site-drawer" role="dialog" aria-modal="true" aria-label="Menu">
       <div class="drawer-top"><a class="logo" href="index.html" aria-label="Houston Techno home">${logoInner()}</a><button class="drawer-close" data-drawer-close aria-label="Close menu">${I.close}</button></div>
-      <nav class="drawer-nav" aria-label="Site"><a class="in-tabbar" href="index.html"${navCur("home")}>Home</a><a class="in-tabbar" href="events.html"${navCur("events")}>Events</a><a href="artists.html"${navCur("artists")}>Artists</a><a href="venues.html"${page === "venues" || page === "venue" ? ' aria-current="page"' : ""}>Venues</a><a href="schedule.html"${navCur("schedule")}>Schedule</a><a class="in-tabbar" href="search.html"${navCur("search")}>Search</a><a href="wishlist.html"${navCur("wishlist")}>Wishlist</a><a class="in-tabbar" href="orders.html"${(["orders", "confirmation"].includes(page) ? ' aria-current="page"' : "")}>Tickets</a><a href="cart.html"${navCur("cart")}>Cart<span class="count-badge cart-count"></span></a><a href="help.html"${navCur("help")}>Help</a></nav>
+      <nav class="drawer-nav" aria-label="Site"><a class="in-tabbar" href="index.html"${navCur("home")}>Home</a><a class="in-tabbar" href="events.html"${navCur("events")}>Events</a><a href="artists.html"${navCur("artists")}>Artists</a><a href="venues.html"${page === "venues" || page === "venue" ? ' aria-current="page"' : ""}>Venues</a><a href="schedule.html"${navCur("schedule")}>Calendar</a><a class="in-tabbar" href="search.html"${navCur("search")}>Search</a><a href="wishlist.html"${navCur("wishlist")}>Wishlist</a><a class="in-tabbar" href="orders.html"${(["orders", "confirmation"].includes(page) ? ' aria-current="page"' : "")}>Tickets</a><a href="cart.html"${navCur("cart")}>Cart<span class="count-badge cart-count"></span></a><a href="help.html"${navCur("help")}>Help</a></nav>
       <div class="side-group"><div class="label">Genres</div><div class="chip-row">${D.genres.map((g) => `<a class="chip chip-light" href="genre.html?g=${g.id}"${page === "genre" && qs("g") === g.id ? ' aria-current="page"' : ""}>${g.name}</a>`).join("")}<a class="chip chip-light" href="genres.html"${navCur("genres")}>All genres</a></div></div>
       <div class="side-group"><div class="label">Busiest venues</div><nav class="side-venues" aria-label="Busiest venues">${busiestVenues().map((v) => `<a href="venue.html?v=${v}">${D.venues[v].name}</a>`).join("")}<a class="side-all" href="venues.html"${navCur("venues")}>All venues ${I.arrowR}</a></nav></div>
     </aside>`;
@@ -1028,7 +1030,7 @@
     if (terms.every((w) => ["and", "the", "of", "a", "at"].includes(w))) terms = [];
     else terms = terms.filter((w) => !["the", "of", "a", "at", "on"].includes(w));
     if (terms.includes("dj") && (range || cap !== null || terms.length > 1) && terms.every((w) => w === "dj" || (w.length >= 3 && WDM.test(w)))) terms = terms.filter((w) => w !== "dj");
-    const inRange = (e) => { if (cap !== null && e.price > cap) return false; if (!range) return true; const n = Math.round((parseDate(e.date) - today) / 864e5); return n >= range[0] && n <= range[1] && (!range.days || range.days.includes(parseDate(e.date).getDay())); };
+    const inRange = (e) => { if (cap !== null && allIn(e) > cap) return false; if (!range) return true; const n = Math.round((parseDate(e.date) - today) / 864e5); return n >= range[0] && n <= range[1] && (!range.days || range.days.includes(parseDate(e.date).getDay())); };
     if (!terms.length && cap === null && !range && !badDate && typedSome && searchTerms(rest).every((w) => FILLER.has(w) || ["and", "the", "of", "a", "at"].includes(w))) return { events: upcomingEvents().map((e) => ({ ...e, _score: 1 })), artists: [], genres: [], venues: [], help: [], terms: [], when: "", range: null, all: true };
     if (!terms.length && cap !== null && !range) return { events: upcomingEvents().filter(inRange).sort((a, b) => a.price - b.price || sortByDate(a, b)).map((e) => ({ ...e, _score: 1 })), artists: [], genres: [], venues: [], help: [], terms: [], when: "", range: null, cap };
     if (!terms.length && range) {
@@ -1319,5 +1321,5 @@
   }
 
   const risingArtists = (n = 4) => D.artists.filter((a) => D.rising && D.rising[a.id] && isUpcoming(EV[a.id])).sort((a, b) => D.rising[b.id].growth - D.rising[a.id].growth).slice(0, n);
-  window.HT = { WAVE_COLORS, waveColor, WAVE_MODES, waveMode, byFavourite, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, ticketStub, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, shareBtn, searchAll, reveal, page: pageInit, updateBadges };
+  window.HT = { WAVE_COLORS, waveColor, WAVE_MODES, waveMode, byFavourite, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, ticketStub, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, allIn, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, shareBtn, searchAll, reveal, page: pageInit, updateBadges };
 })();

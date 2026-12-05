@@ -31,7 +31,7 @@ HT.page((main) => {
         <p>${esc(star.bio)}</p>
         <p class="ar-next"><strong>Next show ${until(starEv.date)}</strong> · ${day(starEv.date)} · ${esc(venueName(starEv.venue))}</p>
         <div class="ar-hero-actions">
-          ${HT.orders.heldFor(star.id) ? `<a class="btn btn-primary btn-lg" href="orders.html#t-${star.id}">${HT.going(starEv, HT.orders.heldFor(star.id))}</a>` : `<a class="btn btn-primary btn-lg" href="event.html?id=${star.id}">Get tickets · ${starEv.price === 0 ? "Free" : money(starEv.price)}</a>`}
+          ${HT.orders.heldFor(star.id) ? `<a class="btn btn-primary btn-lg" href="orders.html#t-${star.id}">${HT.going(starEv, HT.orders.heldFor(star.id))}</a>` : `<a class="btn btn-primary btn-lg" href="event.html?id=${star.id}">Get tickets · ${starEv.price === 0 ? "Free" : money(HT.allIn(starEv))}</a>`}
           ${followBtn(star, "ar-follow-lg")}
         </div>
       </div>

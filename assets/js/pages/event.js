@@ -62,8 +62,8 @@ HT.page((main) => {
           <div class="qty-tier">
             <span class="label">Ticket type</span>
             <div class="tiers" role="group" aria-label="Ticket type">
-              ${stubBtn("ga", "General admission", money(tierPrice(e, "ga")), "General entry", true)}
-              ${stubBtn("vip", "VIP", money(tierPrice(e, "vip")), "Fast entry + lounge", false)}
+              ${stubBtn("ga", "General admission", money(HT.allIn(e, "ga")), "General entry", true)}
+              ${stubBtn("vip", "VIP", money(HT.allIn(e, "vip")), "Fast entry + lounge", false)}
             </div>
             <div class="ev-qty-row"><span class="label" id="qty-l">Quantity</span>
               <div class="qty" role="group" aria-labelledby="qty-l"><button type="button" class="minus" data-q="-1" aria-label="One fewer ticket" disabled>−</button><output>1</output><button type="button" class="plus" data-q="1" aria-label="One more ticket">+</button></div></div>
@@ -78,14 +78,12 @@ HT.page((main) => {
     <div class="ev-after">
       <div class="ev-flyer">
         ${a ? `<figure class="evf-quote"><blockquote><p>${esc(a.bio)}</p></blockquote><figcaption>${esc(a.name)}${a.tag ? ` · ${esc(a.tag)}` : ""}</figcaption></figure>` : ""}
-        <div class="evf-about"><h2 class="label">About the show</h2><p>${esc(e.about)}</p>${aboutFacts()}${whyNow()}</div>
+        <div class="evf-about"><h2 class="label">About the show</h2>${a ? "" : `<p class="evf-lineup"><strong>Lineup</strong> Not announced yet. This is a ${esc(g.name)} night at ${esc(venueName(e.venue))}; the music is described below.</p>`}<p>${esc(e.about)}</p>${aboutFacts()}${whyNow()}</div>
       </div>
       ${venueBlock()}
     </div>
-    ${past || (free && held >= 10) ? "" : `<div class="ev-sticky"><div><strong>${free ? "Free" : `From ${money(tierPrice(e, "ga"))} <small>+ fee</small>`}</strong><span>${when} · ${HT.time(e.start)}</span></div><button type="button" class="btn btn-primary" data-jump>${free ? (held ? "Add spots" : "Reserve") : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></button></div>`}
+    ${past || (free && held >= 10) ? "" : `<div class="ev-sticky"><div><strong>${free ? "Free" : `From ${money(HT.allIn(e))} <small>all-in</small>`}</strong><span>${when} · ${HT.time(e.start)}</span></div><button type="button" class="btn btn-primary" data-jump>${free ? (held ? "Add spots" : "Reserve") : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></button></div>`}
     ${related.length && s && HT.night ? soundsLike() : related.length ? `<section class="section"><div class="section-head" data-reveal><h2 class="section-title">${s ? `If you like ${esc(a.name)}` : related.every((x) => x.genre === e.genre) ? `More ${g.name}` : "Nights like this"}</h2><a class="link-arrow" href="genre.html?g=${relG.id}">${relG.name} page ${I.arrowR}</a></div><div class="event-grid ev-related" data-stagger>${related.map((x) => eventCard(x, { buy: true, venue: true })).join("")}</div></section>` : ""}`;
-  // "More <genre>" shows the genre it's about on each card
-  if (!s) main.querySelectorAll(".ev-related .event-card").forEach((c) => { const id = new URLSearchParams((c.querySelector('a[href*="event.html?id="]') || {}).search || "").get("id"), b = c.querySelector(".badge"); if (b && EV[id]) b.textContent = HT.GE[EV[id].genre].name; });
 
   // the night as a line: doors, the show, close; a marker shows where tonight's show is right now
   // a ticket type as a stub: the ticket on the left, the tear-off on the right with how many it admits
@@ -130,11 +128,10 @@ HT.page((main) => {
     const r = HT.night.run(e), t = HT.night.tonight(e), now = new Date(), mark = box.querySelector(".evn-now"), txt = box.querySelector(".evn-now-txt");
     box.classList.toggle("is-live", !!t);
     if (!t) { mark.hidden = true; const d = Math.round((HT.parseDate(e.date) - HT.parseDate(HT.localISO())) / 864e5);
-      const vw = main.querySelector(".evv-when"), msg = d > 13 ? `Doors ${HT.fmt(e.date, { month: "short", day: "numeric" })} · ${HT.night.hm(r.doors)}` : d > 1 ? `Doors in ${d} days · ${HT.night.hm(r.doors)}` : d === 1 ? `Doors tomorrow · ${HT.night.hm(r.doors)}` : ""; if (vw) vw.textContent = msg;
       txt.textContent = d > 13 ? `Doors ${HT.fmt(e.date, { month: "short", day: "numeric" })} · ${HT.night.hm(r.doors)}` : d > 1 ? `Doors in ${d} days · ${HT.night.hm(r.doors)}` : d === 1 ? `Doors tomorrow · ${HT.night.hm(r.doors)}` : ""; return; }
     const at = Math.max(0, Math.min(1, (now - r.doors) / (r.end - r.doors)));
     mark.hidden = now < r.doors; mark.style.left = `${(at * 100).toFixed(2)}%`;
-    txt.textContent = t.long; const vw = main.querySelector(".evv-when"); if (vw) vw.textContent = t.long;
+    txt.textContent = t.long;
   }
   nightNow(); setInterval(nightNow, 30000);
   posterWaves();
@@ -173,10 +170,15 @@ HT.page((main) => {
       line.innerHTML = `<canvas></canvas><span>${esc(v.name)} · ${v.bpm} BPM</span>`; line.style.setProperty("--wc", HT.night.waveCol(v)); document.body.appendChild(line);
       let lw = null;
       drops.push(() => lw && lw.flash());
-      const io = new IntersectionObserver(([en]) => { const on = !en.isIntersecting && en.boundingClientRect.top < 0;
+      // on phones the line stands aside while the ticket box is on screen, so it never covers what you're tapping
+      let gone = false, cardIn = false; const phone = matchMedia("(max-width: 820px)");
+      const set = () => { const on = gone && !(phone.matches && cardIn);
         line.classList.toggle("is-on", on);
         if (on && !lw) lw = HT.night.waves(line.querySelector("canvas"), voices, { env: makeEnv(), scale: 0.5 });
-        else if (!on && lw) { lw.stop(); lw = null; } }, { rootMargin: `-${parseInt(getComputedStyle(document.documentElement).getPropertyValue("--header-h")) || 64}px 0px 0px 0px` });
+        else if (!on && lw) { lw.stop(); lw = null; } };
+      const card = main.querySelector(".info-card");
+      if (card) new IntersectionObserver(([en]) => { cardIn = en.isIntersecting; set(); }).observe(card);
+      const io = new IntersectionObserver(([en]) => { gone = !en.isIntersecting && en.boundingClientRect.top < 0; set(); }, { rootMargin: `-${parseInt(getComputedStyle(document.documentElement).getPropertyValue("--header-h")) || 64}px 0px 0px 0px` });
       io.observe(poster);
     }
     // each "Sounds like" play button names its artist (the label alone would read the same on every card)
@@ -192,8 +194,8 @@ HT.page((main) => {
       return `<li>${/photo id/i.test(t) ? ico.id : /doors/i.test(t) ? ico.clock : /bag|backpack/i.test(t) ? ico.bag : ico.dot}<span>${esc(t.charAt(0).toUpperCase() + t.slice(1))}</span></li>`; };
     return `<section class="ev-venue" aria-labelledby="evv-h">
       <div class="evv-tile" aria-hidden="true"><span class="evv-pin"></span><span class="evv-area">${esc(v.area || "Houston")}</span></div>
-      <div class="evv-row"><div><span class="label">Venue</span><h2 class="evv-name" id="evv-h"><a href="venue.html?v=${e.venue}">${esc(venueName(e.venue))}</a></h2><p class="evv-when"></p></div><a class="link-arrow" target="_blank" rel="noopener" href="${HT.mapsUrl(e)}">Directions ${I.arrowR}</a></div>
-      ${entry ? `<ul class="evv-rules" aria-label="Entry rules">${entry.split("·").filter((x) => x.trim()).map(chip).join("")}</ul><a class="evv-door" href="help.html#door">What to expect at the door ${I.arrowR}</a>` : ""}
+      <div class="evv-row"><div><span class="label">Venue</span><h2 class="evv-name" id="evv-h"><a href="venue.html?v=${e.venue}">${esc(venueName(e.venue))}</a></h2></div><a class="link-arrow" target="_blank" rel="noopener" href="${HT.mapsUrl(e)}">Directions ${I.arrowR}</a></div>
+      ${entry ? `<ul class="evv-rules" aria-label="Entry rules">${entry.split("·").filter((x) => x.trim() && !(HT.night && !past && /doors/i.test(x))).map(chip).join("")}</ul><a class="evv-door" href="help.html#door">What to expect at the door ${I.arrowR}</a>` : ""}
     </section>`;
   }
   // nights that sound like this one, each with its photo, what it shares with this one and a sound check
