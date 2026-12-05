@@ -273,3 +273,5 @@
 /* the home button keeps its gutters on the narrowest phones */
 .hh-short { display: none; }
 @media (max-width: 359px) { .hh-long { display: none; } .hh-short { display: inline; } }
+/* phones: the headline and one line of copy, then straight to the next show (Events is in the tab bar) */
+@media (max-width: 480px) { .home-hero .hh-actions { display: none; } }

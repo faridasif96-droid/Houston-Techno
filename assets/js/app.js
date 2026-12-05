@@ -37,7 +37,9 @@
 
   /* ---------------- Store (localStorage, fails soft) ---------------- */
   const KEY = "houston-techno:v1";
-  const fresh = () => ({ cart: [], wishlist: [...D.seedWishlist], orders: JSON.parse(JSON.stringify(D.seedOrders)), follows: [], recent: [], profile: { name: "John Doe", email: "john.doe@example.com", bio: "Houston based techno enthusiast. Lover of drum & bass and melodic techno." }, prefs: { newsletter: false } });
+  // a new visitor starts with nothing of anyone else's: no orders, saved shows or name (sample tickets load on request)
+  const fresh = () => ({ cart: [], wishlist: [], orders: [], follows: [], recent: [], profile: { name: "", email: "", bio: "" }, prefs: { newsletter: false } });
+  const SAMPLE_PROFILE = { name: "John Doe", email: "john.doe@example.com", bio: "Houston based techno enthusiast. Lover of drum & bass and melodic techno." };
   const fromRaw = (raw) => { let v = null; try { v = JSON.parse(raw); } catch (e) { /* unreadable */ } return v && typeof v === "object" && !Array.isArray(v) ? { ...v } : {}; };
   let state;
   { let raw = null; try { raw = localStorage.getItem(KEY); } catch (e) { /* storage blocked */ } state = raw === null ? fresh() : fromRaw(raw); }
@@ -51,6 +53,8 @@
     st.cart = st.cart.filter((i) => i && typeof i.eventId === "string" && Number.isInteger(i.qty) && i.qty > 0).map((i) => ({ ...i, qty: Math.min(10, i.qty) }));
     const str = (x) => (typeof x === "string" ? x : "");
     st.profile = { name: str(st.profile.name), email: str(st.profile.email), bio: str(st.profile.bio) };
+    // the old built-in sample profile, never edited, is not the visitor's name: clear it so tickets aren't issued to it
+    if (st.profile.name === SAMPLE_PROFILE.name && st.profile.email === SAMPLE_PROFILE.email && st.profile.bio === SAMPLE_PROFILE.bio) st.profile = { name: "", email: "", bio: "" };
     st.prefs = Object.fromEntries(Object.entries(st.prefs).filter(([, v]) => typeof v === "boolean" || typeof v === "string"));
     if ("newsletter" in st.prefs) st.prefs.newsletter = st.prefs.newsletter === true;
     st.recent = st.recent.filter((x) => typeof x === "string").slice(0, 8);
@@ -60,6 +64,8 @@
   }
   tidy(state);
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* private mode */ } document.dispatchEvent(new CustomEvent("ht:change")); };
+  // demo: fill Tickets and the wishlist with sample orders and saved shows (never on its own; a button asks for it)
+  const loadSample = () => { const have = new Set(state.orders.map((o) => o.id)); state.orders = [...state.orders, ...JSON.parse(JSON.stringify(D.seedOrders)).filter((o) => !have.has(o.id))]; state.wishlist = [...new Set([...state.wishlist, ...D.seedWishlist])]; tidy(state); save(); };
 
   /* ---------------- Lookups + formatting ---------------- */
   const byId = (list) => Object.fromEntries(list.map((x) => [x.id, x]));
@@ -425,6 +431,7 @@
         <div class="grid">
           <div><span class="label">Venue</span><strong>${esc(venueName(e.venue))}</strong></div>
           <div><span class="label">${e.price === 0 ? "Spots" : "Tickets"}</span><strong>${(it.tiers || [it]).map((x) => `${x.qty} × ${(it.tiers || []).length > 1 ? tierShort(e, x.tier) : seatOf(e, x.tier)}`).join(" · ")}</strong></div>
+          ${typeof o.name === "string" && o.name ? `<div class="tk-name"><span class="label">Name</span><strong>${esc(o.name)}</strong></div>` : ""}
         </div>
         ${opts.preview ? `<div class="barcode is-preview" aria-hidden="true">${bars}</div>` : `<div class="barcode" role="img" aria-label="${e.price === 0 ? "Reservation barcode for" : "Ticket barcode for order"} ${esc(o.id)}">${bars}</div>`}
         ${opts.torn ? `<p class="ticket-entry">Scanned at the door${(it.tiers || [it]).reduce((s, x) => s + x.qty, 0) > 1 ? ` · admitted ${(it.tiers || [it]).reduce((s, x) => s + x.qty, 0)}` : ""}</p>` : entryOf(e) && !opts.preview ? `<p class="ticket-entry">${(it.tiers || [it]).reduce((s, x) => s + x.qty, 0) > 1 ? `This code admits ${(it.tiers || [it]).reduce((s, x) => s + x.qty, 0)} · ` : ""}${esc(entryOf(e))}</p>` : ""}
@@ -663,8 +670,8 @@
         <div class="header-icons">
           <a class="icon-btn search-btn" href="search.html" aria-label="Search" title="Search"${page === "search" ? ' aria-current="page"' : ""}>${I.search}</a>
           <a class="icon-btn" href="wishlist.html" aria-label="Wishlist" title="Wishlist"${navCur("wishlist")}>${I.heart}<span class="count-badge wish-count"></span></a>
-          <a class="icon-btn has-l" href="orders.html" aria-label="Tickets"${["orders", "confirmation"].includes(page) ? ' aria-current="page"' : ""}>${I.ticket}<span class="ib-l" aria-hidden="true">Tickets</span></a>
-          <a class="icon-btn has-l" href="cart.html" aria-label="Cart"${page === "cart" ? ' aria-current="page"' : ""}>${I.bag}<span class="ib-l" aria-hidden="true">Cart</span><span class="count-badge cart-count"></span></a>
+          <a class="icon-btn has-l" href="orders.html" aria-label="Tickets" title="Tickets"${["orders", "confirmation"].includes(page) ? ' aria-current="page"' : ""}>${I.ticket}<span class="ib-l" aria-hidden="true">Tickets</span></a>
+          <a class="icon-btn has-l" href="cart.html" aria-label="Cart" title="Cart"${page === "cart" ? ' aria-current="page"' : ""}>${I.bag}<span class="ib-l" aria-hidden="true">Cart</span><span class="count-badge cart-count"></span></a>
           <a class="icon-btn" href="account.html" aria-label="Account" title="Account"${navCur("account")}>${I.user}</a>
         </div>
       </div>
@@ -1321,5 +1328,5 @@
   }
 
   const risingArtists = (n = 4) => D.artists.filter((a) => D.rising && D.rising[a.id] && isUpcoming(EV[a.id])).sort((a, b) => D.rising[b.id].growth - D.rising[a.id].growth).slice(0, n);
-  window.HT = { WAVE_COLORS, waveColor, WAVE_MODES, waveMode, byFavourite, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, ticketStub, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, allIn, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, shareBtn, searchAll, reveal, page: pageInit, updateBadges };
+  window.HT = { loadSample, WAVE_COLORS, waveColor, WAVE_MODES, waveMode, byFavourite, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, ticketStub, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, allIn, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, shareBtn, searchAll, reveal, page: pageInit, updateBadges };
 })();

@@ -38,9 +38,9 @@ HT.page((main) => {
           </div>
         </div>
         <div class="tk-stubs">${next.parts.map((x) => HT.ticketStub(x.o, x.s, { h: "h3" })).join("")}</div>
-      </section>` : `<div class="cart-empty"><p>No upcoming tickets. When you buy tickets they'll be here, ready for the door.</p><a class="btn btn-primary" href="events.html">Find a show</a></div>`}
+      </section>` : `<div class="cart-empty"><p>No upcoming tickets. When you buy tickets they'll be here, ready for the door.</p><div class="cart-empty-actions"><a class="btn btn-primary" href="events.html">Find a show</a>${HT.state().orders.length ? "" : `<button type="button" class="btn btn-ghost" data-sample>Load sample tickets</button>`}</div>${HT.state().orders.length ? "" : `<p class="cart-empty-note">This is a demo. Sample tickets show how orders, past shows and the door barcode look.</p>`}</div>`}
       ${inCart ? `<a class="tk-cart" href="cart.html"><span class="tk-cart-ico" aria-hidden="true">${I.bag}</span><span><strong>${(() => { const sp = HT.cart.items().filter((i) => HT.EV[i.eventId] && HT.EV[i.eventId].price === 0).reduce((t, i) => t + i.qty, 0), tk = inCart - sp; return [tk && `${tk} ticket${tk === 1 ? "" : "s"}`, sp && `${sp} spot${sp === 1 ? "" : "s"}`].filter(Boolean).join(" + "); })()} in your cart</strong><span>Finish checking out</span></span><span class="go" aria-hidden="true">${I.arrowR}</span></a>` : ""}
-      <section class="tk-orders" aria-labelledby="tk-orders-h">
+      <section class="tk-orders" aria-labelledby="tk-orders-h"${receipts.all.length ? "" : " hidden"}>
         <h2 class="sr-only" id="tk-orders-h">More tickets and orders</h2>
         <div class="tabs" role="tablist" aria-label="Tickets and orders">${TABS.map(([k, l]) => `<button type="button" role="tab" id="tt-${k}" aria-controls="tk-list" data-tab="${k}" aria-selected="${tab === k}" tabindex="${tab === k ? 0 : -1}">${k === "upcoming" ? (next ? "Later shows" : "Upcoming") : k === "past" ? `<span class="t-long">${l}</span><span class="t-short" aria-hidden="true">Past</span>` : `<span class="t-long">${l}</span><span class="t-short" aria-hidden="true">All</span>`}<span class="n">${counts[k]}</span></button>`).join("")}</div>
         <div class="orders" id="tk-list" role="tabpanel" aria-labelledby="tt-${tab}">${tab === "upcoming"
@@ -92,6 +92,7 @@ HT.page((main) => {
   }
 
   main.addEventListener("click", (e) => {
+    if (e.target.closest("[data-sample]")) { HT.loadSample(); HT.toast("Sample tickets and saved shows loaded"); location.reload(); return; }
     const head = e.target.closest(".order-main");
     if (head && !e.target.closest("a, button")) { head.querySelector("[data-toggle]")?.click(); return; }
     const t = e.target.closest("[data-tab]");

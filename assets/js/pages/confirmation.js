@@ -37,17 +37,17 @@ HT.page((main) => {
       <div class="check">${I.check}</div>
       <h1 tabindex="-1">${title}</h1>
       <p class="cf-lede">${head}. <span class="nowrap">${free ? "Reservation" : "Order"} ${esc(order.id)}</span>${free ? "" : ` · ${money(HT.orders.total(order))} total, incl. ${money(HT.orders.fees(order))} booking fee${order.card ? `, paid with ${esc(order.card.brand)} ending ${esc(order.card.last4)}` : ""}`}.</p>
+      <h2 class="sr-only">Your ${free ? "spot" : "ticket"}${tickets === 1 ? "" : "s"}</h2>
+      <div class="cf-tickets">${shows.map((it) => HT.ticketStub(order, it, { h: "h3" })).join("")}</div>
       <div class="cf-actions">
         <a class="btn btn-primary btn-lg btn-block" href="orders.html${shows.length === 1 ? `#t-${first.id}` : ""}">${free ? `See your ${tickets === 1 ? "spot" : "spots"}` : "Go to your tickets"}</a>
         <div class="cf-sub">
           <button type="button" class="btn btn-ghost" id="cal">${I.calendar} Add to calendar</button>
           <a class="btn btn-ghost" href="${HT.mapsUrl(first)}" target="_blank" rel="noopener">${I.pin} Directions${shows.length > 1 ? " to the first show" : ""}</a>
         </div>
-        <a class="btn btn-ghost btn-block cf-back" href="events.html">${I.chevL} Back to events</a>
+        <a class="link-btn cf-back" href="events.html">${I.chevL} Back to events</a>
       </div>
       ${leftover.length ? `<div class="cf-left" id="cf-left" role="status"><p>Your cart still has ${leftover.map((x) => `${x.qty} ${HT.tierShort(x.e, x.tier)}`).join(" + ")} for ${shows.length === 1 ? "this show" : "these shows"}.</p><div class="nf-actions"><button type="button" class="btn btn-ghost btn-sm" id="cf-clear">Remove from cart</button><a class="btn btn-ghost btn-sm" href="cart.html">Keep and view cart</a></div></div>` : ""}
-      <h2 class="sr-only">Your ${free ? "spot" : "ticket"}${tickets === 1 ? "" : "s"}</h2>
-      <div class="cf-tickets">${shows.map((it) => HT.ticketStub(order, it, { h: "h3" })).join("")}</div>
       <p class="cf-note">Your ${free ? (tickets === 1 ? "spot is" : "spots are") : (tickets === 1 ? "ticket is" : "tickets are")} saved on this device under Tickets (<a href="help.html#lost-phone">move ${tickets === 1 ? "it" : "them"} to your phone</a>). Show the barcode at the door.${free && (isNew || afterRelease) && shows.length === 1 ? ` <button type="button" class="link-btn" id="cf-release">Changed your mind? Release</button>` : ""}</p>
     </div>
   </div>`;

@@ -18,7 +18,7 @@ HT.page((main) => {
     m.list.push(e);
   });
   const seasonKey = (e) => { const d = HT.parseDate(e.date), mi = d.getMonth(); return SEASON[mi] + (mi === 11 ? d.getFullYear() + 1 : d.getFullYear()); };
-  months.forEach((m) => { m.above = upcoming.slice(0, 4).filter((e) => seasonKey(e) === m.key).length; });
+  months.forEach((m) => { const up = upcoming.slice(0, 4).filter((e) => seasonKey(e) === m.key); m.above = up.length; m.aboveIn = [...new Set(up.map((e) => monthName(e.date)))].join(" and "); });
   months.forEach((m) => {
     const first = monthName(m.list[0].date, "short"), last = monthName(m.list[m.list.length - 1].date, "short");
     m.range = first === last ? first : `${first} – ${last}`;
@@ -166,7 +166,7 @@ HT.page((main) => {
     ag.setAttribute("aria-labelledby", `ag-tab-${key}`);
     let lastMonth = "";
     const head = (e) => { const mn = monthName(e.date); if (mn === lastMonth) return ""; lastMonth = mn; return `<li class="ag-month" aria-hidden="true">${mn}</li>`; };
-    ag.innerHTML = `${m.above ? `<p class="ag-above">${m.above} of these ${m.above === 1 ? "is" : "are"} in Up next above</p>` : ""}<ol class="ag-list">${shown.map((e) => `${head(e)}<li class="ag-row">
+    ag.innerHTML = `${m.above ? `<p class="ag-above">Plus ${m.above} ${m.aboveIn} show${m.above === 1 ? "" : "s"} in Up next above</p>` : ""}<ol class="ag-list">${shown.map((e) => `${head(e)}<li class="ag-row">
         <a class="ag-link" href="event.html?id=${e.id}" aria-label="${esc(`${fmt(e.date, { weekday: "long", month: "long", day: "numeric" })} at ${HT.time(e.start)}: ${e.title}, ${e.artist ? AR[e.artist].tag : GE[e.genre].name}, ${venueName(e.venue)}${D.venues[e.venue] ? `, ${D.venues[e.venue].area}` : ""}, ${e.price === 0 ? "free" : money(HT.allIn(e))}`)}">
           <span class="ag-date"><b>${fmt(e.date, { day: "2-digit" })}</b>${fmt(e.date, { weekday: "short" })}</span>
           <img src="${e.img}" alt="" loading="lazy">

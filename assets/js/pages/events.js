@@ -52,9 +52,9 @@ HT.page((main) => {
 
   function heroWhy() {
     if (!hero.artist) return "";
-    const r = D.rising && D.rising[hero.artist], show = r && r.reasons.find(([k]) => k === "show");
+    // a fact the site holds (followers), not a sales claim it can't back up
     const f = AR[hero.artist].followers, n = f >= 1000 ? `${(f / 1000).toFixed(1).replace(/\.0$/, "")}k` : f;
-    return `<p class="ev-hero-why"><span class="ev-hero-dot" aria-hidden="true"></span>${show ? esc(show[1]) : `${n} people follow ${esc(AR[hero.artist].name)}`}</p>`;
+    return `<p class="ev-hero-why"><span class="ev-hero-dot" aria-hidden="true"></span>${n} people follow ${esc(AR[hero.artist].name)}</p>`;
   }
   main.innerHTML = `
     <h1 class="sr-only">Events</h1>

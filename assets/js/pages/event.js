@@ -48,6 +48,7 @@ HT.page((main) => {
         <a class="badge badge-solid" href="genre.html?g=${g.id}">${a ? (a.tag === g.name ? g.name : `${esc(a.tag)} · ${g.name}`) : `${g.name} night`}<span class="sr-only">, more shows like this</span></a>
         <div class="ev-head"><h1${e.title.length > 14 ? ' class="is-long"' : ""}>${esc(e.title)}</h1></div>
         <p class="ev-sub">${a && e.subtitle ? `${esc(e.subtitle)} · ` : ""}${when} · ${HT.time(e.start)}–${HT.time(e.end)}</p>
+        <p class="ev-where"><a href="venue.html?v=${e.venue}">${esc(venueName(e.venue))}</a>${HT.D.venues[e.venue] ? `, ${esc(HT.D.venues[e.venue].area)}` : ""}${a ? "" : ` · <span class="ev-tba">Lineup not announced yet</span>`}</p>
         <div class="info-card">
           ${held ? `<a class="ev-going" href="orders.html#t-${e.id}"><span>You're going · ${held} ${free ? "spot" : "ticket"}${held === 1 ? "" : "s"}</span><span class="link-arrow">${free ? `See your spot${held === 1 ? "" : "s"}` : `Your ticket${held === 1 ? "" : "s"}`} ${I.arrowR}</span></a>` : ""}
           ${past ? `<div class="row"><p class="muted">This show has ended.</p></div>` : free && held >= 10 ? `<p class="ev-facts">10 spots is the most per show.</p><button type="button" class="btn btn-ghost btn-sm" id="release">Can't make it? Release your spots</button>` : free ? `
@@ -62,7 +63,7 @@ HT.page((main) => {
           <div class="qty-tier">
             <span class="label">Ticket type</span>
             <div class="tiers" role="group" aria-label="Ticket type">
-              ${stubBtn("ga", "General admission", money(HT.allIn(e, "ga")), "General entry", true)}
+              ${stubBtn("ga", "General admission", money(HT.allIn(e, "ga")), "Standard entry", true)}
               ${stubBtn("vip", "VIP", money(HT.allIn(e, "vip")), "Fast entry + lounge", false)}
             </div>
             <div class="ev-qty-row"><span class="label" id="qty-l">Quantity</span>
@@ -77,8 +78,8 @@ HT.page((main) => {
     </div>
     <div class="ev-after">
       <div class="ev-flyer">
-        ${a ? `<figure class="evf-quote"><blockquote><p>${esc(a.bio)}</p></blockquote><figcaption>${esc(a.name)}${a.tag ? ` · ${esc(a.tag)}` : ""}</figcaption></figure>` : ""}
-        <div class="evf-about"><h2 class="label">About the show</h2>${a ? "" : `<p class="evf-lineup"><strong>Lineup</strong> Not announced yet. This is a ${esc(g.name)} night at ${esc(venueName(e.venue))}; the music is described below.</p>`}<p>${esc(e.about)}</p>${aboutFacts()}${whyNow()}</div>
+        ${a ? `<div class="evf-quote"><h2 class="label">About ${esc(a.name)}${a.tag ? ` · ${esc(a.tag)}` : ""}</h2><p>${esc(a.bio)}</p></div>` : ""}
+        <div class="evf-about"><h2 class="label">About the show</h2><p>${esc(e.about)}</p>${aboutFacts()}${whyNow()}</div>
       </div>
       ${venueBlock()}
     </div>
@@ -93,7 +94,7 @@ HT.page((main) => {
     const bars = Array.from({ length: 16 }, (_, i) => { sd = (sd * 9301 + 49297) % 233280; return `<i style="--h:${Math.round(35 + 65 * Math.abs(Math.sin(i / 16 * Math.PI * 2)) * (0.6 + 0.4 * sd / 233280))}%"></i>`; }).join("");
     return `<button type="button" class="tier tstub" data-tier="${id}" aria-pressed="${on}">
                 <span class="ts-ghost" aria-hidden="true"></span><span class="ts-ghost" aria-hidden="true"></span>
-                <span class="ts-body"><span class="ts-main"><span class="ts-k" aria-hidden="true">${esc(e.title)}</span><strong>${name}</strong><span class="sr-only">, </span><span class="ts-price">${price}</span><span class="ts-perk"><span class="sr-only">, </span>${perk}</span></span>
+                <span class="ts-body"><span class="ts-main"><strong>${name}</strong><span class="sr-only">, </span><span class="ts-price">${price}</span><span class="ts-perk"><span class="sr-only">, </span>${perk}</span></span>
                 <span class="ts-tear" aria-hidden="true"><span class="ts-admit">Admit <b class="ts-n">1</b></span><span class="ts-bars">${bars}</span></span></span>
               </button>`;
   }
@@ -239,7 +240,7 @@ HT.page((main) => {
     const jump = main.querySelector("[data-jump]");
     if (jump) jump.firstChild.textContent = atLimit() ? (HT.cart.held(e.id) ? "View cart" : "Your tickets") : free ? (held ? "Add spots" : "Reserve") : "Get tickets";
     if (!atLimit()) {
-      if (inCart || room() < 5) box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status">${inCart ? `${inCart} in your cart · ` : ""}${room()} more fit${room() === 1 ? "s" : ""} (10 per show)${inCart ? `. <a href="cart.html">View cart</a>` : ""}</p>`);
+      if (room() < 5) box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status">${inCart ? `${inCart} already in your cart · ` : ""}${room()} more allowed (limit 10 per show)${inCart ? `. <a href="cart.html">View cart</a>` : ""}</p>`);
       return;
     }
     box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status" tabindex="-1">${inCart ? `You have ${[held && `${held} ticket${held === 1 ? "" : "s"}`, `${inCart} in your cart`].filter(Boolean).join(" and ")}. ` : ""}10 is the most per show.${inCart ? ` <a href="cart.html">View cart</a>` : ""}</p>`);
@@ -252,6 +253,8 @@ HT.page((main) => {
     const max = Math.max(1, room());
     qty = Math.min(qty, max);
     const barPrice = sticky && sticky.querySelector("strong");
+    if (barPrice && !barPrice.dataset.orig) barPrice.dataset.orig = barPrice.innerHTML;
+    if (barPrice && !touched) barPrice.innerHTML = barPrice.dataset.orig;
     if (barPrice && touched) barPrice.textContent = free ? `${qty} spot${qty === 1 ? "" : "s"}` : `${tier === "vip" ? "VIP" : "GA"} × ${qty} · ${money(tierPrice(e, tier) * qty + HT.lineFee(e, qty))}`;
     { const ts = main.querySelector(".tiers"); if (ts) { ts.dataset.qty = Math.min(qty, 3); ts.querySelectorAll(".tstub").forEach((b) => { b.querySelector(".ts-n").textContent = b.dataset.tier === tier ? qty : 1; }); } }
     out.textContent = qty; minus.disabled = qty <= 1; plus.disabled = qty >= max;
@@ -281,7 +284,7 @@ HT.page((main) => {
       const n = HT.cart.add(e.id, qty, tier), label = tier === "vip" ? "VIP" : "GA";
       if (!n) HT.toast(`You already have 10 tickets for ${e.title} in your cart, the most per show`, { href: "cart.html", label: "View cart" });
       else HT.toast(n < qty ? `${n} × ${label} added. 10 is the most per show` : `${n} × ${label} for ${e.title} added to your cart`, { href: "cart.html", label: "View cart" });
-      qty = 1; update();
+      qty = 1; touched = false; update();
       { const u = new URL(location.href); u.searchParams.delete("qty"); u.searchParams.delete("tier"); history.replaceState(history.state, "", u.pathname + u.search + u.hash); }
       if (atLimit()) main.querySelector(".ev-limit")?.focus();
     });
