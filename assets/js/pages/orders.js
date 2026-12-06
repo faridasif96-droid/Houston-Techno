@@ -23,6 +23,8 @@ HT.page((main) => {
 
     const receipts = { past: HT.orders.past(), all: [...HT.orders.upcoming(), ...HT.orders.past()] };
     const counts = { upcoming: rest.length, past: receipts.past.length, all: receipts.all.length };
+    // an empty tab never opens by itself: land on the first one that has something in it
+    if (!counts[tab]) { const k = TABS.find(([x]) => counts[x]); if (k) tab = k[0]; }
     const inCart = HT.cart.count();
     main.innerHTML = `
       <h1 class="page-title">My tickets</h1>
@@ -43,7 +45,7 @@ HT.page((main) => {
       ${inCart ? `<a class="tk-cart" href="cart.html"><span class="tk-cart-ico" aria-hidden="true">${I.bag}</span><span><strong>${(() => { const sp = HT.cart.items().filter((i) => HT.EV[i.eventId] && HT.EV[i.eventId].price === 0).reduce((t, i) => t + i.qty, 0), tk = inCart - sp; return [tk && `${tk} ticket${tk === 1 ? "" : "s"}`, sp && `${sp} spot${sp === 1 ? "" : "s"}`].filter(Boolean).join(" + "); })()} in your cart</strong><span>Finish checking out</span></span><span class="go" aria-hidden="true">${I.arrowR}</span></a>` : ""}
       <section class="tk-orders" aria-labelledby="tk-orders-h"${receipts.all.length ? "" : " hidden"}>
         <h2 class="sr-only" id="tk-orders-h">More tickets and orders</h2>
-        <div class="tabs" role="tablist" aria-label="Tickets and orders">${TABS.map(([k, l]) => `<button type="button" role="tab" id="tt-${k}" aria-controls="tk-list" data-tab="${k}" aria-selected="${tab === k}" tabindex="${tab === k ? 0 : -1}">${k === "upcoming" ? (next ? "Later shows" : "Upcoming") : l}<span class="n">${counts[k]}</span></button>`).join("")}</div>
+        <div class="tabs" role="tablist" aria-label="Tickets and orders">${TABS.map(([k, l]) => `<button type="button" role="tab" id="tt-${k}" aria-controls="tk-list" data-tab="${k}"${counts[k] || tab === k ? "" : " hidden"} aria-selected="${tab === k}" tabindex="${tab === k ? 0 : -1}">${k === "upcoming" ? (next ? "Later shows" : "Upcoming") : l}<span class="sr-only">, </span><span class="n">${counts[k]}</span></button>`).join("")}</div>
         <div class="orders" id="tk-list" role="tabpanel" aria-labelledby="tt-${tab}">${tab === "upcoming"
           ? (rest.length ? rest.map(showRow).join("") : `<p class="tk-none">${next ? "No other upcoming shows." : "No upcoming tickets."}</p>`)
           : (receipts[tab].length ? receipts[tab].map(receipt).join("") : `<p class="tk-none">No ${tab === "past" ? "past " : ""}orders.</p>`)}</div>
@@ -120,11 +122,11 @@ HT.page((main) => {
   });
   main.addEventListener("keydown", (e) => {
     if (!e.target.closest(".tabs")) return;
-    const i = TABS.findIndex(([k]) => k === tab);
-    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TABS.length - 1 }[e.key];
+    const vis = TABS.filter(([k]) => !main.querySelector(`#tt-${k}`).hidden), i = vis.findIndex(([k]) => k === tab);
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: vis.length - 1 }[e.key];
     if (to === undefined) return;
     e.preventDefault();
-    tab = TABS[(to + TABS.length) % TABS.length][0]; open = null; draw(); main.querySelector(`#tt-${tab}`).focus();
+    tab = vis[(to + vis.length) % vis.length][0]; open = null; draw(); main.querySelector(`#tt-${tab}`).focus();
     history.replaceState(null, "", tab === "upcoming" ? location.pathname : `?tab=${tab}`);
   });
   draw();

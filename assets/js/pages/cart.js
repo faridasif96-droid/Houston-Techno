@@ -99,9 +99,9 @@ HT.page((main) => {
           </div>`;
         }).join("")}</div>`}
         ${paying ? `<div class="co-top"><ul>${lines.map((i) => { const e = EV[i.eventId]; return `<li><b>${esc(e.title)}</b> · <span class="nowrap">${day(e.date)} · ${e.price === 0 ? "Free" : HT.tierShort(e, i.tier)} × ${i.qty}</span></li>`; }).join("")}</ul><strong>${free ? "Free" : money(t.total)}</strong>${express ? `<a href="event.html?id=${buyId}&tier=${express[0].tier}&qty=${express[0].qty}">Edit<span class="sr-only"> on the show page</span></a>` : `<a href="cart.html" data-local data-cart-back>Edit<span class="sr-only"> your cart</span></a>`}</div>` : ""}
-        ${paying ? payForm(free, review(lines, free)) : ""}
+        ${paying ? payForm(free) : ""}
       </div>
-      <div class="cart-dock"><div><strong>${free ? "Free" : money(t.total)}</strong><span>${mixLabel(lines, count, unit)}</span></div>${paying ? `<button type="button" class="btn btn-primary" data-dock-pay>${free ? "Go to Reserve" : "Go to Place order"}</button>` : `<button type="button" class="btn btn-primary" data-go-pay>${free ? "Continue to reserve" : "Continue to payment"}</button>`}</div>
+      <div class="cart-dock"><div><strong>${free ? "Free" : money(t.total)}</strong><span>${mixLabel(lines, count, unit)}</span></div>${paying ? `<button type="button" class="btn btn-primary" data-dock-pay>${free ? "Review and reserve" : "Review and pay"}</button>` : `<button type="button" class="btn btn-primary" data-go-pay>${free ? "Continue to reserve" : "Continue to payment"}</button>`}</div>
       <section class="summary" id="summary" aria-labelledby="sum-h">
         ${!paying ? `
         <h2 id="sum-h">Order summary</h2>
@@ -124,29 +124,18 @@ HT.page((main) => {
     const t = [...new Set(lines.map((l) => l.eventId))].map((id) => HT.night.tonight(EV[id])).find(Boolean);
     return t ? `<p class="cart-tonight"><span class="tb-dot" data-state="${t.state}" aria-hidden="true"></span><span><strong>${esc(t.e.title)} is tonight.</strong> ${t.state === "on" ? `It's on now, until ${HT.night.hm(t.end)}.` : t.state === "doors" ? `Doors are open; it starts at ${HT.night.hm(t.start)}.` : `Doors open at ${HT.night.hm(t.doors)}, so check out soon.`}</span></p>` : "";
   }
-  // Review: the rules at each show's door, in one short list
-  function review(lines, free) {
-    const shows = HT.orders.shows({ items: lines.map(({ eventId, tier, qty }) => ({ eventId, tier, qty })) });
-    const rules = shows.filter((x) => HT.entryOf(x.e));
-    if (!rules.length) return "";
-    return `<section class="co-preview" aria-labelledby="co-door-h">
-      <h2 class="co-h" id="co-door-h">At the door</h2>
-      <ul class="co-door">${rules.map((x) => { const tn = HT.night && HT.night.tonight(x.e); return `<li>${shows.length > 1 || tn ? `<strong>${esc(x.e.title)}${tn ? ` <span class="ci-tonight">Tonight</span>` : ""}</strong>` : ""}<span>${esc(HT.entryOf(x.e).replace(/^./, (c) => c.toUpperCase()))}</span></li>`; }).join("")}</ul>
-    </section>`;
-  }
   // Pay: where the tickets go and whose name they carry, then the card (the totals and the button stay in the summary)
-  function payForm(free, door = "") {
+  function payForm(free) {
     const unit = free ? "spot" : "ticket", nm = HT.state().profile.name || "";
     const group = (express || HT.cart.items()).some((i) => i.qty > 1);
     return `<form class="co-form co-main" id="co" novalidate aria-labelledby="co-tix-h">
       <fieldset class="co-tix">
         <legend class="co-h" id="co-tix-h">Your ${unit}s</legend>
         <div class="co-where"><span class="co-where-i" aria-hidden="true">${I.ticket}</span><div>
-          <p>Your ${unit}s appear right after you ${free ? "reserve" : "pay"}, with ways to get them onto your phone. Show the barcode at the door.</p>
+          <p>Your ${unit}s appear right after you ${free ? "reserve" : "pay"}, with ways to get them onto your phone.</p>
         </div></div>
-        <div class="field co-name"><label for="co-name">Name on the ${unit}s <span class="opt">required</span></label><input class="input" id="co-name" aria-required="true" autocomplete="name" autocapitalize="words" spellcheck="false" value="${esc(nm)}" aria-describedby="e-co-name co-name-h"><p class="field-err" id="e-co-name"></p><p class="co-hint" id="co-name-h">${nm ? "Filled in from your profile; change it if needed. " : ""}Bring photo ID that matches.${group ? ` One barcode per show admits your whole group, so this person arrives with everyone. <button type="button" class="link-btn r-help" aria-expanded="false" aria-controls="co-apart" data-why>Arriving separately?</button><span class="co-apart" id="co-apart" hidden>Then buy separately: each person checks out their own tickets for the same show, under their own name. One order means one barcode, scanned once.</span>` : ""}</p></div>
+        <div class="field co-name"><label for="co-name">Name on the ${unit}s <span class="opt">required</span></label><input class="input" id="co-name" aria-required="true" autocomplete="name" autocapitalize="words" spellcheck="false" value="${esc(nm)}" aria-describedby="e-co-name co-name-h"><p class="field-err" id="e-co-name"></p><p class="co-hint" id="co-name-h">Must match a photo ID.${group ? ` One barcode admits your whole group. <button type="button" class="link-btn r-help" aria-expanded="false" aria-controls="co-apart" data-why>Arriving separately?</button><span class="co-apart" id="co-apart" hidden>Then buy separately: each person checks out their own tickets for the same show, under their own name. One order means one barcode, scanned once.</span>` : ""}</p></div>
       </fieldset>
-      ${door}
       ${free ? "" : cardFields()}
     </form>`;
   }
@@ -451,10 +440,10 @@ HT.page((main) => {
     if (!dock || !btn || !("IntersectionObserver" in window)) { setDock(false); return; }
     if (watchDock.io) watchDock.io.disconnect();
     const tb = document.querySelector(".tabbar"), cover = tb && getComputedStyle(tb).display !== "none" ? tb.offsetHeight : 0;
-    // any part of the summary's button above the dock counts as on screen, so the two never show at once
+    // the dock hides only once the summary's own button is wholly on screen above it, so there is always one whole button to press
     const edge = Math.max(cover, dock.offsetHeight);
-    { const r = btn.getBoundingClientRect(), seen = r.bottom > 0 && r.top < innerHeight - edge; dock.classList.toggle("is-hidden", seen); setDock(!seen); }
-    watchDock.io = new IntersectionObserver(([en]) => { const seen = en.isIntersecting; dock.classList.toggle("is-hidden", seen); setDock(!seen); }, { rootMargin: `0px 0px -${edge}px 0px`, threshold: [0, 1] });
+    { const r = btn.getBoundingClientRect(), seen = r.top >= 0 && r.bottom <= innerHeight - edge; dock.classList.toggle("is-hidden", seen); setDock(!seen); }
+    watchDock.io = new IntersectionObserver(([en]) => { const seen = en.intersectionRatio >= 0.99; dock.classList.toggle("is-hidden", seen); setDock(!seen); }, { rootMargin: `0px 0px -${edge}px 0px`, threshold: [0, 1] });
     watchDock.io.observe(btn);
   };
   const drawAll = draw;

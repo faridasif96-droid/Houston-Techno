@@ -20,7 +20,7 @@ HT.page((main) => {
   const words = free ? ["You're", "on", "the", "list!"] : ["Your", `ticket${tickets === 1 ? "" : "s"}`, tickets === 1 ? "is" : "are", "in!"];
   const title = free ? (afterRelease && order.released ? "Reservation updated" : tickets === 1 ? "Spot reserved" : "Spots reserved") : tickets === 1 ? "Ticket confirmed" : "Tickets confirmed";
   document.title = `${title} — Houston Techno`;
-  // each headliner in the order gets a voice in the intro: their tempo, sound texture and colour (up to three)
+  // each headliner in the order gets a voice in the intro: their name and colour, and a wave on their own tempo (up to three)
   const voices = HT.night.waveVoices(shows.map((x) => x.e)), colOf = HT.night.waveCol, mono = (v) => v.sat < 12;
   const glowOf = voices.find((v) => !mono(v));
   const DROP = 1.55, END = 2.9; // seconds: build, breakdown, the drop, then the card
@@ -29,11 +29,11 @@ HT.page((main) => {
     ${isNew ? `<p class="sr-only" role="status" id="cf-live"></p><div class="intro" aria-hidden="true" style="--drop:${DROP}s${glowOf ? `;--ig:${colOf(glowOf, 0.2)};--if:${colOf(glowOf)}` : ""}">
       <span class="ticket-ico">${I.ticket}</span>
       <span class="intro-h">${words.map((w, i) => `<span class="${i === 1 || i === 3 ? "hl" : ""}" style="--d:${(0.2 + i * 0.07).toFixed(2)}s">${w}</span>`).join(" ")}</span>
-      <span class="intro-who">${voices.map((v) => `<span style="--c:${colOf(v)}">${esc(v.name)} <em>${v.bpm} BPM</em></span>`).join("")}</span>
+      <span class="intro-who">${voices.map((v) => `<span style="--c:${colOf(v)}">${esc(v.name)}</span>`).join("")}</span>
       <canvas class="intro-wave" aria-hidden="true"></canvas>
     </div><button type="button" class="btn btn-ghost btn-sm intro-skip">Skip</button>` : ""}
     <div class="confirm-card">
-      <div class="check is-stamp" aria-hidden="true">${I.ticket.replace("</svg>", '<path d="M12 12.4l4 4 8.5-8.8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>')}</div>
+      <div class="check is-stamp" aria-hidden="true">${I.ticket.replace(/<path d="M23 6\.5v11"[^>]*\/>/, "").replace("</svg>", '<path d="M12 12.4l4 4 8.5-8.8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>')}</div>
       <h1 tabindex="-1">${title}</h1>
       <p class="cf-lede">${head}.${free ? "" : ` Total ${money(HT.orders.total(order))}, including the ${money(HT.orders.fees(order))} booking fee${order.card ? `, on ${esc(order.card.brand)} ending ${esc(order.card.last4)}` : ""}. This is a demo, so nothing was charged.`}</p>
       <p class="cf-keep"><strong>Saved only in this browser.</strong> Clearing it removes your ${free ? "spots" : "tickets"}, so keep a copy on your phone. <a href="help.html#lost-phone">Other ways to move ${tickets === 1 ? "it" : "them"}</a></p>

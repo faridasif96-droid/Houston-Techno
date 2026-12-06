@@ -7,12 +7,13 @@ HT.page((main) => {
   // a headliner's show leads when there is one in the next six weeks; a genre night only when there isn't
   const within = (d) => all.slice(4).filter((e) => HT.parseDate(e.date).getTime() - t0 <= d * dayMs);
   const soon = within(45).some((e) => e.artist) ? within(45).filter((e) => e.artist) : within(31);
-  const hero = (soon.length ? soon : all.slice(4).length ? all.slice(4) : all).slice().sort((a, b) => (b.artist ? AR[b.artist].followers : 0) - (a.artist ? AR[a.artist].followers : 0) || HT.sortByDate(a, b))[0];
+  const hero = (soon.length ? soon : all.slice(4).length ? all.slice(4) : all).slice().sort(HT.sortByDate)[0];
   const heroTitle = hero.artist ? `${hero.title}: ${hero.subtitle}` : hero.title;
+  const heroHeld = HT.orders.heldFor(hero.id);
   const heroWhen = fmt(hero.date, { weekday: "long", month: "long", day: "numeric" });
   // the badge says how far off the big show is, not just "soon"
   const heroDays = Math.round((HT.parseDate(hero.date) - HT.parseDate(HT.localISO())) / 864e5);
-  const heroBadge = !(soon.length && hero.artist) ? "Coming up" : `Most-followed act ${heroDays <= 6 ? "this week" : heroDays <= 13 ? "next week" : `in ${Math.round(heroDays / 7)} weeks`}`;
+  const heroBadge = !(soon.length && hero.artist) ? "Coming up" : `Headliner ${heroDays <= 6 ? "this week" : heroDays <= 13 ? "next week" : `in ${Math.round(heroDays / 7)} weeks`}`;
   // one sentence of the blurb, unless it only repeats the venue already named above it
   const heroBlurb = (() => { const t = (hero.about || "").split(/(?<=\.)\s/)[0]; return t && !t.includes(HT.venueName(hero.venue)) ? ` ${t}` : ""; })();
 
@@ -50,12 +51,6 @@ HT.page((main) => {
     shown: Math.max(0, parseInt(qs("n"), 10) || 0),
   };
 
-  function heroWhy() {
-    if (!hero.artist) return "";
-    // a fact the site holds (followers), not a sales claim it can't back up
-    const f = AR[hero.artist].followers, n = f >= 1000 ? `${(f / 1000).toFixed(1).replace(/\.0$/, "")}k` : f;
-    return `<p class="ev-hero-why"><span class="ev-hero-dot" aria-hidden="true"></span>${n} people follow ${esc(AR[hero.artist].name)}</p>`;
-  }
   main.innerHTML = `
     <h1 class="sr-only">Events</h1>
     <section class="ev-hero"${filteredView() || st.sort !== "date" ? " hidden" : ""}>
@@ -63,9 +58,9 @@ HT.page((main) => {
       <div class="hero-copy">
         <span class="badge badge-solid">${heroBadge}</span>
         <h2 class="ev-hero-h">${esc(hero.title)}</h2>${hero.artist && hero.subtitle ? `<p class="ev-hero-subt">“${esc(hero.subtitle)}”</p>` : ""}
-        ${heroWhy()}
-        <p>${esc(heroWhen)} · ${HT.time(hero.start)}${heroWhy().includes(esc(HT.venueName(hero.venue))) ? (D.venues[hero.venue] ? ` · ${esc(D.venues[hero.venue].area)}` : "") : ` at ${esc(HT.venueName(hero.venue))}${D.venues[hero.venue] ? `, ${esc(D.venues[hero.venue].area)}` : ""}`}${heroBlurb ? `.${esc(heroBlurb)}` : ""}</p>
-        <div class="ev-hero-actions"><a class="btn btn-primary btn-lg" href="event.html?id=${hero.id}">${hero.price === 0 ? "Reserve a free spot" : `<span class="ev-cta-long">Get tickets · </span>${HT.money(HT.allIn(hero))}<span class="ev-cta-short"> · Tickets</span>`}</a>${HT.heartBtn(hero.id, heroTitle)}</div>
+        <p class="ev-hero-why"><span class="ev-hero-dot" aria-hidden="true"></span>${esc(hero.artist && AR[hero.artist].tag ? AR[hero.artist].tag : HT.GE[hero.genre].name)}</p>
+        <p>${esc(heroWhen)} · ${HT.time(hero.start)} at ${esc(HT.venueName(hero.venue))}${D.venues[hero.venue] ? `, ${esc(D.venues[hero.venue].area)}` : ""}${heroBlurb ? `.${esc(heroBlurb)}` : ""}</p>
+        <div class="ev-hero-actions">${heroHeld ? `<a class="btn btn-ghost btn-lg" href="orders.html#t-${hero.id}">You're going · ${heroHeld} ${hero.price === 0 ? "spot" : "ticket"}${heroHeld === 1 ? "" : "s"}</a>` : `<a class="btn btn-primary btn-lg" href="event.html?id=${hero.id}">${hero.price === 0 ? "Reserve a free spot" : `<span class="ev-cta-long">Get tickets · </span>${HT.money(HT.allIn(hero))}<span class="ev-cta-short"> · Tickets</span>`}</a>`}${HT.heartBtn(hero.id, heroTitle)}</div>
       </div>
     </section>
 
@@ -74,7 +69,7 @@ HT.page((main) => {
       <div class="ev-filters" data-open="false">
         <div class="ev-filter-top">
         <button class="chip ev-filter-toggle" type="button" aria-expanded="false" aria-controls="ev-more-filters">Filters<span class="ev-filter-n" hidden></span></button>
-        <select class="select ev-select" data-when aria-label="When"><option value="range" hidden>Picked dates</option>${WHEN.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select>
+        <select class="select ev-select" data-when aria-label="When"><option value="range" hidden>Your dates</option>${WHEN.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select>
         <div class="chip-row scroll" role="group" aria-label="Dates" data-dates>
           ${st.from ? `<button class="chip is-active" type="button" data-range-clear aria-label="Showing ${esc(st.label || "selected dates")}. Remove this filter">${esc(st.label || "Selected dates")} ${I.close || "×"}</button>` : ""}
           ${st.collection ? `<button class="chip is-active" type="button" data-coll-clear aria-label="Showing ${esc(D.collections.find((c) => c.id === st.collection).name)}. Remove this filter">${esc(D.collections.find((c) => c.id === st.collection).name)} ${I.close || "×"}</button>` : ""}
@@ -189,6 +184,7 @@ HT.page((main) => {
     grid.dataset.shown = shown;
     more.hidden = list.length <= shown;
     count.textContent = list.length && shown < list.length ? `Showing ${shown + heroOut} of ${list.length + heroOut}` : grew && list.length ? `All ${list.length + heroOut} shown` : "";
+    sel("when").querySelector('[value="range"]').textContent = st.from ? st.label || "Your dates" : "Your dates";
     sel("when").value = st.from ? "range" : st.when; sel("when").classList.toggle("is-set", !!st.from || st.when !== "all");
     sel("free").setAttribute("aria-pressed", st.free);
     sel("saved").setAttribute("aria-pressed", st.saved);

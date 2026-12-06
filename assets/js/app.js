@@ -221,7 +221,7 @@
   const FRIDAY_ON = "You're on the Friday list. This preview sends no email";
   // the visitor's colour, picked in Settings (coral is the default): the site's one accent (buttons, coloured text, hover outlines, the logo's hover wave)
   // and the sound waves; wave.js asks for it on every frame
-  const WAVE_COLORS = [["coral", "Coral", "255,126,126"], ["amber", "Amber", "255,184,92"], ["acid", "Acid", "190,236,92"], ["teal", "Teal", "88,222,196"], ["ice", "Ice", "118,182,255"], ["violet", "Violet", "172,142,255"], ["magenta", "Magenta", "255,112,204"]];
+  const WAVE_COLORS = [["coral", "Coral", "255,126,126"], ["amber", "Amber", "255,184,92"], ["acid", "Acid", "190,236,92"], ["teal", "Teal", "88,222,196"], ["ice", "Ice", "118,182,255"], ["violet", "Violet", "172,142,255"], ["magenta", "Magenta", "255,112,204"]]; // accent fallback: the colour choices themselves
   const waveColor = () => WAVE_COLORS.find((c) => c[0] === state.prefs.wave) || WAVE_COLORS[0];
   window.HTWaveRGB = () => waveColor()[2];
   // the accent's hue, so page tints near it stay quiet and the accent keeps standing out
@@ -584,7 +584,7 @@
         if (actx.state === "suspended") actx.resume();
       } catch (e) { return; }
       pill.classList.add("has-scope");
-      const c = cv.getContext("2d"), buf = new Uint8Array(analyser.fftSize), ink = getComputedStyle(document.documentElement).getPropertyValue("--coral").trim() || "#FF7E7E";
+      const c = cv.getContext("2d"), buf = new Uint8Array(analyser.fftSize), ink = getComputedStyle(document.documentElement).getPropertyValue("--coral").trim() || "#FF7E7E"; // accent fallback: token unreadable
       cancelAnimationFrame(scopeRaf);
       const draw = () => {
         if (!pill || !document.contains(cv)) return;
@@ -794,7 +794,7 @@
   function tabbar() {
     const t = (href, p, icon, label, extra = "") => `<a href="${href}"${page === p ? ' aria-current="page"' : ""}>${icon}<span>${label}</span>${extra}</a>`;
     const tk = ["orders", "confirmation"].includes(page);
-    return `<nav class="tabbar" aria-label="Primary">${t("index.html", "home", I.home, "Home")}${t("events.html", "events", I.calendar, "Events")}<a href="search.html" data-tab-search${page === "search" ? ' aria-current="page"' : ""}>${I.search}<span>Search</span></a><a href="cart.html" data-tab-cart hidden${page === "cart" ? ' aria-current="page"' : ""}>${I.bag || I.cart || I.ticket}<span>Cart</span><span class="count-badge tab-cart-n" aria-hidden="true"></span></a><a href="orders.html"${tk ? ' aria-current="page"' : ""}>${I.ticket}<span>My tickets</span></a>${t("account.html", "account", I.user, "Account")}</nav>`;
+    return `<nav class="tabbar" aria-label="Primary">${t("index.html", "home", I.home, "Home")}${t("events.html", "events", I.calendar, "Events")}<a href="search.html" data-tab-search hidden${page === "search" ? ' aria-current="page"' : ""}>${I.search}<span>Search</span></a><a href="cart.html" data-tab-cart${page === "cart" ? ' aria-current="page"' : ""}>${I.bag || I.cart || I.ticket}<span>Cart</span><span class="count-badge tab-cart-n" aria-hidden="true"></span></a><a href="orders.html"${tk ? ' aria-current="page"' : ""}>${I.ticket}<span>My tickets</span></a>${t("account.html", "account", I.user, "Account")}</nav>`;
   }
   function drawer() {
     return `<div class="drawer-backdrop" data-drawer-close></div>
@@ -802,7 +802,6 @@
       <div class="drawer-top"><a class="logo" href="index.html" aria-label="Houston Techno home">${logoInner()}</a><button class="drawer-close" data-drawer-close aria-label="Close menu">${I.close}</button></div>
       <nav class="drawer-nav" aria-label="Site"><a class="in-tabbar" href="index.html"${navCur("home")}>Home</a><a class="in-tabbar" href="events.html"${navCur("events")}>Events</a><a href="artists.html"${navCur("artists")}>Artists</a><a href="venues.html"${page === "venues" || page === "venue" ? ' aria-current="page"' : ""}>Venues</a><a href="schedule.html"${navCur("schedule")}>Calendar</a><a class="in-tabbar" href="search.html"${navCur("search")}>Search</a><a href="wishlist.html"${navCur("wishlist")}>Wishlist</a><a class="in-tabbar" href="orders.html"${(["orders", "confirmation"].includes(page) ? ' aria-current="page"' : "")}>My tickets</a><a href="cart.html"${navCur("cart")}>Cart<span class="count-badge cart-count"></span></a><a href="help.html"${navCur("help")}>Help</a></nav>
       <div class="side-group"><div class="label">Genres</div><div class="chip-row">${D.genres.map((g) => `<a class="chip chip-light" href="genre.html?g=${g.id}"${page === "genre" && qs("g") === g.id ? ' aria-current="page"' : ""}>${g.name}</a>`).join("")}<a class="chip chip-light" href="genres.html"${navCur("genres")}>All genres</a></div></div>
-      <div class="side-group"><div class="label">Busiest venues</div><nav class="side-venues" aria-label="Busiest venues">${busiestVenues().map((v) => `<a href="venue.html?v=${v}">${D.venues[v].name}</a>`).join("")}<a class="side-all" href="venues.html"${navCur("venues")}>All venues ${I.arrowR}</a></nav></div>
     </aside>`;
   }
   function busiestVenues(n = 6) {
@@ -818,8 +817,8 @@
       if (a.getAttribute("href") === "cart.html") a.setAttribute("aria-label", c ? `Cart, ${c} ticket${c === 1 ? "" : "s"}` : "Cart");
       else a.setAttribute("aria-label", c ? `My tickets, ${c} in your cart` : "My tickets");
     });
-    { const ct = $(".tabbar [data-tab-cart]"), sr = $(".tabbar [data-tab-search]"), on = c > 0 || page === "cart";
-      if (ct && sr) { ct.hidden = !on; sr.hidden = on; ct.setAttribute("aria-label", c ? `Cart, ${c} ticket${c === 1 ? "" : "s"}` : "Cart"); const n = ct.querySelector(".tab-cart-n"); n.textContent = c; n.classList.toggle("show", c > 0);
+    { const ct = $(".tabbar [data-tab-cart]"), sr = $(".tabbar [data-tab-search]"), on = true;
+      if (ct && sr) { ct.hidden = false; sr.hidden = true; ct.setAttribute("aria-label", c ? `Cart, ${c} ticket${c === 1 ? "" : "s"}` : "Cart"); const n = ct.querySelector(".tab-cart-n"); n.textContent = c; n.classList.toggle("show", c > 0);
         $$('.drawer-nav a[href="search.html"]').forEach((a) => a.classList.toggle("in-tabbar", !on)); } }
     $$(".wish-count").forEach((b) => { b.textContent = w; b.classList.toggle("show", w > 0); b.setAttribute("aria-hidden", "true"); b.closest("a")?.setAttribute("aria-label", w ? `Wishlist, ${w} saved` : "Wishlist"); });
   }
@@ -1296,7 +1295,7 @@
       e.preventDefault();
       const prevList = [...state.wishlist];
       const id = w.dataset.wish, on = wish.toggle(id), name = EV[id]?.title || id;
-      $$(`[data-wish="${id}"]`).forEach((b) => { b.setAttribute("aria-pressed", on); b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); });
+      $$(`[data-wish="${id}"]`).forEach((b) => b.setAttribute("aria-pressed", on));
       const undo = () => { if (!wish.has(id)) { state.wishlist = prevList.includes(id) ? prevList.filter((x) => state.wishlist.includes(x) || x === id) : [...state.wishlist, id]; save(); bump(".wish-count"); } $$(`[data-wish="${id}"]`).forEach((b) => b.setAttribute("aria-pressed", "true")); document.dispatchEvent(new CustomEvent("ht:wish", { detail: { id, on: true } })); setTimeout(() => toast(`${name} saved again`), 50); return document.contains(w) ? w : $(`[data-wish="${id}"]`); };
       toast(on ? `${name} saved to your wishlist` : `${name} removed from wishlist`, on ? { href: "wishlist.html", label: "View" } : { label: "Undo", onClick: undo }, `wish:${id}`);
       document.dispatchEvent(new CustomEvent("ht:wish", { detail: { id, on } }));

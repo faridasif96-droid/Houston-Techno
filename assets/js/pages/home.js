@@ -35,7 +35,7 @@ HT.page((main) => {
           <div class="hh-actions"><a class="btn btn-ghost btn-lg hh-cta" href="events.html"><span>Plan <span class="hh-long">your next</span><span class="hh-short">a</span> night out</span>${I.arrowR}</a><a class="hh-alt" href="artists.html">or meet the artists ${I.arrowR}</a></div>
         </div>
         <aside class="upnext" aria-labelledby="un-title" aria-roledescription="carousel">
-          <div class="upnext-head"><h2 id="un-title"><span class="live-dot"></span>Up next in Houston</h2><button type="button" class="un-pause" aria-pressed="false" aria-label="Pause the show rotation"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect class="p1" x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect class="p2" x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><path class="pl" d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg></button><a class="link-arrow" href="schedule.html">Calendar ${I.arrowR}</a></div>
+          <div class="upnext-head"><h2 id="un-title"><span class="live-dot"></span>Up next in Houston</h2><button type="button" class="un-pause" aria-label="Pause the show rotation"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect class="p1" x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect class="p2" x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><path class="pl" d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg></button><a class="link-arrow" href="schedule.html">Plan by date ${I.arrowR}</a></div>
           <article class="un-feature">
             <a class="unf-media" href="event.html?id=${queue[0].id}" tabindex="-1" aria-hidden="true">${queue.map((e, i) => `<img ${i === 0 ? `src="${e.img}"` : `data-src="${e.img}"`} alt="" data-qimg="${i}"${i === 0 ? ' class="is-on"' : ""}${HT.AR[e.id] && HT.AR[e.id].focus ? ` style="object-position:${HT.AR[e.id].focus}"` : ""}>`).join("")}</a>
             <div class="unf-body" id="un-panel" role="tabpanel"></div>
@@ -50,7 +50,7 @@ HT.page((main) => {
     <div class="page home-body">
 
       <section class="section" aria-labelledby="genres-title">
-        <div class="section-head"><div><h2 class="section-title" id="genres-title">Browse by genre</h2><p class="section-sub">${favs.length ? `The ${favs.length === 1 ? "genre" : "genres"} you follow first, then the busiest.` : "Six sounds, busiest first. Jump into any of them."}</p></div><a class="link-arrow" href="events.html#upcoming">All shows ${I.arrowR}</a></div>
+        <div class="section-head"><div><h2 class="section-title" id="genres-title">Browse by genre</h2><p class="section-sub">${favs.length ? `The ${favs.length === 1 ? "genre" : "genres"} you follow first, then the rest.` : "Pick a sound and see who's playing."}</p></div><a class="link-arrow" href="events.html#upcoming">Every show ${I.arrowR}</a></div>
         <div class="gx-row-wrap"><div class="gx-row">
           ${HT.byFavourite(D.genres.slice().sort((x, y) => countFor(y.id) - countFor(x.id))).map((g) => {
             const names = D.artists.filter((a) => a.genre === g.id).sort((a, b) => b.followers - a.followers).slice(0, 2).map((a) => a.name);
@@ -59,7 +59,7 @@ HT.page((main) => {
               <img src="${g.thumb || g.hero}" alt="" loading="lazy">
               <span class="gx-eq" aria-hidden="true"><i></i><i></i><i></i></span>
               <h3 class="gx-name"><a class="gx-link" href="genre.html?g=${g.id}">${g.name}</a></h3>
-              <span class="gx-meta">${favs.includes(g.id) ? `<span class="gx-fav">Following ·</span>` : ""}${g.sig ? `<span class="gx-mood">${g.sig.moods[0]} ·</span>` : ""}<span>${countFor(g.id)} shows</span></span>
+              <span class="gx-meta">${favs.includes(g.id) ? `<span class="gx-fav">Following ·</span>` : ""}${g.sig ? `<span class="gx-mood">${g.sig.moods[0]}</span>` : ""}</span>
               <button type="button" class="gx-play" data-sound="${g.id}" aria-pressed="false" aria-label="Hear ${g.name}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path class="gxp-play" d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/><g class="gxp-pause" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></g></svg></button>
             </div>`;
           }).join("")}
@@ -67,7 +67,7 @@ HT.page((main) => {
       </section>
 
       <section class="section" aria-labelledby="soon-title">
-        <div class="section-head"><div><h2 class="section-title" id="soon-title">Coming up</h2><p class="section-sub">Beyond the next four nights, season by season. Prices include fees.</p></div><a class="link-arrow" href="events.html#upcoming">View all events ${I.arrowR}</a></div>
+        <div class="section-head"><div><h2 class="section-title" id="soon-title">Coming up</h2><p class="section-sub">Beyond the next four nights, season by season. Prices include fees.</p></div><a class="link-arrow" href="events.html#upcoming">Every night this season ${I.arrowR}</a></div>
         <div class="ag-tabs-wrap"><div class="ag-tabs" role="tablist" aria-label="Season">
           ${months.map((m, i) => `<button type="button" role="tab" id="ag-tab-${m.key}" aria-controls="ag-panel" data-m="${m.key}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" aria-label="${m.range}, ${m.name}, ${m.list.length} show${m.list.length === 1 ? "" : "s"}"><span>${m.range} <small>${m.name}</small></span><b>${m.list.length}</b></button>`).join("")}
         </div></div>
@@ -78,35 +78,23 @@ HT.page((main) => {
   /* ---------- Up next: one show at a time, a slow queue of the next four ---------- */
   const stage = main.querySelector(".un-feature"), stageBody = stage.querySelector(".unf-body");
   const queueEl = main.querySelector(".un-queue"), upnextEl = main.querySelector(".upnext");
-  const pad = (n) => String(n).padStart(2, "0");
   const tagOf = (e) => (e.artist ? AR[e.artist].tag : GE[e.genre].name);
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let qCur = -1, tick = 0;
+  let qCur = -1;
 
   function showQueued(i) {
     if (i === qCur) return;
     qCur = i;
-    clearInterval(tick);
     const f = queue[i];
     queueEl.querySelectorAll("[data-q]").forEach((b) => { const q = +b.dataset.q, on = q === i; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; b.classList.toggle("is-done", q < i); });
     stage.querySelectorAll("[data-qimg]").forEach((im) => { const on = +im.dataset.qimg === i; if ((on || +im.dataset.qimg === i + 1) && im.dataset.src) { if (/assets\/img\/(a-|e-reduction)/.test(im.dataset.src)) { im.sizes = `${Math.ceil(stage.getBoundingClientRect().width || 400)}px`; im.srcset = HT.srcset(im.dataset.src); } im.src = im.dataset.src; delete im.dataset.src; } im.classList.toggle("is-on", on); });
+    const inDays = (x) => { const n = Math.round((HT.parseDate(x.date) - HT.parseDate(HT.localISO())) / 864e5); return n <= 0 ? "Tonight" : n === 1 ? "Tomorrow" : `In ${n} days`; };
     stage.querySelector(".unf-media").href = `event.html?id=${f.id}`;
     stageBody.innerHTML = `
-      <span class="unf-meta">${fmt(f.date, { weekday: "short", month: "short", day: "numeric" })} · ${HT.time(f.start)} · ${esc(venueName(f.venue))}</span>
+      <span class="unf-meta">${inDays(f)} · ${fmt(f.date, { weekday: "short", month: "short", day: "numeric" })} · ${HT.time(f.start)} · ${esc(venueName(f.venue))}</span>
       <h3><a href="event.html?id=${f.id}">${esc(f.title)}</a></h3>
       <span class="unf-sub">${esc(tagOf(f))}${f.subtitle && f.artist ? " · “" + esc(f.subtitle) + "”" : ""}</span>
-      <div class="unf-count" aria-hidden="true"><span>Starts in</span>
-        <b data-u="d">00</b><i>d</i><b data-u="h">00</b><i>h</i><b data-u="m">00</b><i>m</i></div>
-      <div class="unf-actions">${HT.orders.heldFor(f.id) ? `<a class="btn btn-ghost btn-sm" href="orders.html#t-${f.id}">You're going · your ${f.price === 0 ? "spots" : "tickets"}</a>` : `<a class="btn btn-primary btn-sm" href="event.html?id=${f.id}">${f.price === 0 ? "Reserve free" : "Get tickets · " + money(HT.allIn(f))}</a>`}${HT.heartBtn(f.id, f.title)}</div>`;
-    const target = HT.houstonDate(f.date, f.start), units = {};
-    stageBody.querySelectorAll("[data-u]").forEach((b) => (units[b.dataset.u] = b));
-    const step = () => {
-      const s = Math.max(0, Math.floor((target - new Date()) / 1000));
-      const v = { d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600), m: Math.floor((s % 3600) / 60), s: s % 60 };
-      for (const k in v) if (units[k] && units[k].textContent !== pad(v[k])) units[k].textContent = pad(v[k]);
-    };
-    step();
-    tick = setInterval(step, 1000);
+      <div class="unf-actions">${HT.orders.heldFor(f.id) ? `<a class="btn btn-ghost btn-sm" href="orders.html#t-${f.id}">You're going · ${HT.orders.heldFor(f.id)} ${f.price === 0 ? "spot" : "ticket"}${HT.orders.heldFor(f.id) === 1 ? "" : "s"}</a>` : `<a class="btn btn-primary btn-sm" href="event.html?id=${f.id}">${f.price === 0 ? "Reserve free" : "Get tickets · " + money(HT.allIn(f))}</a>`}${HT.heartBtn(f.id, f.title)}</div>`;
     stageBody.classList.remove("swap"); void stageBody.offsetWidth; stageBody.classList.add("swap");
   }
 
@@ -131,7 +119,9 @@ HT.page((main) => {
   });
   if (calm) upnextEl.classList.add("is-manual");
   const pauseBtn = upnextEl.querySelector(".un-pause");
-  const syncPause = () => { const p = upnextEl.classList.contains("is-manual"); pauseBtn.setAttribute("aria-pressed", p); pauseBtn.setAttribute("aria-label", "Pause the show rotation"); };
+  const syncPause = () => pauseBtn.setAttribute("aria-label", upnextEl.classList.contains("is-manual") ? "Resume the show rotation" : "Pause the show rotation");
+  // a touch anywhere in the column stops the rotation, so the show under the thumb never changes mid-tap
+  upnextEl.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse" && !e.target.closest(".un-pause")) upnextEl.classList.add("is-manual"); });
   pauseBtn.addEventListener("click", () => { upnextEl.classList.toggle("is-manual"); syncPause(); if (!upnextEl.classList.contains("is-manual")) showQueued(qCur); });
   new MutationObserver(syncPause).observe(upnextEl, { attributes: true, attributeFilter: ["class"] }); syncPause();
   new IntersectionObserver(([en]) => upnextEl.classList.toggle("is-away", !en.isIntersecting), { threshold: 0.25 }).observe(upnextEl);

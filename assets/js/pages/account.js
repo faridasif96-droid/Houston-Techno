@@ -125,7 +125,7 @@ HT.page((main) => {
     pane.innerHTML = views[cur]();
     tabBtns.forEach((b) => { const on = b.dataset.tab === cur; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
     pane.setAttribute("aria-labelledby", `tab-${cur}`);
-    if (!quiet) { pane.classList.remove("page-enter"); void pane.offsetWidth; pane.classList.add("page-enter"); }
+    if (!quiet) { pane.classList.remove("tab-swap"); void pane.offsetWidth; pane.classList.add("tab-swap"); }
     HT.reveal(pane);
     if (cur === "profile") bindProfile();
     if (cur === "settings") bindSettings();

@@ -43,7 +43,7 @@ window.HTWave = function (canvas, opts = {}) {
 
   // the visitor's wave colour (coral unless they picked another in Settings), back to front; the home terrain's front lines run a little lighter
   const lighter = (rgb) => rgb.split(",").map((n) => Math.round(+n + (255 - n) * 0.15)).join(",");
-  const colors = () => { const c = (window.HTWaveRGB && window.HTWaveRGB()) || "255,126,126"; return quiet ? [c, c, c] : [c, c, lighter(c)]; };
+  const colors = () => { const c = (window.HTWaveRGB && window.HTWaveRGB()) || "255,126,126"; return quiet ? [c, c, c] : [c, c, lighter(c)]; }; // accent fallback: before app.js loads
 
   // the time of day: calm in the morning, building through the evening, fullest from 10 PM (Full movement only)
   const night = () => { const d = new Date(), hr = d.getHours() + d.getMinutes() / 60; return hr < 4 ? 1 : hr < 12 ? 0.55 : hr < 22 ? 0.55 + 0.45 * ((hr - 12) / 10) : 1; };
