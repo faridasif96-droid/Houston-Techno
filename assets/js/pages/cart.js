@@ -79,7 +79,7 @@ HT.page((main) => {
         ${express ? (() => { const hd = HT.orders.heldFor(buyId), inC = HT.cart.held(buyId), c = HT.cart.items(), onlyThis = c.length && c.every((i) => i.eventId === buyId);
           const lim = capNote && !hd && !inC ? "10 is the most per show, so this is set to 10." : express[0].qty === room && room === 10 ? "10 is the most per show." : room < 4 ? `${room} more ${room === 1 ? "fits" : "fit"} for this show (10 per show${hd ? `, you hold ${hd}` : ""}${inC ? `, ${inC} in your cart` : ""}).` : "";
           const sp = c.filter((i) => EV[i.eventId].price === 0).reduce((t, i) => t + i.qty, 0), tk = HT.cart.count() - sp;
-          const stay = !c.length ? "" : inC && onlyThis && lim.includes("in your cart") ? `Those stay in <a href="cart.html">your cart</a>.` : inC ? `<a href="cart.html">Your cart</a> already has ${inC} for this show${onlyThis ? "" : ", plus other tickets"}; ${inC === 1 ? "it stays" : "they stay"} there unless you remove ${inC === 1 ? "it" : "them"}, so this buys ${express[0].qty} more.` : `The ${[tk && `${tk} ticket${tk === 1 ? "" : "s"}`, sp && `${sp} spot${sp === 1 ? "" : "s"}`].filter(Boolean).join(" + ")} in <a href="cart.html">your cart</a> stay there.`;
+          const stay = !c.length ? "" : inC && onlyThis && lim.includes("in your cart") ? `Those stay in <a href="cart.html">your cart</a>.` : inC ? `<a href="cart.html">Your cart</a> also has ${inC} for this show. This buys ${express[0].qty} more.` : `The ${[tk && `${tk} ticket${tk === 1 ? "" : "s"}`, sp && `${sp} spot${sp === 1 ? "" : "s"}`].filter(Boolean).join(" + ")} in <a href="cart.html">your cart</a> stay there.`;
           const alt = inC && !hd ? `<a class="btn btn-ghost btn-sm cart-alt" href="${onlyThis ? "cart.html?step=pay" : "cart.html"}">${onlyThis ? `Pay for the ${inC} in your cart instead` : "Check out your cart instead"}</a>` : "";
           return lim || stay ? `<div class="cart-aside"><p>${[lim, stay].filter(Boolean).join(" ")}</p>${alt}</div>` : ""; })() : ""}
         ${tonightNote(lines)}
@@ -101,14 +101,14 @@ HT.page((main) => {
         ${paying ? `<div class="co-top"><ul>${lines.map((i) => { const e = EV[i.eventId]; return `<li><b>${esc(e.title)}</b> · <span class="nowrap">${day(e.date)} · ${e.price === 0 ? "Free" : HT.tierShort(e, i.tier)} × ${i.qty}</span></li>`; }).join("")}</ul><strong>${free ? "Free" : money(t.total)}</strong>${express ? `<a href="event.html?id=${buyId}&tier=${express[0].tier}&qty=${express[0].qty}">Edit<span class="sr-only"> on the show page</span></a>` : `<a href="cart.html" data-local data-cart-back>Edit<span class="sr-only"> your cart</span></a>`}</div>` : ""}
         ${paying ? payForm(free, review(lines, free)) : ""}
       </div>
-      <div class="cart-dock"><div><strong>${free ? "Free" : money(t.total)}</strong><span>${mixLabel(lines, count, unit)}</span></div>${paying ? `<button type="button" class="btn btn-primary" data-dock-pay>${free ? "Review & reserve" : "Review & pay"}</button>` : `<button type="button" class="btn btn-primary" data-go-pay>${free ? "Continue to reserve" : "Continue to payment"}</button>`}</div>
+      <div class="cart-dock"><div><strong>${free ? "Free" : money(t.total)}</strong><span>${mixLabel(lines, count, unit)}</span></div>${paying ? `<button type="button" class="btn btn-primary" data-dock-pay>${free ? "Go to Reserve" : "Go to Place order"}</button>` : `<button type="button" class="btn btn-primary" data-go-pay>${free ? "Continue to reserve" : "Continue to payment"}</button>`}</div>
       <section class="summary" id="summary" aria-labelledby="sum-h">
         ${!paying ? `
         <h2 id="sum-h">Order summary</h2>
         ${summaryRows(t)}
         <button type="button" class="btn btn-primary btn-lg btn-block" id="go-pay" data-go-pay>${free ? "Continue to reserve" : "Continue to payment"}</button>
         ${free ? "" : `<p class="sum-note">Refunds if a show is cancelled or moved. <a href="help.html#refunds">How refunds work</a></p>`}` : `
-        <h2 id="sum-h">${free ? (count === 1 ? "Your spot" : "Your spots") : "Order summary"}</h2>
+        <div class="sum-head"><h2 id="sum-h">${free ? (count === 1 ? "Your spot" : "Your spots") : "Order summary"}</h2>${express ? `<a class="sum-edit" href="event.html?id=${buyId}&tier=${express[0].tier}&qty=${express[0].qty}">Edit<span class="sr-only"> on the show page</span></a>` : `<a class="sum-edit" href="cart.html" data-local data-cart-back>Edit<span class="sr-only"> your cart</span></a>`}</div>
         ${`<ul class="co-lines">${lines.map((i) => { const e = EV[i.eventId]; return `<li><span><b>${esc(e.title)}</b><small>${day(e.date)} · ${e.price === 0 ? "Free" : HT.tierShort(e, i.tier)} × ${i.qty}</small></span><strong>${e.price === 0 ? "Free" : money(HT.allIn(e, i.tier) * i.qty)}</strong></li>`; }).join("")}</ul>`}
         <div class="co-sum">${summaryRows(t)}</div>
         <button class="btn btn-primary btn-lg btn-block" id="pay" type="submit" form="co">${free ? `Reserve ${count} spot${count === 1 ? "" : "s"}` : `Place order · ${money(t.total)}`}</button>
@@ -451,8 +451,10 @@ HT.page((main) => {
     if (!dock || !btn || !("IntersectionObserver" in window)) { setDock(false); return; }
     if (watchDock.io) watchDock.io.disconnect();
     const tb = document.querySelector(".tabbar"), cover = tb && getComputedStyle(tb).display !== "none" ? tb.offsetHeight : 0;
-    { const r = btn.getBoundingClientRect(), seen = r.top >= 0 && r.bottom <= innerHeight - cover; dock.classList.toggle("is-hidden", seen); setDock(!seen); }
-    watchDock.io = new IntersectionObserver(([en]) => { const seen = en.intersectionRatio > 0.98; dock.classList.toggle("is-hidden", seen); setDock(!seen); }, { rootMargin: `0px 0px -${cover}px 0px`, threshold: [0, 0.5, 0.99, 1] });
+    // any part of the summary's button above the dock counts as on screen, so the two never show at once
+    const edge = Math.max(cover, dock.offsetHeight);
+    { const r = btn.getBoundingClientRect(), seen = r.bottom > 0 && r.top < innerHeight - edge; dock.classList.toggle("is-hidden", seen); setDock(!seen); }
+    watchDock.io = new IntersectionObserver(([en]) => { const seen = en.isIntersecting; dock.classList.toggle("is-hidden", seen); setDock(!seen); }, { rootMargin: `0px 0px -${edge}px 0px`, threshold: [0, 1] });
     watchDock.io.observe(btn);
   };
   const drawAll = draw;

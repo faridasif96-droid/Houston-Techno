@@ -247,7 +247,7 @@ HT.page((main) => {
     if (jump) jump.firstChild.textContent = atLimit() ? (HT.cart.held(e.id) ? "View cart" : "Your tickets") : free ? (held ? "Add spots" : "Reserve") : HT.cart.held(e.id) && !touched ? (HT.cart.items().some((i) => i.eventId !== e.id) ? "Review cart" : "Check out") : "Get tickets";
     if (!atLimit()) {
       const mine = HT.cart.items().filter((i) => i.eventId === e.id);
-      if (mine.length) box.insertAdjacentHTML("afterbegin", `<p class="ev-limit ev-incart" role="status">${I.check}<span>In your cart: ${mine.map((i) => `${i.qty} × ${HT.tierShort(e, i.tier)}`).join(" + ")}${free ? "" : ` · ${money(mine.reduce((t, i) => t + HT.allIn(e, i.tier) * i.qty, 0))}`}${room() < 5 ? ` · ${room()} more allowed (limit 10 per show)` : ""}</span><span class="ev-incart-a"><a href="cart.html">View cart</a></span></p>`);
+      if (mine.length) box.insertAdjacentHTML("beforeend", `<p class="ev-limit ev-incart" role="status">${I.check}<span>In your cart: ${mine.map((i) => `${i.qty} × ${HT.tierShort(e, i.tier)}`).join(" + ")}${free ? "" : ` · ${money(mine.reduce((t, i) => t + HT.allIn(e, i.tier) * i.qty, 0))}`}${room() < 5 ? ` · ${room()} more allowed (limit 10 per show)` : ""}</span><span class="ev-incart-a"><a href="cart.html">View cart</a></span></p>`);
       else if (room() < 5) box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status">${room()} more allowed (limit 10 per show)</p>`);
       return;
     }
@@ -279,9 +279,9 @@ HT.page((main) => {
     const tf = main.querySelector("#total-fee");
     main.querySelector("#total-l").parentElement.hidden = inC;
     if (inC) main.querySelector("#add").textContent = `Add ${qty} more · ${money(tierPrice(e, tier) * qty + fee)}`;
-    if (!tf.firstChild) { tf.innerHTML = `<span></span>&nbsp;· <button type="button" class="r-help link-btn" aria-expanded="false" aria-controls="ev-fee-why">What's this?</button><span class="ev-fee-why" id="ev-fee-why" hidden>Every paid ticket carries a ${money(HT.FEE)} booking fee. Every price on the site already includes it, so this total is what you pay.</span>`;
+    if (!tf.firstChild) { tf.innerHTML = `<span></span> <span class="nowrap">booking fee&nbsp;· <button type="button" class="r-help link-btn" aria-expanded="false" aria-controls="ev-fee-why">What's this?</button></span><span class="ev-fee-why" id="ev-fee-why" hidden>Every paid ticket carries a ${money(HT.FEE)} booking fee. Every price on the site already includes it, so this total is what you pay.</span>`;
       tf.querySelector("button").addEventListener("click", (be) => { const w = tf.querySelector("#ev-fee-why"), on = w.hidden; w.hidden = !on; be.currentTarget.setAttribute("aria-expanded", on); }); }
-    tf.firstChild.textContent = `Includes ${money(fee)} booking fee`;
+    tf.firstChild.textContent = `Includes ${money(fee)}`;
   };
   main.addEventListener("click", (ev) => {
     if (ev.target.closest("[data-q], [data-tier]")) touched = true;

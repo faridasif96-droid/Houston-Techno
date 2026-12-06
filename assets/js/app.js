@@ -710,7 +710,7 @@
     <header class="m-header">
       <button class="m-btn m-menu" type="button" data-drawer aria-label="Open menu" aria-expanded="false" aria-controls="site-drawer">${I.menu}</button>
       <a class="logo" href="index.html" aria-label="Houston Techno home">${logoInner()}</a>
-      <span class="m-right"><a class="m-btn m-wish" href="wishlist.html" aria-label="Wishlist"${navCur("wishlist")}>${I.heart}<span class="count-badge wish-count"></span></a><a class="m-btn m-cart" href="cart.html" aria-label="Cart"${navCur("cart")}>${I.bag}<span class="count-badge cart-count"></span></a></span>
+      <span class="m-right"><a class="m-btn m-wish" href="wishlist.html" aria-label="Wishlist"${navCur("wishlist")}>${I.heart}<span class="count-badge wish-count"></span></a><a class="m-btn m-search" href="search.html" aria-label="Search"${navCur("search")}>${I.search}</a><a class="m-btn m-cart" href="cart.html" aria-label="Cart"${navCur("cart")}>${I.bag}<span class="count-badge cart-count"></span></a></span>
     </header>`;
   }
   const newsBlock = (signed) => (signed ? `<p class="ft-news-done">You're on the list for new shows every Friday${(state.prefs || {}).newsletterEmail || (state.profile || {}).email ? `, at ${esc((state.prefs || {}).newsletterEmail || state.profile.email)}` : ""}. This preview sends no email. <a href="account.html#settings">Change in Settings</a></p>` : `<form class="ft-news" data-news novalidate>

@@ -275,4 +275,4 @@
 @media (max-width: 480px) { .home-hero .hh-actions { display: none; } }
 
 /* F8 (round 7): a show with no artist name needs its whole title: up to three lines in the narrow Up next tabs */
-.unq-name { -webkit-line-clamp: 3; line-clamp: 3; }
+.unq-name { -webkit-line-clamp: 3; line-clamp: 3; overflow-wrap: break-word; hyphens: auto; } /* F12 (round 9): a long word breaks instead of running into the next column */
