@@ -273,3 +273,6 @@
 @media (max-width: 359px) { .hh-long { display: none; } .hh-short { display: inline; } }
 /* phones: the headline and one line of copy, then straight to the next show (Events is in the tab bar) */
 @media (max-width: 480px) { .home-hero .hh-actions { display: none; } }
+
+/* F8 (round 7): a show with no artist name needs its whole title: up to three lines in the narrow Up next tabs */
+.unq-name { -webkit-line-clamp: 3; line-clamp: 3; }

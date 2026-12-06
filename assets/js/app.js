@@ -271,6 +271,8 @@
     e.preventDefault(); box.focus();
   });
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  // entering Pay: Undo toasts from the cart go, so nothing changes the order once you're paying
+  function clearToasts() { const wrap = $(".toast-wrap"); if (wrap) [...wrap.children].forEach((x) => { if (x.querySelector("button")) x.remove(); }); liveUndo = null; }
   function toast(msg, link, key) {
     const wrap = toastWrap();
     const t = document.createElement("div");
@@ -415,7 +417,7 @@
     return `${r.age}${r.age === "All ages" ? "" : " · photo ID"} · doors ${time(`${dh}:${String(dm).padStart(2, "0")}`)} · ${r.bags.charAt(0).toLowerCase() + r.bags.slice(1)}`;
   };
   const seatOf = (e, tier) => (e.price === 0 ? "Free entry" : tier === "vip" ? "VIP" : "General admission");
-  const tierShort = (e, tier) => (e.price === 0 ? "Free" : tier === "vip" ? "VIP" : "GA");
+  const tierShort = (e, tier) => (e.price === 0 ? "Free" : tier === "vip" ? "VIP" : "General");
   function ticketStub(o, it, opts = {}) {
     const e = EV[it.eventId];
     let seed = [...(o.id + it.eventId)].reduce((n, c) => n + c.charCodeAt(0), 0);
@@ -1360,5 +1362,5 @@
   }
 
   const risingArtists = (n = 4) => D.artists.filter((a) => D.rising && D.rising[a.id] && isUpcoming(EV[a.id])).sort((a, b) => D.rising[b.id].growth - D.rising[a.id].growth).slice(0, n);
-  window.HT = { loadSample, WAVE_COLORS, waveColor, WAVE_MODES, waveMode, byFavourite, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, ticketStub, saveTicketImage, saveWord, onPhone, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, allIn, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, shareBtn, searchAll, reveal, page: pageInit, updateBadges };
+  window.HT = { loadSample, WAVE_COLORS, waveColor, WAVE_MODES, waveMode, byFavourite, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, clearToasts, ticketStub, saveTicketImage, saveWord, onPhone, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, allIn, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, shareBtn, searchAll, reveal, page: pageInit, updateBadges };
 })();

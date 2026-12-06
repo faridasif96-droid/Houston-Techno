@@ -40,7 +40,7 @@ HT.page((main) => {
   const say = (t) => { live.textContent = ""; setTimeout(() => (live.textContent = t), 30); };
   const sayLine = (it) => { if (!it) return; const e = EV[it.eventId]; say(`${it.qty} ${e.price === 0 ? `spot${it.qty === 1 ? "" : "s"}` : `${HT.tierShort(e, it.tier)} ticket${it.qty === 1 ? "" : "s"}`} for ${e.title}${e.price ? `, ${money(tierPrice(e, it.tier) * it.qty + HT.lineFee(e, it.qty))} with fees` : ""}`); };
   const setURL = (push) => { if (express) return; const url = step === "pay" ? "?step=pay" : location.pathname; if (push && step === "pay") history.pushState({ step }, "", url); else history.replaceState({ step }, "", url); };
-  window.addEventListener("popstate", () => { if (express) return; const want = new URLSearchParams(location.search).get("step") === "pay" ? "pay" : "cart"; if (want === step) return; step = want; draw(); (main.querySelector(step === "pay" ? "#pay" : "#go-pay") || main.querySelector("h1"))?.focus(); });
+  window.addEventListener("popstate", () => { if (express) return; const want = new URLSearchParams(location.search).get("step") === "pay" ? "pay" : "cart"; if (want === step) return; step = want; if (step === "pay") HT.clearToasts(); draw(); (main.querySelector(step === "pay" ? "#pay" : "#go-pay") || main.querySelector("h1"))?.focus(); });
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // shows that have ended leave the cart quietly, with a note
@@ -75,7 +75,7 @@ HT.page((main) => {
     main.innerHTML = `<div class="top-row top-row-end">${back}</div><div class="cart-layout">
       <div>
         <h1 class="page-title">${heading} <span class="cart-n">${mixLabel(lines, count, unit)}</span></h1>
-        <ol class="co-steps" aria-label="Checkout steps">${[express ? "Show" : "Cart", free ? "Confirm" : "Pay", "Done"].map((l, i) => `<li${i === (paying ? 1 : 0) ? ' aria-current="step"' : ""}${i < (paying ? 1 : 0) ? ' class="done"' : ""}><span>${l}</span>${i < (paying ? 1 : 0) ? '<span class="sr-only">, done</span>' : ""}</li>`).join("")}</ol>
+        <ol class="co-steps" aria-label="Checkout steps">${[express ? "Show" : "Cart", free ? "Confirm" : "Pay", free ? "Spots" : "Tickets"].map((l, i) => `<li${i === (paying ? 1 : 0) ? ' aria-current="step"' : ""}${i < (paying ? 1 : 0) ? ' class="done"' : ""}><span>${l}</span>${i < (paying ? 1 : 0) ? '<span class="sr-only">, done</span>' : ""}</li>`).join("")}</ol>
         ${express ? (() => { const hd = HT.orders.heldFor(buyId), inC = HT.cart.held(buyId), c = HT.cart.items(), onlyThis = c.length && c.every((i) => i.eventId === buyId);
           const lim = capNote && !hd && !inC ? "10 is the most per show, so this is set to 10." : express[0].qty === room && room === 10 ? "10 is the most per show." : room < 4 ? `${room} more ${room === 1 ? "fits" : "fit"} for this show (10 per show${hd ? `, you hold ${hd}` : ""}${inC ? `, ${inC} in your cart` : ""}).` : "";
           const sp = c.filter((i) => EV[i.eventId].price === 0).reduce((t, i) => t + i.qty, 0), tk = HT.cart.count() - sp;
@@ -88,7 +88,7 @@ HT.page((main) => {
           const tn = HT.night && HT.night.tonight(e);
           return `<div class="cart-item${cont ? " cont" : ""}${tn ? " is-tonight" : ""}" data-idx="${i.idx ?? ""}" data-ev="${e.id}">
             <a class="thumb" href="event.html?id=${e.id}" tabindex="-1" aria-hidden="true"><img src="${e.img}" alt=""></a>
-            <div><h3><a href="event.html?id=${e.id}"${cont ? ' tabindex="-1"' : ""}>${esc(e.title)}</a></h3><div class="sub"><span class="nowrap">${tn ? `<span class="ci-tonight">${tn.label}</span> · ` : ""}${day(e.date)} · ${HT.time(e.start)}</span><span class="cart-venue"><span class="sep" aria-hidden="true"> · </span><span class="nowrap">${esc(venueName(e.venue))}</span></span></div><span class="tier-tag">${tag(e, i.tier)}</span>${e.price && (express || (editable && lines.filter((x) => x.eventId === e.id).length === 1)) ? ` <button type="button" class="link-btn tier-switch" data-xt="${i.tier === "vip" ? "ga" : "vip"}"${express ? "" : ` data-xi="${i.idx}"`}>Switch to ${i.tier === "vip" ? "general admission" : "VIP"}<span class="sr-only"> for ${esc(e.title)}</span></button>` : ""}${editable && lines.find((x) => x.eventId === e.id) === i ? (() => { const hd = HT.orders.heldFor(e.id), fit = Math.max(0, 10 - hd), two = lines.filter((x) => x.eventId === e.id).length > 1;
+            <div><h3><a href="event.html?id=${e.id}"${cont ? ' tabindex="-1"' : ""}>${esc(e.title)}</a></h3><div class="sub"><span class="nowrap">${tn ? `<span class="ci-tonight">${tn.label}</span> · ` : ""}${day(e.date)} · ${HT.time(e.start)}</span><span class="cart-venue"><span class="sep" aria-hidden="true"> · </span><span class="nowrap">${esc(venueName(e.venue))}</span></span></div><span class="tier-tag">${tag(e, i.tier)}</span>${e.price && (express || (editable && lines.filter((x) => x.eventId === e.id).length === 1)) ? ` <button type="button" class="link-btn tier-switch" data-xt="${i.tier === "vip" ? "ga" : "vip"}"${express ? "" : ` data-xi="${i.idx}"`}>Switch to ${i.tier === "vip" ? "general admission" : "VIP"} · ${i.tier === "vip" ? "−" : "+"}${money(Math.abs(HT.allIn(e, "vip") - HT.allIn(e, "ga")))} each<span class="sr-only"> for ${esc(e.title)}</span></button>` : ""}${editable && lines.find((x) => x.eventId === e.id) === i ? (() => { const hd = HT.orders.heldFor(e.id), fit = Math.max(0, 10 - hd), two = lines.filter((x) => x.eventId === e.id).length > 1;
               const inC = HT.cart.held(e.id);
               if (hd + inC > 10) return `<p class="line-err" id="over-${i.idx}" data-live>${!fit ? "You already hold 10 for this show." : hd ? `You hold ${hd}, so ${fit} more ${fit === 1 ? "fits" : "fit"}; this cart has ${inC}${two ? " across both lines" : ""}.` : `10 is the most per show; this cart has ${inC}${two ? " across both lines" : ""}.`} <button type="button" class="link-btn" data-fit="${e.id}">${fit ? (two ? `Lower this show to ${fit}` : `Lower to ${fit}`) : "Remove"}</button></p>`;
               return !HT.cart.room(e.id) ? `<span class="cap-note">${hd ? `You hold ${hd}. ` : ""}10 is the most per show</span>` : ""; })() : ""}</div>
@@ -186,7 +186,7 @@ HT.page((main) => {
   function cardError(id, v) {
     const n = digits(main.querySelector("#cc-num")?.value || ""), amex = brandOf(n) === "Amex";
     if (id === "name") return v.trim().length < 2 ? "Enter the name on the card" : "";
-    if (id === "num") { const d = digits(v); return !d ? "Enter your card number" : d.length < (amex ? 15 : 16) || (amex && d.length > 15) ? "That card number is too short" : !luhn(d) ? "That card number isn't valid. Check the digits" : ""; }
+    if (id === "num") { const d = digits(v); return !d ? "Enter your card number" : d.length < (amex ? 15 : 16) || (amex && d.length > 15) ? (amex ? "Amex numbers are 15 digits" : "Card numbers are 16 digits (15 for Amex)") : !luhn(d) ? "That card number isn't valid. Check the digits" : ""; }
     if (id === "exp") { const d = digits(v); if (d.length >= 2 && (+d.slice(0, 2) < 1 || +d.slice(0, 2) > 12)) return "Month must be 01–12"; if (d.length < 4) return "Use MM / YY"; const m = +d.slice(0, 2), y = 2000 + +d.slice(2, 4), now = new Date(); if (m < 1 || m > 12) return "Month must be 01–12"; return y < now.getFullYear() || (y === now.getFullYear() && m < now.getMonth() + 1) ? "Card has expired" : y > now.getFullYear() + 20 ? "Check the year" : ""; }
     if (id === "cvc") { const d = digits(v); return d.length !== (amex ? 4 : 3) ? `${amex ? "4 digits, front" : "3 digits, back"} of card` : ""; }
     if (id === "zip") return /^\d{5}(-\d{4})?$/.test(v.trim()) ? "" : "Enter the 5-digit billing ZIP";
@@ -334,7 +334,7 @@ HT.page((main) => {
       return;
     }
     if (ev.target.closest("[data-go-pay]")) {
-      step = "pay"; setURL(true); draw();
+      step = "pay"; setURL(true); HT.clearToasts(); draw();
       if (matchMedia("(min-width: 901px)").matches) { const sm = main.querySelector("#summary"), r = sm.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight * 0.6) sm.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" }); }
       else window.scrollTo({ top: 0, behavior: "auto" });
       { const h = main.querySelector("h1"); h.tabIndex = -1; h.focus({ preventScroll: true }); }

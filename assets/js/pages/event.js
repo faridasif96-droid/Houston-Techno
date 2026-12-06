@@ -72,6 +72,7 @@ HT.page((main) => {
           </div>
           <div class="buy-row"><div><span class="label" id="total-l">Total</span><div class="total" id="total"></div><div class="total-fee" id="total-fee"></div></div>
             <div class="buy-btns"><button type="button" class="btn btn-ghost" id="add">Add to cart</button><button type="button" class="btn btn-primary" id="buy">Buy now</button><a class="btn btn-primary" id="ev-checkout" href="cart.html?step=pay" hidden>Check out</a></div></div>
+          <p class="ev-co-plain" hidden><a href="cart.html?step=pay"></a></p>
           <p class="ev-facts">Refunds only if the show is cancelled or moved. <a href="help.html#refunds">How refunds work</a></p>`}
         </div>
         ${past || !HT.night ? "" : nightRun()}
@@ -254,7 +255,7 @@ HT.page((main) => {
     if (!free) main.querySelector(".info-card .ev-facts")?.setAttribute("hidden", "");
   };
   const evLive = Object.assign(main.appendChild(document.createElement("p")), { className: "sr-only" }); evLive.setAttribute("role", "status");
-  const speak = () => { evLive.textContent = ""; setTimeout(() => (evLive.textContent = free ? `${qty} spot${qty === 1 ? "" : "s"}` : `${qty} ${tier === "vip" ? "VIP" : "GA"} ticket${qty === 1 ? "" : "s"}, ${money(tierPrice(e, tier) * qty + HT.lineFee(e, qty))} with fees`), 30); };
+  const speak = () => { evLive.textContent = ""; setTimeout(() => (evLive.textContent = free ? `${qty} spot${qty === 1 ? "" : "s"}` : `${qty} ${tier === "vip" ? "VIP" : "General"} ticket${qty === 1 ? "" : "s"}, ${money(tierPrice(e, tier) * qty + HT.lineFee(e, qty))} with fees`), 30); };
   const update = () => {
     limitNote(); if (sticky) check();
     const max = Math.max(1, room());
@@ -262,10 +263,12 @@ HT.page((main) => {
     const barPrice = sticky && sticky.querySelector("strong");
     if (barPrice && !barPrice.dataset.orig) barPrice.dataset.orig = barPrice.innerHTML;
     if (barPrice && !touched) barPrice.innerHTML = barPrice.dataset.orig;
-    if (barPrice && touched) barPrice.textContent = free ? `${qty} spot${qty === 1 ? "" : "s"}` : `${tier === "vip" ? "VIP" : "GA"} × ${qty} · ${money(tierPrice(e, tier) * qty + HT.lineFee(e, qty))}`;
+    if (barPrice && touched) barPrice.textContent = free ? `${qty} spot${qty === 1 ? "" : "s"}` : `${tier === "vip" ? "VIP" : "General"} × ${qty} · ${money(tierPrice(e, tier) * qty + HT.lineFee(e, qty))}`;
     { const ts = main.querySelector(".tiers"); if (ts) { ts.dataset.qty = Math.min(qty, 3); ts.querySelectorAll(".tstub").forEach((b) => { b.querySelector(".ts-n").textContent = b.dataset.tier === tier ? qty : 1; }); } }
     out.textContent = qty; minus.disabled = qty <= 1; plus.disabled = qty >= max;
-    { const co = main.querySelector("#ev-checkout"); if (co && !co.hidden && touched) co.textContent = `Add ${qty} & check out`; }
+    { const co = main.querySelector("#ev-checkout"), pl = main.querySelector(".ev-co-plain"); if (co && !co.hidden && touched) co.textContent = `Add ${qty} & check out`;
+      // F7: while the button adds more, a plain way to check out what's already in the cart stays
+      if (pl) { pl.hidden = !(co && !co.hidden && touched); const n = HT.cart.count(); pl.firstChild.href = co.href; pl.firstChild.textContent = `Or check out the ${n} already in your cart`; } }
     if (qty === 10 && !held && !HT.cart.held(e.id) && !box.querySelector(".ev-limit")) box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status">10 is the most per show</p>`);
     if (free) { main.querySelector("#reserve").textContent = `Reserve ${qty}${held ? " more" : ""} spot${qty === 1 ? "" : "s"}`; return; }
     const fee = HT.lineFee(e, qty);
@@ -295,7 +298,7 @@ HT.page((main) => {
     });
   } else {
     main.querySelector("#add").addEventListener("click", () => {
-      const n = HT.cart.add(e.id, qty, tier), label = tier === "vip" ? "VIP" : "GA";
+      const n = HT.cart.add(e.id, qty, tier), label = tier === "vip" ? "VIP" : "General";
       if (!n) HT.toast(`You already have 10 tickets for ${e.title} in your cart, the most per show`, { href: "cart.html", label: "View cart" });
       else HT.toast(n < qty ? `${n} × ${label} added. 10 is the most per show` : `${n} × ${label} for ${e.title} added to your cart`, { href: "cart.html", label: "View cart" });
       qty = 1; touched = false; update();

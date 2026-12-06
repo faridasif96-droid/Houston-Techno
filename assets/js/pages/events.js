@@ -83,7 +83,7 @@ HT.page((main) => {
         <div class="ev-filter-row" id="ev-more-filters">
           <select class="select ev-select" data-genre aria-label="Genre"><option value="">All genres</option>${D.genres.map((g) => `<option value="${g.id}">${g.name}</option>`).join("")}</select>
           <button class="chip ev-free" type="button" data-free aria-pressed="false">Free only</button>
-          <button class="chip ev-saved" type="button" data-saved aria-pressed="false">${I.heartSm}Saved</button>
+          <button class="chip ev-saved" type="button" data-saved aria-pressed="false">${I.heartSm}Wishlist</button>
           <label class="sort"><span>Sort by</span><select data-sort><option value="date">Soonest</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option><option value="az">A–Z</option></select></label>
         </div>
       </div>
@@ -147,30 +147,17 @@ HT.page((main) => {
       runs.splice(0, 2, { k: "This month", items: [...runs[0].items, ...runs[1].items] });
     }
     const fixed = (k) => k === "This week" || k === "This month" || k.startsWith("Later in");
-    let lastLabel = null;
-    let bucket = [];
-    const flush = () => {
-      if (!bucket.length) return;
-      const first = bucket[0].k, last = bucket[bucket.length - 1].k;
-      const yr = (k) => (k.match(/\d{4}$/) || [""])[0], strip = (k) => k.replace(/ \d{4}$/, "");
-      const label = bucket.length === 1 ? first : `${strip(first)} – ${strip(last)}${yr(last) ? ` ${yr(last)}` : ""}`;
-      bucket.forEach((r) => r.items.forEach((e) => gmap.set(e.id, label)));
-      lastLabel = { label, first, items: bucket.flatMap((r) => r.items) };
-      bucket = [];
-    };
+    // later shows group by season, the same seasons as Home's Coming up ("Spring 2027 · March – May")
+    const SEASON = ["Winter", "Winter", "Spring", "Spring", "Spring", "Summer", "Summer", "Summer", "Fall", "Fall", "Fall", "Winter"];
+    const seasonOf = (e) => { const d = HT.parseDate(e.date), mi = d.getMonth(); return `${SEASON[mi]} ${mi === 11 ? d.getFullYear() + 1 : d.getFullYear()}`; };
+    const strip = (k) => k.replace(/ \d{4}$/, "");
+    const seasons = [];
     runs.forEach((r) => {
-      if (fixed(r.k)) { flush(); lastLabel = null; r.items.forEach((e) => gmap.set(e.id, r.k)); return; }
-      bucket.push(r);
-      if (bucket.reduce((n, x) => n + x.items.length, 0) >= 3) flush();
+      if (fixed(r.k)) { r.items.forEach((e) => gmap.set(e.id, r.k)); return; }
+      const sn = seasonOf(r.items[0]), g = seasons[seasons.length - 1];
+      if (g && g.sn === sn) g.runs.push(r); else seasons.push({ sn, runs: [r] });
     });
-    // a short last group folds into the one before it ("August – October 2027")
-    if (bucket.length && bucket.reduce((n, x) => n + x.items.length, 0) < 3 && lastLabel) {
-      const yr = (k) => (k.match(/\d{4}$/) || [""])[0], strip = (k) => k.replace(/ \d{4}$/, "");
-      const last = bucket[bucket.length - 1].k, label = `${strip(lastLabel.first)} – ${strip(last)}${yr(last) ? ` ${yr(last)}` : ""}`;
-      [...lastLabel.items, ...bucket.flatMap((r) => r.items)].forEach((e) => gmap.set(e.id, label));
-      bucket = [];
-    }
-    flush();
+    seasons.forEach((g) => { const a = strip(g.runs[0].k), b = strip(g.runs[g.runs.length - 1].k), label = `${g.sn} · ${a === b ? a : `${a} – ${b}`}`; g.runs.forEach((r) => r.items.forEach((e) => gmap.set(e.id, label))); });
   }
   const groupOf = (e) => gmap.get(e.id) || rawGroup(e);
   function rawGroup(e) {
@@ -222,9 +209,9 @@ HT.page((main) => {
     if (st.genre) on.push(["genre", HT.GE[st.genre].name]);
     if (st.collection) on.push(["collection", D.collections.find((c) => c.id === st.collection).name]);
     if (st.free) on.push(["free", "Free only"]);
-    if (st.saved) on.push(["saved", "Saved"]);
+    if (st.saved) on.push(["saved", "Wishlist"]);
     const onlySaved = st.saved && on.length === 1;
-    return `<div class="empty ev-empty"><h3>${onlySaved ? "No saved shows yet" : "No shows match all of these"}</h3>
+    return `<div class="empty ev-empty"><h3>${onlySaved ? "Your wishlist is empty" : "No shows match all of these"}</h3>
       <p>${onlySaved ? "Tap the heart on any show to keep it here." : "Remove a filter to see more."}</p>
       <div class="ev-empty-chips">${on.map(([k, l]) => `<button class="chip" type="button" data-drop="${k}" aria-label="Remove ${esc(l)}">${esc(l)} ${I.close || "×"}</button>`).join("")}${on.length > 1 ? `<button class="btn btn-ghost" type="button" data-reset>Clear all filters</button>` : ""}</div></div>`;
   }
