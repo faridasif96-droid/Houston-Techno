@@ -179,7 +179,7 @@ HT.page((main) => {
       <div class="cc-row">
         ${field("exp", "Expiry", `inputmode="numeric" autocomplete="cc-exp" placeholder="MM / YY" maxlength="7"`)}
         ${field("cvc", "CVC", `inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4"`)}
-        ${field("zip", "ZIP code", `inputmode="numeric" autocomplete="postal-code" placeholder="5 digits" maxlength="10" spellcheck="false"`)}
+        ${field("zip", "ZIP code", `inputmode="numeric" autocomplete="postal-code" placeholder="77002" maxlength="10" spellcheck="false"`)}
       </div>
     </fieldset>`;
   }
