@@ -3444,8 +3444,10 @@ body.is-checkout .ft-nav > :not(:nth-last-child(-n + 2)) { display: none; }
 .ev-co-plain { margin-top: var(--s-2); font-size: var(--fs-sm); }
 .ev-co-plain a { color: var(--text-soft); text-decoration: underline; text-underline-offset: 3px; }
 /* the keep-a-copy note and the save button come before the ticket */
-.cf-save { display: grid; gap: var(--s-2); margin-top: var(--s-4); }
+.cf-save { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-2); margin-top: var(--s-4); }
 .cf-save .cf-send { margin-top: 0; }
+/* the button stays inside its card on narrow phones: the label wraps rather than pushing past the edge */
+.cf-save .btn { white-space: normal; text-align: center; height: auto; min-height: var(--btn-h-lg); padding-block: var(--s-2); }
 /* the save button's ticket icon is sized like every other button icon */
 .cf-save .btn svg { width: 18px; height: 18px; flex: none; }
 /* wide screens: Edit beside the order summary (phones have it in the line above the form) */
