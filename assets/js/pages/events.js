@@ -104,7 +104,6 @@ HT.page((main) => {
 
   function filtered() {
     const list = all.filter((e) => {
-      if (!filteredView() && st.sort === "date" && e.id === hero.id && HT.parseDate(e.date).getTime() - t0 <= 45 * dayMs) return false; // already the hero above
       const dt = HT.parseDate(e.date), d = dt.getTime();
       if (st.when === "weekend" && (d < wkStart.getTime() || d > wkEnd.getTime())) return false;
       if (st.when === "week" && d - t0 >= 7 * dayMs) return false;

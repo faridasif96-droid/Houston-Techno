@@ -244,7 +244,7 @@ HT.page((main) => {
         co.hidden = !on; buy.hidden = on; add.textContent = on ? "Add more" : "Add to cart";
         co.href = others ? "cart.html" : "cart.html?step=pay"; co.textContent = others ? `Review cart · ${all} in all` : `Check out · ${n} in cart`; } }
     const jump = main.querySelector("[data-jump]");
-    if (jump) jump.firstChild.textContent = atLimit() ? (HT.cart.held(e.id) ? "View cart" : "Your tickets") : free ? (held ? "Add spots" : "Reserve") : HT.cart.held(e.id) && !touched ? "Check out" : "Get tickets";
+    if (jump) jump.firstChild.textContent = atLimit() ? (HT.cart.held(e.id) ? "View cart" : "Your tickets") : free ? (held ? "Add spots" : "Reserve") : HT.cart.held(e.id) && !touched ? (HT.cart.items().some((i) => i.eventId !== e.id) ? "Review cart" : "Check out") : "Get tickets";
     if (!atLimit()) {
       const mine = HT.cart.items().filter((i) => i.eventId === e.id);
       if (mine.length) box.insertAdjacentHTML("afterbegin", `<p class="ev-limit ev-incart" role="status">${I.check}<span>In your cart: ${mine.map((i) => `${i.qty} × ${HT.tierShort(e, i.tier)}`).join(" + ")}${free ? "" : ` · ${money(mine.reduce((t, i) => t + HT.allIn(e, i.tier) * i.qty, 0))}`}${room() < 5 ? ` · ${room()} more allowed (limit 10 per show)` : ""}</span><span class="ev-incart-a"><a href="cart.html">View cart</a></span></p>`);
@@ -262,21 +262,23 @@ HT.page((main) => {
     qty = Math.min(qty, max);
     const barPrice = sticky && sticky.querySelector("strong");
     if (barPrice && !barPrice.dataset.orig) barPrice.dataset.orig = barPrice.innerHTML;
-    if (barPrice && !touched) barPrice.innerHTML = barPrice.dataset.orig;
+    if (barPrice && !touched) { const mine = free ? [] : HT.cart.items().filter((i) => i.eventId === e.id), n = mine.reduce((t, i) => t + i.qty, 0);
+      if (n && !atLimit()) barPrice.textContent = `${n} in cart · ${money(mine.reduce((t, i) => t + HT.allIn(e, i.tier) * i.qty, 0))}`; else barPrice.innerHTML = barPrice.dataset.orig; }
     if (barPrice && touched) barPrice.textContent = free ? `${qty} spot${qty === 1 ? "" : "s"}` : `${tier === "vip" ? "VIP" : "General"} × ${qty} · ${money(tierPrice(e, tier) * qty + HT.lineFee(e, qty))}`;
     { const ts = main.querySelector(".tiers"); if (ts) { ts.dataset.qty = Math.min(qty, 3); ts.querySelectorAll(".tstub").forEach((b) => { b.querySelector(".ts-n").textContent = b.dataset.tier === tier ? qty : 1; }); } }
     out.textContent = qty; minus.disabled = qty <= 1; plus.disabled = qty >= max;
-    { const co = main.querySelector("#ev-checkout"), pl = main.querySelector(".ev-co-plain"); if (co && !co.hidden && touched) co.textContent = `Add ${qty} & check out`;
+    { const co = main.querySelector("#ev-checkout"), pl = main.querySelector(".ev-co-plain"), toPay = co && co.getAttribute("href").includes("step=pay"); if (co && !co.hidden && touched) co.textContent = toPay ? `Add ${qty} & check out` : `Add ${qty} & review cart`;
       // F7: while the button adds more, a plain way to check out what's already in the cart stays
-      if (pl) { pl.hidden = !(co && !co.hidden && touched); const n = HT.cart.count(); pl.firstChild.href = co.href; pl.firstChild.textContent = `Or check out the ${n} already in your cart`; } }
+      if (pl) { pl.hidden = !(co && !co.hidden && touched); const n = HT.cart.count(); pl.firstChild.href = co.href; pl.firstChild.textContent = toPay ? `Or check out the ${n} already in your cart` : `Or review the ${n} in your cart`; } }
     if (qty === 10 && !held && !HT.cart.held(e.id) && !box.querySelector(".ev-limit")) box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status">10 is the most per show</p>`);
     if (free) { main.querySelector("#reserve").textContent = `Reserve ${qty}${held ? " more" : ""} spot${qty === 1 ? "" : "s"}`; return; }
     const fee = HT.lineFee(e, qty);
-    const inC = HT.cart.held(e.id) && !atLimit(), quiet = inC && !touched;
-    main.querySelector("#total-l").textContent = quiet ? "Add more?" : inC ? `Adding ${qty} more` : "Total";
+    const inC = HT.cart.held(e.id) && !atLimit();
+    main.querySelector("#total-l").textContent = "Total";
     total.textContent = money(tierPrice(e, tier) * qty + fee);
     const tf = main.querySelector("#total-fee");
-    total.hidden = quiet; tf.hidden = quiet;
+    main.querySelector("#total-l").parentElement.hidden = inC;
+    if (inC) main.querySelector("#add").textContent = `Add ${qty} more · ${money(tierPrice(e, tier) * qty + fee)}`;
     if (!tf.firstChild) { tf.innerHTML = `<span></span>&nbsp;· <button type="button" class="r-help link-btn" aria-expanded="false" aria-controls="ev-fee-why">What's this?</button><span class="ev-fee-why" id="ev-fee-why" hidden>Every paid ticket carries a ${money(HT.FEE)} booking fee. Every price on the site already includes it, so this total is what you pay.</span>`;
       tf.querySelector("button").addEventListener("click", (be) => { const w = tf.querySelector("#ev-fee-why"), on = w.hidden; w.hidden = !on; be.currentTarget.setAttribute("aria-expanded", on); }); }
     tf.firstChild.textContent = `Includes ${money(fee)} booking fee`;
@@ -300,7 +302,8 @@ HT.page((main) => {
     main.querySelector("#add").addEventListener("click", () => {
       const n = HT.cart.add(e.id, qty, tier), label = tier === "vip" ? "VIP" : "General";
       if (!n) HT.toast(`You already have 10 tickets for ${e.title} in your cart, the most per show`, { href: "cart.html", label: "View cart" });
-      else HT.toast(n < qty ? `${n} × ${label} added. 10 is the most per show` : `${n} × ${label} for ${e.title} added to your cart`, { href: "cart.html", label: "View cart" });
+      else if (n < qty) HT.toast(`${n} × ${label} added. 10 is the most per show`, { href: "cart.html", label: "View cart" });
+      if (n) setTimeout(() => { evLive.textContent = ""; setTimeout(() => (evLive.textContent = `${n} × ${label} for ${e.title} added to your cart`), 30); }, 0);
       qty = 1; touched = false; update();
       { const u = new URL(location.href); u.searchParams.delete("qty"); u.searchParams.delete("tier"); history.replaceState(history.state, "", u.pathname + u.search + u.hash); }
       if (atLimit()) main.querySelector(".ev-limit")?.focus();

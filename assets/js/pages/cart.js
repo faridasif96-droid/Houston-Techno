@@ -80,7 +80,8 @@ HT.page((main) => {
           const lim = capNote && !hd && !inC ? "10 is the most per show, so this is set to 10." : express[0].qty === room && room === 10 ? "10 is the most per show." : room < 4 ? `${room} more ${room === 1 ? "fits" : "fit"} for this show (10 per show${hd ? `, you hold ${hd}` : ""}${inC ? `, ${inC} in your cart` : ""}).` : "";
           const sp = c.filter((i) => EV[i.eventId].price === 0).reduce((t, i) => t + i.qty, 0), tk = HT.cart.count() - sp;
           const stay = !c.length ? "" : inC && onlyThis && lim.includes("in your cart") ? `Those stay in <a href="cart.html">your cart</a>.` : inC ? `<a href="cart.html">Your cart</a> already has ${inC} for this show${onlyThis ? "" : ", plus other tickets"}; ${inC === 1 ? "it stays" : "they stay"} there unless you remove ${inC === 1 ? "it" : "them"}, so this buys ${express[0].qty} more.` : `The ${[tk && `${tk} ticket${tk === 1 ? "" : "s"}`, sp && `${sp} spot${sp === 1 ? "" : "s"}`].filter(Boolean).join(" + ")} in <a href="cart.html">your cart</a> stay there.`;
-          return lim || stay ? `<p class="cart-aside">${[lim, stay].filter(Boolean).join(" ")}</p>` : ""; })() : ""}
+          const alt = inC && !hd ? `<a class="btn btn-ghost btn-sm cart-alt" href="${onlyThis ? "cart.html?step=pay" : "cart.html"}">${onlyThis ? `Pay for the ${inC} in your cart instead` : "Check out your cart instead"}</a>` : "";
+          return lim || stay ? `<div class="cart-aside"><p>${[lim, stay].filter(Boolean).join(" ")}</p>${alt}</div>` : ""; })() : ""}
         ${tonightNote(lines)}
         <h2 class="sr-only">${free ? "Spots" : "Tickets"} ${paying ? (free ? "you're reserving" : "you're buying") : "in your cart"}</h2>
         ${paying ? "" : `<div class="cart-items${editable ? "" : " is-locked"}">${lines.map((i, n) => {
@@ -88,7 +89,7 @@ HT.page((main) => {
           const tn = HT.night && HT.night.tonight(e);
           return `<div class="cart-item${cont ? " cont" : ""}${tn ? " is-tonight" : ""}" data-idx="${i.idx ?? ""}" data-ev="${e.id}">
             <a class="thumb" href="event.html?id=${e.id}" tabindex="-1" aria-hidden="true"><img src="${e.img}" alt=""></a>
-            <div><h3><a href="event.html?id=${e.id}"${cont ? ' tabindex="-1"' : ""}>${esc(e.title)}</a></h3><div class="sub"><span class="nowrap">${tn ? `<span class="ci-tonight">${tn.label}</span> · ` : ""}${day(e.date)} · ${HT.time(e.start)}</span><span class="cart-venue"><span class="sep" aria-hidden="true"> · </span><span class="nowrap">${esc(venueName(e.venue))}</span></span></div><span class="tier-tag">${tag(e, i.tier)}</span>${e.price && (express || (editable && lines.filter((x) => x.eventId === e.id).length === 1)) ? ` <button type="button" class="link-btn tier-switch" data-xt="${i.tier === "vip" ? "ga" : "vip"}"${express ? "" : ` data-xi="${i.idx}"`}>Switch to ${i.tier === "vip" ? "general admission" : "VIP"} · ${i.tier === "vip" ? "−" : "+"}${money(Math.abs(HT.allIn(e, "vip") - HT.allIn(e, "ga")))} each<span class="sr-only"> for ${esc(e.title)}</span></button>` : ""}${editable && lines.find((x) => x.eventId === e.id) === i ? (() => { const hd = HT.orders.heldFor(e.id), fit = Math.max(0, 10 - hd), two = lines.filter((x) => x.eventId === e.id).length > 1;
+            <div><h3><a href="event.html?id=${e.id}"${cont ? ' tabindex="-1"' : ""}>${esc(e.title)}</a></h3><div class="sub"><span class="nowrap">${tn ? `<span class="ci-tonight">${tn.label}</span> · ` : ""}${day(e.date)} · ${HT.time(e.start)}</span><span class="cart-venue"><span class="sep" aria-hidden="true"> · </span><span class="nowrap">${esc(venueName(e.venue))}</span></span></div><span class="tier-tag">${tag(e, i.tier)}</span>${e.price && (express || (editable && lines.filter((x) => x.eventId === e.id).length === 1)) ? ` <button type="button" class="link-btn tier-switch" data-xt="${i.tier === "vip" ? "ga" : "vip"}"${express ? "" : ` data-xi="${i.idx}"`}>Switch to ${i.tier === "vip" ? "general admission" : "VIP"} · ${i.tier === "vip" ? "−" : "+"}${money(Math.abs(HT.allIn(e, "vip") - HT.allIn(e, "ga")))}&nbsp;each<span class="sr-only"> for ${esc(e.title)}</span></button>` : ""}${editable && lines.find((x) => x.eventId === e.id) === i ? (() => { const hd = HT.orders.heldFor(e.id), fit = Math.max(0, 10 - hd), two = lines.filter((x) => x.eventId === e.id).length > 1;
               const inC = HT.cart.held(e.id);
               if (hd + inC > 10) return `<p class="line-err" id="over-${i.idx}" data-live>${!fit ? "You already hold 10 for this show." : hd ? `You hold ${hd}, so ${fit} more ${fit === 1 ? "fits" : "fit"}; this cart has ${inC}${two ? " across both lines" : ""}.` : `10 is the most per show; this cart has ${inC}${two ? " across both lines" : ""}.`} <button type="button" class="link-btn" data-fit="${e.id}">${fit ? (two ? `Lower this show to ${fit}` : `Lower to ${fit}`) : "Remove"}</button></p>`;
               return !HT.cart.room(e.id) ? `<span class="cap-note">${hd ? `You hold ${hd}. ` : ""}10 is the most per show</span>` : ""; })() : ""}</div>
@@ -98,8 +99,7 @@ HT.page((main) => {
           </div>`;
         }).join("")}</div>`}
         ${paying ? `<div class="co-top"><ul>${lines.map((i) => { const e = EV[i.eventId]; return `<li><b>${esc(e.title)}</b> · <span class="nowrap">${day(e.date)} · ${e.price === 0 ? "Free" : HT.tierShort(e, i.tier)} × ${i.qty}</span></li>`; }).join("")}</ul><strong>${free ? "Free" : money(t.total)}</strong>${express ? `<a href="event.html?id=${buyId}&tier=${express[0].tier}&qty=${express[0].qty}">Edit<span class="sr-only"> on the show page</span></a>` : `<a href="cart.html" data-local data-cart-back>Edit<span class="sr-only"> your cart</span></a>`}</div>` : ""}
-        ${paying ? review(lines, free) : ""}
-        ${paying ? payForm(free) : ""}
+        ${paying ? payForm(free, review(lines, free)) : ""}
       </div>
       <div class="cart-dock"><div><strong>${free ? "Free" : money(t.total)}</strong><span>${mixLabel(lines, count, unit)}</span></div>${paying ? `<button type="button" class="btn btn-primary" data-dock-pay>${free ? "Review & reserve" : "Review & pay"}</button>` : `<button type="button" class="btn btn-primary" data-go-pay>${free ? "Continue to reserve" : "Continue to payment"}</button>`}</div>
       <section class="summary" id="summary" aria-labelledby="sum-h">
@@ -135,7 +135,7 @@ HT.page((main) => {
     </section>`;
   }
   // Pay: where the tickets go and whose name they carry, then the card (the totals and the button stay in the summary)
-  function payForm(free) {
+  function payForm(free, door = "") {
     const unit = free ? "spot" : "ticket", nm = HT.state().profile.name || "";
     const group = (express || HT.cart.items()).some((i) => i.qty > 1);
     return `<form class="co-form co-main" id="co" novalidate aria-labelledby="co-tix-h">
@@ -146,6 +146,7 @@ HT.page((main) => {
         </div></div>
         <div class="field co-name"><label for="co-name">Name on the ${unit}s</label><input class="input" id="co-name" autocomplete="name" autocapitalize="words" spellcheck="false" value="${esc(nm)}" aria-describedby="e-co-name co-name-h"><p class="field-err" id="e-co-name"></p><p class="co-hint" id="co-name-h">${nm ? "Filled in from your profile; change it if needed. " : ""}Bring photo ID that matches.${group ? ` One barcode per show admits your whole group, so this person arrives with everyone. <button type="button" class="link-btn r-help" aria-expanded="false" aria-controls="co-apart" data-why>Arriving separately?</button><span class="co-apart" id="co-apart" hidden>Then buy separately: each person checks out their own tickets for the same show, under their own name. One order means one barcode, scanned once.</span>` : ""}</p></div>
       </fieldset>
+      ${door}
       ${free ? "" : cardFields()}
     </form>`;
   }
@@ -186,7 +187,7 @@ HT.page((main) => {
   function cardError(id, v) {
     const n = digits(main.querySelector("#cc-num")?.value || ""), amex = brandOf(n) === "Amex";
     if (id === "name") return v.trim().length < 2 ? "Enter the name on the card" : "";
-    if (id === "num") { const d = digits(v); return !d ? "Enter your card number" : d.length < (amex ? 15 : 16) || (amex && d.length > 15) ? (amex ? "Amex numbers are 15 digits" : "Card numbers are 16 digits (15 for Amex)") : !luhn(d) ? "That card number isn't valid. Check the digits" : ""; }
+    if (id === "num") { const d = digits(v); return !d ? "Enter your card number" : d.length < (amex ? 15 : 16) || (amex && d.length > 15) ? (() => { const need = amex ? 15 : 16, b = brandOf(d) || "Card", left = need - d.length; return left > 0 ? `${b} numbers are ${need} digits, ${left} more to go` : `${b} numbers are ${need} digits`; })() : !luhn(d) ? "That card number isn't valid. Check the digits" : ""; }
     if (id === "exp") { const d = digits(v); if (d.length >= 2 && (+d.slice(0, 2) < 1 || +d.slice(0, 2) > 12)) return "Month must be 01–12"; if (d.length < 4) return "Use MM / YY"; const m = +d.slice(0, 2), y = 2000 + +d.slice(2, 4), now = new Date(); if (m < 1 || m > 12) return "Month must be 01–12"; return y < now.getFullYear() || (y === now.getFullYear() && m < now.getMonth() + 1) ? "Card has expired" : y > now.getFullYear() + 20 ? "Check the year" : ""; }
     if (id === "cvc") { const d = digits(v); return d.length !== (amex ? 4 : 3) ? `${amex ? "4 digits, front" : "3 digits, back"} of card` : ""; }
     if (id === "zip") return /^\d{5}(-\d{4})?$/.test(v.trim()) ? "" : "Enter the 5-digit billing ZIP";
@@ -240,7 +241,7 @@ HT.page((main) => {
   function summaryRows(t) {
     if (t.total === 0) return `<div class="t"><span>Total</span><strong>Free</strong></div>`;
     return `<div class="t"><span>Total</span><strong>${money(t.total)}</strong></div>
-      ${t.fee ? `<p class="r-incl">Includes ${money(t.fee)} booking fee (${money(HT.FEE)} a ticket)&nbsp;· <button type="button" class="r-help link-btn" aria-expanded="false" aria-controls="fee-why" data-fee-why>What's this?</button></p>
+      ${t.fee ? `<p class="r-incl">Includes ${money(t.fee)} booking fee&nbsp;· <button type="button" class="r-help link-btn" aria-expanded="false" aria-controls="fee-why" data-fee-why>What's this?</button></p>
       <p class="r-why" id="fee-why" hidden>Every paid ticket carries a ${money(HT.FEE)} booking fee. Every price on the site already includes it, so the total is what you pay.</p>` : ""}`;
   }
 

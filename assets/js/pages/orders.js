@@ -2,7 +2,7 @@
    one row each by date (Upcoming), and your orders as receipts (Past, All). orders.html#t-<show id> opens that ticket. */
 HT.page((main) => {
   const { esc, fmt, venueName, money, I } = HT;
-  const TABS = [["upcoming", "Upcoming"], ["past", "Past & released"], ["all", "All orders"]];
+  const TABS = [["upcoming", "Upcoming"], ["past", "Past"], ["all", "All orders"]];
   let tab = TABS.some(([k]) => k === HT.qs("tab")) ? HT.qs("tab") : "upcoming";
   let open = location.hash.startsWith("#t-") ? location.hash.slice(3) : null; // a show id (upcoming) or an order id (receipts)
   const when = (iso) => fmt(iso, { weekday: "short", month: "short", day: "numeric" });
@@ -43,7 +43,7 @@ HT.page((main) => {
       ${inCart ? `<a class="tk-cart" href="cart.html"><span class="tk-cart-ico" aria-hidden="true">${I.bag}</span><span><strong>${(() => { const sp = HT.cart.items().filter((i) => HT.EV[i.eventId] && HT.EV[i.eventId].price === 0).reduce((t, i) => t + i.qty, 0), tk = inCart - sp; return [tk && `${tk} ticket${tk === 1 ? "" : "s"}`, sp && `${sp} spot${sp === 1 ? "" : "s"}`].filter(Boolean).join(" + "); })()} in your cart</strong><span>Finish checking out</span></span><span class="go" aria-hidden="true">${I.arrowR}</span></a>` : ""}
       <section class="tk-orders" aria-labelledby="tk-orders-h"${receipts.all.length ? "" : " hidden"}>
         <h2 class="sr-only" id="tk-orders-h">More tickets and orders</h2>
-        <div class="tabs" role="tablist" aria-label="Tickets and orders">${TABS.map(([k, l]) => `<button type="button" role="tab" id="tt-${k}" aria-controls="tk-list" data-tab="${k}" aria-selected="${tab === k}" tabindex="${tab === k ? 0 : -1}">${k === "upcoming" ? (next ? "Later shows" : "Upcoming") : k === "past" ? `<span class="t-long">${l}</span><span class="t-short" aria-hidden="true">Past</span>` : `<span class="t-long">${l}</span><span class="t-short" aria-hidden="true">All</span>`}<span class="n">${counts[k]}</span></button>`).join("")}</div>
+        <div class="tabs" role="tablist" aria-label="Tickets and orders">${TABS.map(([k, l]) => `<button type="button" role="tab" id="tt-${k}" aria-controls="tk-list" data-tab="${k}" aria-selected="${tab === k}" tabindex="${tab === k ? 0 : -1}">${k === "upcoming" ? (next ? "Later shows" : "Upcoming") : l}<span class="n">${counts[k]}</span></button>`).join("")}</div>
         <div class="orders" id="tk-list" role="tabpanel" aria-labelledby="tt-${tab}">${tab === "upcoming"
           ? (rest.length ? rest.map(showRow).join("") : `<p class="tk-none">${next ? "No other upcoming shows." : "No upcoming tickets."}</p>`)
           : (receipts[tab].length ? receipts[tab].map(receipt).join("") : `<p class="tk-none">No ${tab === "past" ? "past " : ""}orders.</p>`)}</div>
