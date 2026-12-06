@@ -69,7 +69,7 @@ HT.page((main) => {
       <section class="section" aria-labelledby="soon-title">
         <div class="section-head"><div><h2 class="section-title" id="soon-title">Coming up</h2><p class="section-sub">Beyond the next four nights, season by season. Prices include fees.</p></div><a class="link-arrow" href="events.html#upcoming">Every night this season ${I.arrowR}</a></div>
         <div class="ag-tabs-wrap"><div class="ag-tabs" role="tablist" aria-label="Season">
-          ${months.map((m, i) => `<button type="button" role="tab" id="ag-tab-${m.key}" aria-controls="ag-panel" data-m="${m.key}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" aria-label="${m.range}, ${m.name}, ${m.list.length} show${m.list.length === 1 ? "" : "s"}"><span>${m.range} <small>${m.name}</small></span><b>${m.list.length}</b></button>`).join("")}
+          ${months.map((m, i) => `<button type="button" role="tab" id="ag-tab-${m.key}" aria-controls="ag-panel" data-m="${m.key}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" aria-label="${m.range}, ${m.name}"><span>${m.range} <small>${m.name}</small></span></button>`).join("")}
         </div></div>
         <div class="ag" id="ag-panel" role="tabpanel" tabindex="-1"></div>
       </section>
@@ -156,7 +156,7 @@ HT.page((main) => {
     ag.setAttribute("aria-labelledby", `ag-tab-${key}`);
     let lastMonth = "";
     const head = (e) => { const mn = monthName(e.date); if (mn === lastMonth) return ""; lastMonth = mn; return `<li class="ag-month" aria-hidden="true">${mn}</li>`; };
-    ag.innerHTML = `${m.above ? `<p class="ag-above">Plus ${m.above} ${m.aboveIn} show${m.above === 1 ? "" : "s"} in Up next above</p>` : ""}<ol class="ag-list">${shown.map((e) => `${head(e)}<li class="ag-row">
+    ag.innerHTML = `${m.above ? `<p class="ag-above">More ${m.aboveIn} shows are in Up next above</p>` : ""}<ol class="ag-list">${shown.map((e) => `${head(e)}<li class="ag-row">
         <a class="ag-link" href="event.html?id=${e.id}" aria-label="${esc(`${fmt(e.date, { weekday: "long", month: "long", day: "numeric" })} at ${HT.time(e.start)}: ${e.title}, ${e.artist ? AR[e.artist].tag : GE[e.genre].name}, ${venueName(e.venue)}${D.venues[e.venue] ? `, ${D.venues[e.venue].area}` : ""}, ${e.price === 0 ? "free" : money(HT.allIn(e))}`)}">
           <span class="ag-date"><b>${fmt(e.date, { day: "2-digit" })}</b>${fmt(e.date, { weekday: "short" })}</span>
           <img src="${e.img}" alt="" loading="lazy">

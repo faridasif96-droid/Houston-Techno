@@ -14,3 +14,7 @@ These are deliberate choices by the site owner. A critique that finds them shoul
 ## The Reduction: Winter Edition photo
 - The event photo for "Reduction: Winter Edition" stays as it is until the owner supplies a club or warehouse photo.
 - Drop findings about that image's subject, mood or fit for the show.
+
+## The coloured strip under the event photo
+- On event pages, `div.photo` carries a solid, unblurred 12px strip in the artist's colour under the photo (`box-shadow: 0 12px 0 …`).
+- This is intentional. Drop `hard-offset-shadow` findings on it, from a reviewer or the detector.

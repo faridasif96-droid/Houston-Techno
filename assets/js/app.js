@@ -385,7 +385,7 @@
   });
   const heartBtn = (id, label) => `<button class="heart" type="button" data-wish="${id}" aria-pressed="${wish.has(id)}" aria-label="Save ${esc(label)} to wishlist">${I.heartSm}</button>`;
   // "Tonight" and "Tomorrow" read faster than a date for the next two nights
-  const going = (e, n, short) => (short ? `Going · ${n}` : `You're going · ${n} ${e.price === 0 ? "spot" : "ticket"}${n === 1 ? "" : "s"}`);
+  const going = (e, n, short) => (short ? "You're going" : `You're going · ${n} ${e.price === 0 ? "spot" : "ticket"}${n === 1 ? "" : "s"}`);
   // a Back button: goes back if you came from this site, otherwise to a sensible page
   const backBtn = (fallback, label = "Back", attrs = "") => `<a class="btn btn-ghost btn-sm back-btn" href="${fallback}" data-back-btn ${attrs}>${I.chevL}<span>${label}</span></a>`;
   document.addEventListener("click", (e) => {
@@ -695,7 +695,7 @@
       </div>
       <div class="header-right">
         ${page === "search" ? "" : `<div class="header-search">
-          <form action="search.html" role="search"><span class="muted">${I.search}</span><input type="search" name="q" placeholder="Artists, venues, genres, dates" autocomplete="off" aria-label="Search events, artists and venues" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="typeahead" aria-expanded="false"></form>
+          <form action="search.html" role="search"><span class="muted">${I.search}</span><input type="search" name="q" placeholder="Artist, venue, genre or day" autocomplete="off" aria-label="Search events, artists and venues" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="typeahead" aria-expanded="false"></form>
           <div class="typeahead" id="typeahead" role="listbox"></div><p class="sr-only" id="ta-live" role="status"></p>
         </div>`}
         <div class="header-icons">
@@ -1123,7 +1123,7 @@
     const t = String(term).toLowerCase().replace(/\s+/g, ""); if (t.length < 4) return null;
     const names = [...new Set([...D.artists.map((a) => a.name), ...D.artists.flatMap((a) => a.aka || []), ...D.artists.map((a) => a.tag), ...D.genres.map((g) => g.name), ...D.genres.flatMap((g) => g.name.split(/[^A-Za-z]+/).filter((p) => p.length > 3)), ...Object.values(D.venues).map((v) => v.name), ...Object.values(D.venues).map((v) => v.name.split(" ")[0]).filter((w) => w.length > 3), "Winter", "Spring", "Summer", "Fall", ...MONTHS.map((m) => m[0].toUpperCase() + m.slice(1))])];
     let best = null, score = Infinity;
-    names.forEach((n) => { const sc = lev(t, n.toLowerCase().replace(/\s+/g, "")); if (sc < score) { score = sc; best = n; } });
+    names.forEach((n) => { const k = n.toLowerCase(), sc = Math.min(lev(t, k.replace(/\s+/g, "")), lev(t, k.replace(/^the\s+/, "").replace(/\s+/g, ""))); if (sc < score) { score = sc; best = n; } });
     if (best && best !== "Techno" && !D.genres.some((g) => g.name === best)) { const full = D.genres.find((g) => g.name.split(/[^A-Za-z]+/).includes(best)); if (full) best = full.name; }
     if (best && score >= 2 && best.toLowerCase()[0] !== t[0]) return null;
     return score <= Math.max(2, Math.floor(t.length / 3)) ? best : null;

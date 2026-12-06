@@ -38,7 +38,7 @@ HT.page((main) => {
     </section>
 
     <section class="section" aria-labelledby="rise-title">
-      <div class="section-head"><div><h2 class="section-title" id="rise-title">Rising artists</h2><p class="section-sub">The fastest-growing names in Houston right now, all with shows on sale.</p></div></div>
+      <div class="section-head"><div><h2 class="section-title" id="rise-title">Rising artists</h2><p class="section-sub">New names worth catching, all with shows on sale.</p></div></div>
       <div class="ar-rise-wrap"><ol class="ar-rise">
         ${rising.map((a, i) => { const r = D.rising[a.id], e = EV[a.id]; return `<li class="ar-rc">
           <div class="ar-rc-media"><img src="${a.img}" alt="" loading="lazy"><span class="ar-rank">#${i + 1}</span></div>
@@ -78,7 +78,7 @@ HT.page((main) => {
     const e = EV[a.id], g = GE[a.genre], up = e && HT.isUpcoming(e), going = up && HT.orders.heldFor(a.id);
     // the artist's own style first; the genre filter it sits under when the two differ
     const style = a.tag === g.name ? esc(a.tag) : `${esc(a.tag)} <span class="ax-in">· ${esc(g.name)}</span>`;
-    const when = up ? `${going ? "Going · " : ""}${day(e.date)}<span class="ax-venue"> · ${esc(venueName(e.venue))}</span>` : "No show announced";
+    const when = up ? `${going ? "You're going · " : ""}${day(e.date)}<span class="ax-venue"> · ${esc(venueName(e.venue))}</span>` : "No show announced";
     return `<li class="ax-tile${size ? ` ${size}` : ""}"${span ? ` style="--span:${span}"` : ""}>
       <img src="${a.img}" alt="" loading="lazy">
       <div class="ax-cap">

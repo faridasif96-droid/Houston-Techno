@@ -15,7 +15,7 @@ HT.page((main) => {
       <h1 class="page-title">Search</h1>
       <form class="big-search" role="search" id="sform">
         <span class="sx-ico">${I.search}</span>
-        <input type="search" id="q" placeholder="Artists, venues, genres, dates" autocomplete="off" aria-label="Search artists, venues, genres and shows" value="${esc(q)}">
+        <input type="search" id="q" placeholder="Artist, venue, genre or day" autocomplete="off" aria-label="Search artists, venues, genres and shows" value="${esc(q)}">
         <kbd class="sx-kbd" aria-hidden="true">/</kbd>
         <button type="button" class="clear-btn" aria-label="Clear search">${I.close}</button>
       </form>
@@ -64,12 +64,12 @@ HT.page((main) => {
       <div class="sx-pick-group"><h2 class="sx-h">Quick picks</h2><div class="chip-row">
         ${wknd.length && wknd.length < 3 ? `<a class="chip" href="events.html?when=weekend#upcoming">This weekend · ${wknd.length}</a>` : ""}
         <a class="chip" href="events.html?when=week#upcoming">Next 7 days</a>
-        ${free ? `<a class="chip" href="events.html?free=1#upcoming">Free shows · ${free}</a>` : ""}
+        ${free ? `<a class="chip" href="events.html?free=1#upcoming">Free shows</a>` : ""}
         <a class="chip" href="schedule.html">Month by month</a></div></div>
       ${shows.length ? `<section class="sx-pick-group" aria-labelledby="sx-lead"><div class="sx-row-head"><h2 class="sx-h" id="sx-lead">${lead[0]}</h2>${lead[1].length > 4 ? `<a class="link-arrow" href="${lead[2]}">All ${lead[1].length} ${I.arrowR}</a>` : ""}</div>
         <div class="event-grid sx-lead-grid">${shows.map(card).join("")}</div></section>` : ""}
       <section class="sx-pick-group" aria-labelledby="sx-genres"><h2 class="sx-h" id="sx-genres">Genres</h2><div class="sx-genres">${HT.byFavourite(D.genres).map((g) => `<a class="sx-genre" href="genre.html?g=${g.id}"><img src="${g.thumb}" alt="" loading="lazy"><span>${g.name}</span></a>`).join("")}</div></section>
-      <div class="sx-pick-group"><h2 class="sx-h">Busiest venues</h2><div class="chip-row">${venues.map((v) => `<a class="chip" href="venue.html?v=${v}">${esc(D.venues[v].name)} · ${byVenue[v]}</a>`).join("")}</div></div>
+      <div class="sx-pick-group"><h2 class="sx-h">Venues</h2><div class="chip-row">${venues.map((v) => `<a class="chip" href="venue.html?v=${v}">${esc(D.venues[v].name)}</a>`).join("")}</div></div>
     </div>`;
   }
 

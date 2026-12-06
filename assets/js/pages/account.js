@@ -2,7 +2,7 @@ HT.page((main) => {
   const { esc, I, AR, GE, D, fmt, venueName, followBtn } = HT;
   const s = HT.state();
   const initials = () => s.profile.name.split(/\s+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "?";
-  const mail = (m) => (m ? esc(m).replace("@", "@<wbr>") : "Add your details below");
+  const mail = (m) => (m ? esc(m).replace("@", "@<wbr>") : "");
   const tabs = [["profile", "Profile"], ["following", "Following"], ["settings", "Settings"]];
   // older links still land in the right place
   const OLD = { security: "settings", payments: "settings", support: "help" };
@@ -32,39 +32,16 @@ HT.page((main) => {
   const tabBtns = [...main.querySelectorAll("[data-tab]")];
   const head = (t, sub) => `<header class="acc-head" data-reveal><h1 class="acc-title">${t}</h1>${sub ? `<p class="acc-lede">${sub}</p>` : ""}</header>`;
 
-  // Your nights: a recap of the shows you've been to, counted only from your own past orders
-  function yourNights() {
-    const nights = HT.orders.all().filter((o) => o.status === "completed").flatMap((o) => HT.orders.shows(o).map((x) => ({ e: x.e, qty: x.qty, date: o.eventDate || x.e.date, venue: (o.items.find((i) => i.eventId === x.eventId) || {}).venue || x.e.venue })))
-      .filter((n) => n.e).sort((a, b) => (a.date < b.date ? -1 : 1));
-    if (!nights.length) return `<section class="panel yn yn-empty" data-reveal aria-labelledby="yn-h"><h2 id="yn-h">Your nights</h2><p class="acc-note">After your first show, this is where your nights out add up: the hours on the floor, the venues, the sound you keep coming back to.</p></section>`;
-    const hours = Math.round(nights.reduce((t, n) => { const r = HT.night.run(n.e); return t + (r.end - r.start) / 36e5; }, 0));
-    const venues = new Set(nights.map((n) => n.venue)).size;
-    const by = {}; nights.forEach((n) => (by[n.e.genre] = (by[n.e.genre] || 0) + 1));
-    const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0], g = GE[top[0]], first = nights[0], last = nights[nights.length - 1];
-    const m = (iso) => fmt(iso, { month: "long", year: "numeric" });
-    const n = (v, l, sub) => `<div class="yn-n"><strong>${v}</strong><span>${l}</span>${sub ? `<small>${sub}</small>` : ""}</div>`;
-    return `<section class="panel yn" data-reveal aria-labelledby="yn-h">
-      <div class="yn-head"><h2 id="yn-h">Your nights</h2><a class="link-arrow" href="orders.html?tab=past">Your stubs ${I.arrowR}</a></div>
-      <div class="yn-row">
-        ${n(nights.length, nights.length === 1 ? "Night out" : "Nights out")}
-        ${n(hours, hours === 1 ? "Hour on the floor" : "Hours on the floor")}
-        ${n(venues, venues === 1 ? "Venue" : "Venues")}
-        ${n(`<a href="genre.html?g=${g.id}">${g.name}</a>`, "Your sound", top[1] > 1 ? `${top[1]} of ${nights.length} nights` : "")}
-      </div>
-      <p class="yn-line">It started in ${m(first.date)} with <a href="event.html?id=${first.e.id}">${esc(first.e.title)}</a> at ${esc(venueName(first.venue))}.${nights.length > 1 ? ` Most recently: ${esc(last.e.title)}, ${fmt(last.date, { month: "short", day: "numeric" })}.` : ""}</p>
-    </section>`;
-  }
-  const stat = (href, n, label, next) => `<a class="acc-stat" href="${href}"><span class="k">${label}</span><strong>${n}</strong><span class="nx">${next}</span><span class="go" aria-hidden="true">${I.arrowR}</span></a>`;
+  const stat = (href, label, next) => `<a class="acc-stat" href="${href}"><span class="k">${label}</span><span class="nx">${next}</span><span class="go" aria-hidden="true">${I.arrowR}</span></a>`;
   const views = {
     profile: () => {
-      const t = nextTicket(), w = nextSaved(), up = heldShows().reduce((n, x) => n + x.qty, 0);
+      const t = nextTicket(), w = nextSaved();
       return `${head("Profile")}
       <div class="acc-stats" data-reveal>
-        ${stat("orders.html", up, up === 1 ? "Ticket booked" : "Tickets booked", t ? `Next: ${esc(t.title)}, ${day(t.date)}` : "Nothing booked yet")}
-        ${stat("wishlist.html", s.wishlist.filter((id) => HT.EV[id]).length, "Saved shows", w ? `Next: ${esc(w.title)}, ${day(w.date)}` : "Save a show with its heart")}
-        ${stat("orders.html?tab=all", HT.orders.all().length, "All orders", "Receipts and past nights")}
+        ${stat("orders.html", "Your tickets", t ? `Next: ${esc(t.title)}, ${day(t.date)}` : "Nothing booked yet")}
+        ${stat("wishlist.html", "Wishlist", w ? `Next: ${esc(w.title)}, ${day(w.date)}` : "Save a show with its heart")}
+        ${stat("orders.html?tab=all", "Orders", "Receipts and past nights")}
       </div>
-      ${yourNights()}
       <form class="panel" id="pform" data-reveal novalidate>
         <h2>Your details</h2>
         <div class="form-grid">

@@ -57,11 +57,11 @@ HT.page((main) => {
     shownLines = lines.map(({ eventId, tier, qty }) => ({ eventId, tier, qty }));
     if (!lines.length) {
       step = "cart"; setURL();
-      const picks = upcomingEvents().filter((e) => e.artist).slice(0, 4);
+      const picks = upcomingEvents().filter((e) => e.artist && !HT.orders.heldFor(e.id)).slice(0, 4);
       main.innerHTML = `<h1 class="page-title">Cart</h1>
         <div class="cart-empty"><p>Your cart is empty. Tickets you add will show up here.</p><a class="btn btn-primary" href="events.html">Browse events</a></div>
         ${savedRow([])}
-        <section class="section"><h2 class="section-title">Coming up soon</h2><div class="event-grid" data-stagger>${picks.map((e) => eventCard(e, { venue: true })).join("")}</div></section>`;
+        <section class="section"><h2 class="section-title">Coming up soon</h2><div class="event-grid" data-stagger>${picks.map((e) => eventCard(e, { venue: true, quiet: true })).join("")}</div></section>`;
       return;
     }
     if (step === "pay" && !express && [...new Set(lines.map((l) => l.eventId))].some((id) => HT.orders.heldFor(id) + HT.cart.held(id) > 10)) { step = "cart"; setURL(); setTimeout(() => { main.querySelector("[data-fit]")?.focus(); HT.toast("Fix the marked line first: 10 is the most per show"); }, 0); }

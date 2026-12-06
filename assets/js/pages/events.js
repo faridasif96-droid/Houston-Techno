@@ -7,7 +7,8 @@ HT.page((main) => {
   // a headliner's show leads when there is one in the next six weeks; a genre night only when there isn't
   const within = (d) => all.slice(4).filter((e) => HT.parseDate(e.date).getTime() - t0 <= d * dayMs);
   const soon = within(45).some((e) => e.artist) ? within(45).filter((e) => e.artist) : within(31);
-  const hero = (soon.length ? soon : all.slice(4).length ? all.slice(4) : all).slice().sort(HT.sortByDate)[0];
+  const pool = (soon.length ? soon : all.slice(4).length ? all.slice(4) : all).slice().sort(HT.sortByDate);
+  const hero = pool.find((e) => !HT.orders.heldFor(e.id)) || pool[0];
   const heroTitle = hero.artist ? `${hero.title}: ${hero.subtitle}` : hero.title;
   const heroHeld = HT.orders.heldFor(hero.id);
   const heroWhen = fmt(hero.date, { weekday: "long", month: "long", day: "numeric" });
