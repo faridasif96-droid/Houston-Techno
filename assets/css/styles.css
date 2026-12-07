@@ -3453,3 +3453,29 @@ body.is-checkout .ft-nav > :not(:nth-last-child(-n + 2)) { display: none; }
 .ticket.is-landing { visibility: hidden; }
 .confirm-stage .ticket.is-landing .barcode i, .confirm-stage .ticket.is-landed .barcode i, .confirm-stage .tk-fly .barcode i { transform: none; animation: none; }
 @media (max-width: 1099px) { .cf-tickets + .cf-keep { margin-top: var(--s-6); } } /* side by side on wide screens */
+
+/* Card to page (app.js): a show's photo and title carry over from the card you tapped to the event page, and back.
+   Same-site page loads may transition; app.js skips every one that doesn't start from a card. The rest of the page
+   crossfades quickly underneath, so the photo is what moves. */
+@view-transition { navigation: auto; }
+/* the page you leave goes first, then the new one fades in: never two layouts on top of each other */
+::view-transition-old(root) { animation: vtOut .1s var(--ease) both; }
+::view-transition-new(root) { animation: vtIn .24s var(--ease) .08s both; }
+@keyframes vtOut { to { opacity: 0; } }
+@keyframes vtIn { from { opacity: 0; } }
+::view-transition-group(ev-photo), ::view-transition-group(ev-title) { animation-duration: .45s; animation-timing-function: var(--ease-out); }
+::view-transition-group(ht-head), ::view-transition-group(ht-mhead), ::view-transition-group(ht-tabs) { animation-duration: .25s; z-index: 2; }
+::view-transition-old(ht-head), ::view-transition-old(ht-mhead), ::view-transition-old(ht-tabs) { animation: none; opacity: 0; }
+::view-transition-new(ht-head), ::view-transition-new(ht-mhead), ::view-transition-new(ht-tabs) { animation: none; }
+::view-transition-image-pair(ev-photo) { overflow: clip; border-radius: inherit; }
+::view-transition-old(ev-photo), ::view-transition-new(ev-photo) { width: 100%; height: 100%; object-fit: cover; animation-duration: .3s; }
+/* the title keeps its shape and fades across sizes instead of stretching */
+::view-transition-old(ev-title), ::view-transition-new(ev-title) { width: auto; height: 100%; object-fit: contain; object-position: left top; animation-duration: .3s; }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+
+/* Desktop header: the links keep their width and the search box gives up room first, so "Calendar" never runs under it */
+.header-left, .header-icons { flex: none; }
+.header-right { flex: 0 1 auto; min-width: 0; }
+.header-search { flex: 0 1 auto; min-width: 180px; }
+/* below that, the box becomes the search icon, as it already does on narrow laptops */
+@media (min-width: 821px) and (max-width: 1379px) { .header-search { display: none; } .header-icons .search-btn { display: inline-flex; } }

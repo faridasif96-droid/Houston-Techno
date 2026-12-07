@@ -1357,9 +1357,61 @@
       } catch (e) { /* storage blocked */ }
       try { if (sessionStorage.getItem("ht:erased")) { sessionStorage.removeItem("ht:erased"); toast("Everything saved in this browser was erased"); } } catch (e) { /* storage blocked */ }
     };
-    document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", go) : go();
+    // straight after the page script (the page scripts come last in <body>), so the first paint already has the page
+    document.readyState === "loading" ? queueMicrotask(go) : go();
   }
 
   const risingArtists = (n = 4) => D.artists.filter((a) => D.rising && D.rising[a.id] && isUpcoming(EV[a.id])).sort((a, b) => D.rising[b.id].growth - D.rising[a.id].growth).slice(0, n);
   window.HT = { loadSample, WAVE_COLORS, waveColor, WAVE_MODES, waveMode, byFavourite, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, clearToasts, ticketStub, saveTicketImage, saveWord, onPhone, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, allIn, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, shareBtn, searchAll, reveal, page: pageInit, updateBadges };
+})();
+
+/* Card to page: open a show from any card or row and its photo grows into the event page's photo, its title into
+   the page title; Back runs it in reverse. Cross-document View Transitions (styles.css turns them on), so browsers
+   without them load the page as before. Every other navigation is left alone: the transition is skipped unless a
+   card is involved, and under reduced motion it is skipped too. */
+(function () {
+  if (!("onpagereveal" in window)) return;
+  const KEY = "ht:vt", calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const idOf = (href) => { try { const u = new URL(href, location.href); return /\/event\.html$/.test(u.pathname) ? u.searchParams.get("id") : null; } catch (e) { return null; } };
+  const onEvent = () => document.body.dataset.page === "event";
+  const shown = (el, min = 40) => { const r = el.getBoundingClientRect(); return r.width >= min && r.height >= min && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
+  // from a link, climb to the smallest box that holds a photo, without taking in links to other shows
+  const pieces = (link, id) => {
+    let box = link;
+    for (let i = 0; i < 6 && box && box !== document.body; i++, box = box.parentElement) {
+      if ([...box.querySelectorAll('a[href*="event.html?id="]')].some((a) => idOf(a.href) !== id)) return null;
+      const img = [...box.querySelectorAll("img")].find(shown);
+      if (img) { const h = box.querySelector("h2, h3, h4"); return { img, title: h && shown(h, 8) ? h : null }; }
+    }
+    return null;
+  };
+  const onPage = () => { const img = document.querySelector(".detail .photo img"), h = document.querySelector(".ev-head h1"); return img && shown(img) ? { img, title: h && shown(h, 8) ? h : null } : null; };
+  // the header and tab bar hold still while the page underneath changes
+  const chrome = () => [[".site-header", "ht-head"], [".m-header", "ht-mhead"], [".tabbar", "ht-tabs"]].map(([sel, n]) => [document.querySelector(sel), n]).filter(([el]) => el);
+  const name = (p) => { p.img.style.viewTransitionName = "ev-photo"; if (p.title) p.title.style.viewTransitionName = "ev-title"; chrome().forEach(([el, n]) => { el.style.viewTransitionName = n; }); };
+  const unname = (p, vt) => vt.finished.finally(() => { p.img.style.viewTransitionName = ""; if (p.title) p.title.style.viewTransitionName = ""; chrome().forEach(([el]) => { el.style.viewTransitionName = ""; }); });
+  let last = null; // the link that was just followed
+  addEventListener("click", (e) => { last = e.target.closest && e.target.closest("a[href]"); }, true);
+  addEventListener("pageswap", (e) => {
+    if (!e.viewTransition) return;
+    try { sessionStorage.removeItem(KEY); } catch (err) { /* storage blocked */ }
+    const to = e.activation && e.activation.entry && e.activation.entry.url, here = onEvent() ? HT.qs("id") : null, toId = to && idOf(to);
+    let p = null, msg = null;
+    if (!calm() && toId && toId !== here && last && idOf(last.href) === toId) { p = pieces(last, toId); msg = { id: toId, to: "event" }; } // a card, opening its show
+    else if (!calm() && here && to && !toId && e.activation.navigationType === "traverse") { p = onPage(); msg = { id: here, to: "list" }; } // Back to the list
+    if (!p) { e.viewTransition.skipTransition(); return; }
+    name(p); unname(p, e.viewTransition);
+    try { sessionStorage.setItem(KEY, JSON.stringify(msg)); } catch (err) { e.viewTransition.skipTransition(); }
+  });
+  addEventListener("pagereveal", (e) => {
+    if (!e.viewTransition) return;
+    let msg = null; try { msg = JSON.parse(sessionStorage.getItem(KEY) || "null"); sessionStorage.removeItem(KEY); } catch (err) { /* storage blocked */ }
+    let p = null;
+    if (msg && !calm()) {
+      if (msg.to === "event" && onEvent() && HT.qs("id") === msg.id) p = onPage();
+      else if (msg.to === "list") p = [...document.querySelectorAll('a[href*="event.html?id="]')].filter((a) => idOf(a.href) === msg.id).map((a) => pieces(a, msg.id)).find(Boolean);
+    }
+    if (!p) { e.viewTransition.skipTransition(); return; }
+    name(p); unname(p, e.viewTransition);
+  });
 })();
