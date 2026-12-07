@@ -1435,16 +1435,17 @@
 })();
 
 /* Card to page: open a show from any card or row and its photo grows into the event page's photo, its title into
-   the page title; a genre tile opens like a door into its genre page the same way. Back runs it in reverse. Cross-document View Transitions (styles.css turns them on), so browsers
+   the page title; a genre tile or a venue card opens like a door into its page the same way. Back runs it in reverse. Cross-document View Transitions (styles.css turns them on), so browsers
    without them load the page as before. Every other navigation is left alone: the transition is skipped unless a
    card is involved, and under reduced motion it is skipped too. */
 (function () {
   if (!("onpagereveal" in window)) return;
   const KEY = "ht:vt", calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-  // "event:synth" or "genre:techno": the page a link opens, if it is one that has a photo to carry over
-  const idOf = (href) => { try { const u = new URL(href, location.href), m = u.pathname.match(/\/(event|genre)\.html$/), v = m && u.searchParams.get(m[1] === "event" ? "id" : "g"); return v ? `${m[1]}:${v}` : null; } catch (e) { return null; } };
-  const LINKS = 'a[href*="event.html?id="], a[href*="genre.html?g="]';
-  const hereId = () => (document.body.dataset.page === "event" ? `event:${HT.qs("id")}` : document.body.dataset.page === "genre" ? `genre:${HT.qs("g")}` : null);
+  // "event:synth", "genre:techno" or "venue:factory": the page a link opens, if it is one that has a photo to carry over
+  const PARAM = { event: "id", genre: "g", venue: "v" };
+  const idOf = (href) => { try { const u = new URL(href, location.href), m = u.pathname.match(/\/(event|genre|venue)\.html$/), v = m && u.searchParams.get(PARAM[m[1]]); return v ? `${m[1]}:${v}` : null; } catch (e) { return null; } };
+  const LINKS = 'a[href*="event.html?id="], a[href*="genre.html?g="], a[href*="venue.html?v="]';
+  const hereId = () => { const pg = document.body.dataset.page; return PARAM[pg] && HT.qs(PARAM[pg]) ? `${pg}:${HT.qs(PARAM[pg])}` : null; };
   const shown = (el, min = 40) => { const r = el.getBoundingClientRect(); return r.width >= min && r.height >= min && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
   // from a link, climb to the smallest box that holds a photo, stopping before it takes in other shows or genres
   const pieces = (link, id) => {
@@ -1457,7 +1458,8 @@
     }
     return null;
   };
-  const onPage = () => { const g = document.body.dataset.page === "genre", img = document.querySelector(g ? ".gn-hero > img" : ".detail .photo img"), h = document.querySelector(g ? ".gn-hero h1" : ".ev-head h1"); return img && shown(img) ? { img, title: h && shown(h, 8) ? h : null } : null; };
+  const HERO = { event: [".detail .photo img", ".ev-head h1"], genre: [".gn-hero > img", ".gn-hero h1"], venue: [".vn-hero .ev-hero-media img", ".vn-hero h1"] };
+  const onPage = () => { const [is, hs] = HERO[document.body.dataset.page] || HERO.event, img = document.querySelector(is), h = document.querySelector(hs); return img && shown(img) ? { img, title: h && shown(h, 8) ? h : null } : null; };
   // the header and tab bar hold still while the page underneath changes
   const chrome = () => [[".site-header", "ht-head"], [".m-header", "ht-mhead"], [".tabbar", "ht-tabs"]].map(([sel, n]) => [document.querySelector(sel), n]).filter(([el]) => el);
   const name = (p) => { p.img.style.viewTransitionName = "ev-photo"; if (p.title) p.title.style.viewTransitionName = "ev-title"; chrome().forEach(([el, n]) => { el.style.viewTransitionName = n; }); };
