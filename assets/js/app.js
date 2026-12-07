@@ -1392,26 +1392,29 @@
 })();
 
 /* Card to page: open a show from any card or row and its photo grows into the event page's photo, its title into
-   the page title; Back runs it in reverse. Cross-document View Transitions (styles.css turns them on), so browsers
+   the page title; a genre tile opens like a door into its genre page the same way. Back runs it in reverse. Cross-document View Transitions (styles.css turns them on), so browsers
    without them load the page as before. Every other navigation is left alone: the transition is skipped unless a
    card is involved, and under reduced motion it is skipped too. */
 (function () {
   if (!("onpagereveal" in window)) return;
   const KEY = "ht:vt", calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const idOf = (href) => { try { const u = new URL(href, location.href); return /\/event\.html$/.test(u.pathname) ? u.searchParams.get("id") : null; } catch (e) { return null; } };
-  const onEvent = () => document.body.dataset.page === "event";
+  // "event:synth" or "genre:techno": the page a link opens, if it is one that has a photo to carry over
+  const idOf = (href) => { try { const u = new URL(href, location.href), m = u.pathname.match(/\/(event|genre)\.html$/), v = m && u.searchParams.get(m[1] === "event" ? "id" : "g"); return v ? `${m[1]}:${v}` : null; } catch (e) { return null; } };
+  const LINKS = 'a[href*="event.html?id="], a[href*="genre.html?g="]';
+  const hereId = () => (document.body.dataset.page === "event" ? `event:${HT.qs("id")}` : document.body.dataset.page === "genre" ? `genre:${HT.qs("g")}` : null);
   const shown = (el, min = 40) => { const r = el.getBoundingClientRect(); return r.width >= min && r.height >= min && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
-  // from a link, climb to the smallest box that holds a photo, without taking in links to other shows
+  // from a link, climb to the smallest box that holds a photo, stopping before it takes in other shows or genres
   const pieces = (link, id) => {
     let box = link;
     for (let i = 0; i < 6 && box && box !== document.body; i++, box = box.parentElement) {
-      if ([...box.querySelectorAll('a[href*="event.html?id="]')].some((a) => idOf(a.href) !== id)) return null;
+      if ([...box.querySelectorAll(LINKS)].some((a) => { const k = idOf(a.href); return k !== id && k.split(":")[0] === id.split(":")[0]; })) return null; // another show (or genre) means it's a list, not a card
+      const lead = box.querySelector(LINKS); if (lead && idOf(lead.href) !== id) return null; // a card's photo belongs to its first link (a genre card's "Next show" doesn't carry the genre photo)
       const img = [...box.querySelectorAll("img")].find(shown);
-      if (img) { const h = box.querySelector("h2, h3, h4"); return { img, title: h && shown(h, 8) ? h : null }; }
+      if (img) { const h = box.querySelector("h2, h3, h4, .v"); return { img, title: h && shown(h, 8) ? h : null }; }
     }
     return null;
   };
-  const onPage = () => { const img = document.querySelector(".detail .photo img"), h = document.querySelector(".ev-head h1"); return img && shown(img) ? { img, title: h && shown(h, 8) ? h : null } : null; };
+  const onPage = () => { const g = document.body.dataset.page === "genre", img = document.querySelector(g ? ".gn-hero > img" : ".detail .photo img"), h = document.querySelector(g ? ".gn-hero h1" : ".ev-head h1"); return img && shown(img) ? { img, title: h && shown(h, 8) ? h : null } : null; };
   // the header and tab bar hold still while the page underneath changes
   const chrome = () => [[".site-header", "ht-head"], [".m-header", "ht-mhead"], [".tabbar", "ht-tabs"]].map(([sel, n]) => [document.querySelector(sel), n]).filter(([el]) => el);
   const name = (p) => { p.img.style.viewTransitionName = "ev-photo"; if (p.title) p.title.style.viewTransitionName = "ev-title"; chrome().forEach(([el, n]) => { el.style.viewTransitionName = n; }); };
@@ -1421,7 +1424,7 @@
   addEventListener("pageswap", (e) => {
     if (!e.viewTransition) return;
     try { sessionStorage.removeItem(KEY); } catch (err) { /* storage blocked */ }
-    const to = e.activation && e.activation.entry && e.activation.entry.url, here = onEvent() ? HT.qs("id") : null, toId = to && idOf(to);
+    const to = e.activation && e.activation.entry && e.activation.entry.url, here = hereId(), toId = to && idOf(to);
     let p = null, msg = null;
     if (!calm() && toId && toId !== here && last && idOf(last.href) === toId) { p = pieces(last, toId); msg = { id: toId, to: "event" }; } // a card, opening its show
     else if (!calm() && here && to && !toId && e.activation.navigationType === "traverse") { p = onPage(); msg = { id: here, to: "list" }; } // Back to the list
@@ -1434,8 +1437,8 @@
     let msg = null; try { msg = JSON.parse(sessionStorage.getItem(KEY) || "null"); sessionStorage.removeItem(KEY); } catch (err) { /* storage blocked */ }
     let p = null;
     if (msg && !calm()) {
-      if (msg.to === "event" && onEvent() && HT.qs("id") === msg.id) p = onPage();
-      else if (msg.to === "list") p = [...document.querySelectorAll('a[href*="event.html?id="]')].filter((a) => idOf(a.href) === msg.id).map((a) => pieces(a, msg.id)).find(Boolean);
+      if (msg.to === "event" && hereId() === msg.id) p = onPage();
+      else if (msg.to === "list") p = [...document.querySelectorAll(LINKS)].filter((a) => idOf(a.href) === msg.id).map((a) => pieces(a, msg.id)).find(Boolean);
     }
     if (!p) { e.viewTransition.skipTransition(); return; }
     name(p); unname(p, e.viewTransition);
