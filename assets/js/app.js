@@ -1448,13 +1448,14 @@
   const hereId = () => { const pg = document.body.dataset.page; return PARAM[pg] && HT.qs(PARAM[pg]) ? `${pg}:${HT.qs(PARAM[pg])}` : null; };
   const shown = (el, min = 40) => { const r = el.getBoundingClientRect(); return r.width >= min && r.height >= min && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
   // from a link, climb to the smallest box that holds a photo, stopping before it takes in other shows or genres
-  const pieces = (link, id) => {
+  const pieces = (link, id, back) => {
     let box = link;
     for (let i = 0; i < 6 && box && box !== document.body; i++, box = box.parentElement) {
       if ([...box.querySelectorAll(LINKS)].some((a) => { const k = idOf(a.href); return k !== id && k.split(":")[0] === id.split(":")[0]; })) return null; // another show (or genre) means it's a list, not a card
       const lead = box.querySelector(LINKS); if (lead && idOf(lead.href) !== id) return null; // a card's photo belongs to its first link (a genre card's "Next show" doesn't carry the genre photo)
       const img = [...box.querySelectorAll("img")].find(shown);
-      if (img) { const h = box.querySelector("h2, h3, h4, .v"); return { img, title: h && shown(h, 8) ? h : null }; }
+      // coming back, a venue or genre card's photo lands in its frame, chip and shade already on it, so nothing pops on
+      if (img) { const h = box.querySelector("h2, h3, h4, .v"), frame = back && img.parentElement.closest(".ag-media"); return { img: frame || img, title: h && shown(h, 8) ? h : null }; }
     }
     return null;
   };
@@ -1483,7 +1484,7 @@
     let p = null;
     if (msg && !calm()) {
       if (msg.to === "event" && hereId() === msg.id) p = onPage();
-      else if (msg.to === "list") p = [...document.querySelectorAll(LINKS)].filter((a) => idOf(a.href) === msg.id).map((a) => pieces(a, msg.id)).find(Boolean);
+      else if (msg.to === "list") p = [...document.querySelectorAll(LINKS)].filter((a) => idOf(a.href) === msg.id).map((a) => pieces(a, msg.id, true)).find(Boolean);
     }
     if (!p) { e.viewTransition.skipTransition(); return; }
     name(p); unname(p, e.viewTransition);

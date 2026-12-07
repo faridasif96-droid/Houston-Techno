@@ -3035,7 +3035,7 @@ a.evl-name::after { content: ""; position: absolute; inset: 0; border-radius: in
 .ag-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-5); }
 .ag-card { --acc: hsl(var(--gh, 8) var(--gs, 70%) 64%); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-lg); background: linear-gradient(180deg, hsl(var(--gh, 0) var(--gs, 0%) 12% / .55), var(--surface) 55%); transition: border-color var(--dur-2), transform var(--dur-2) var(--ease-out); }
 @media (hover: hover) { .ag-card:hover { border-color: color-mix(in srgb, var(--acc) 55%, var(--line)); transform: translateY(-2px); } }
-.ag-media { position: relative; aspect-ratio: 16 / 9; overflow: hidden; }
+.ag-media { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px) 0 0; } /* the card's corners, so the photo keeps them when it travels */
 .ag-media img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--ease-out); }
 @media (hover: hover) { .ag-card:hover .ag-media img { transform: scale(1.03); } }
 .ag-media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgb(var(--black-rgb) / .55)); pointer-events: none; }
@@ -3192,7 +3192,7 @@ a.evl-name::after { content: ""; position: absolute; inset: 0; border-radius: in
 @media (max-width: 640px) {
   .vns-page .ag-grid { gap: var(--s-3); }
   .vn-card { display: grid; grid-template-columns: 96px minmax(0, 1fr); border-radius: var(--r); }
-  .vn-card .ag-media { aspect-ratio: auto; height: 100%; min-height: 112px; }
+  .vn-card .ag-media { aspect-ratio: auto; height: 100%; min-height: 112px; border-radius: calc(var(--r) - 1px) 0 0 calc(var(--r) - 1px); }
   .vn-card .ag-media::after, .vn-card .vn-up { display: none; }
   .vn-card .ag-body { padding: var(--s-3) var(--s-4); gap: 6px; }
   .vn-card .ag-top { flex-direction: column; align-items: flex-start; gap: 2px; }
@@ -3471,7 +3471,10 @@ body.is-checkout .ft-nav > :not(:nth-last-child(-n + 2)) { display: none; }
 ::view-transition-image-pair(ev-photo) { overflow: clip; border-radius: inherit; }
 ::view-transition-old(ev-photo), ::view-transition-new(ev-photo) { width: 100%; height: 100%; object-fit: cover; animation-duration: .3s; }
 /* the title keeps its shape and fades across sizes instead of stretching */
-::view-transition-old(ev-title), ::view-transition-new(ev-title) { width: auto; height: 100%; object-fit: contain; object-position: left top; animation-duration: .3s; }
+::view-transition-old(ev-title), ::view-transition-new(ev-title) { width: auto; height: 100%; object-fit: contain; object-position: left top; }
+/* the two sizes of title hand over quickly, so the words are never seen twice */
+::view-transition-old(ev-title) { animation: vtOut .14s var(--ease) both; }
+::view-transition-new(ev-title) { animation: vtIn .2s var(--ease) .04s both; }
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
 
 /* Desktop header: the links keep their width and the search box gives up room first, so "Calendar" never runs under it */
