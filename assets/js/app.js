@@ -213,6 +213,32 @@
 
   /* ---------------- UI helpers ---------------- */
   function bump(sel) { $$(sel).forEach((b) => { b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); }); }
+  /* Into the cart: a small ticket with the show's photo and colour leaves the button you pressed and lands in the
+     Cart icon you can see (header on desktop, tab bar on phones), which takes it in. Feedback only; the cart has
+     already changed. Under reduced motion, or with no Cart icon on screen, the badge just bumps. */
+  function flyToCart(from, e, col) {
+    const to = $$('.header-icons a[href="cart.html"], .tabbar a[href="cart.html"]').map((a) => a.querySelector("svg") || a).find((el) => { const r = el.getBoundingClientRect(); return r.width && r.height && r.bottom > 0 && r.top < innerHeight && getComputedStyle(el).visibility !== "hidden"; });
+    const land = () => { bump(".cart-count"); if (to) { const a = to.closest("a"); a.classList.remove("is-taking"); void a.offsetWidth; a.classList.add("is-taking"); } };
+    if (!to || !from || !document.body.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) { land(); return; }
+    const f = from.getBoundingClientRect(), t = to.getBoundingClientRect(), W = 64, H = 40;
+    const x0 = f.left + f.width / 2 - W / 2, y0 = f.top + f.height / 2 - H / 2, x1 = t.left + t.width / 2 - W / 2, y1 = t.top + t.height / 2 - H / 2;
+    const tk = document.createElement("div"); tk.className = "cart-fly"; tk.setAttribute("aria-hidden", "true");
+    tk.style.cssText = `--c:${col || "var(--coral)"};left:${x0}px;top:${y0}px`;
+    tk.innerHTML = `<span class="cf-arc"><img src="${esc(e.img)}" alt=""></span>`;
+    document.body.append(tk);
+    // two axes on two curves: across steadily, up then down into the icon, so it travels on an arc
+    const dx = x1 - x0, dy = y1 - y0, lift = Math.min(140, Math.max(60, Math.abs(dx) * 0.25)), D = 620;
+    const peak = Math.max(8 - y0, Math.min(0, dy) - lift); // never above the top of the screen
+    tk.animate([{ transform: "translateX(0)" }, { transform: `translateX(${dx}px)` }], { duration: D, easing: "cubic-bezier(.45, 0, .25, 1)", fill: "forwards" });
+    const run = tk.firstChild.animate([
+      { transform: "translateY(0) scale(1) rotate(0deg)", opacity: 1 },
+      { transform: `translateY(${peak}px) scale(.9) rotate(${dx > 0 ? 8 : -8}deg)`, opacity: 1, offset: 0.45, easing: "cubic-bezier(.4, 0, 1, 1)" },
+      { transform: `translateY(${dy}px) scale(.35) rotate(${dx > 0 ? 14 : -14}deg)`, opacity: 0.85 },
+    ], { duration: D, easing: "cubic-bezier(.2, .6, .35, 1)", fill: "forwards" });
+    const done = () => tk.remove();
+    run.onfinish = () => { done(); land(); };
+    run.oncancel = done;
+  }
   function toastWrap() {
     let wrap = $(".toast-wrap");
     if (!wrap) { wrap = document.createElement("div"); wrap.className = "toast-wrap"; wrap.setAttribute("role", "status"); wrap.setAttribute("aria-live", "polite"); document.body.appendChild(wrap); }
@@ -1362,7 +1388,7 @@
   }
 
   const risingArtists = (n = 4) => D.artists.filter((a) => D.rising && D.rising[a.id] && isUpcoming(EV[a.id])).sort((a, b) => D.rising[b.id].growth - D.rising[a.id].growth).slice(0, n);
-  window.HT = { loadSample, WAVE_COLORS, waveColor, WAVE_MODES, waveMode, byFavourite, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, clearToasts, ticketStub, saveTicketImage, saveWord, onPhone, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, allIn, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, shareBtn, searchAll, reveal, page: pageInit, updateBadges };
+  window.HT = { loadSample, WAVE_COLORS, waveColor, WAVE_MODES, waveMode, byFavourite, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, clearToasts, ticketStub, flyToCart, saveTicketImage, saveWord, onPhone, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, allIn, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, shareBtn, searchAll, reveal, page: pageInit, updateBadges };
 })();
 
 /* Card to page: open a show from any card or row and its photo grows into the event page's photo, its title into
