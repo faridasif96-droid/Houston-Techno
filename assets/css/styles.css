@@ -857,6 +857,8 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 .ev-filters .sort select { height: var(--btn-h); text-transform: uppercase; }
 /* results grouped by when they are */
 .ev-results { display: flex; flex-direction: column; gap: var(--s-7); }
+.ev-results { position: relative; isolation: isolate; }
+.ev-ghosts { position: absolute; inset: 0; pointer-events: none; z-index: -1; } /* shows leaving the list fade here, under the ones arriving (events.js) */
 .ev-group-head { display: flex; align-items: baseline; gap: var(--s-3); margin-bottom: 20px; padding-bottom: var(--s-3); border-bottom: 1px solid var(--line); }
 .ev-group-head h3 { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-2xl); line-height: var(--lh-tight); text-wrap: balance; }
 .ev-more { display: flex; flex-direction: column; align-items: center; gap: 14px; }

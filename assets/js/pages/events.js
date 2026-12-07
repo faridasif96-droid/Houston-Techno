@@ -169,7 +169,39 @@ HT.page((main) => {
     return groups.map((g) => `<section class="ev-group" aria-label="${esc(g.k)}"><div class="ev-group-head"><h3>${esc(g.k)}</h3></div><div class="event-grid">${g.items.map(card).join("")}</div></section>`).join("");
   }
   let lastList = [];
-  function draw() {
+  /* Shows that stay put: when a filter or the sort changes, a show still in the list glides from where it was to
+     where it is now, with its month heading; a show that drops out fades where it stood, and new ones fade in as the
+     others settle. Only what's on screen moves, and a show that would travel too far fades in at its new place
+     instead. Feedback only: the list has already changed. Reduced motion just redraws. */
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const EASE = getComputedStyle(document.documentElement).getPropertyValue("--ease-out").trim() || "cubic-bezier(.16, 1, .3, 1)";
+  const keyOf = (el) => (el.matches(".event-card") ? `e:${el.querySelector(".card-link")?.getAttribute("href")}` : `h:${el.textContent.trim()}`);
+  const near = (r) => r.bottom > -80 && r.top < innerHeight + 80;
+  function draw(move) {
+    const g0 = grid.getBoundingClientRect();
+    const els = move && !still.matches && grid.animate ? [...grid.querySelectorAll(".event-card, .ev-group-head")] : [];
+    const was = new Map(); els.forEach((el) => { const r = el.getBoundingClientRect(); if (near(r)) was.set(keyOf(el), { el, r }); });
+    paint();
+    if (typeof move === "function") move(); // a scroll back to the results happens before anything is measured
+    if (!was.size) return;
+    const g1 = grid.getBoundingClientRect(), far = innerHeight * 0.6, seen = new Set();
+    grid.querySelectorAll(".event-card, .ev-group-head").forEach((el) => {
+      const k = keyOf(el), o = was.get(k), now = el.getBoundingClientRect(); seen.add(k);
+      if (!near(now)) return;
+      // the grid itself may have moved (the big show above it comes and goes): measure against where it stood
+      const dx = o ? (o.r.left - g0.left) - (now.left - g1.left) : 0, dy = o ? (o.r.top - g0.top) - (now.top - g1.top) : 0;
+      if (!o || Math.hypot(dx, dy) > far) { el.animate([{ opacity: 0, transform: "scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: EASE, delay: 60, fill: "backwards" }); return; }
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 340, easing: EASE });
+    });
+    // what dropped out fades where it stood, on a layer that takes no room and no clicks
+    const gone = [...was].filter(([k]) => !seen.has(k));
+    if (!gone.length) return;
+    const layer = document.createElement("div"); layer.className = "ev-ghosts"; layer.setAttribute("aria-hidden", "true"); layer.inert = true;
+    gone.forEach(([, { el, r }]) => { el.style.cssText = `position:absolute;left:${r.left - g1.left}px;top:${r.top - g1.top}px;width:${r.width}px;height:${r.height}px;margin:0`; layer.append(el);
+      el.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.97)" }], { duration: 160, easing: EASE, fill: "forwards" }); });
+    grid.append(layer); setTimeout(() => layer.remove(), 180);
+  }
+  function paint() {
     const list = filtered(), n = cols();
     planGroups(list);
     let shown = Math.min(list.length, Math.ceil(st.shown / n) * n);
@@ -212,7 +244,8 @@ HT.page((main) => {
   }
   const clearRange = () => { st.from = st.to = st.label = ""; st.openTo = st.openFrom = false; main.querySelector("[data-range-clear]")?.remove(); };
   // after a filter change, bring the top of the results back into view if the list was scrolled past
-  const changed = () => { grew = false; st.shown = first(); draw(); const up = main.querySelector("#upcoming"); if (up.getBoundingClientRect().top < 0) up.scrollIntoView({ block: "start" }); };
+  const toTop = () => { const up = main.querySelector("#upcoming"); if (up.getBoundingClientRect().top < 0) up.scrollIntoView({ block: "start" }); };
+  const changed = () => { grew = false; st.shown = first(); draw(toTop); };
 
   main.addEventListener("click", (e) => {
     if (e.target.closest("[data-coll-clear]")) { st.collection = ""; main.querySelector("[data-coll-clear]")?.remove(); changed(); main.querySelector("[data-when]").focus(); return; }
@@ -231,7 +264,7 @@ HT.page((main) => {
   });
   sel("when").addEventListener("change", (e) => { if (e.target.value === "range") return; st.when = e.target.value; clearRange(); changed(); });
   sel("genre").addEventListener("change", (e) => { st.genre = e.target.value; changed(); });
-  sel("sort").addEventListener("change", (e) => { st.sort = e.target.value; draw(); });
+  sel("sort").addEventListener("change", (e) => { st.sort = e.target.value; draw(toTop); });
   // show more: add the next two rows without redrawing the ones already there, and move focus to the first new card
   more.addEventListener("click", () => {
     const from = +grid.dataset.shown;
@@ -244,7 +277,7 @@ HT.page((main) => {
   new ResizeObserver(() => { const n = cols(); if (n !== lastCols) { lastCols = n; st.shown = Math.max(st.shown, grew ? batch() : first()); draw(); } }).observe(grid);
 
   // with Saved on, un-saving a show takes it off the list
-  document.addEventListener("ht:wish", () => { if (st.saved) draw(); });
+  document.addEventListener("ht:wish", () => { if (st.saved) draw(true); });
 
   draw();
   // the first batch was a guess before the grid existed: now measure it
