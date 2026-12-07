@@ -552,9 +552,6 @@ body.drawer-open { overflow: hidden; }
 .confirm-stage { min-height: calc(100vh - var(--header-h)); display: flex; align-items: center; justify-content: center; padding: 40px var(--s-4) 80px; position: relative; overflow: hidden; }
 .intro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; background: radial-gradient(70% 60% at 50% 45%, var(--coral-tint-2), transparent 70%), var(--bg); z-index: 5; text-align: center; padding: var(--s-5); }
 .intro.done { animation: introOut var(--dur-2) var(--ease) forwards; }
-.intro .ticket-ico { width: 120px; color: var(--coral); animation: stamp 1s var(--ease-out) both; }
-.intro .ticket-ico svg { width: 100%; height: auto; }
-@keyframes stamp { 0% { transform: scale(2.4) rotate(-14deg); opacity: 0; } 55% { opacity: 1; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
 @keyframes wordUp { to { opacity: 1; transform: none; } }
 @keyframes introOut { to { opacity: 0; visibility: hidden; transform: scale(1.04); } }
 .confirm-card { background: var(--surface); border: 1px solid var(--line-strong); padding: var(--s-7); text-align: center; box-shadow: 0 30px 80px -30px rgb(var(--black-rgb) / .9); opacity: 0; }
@@ -565,7 +562,7 @@ body.drawer-open { overflow: hidden; }
 .check svg { width: 36px; height: 36px; }
 .check path { stroke-dasharray: 40; stroke-dashoffset: 40; }
 .confirm-stage.revealed .check path { animation: draw .5s .75s var(--ease) forwards; }
-@keyframes popIn { from { transform: scale(0); } 60% { transform: scale(1.12); } to { transform: scale(1); } }
+@keyframes popIn { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes draw { to { stroke-dashoffset: 0; } }
 .confirm-card h1 { font-weight: 400; margin-top: 20px; }
 .confirm-card > p { color: var(--muted); margin-top: var(--s-3); }
@@ -1349,7 +1346,7 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 .cf-lede { color: var(--muted); margin-top: var(--s-3); }
 .cf-tickets { display: flex; flex-direction: column; gap: var(--s-4); margin-top: 28px; }
 .cf-tickets .ticket { margin-top: 0; }
-.cf-tickets .ticket .media { height: 140px; }
+.cf-tickets .ticket .media, .intro-tk .ticket .media, .tk-fly .media { height: 140px; }
 .cf-actions { display: grid; gap: var(--s-3); margin-top: 28px; }
 .cf-sub { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
 .cf-sub svg, .cf-back svg { width: 16px; height: 16px; }
@@ -2830,7 +2827,6 @@ img[src*="e-echo-chamber"] { object-position: 62% center; }
 
 /* Confirmation intro: each headliner's waves build, break down, then drop as the ticket stamps */
 .intro { gap: 18px; overflow: hidden; background: radial-gradient(70% 60% at 50% 55%, var(--ig, var(--coral-tint-2)), transparent 70%), var(--bg); }
-.intro .ticket-ico { animation: stamp .8s var(--ease-out) var(--drop, 1.5s) both; }
 .intro-who { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; font-family: var(--font-label); font-weight: 700; font-size: var(--fs-sm); letter-spacing: .1em; text-transform: uppercase; opacity: 0; transform: translateY(12px); animation: wordUp .5s .55s var(--ease-out) forwards; }
 .intro-who span { color: var(--c); }
 .intro-wave { display: block; flex: none; align-self: stretch; margin: 0 calc(-1 * var(--s-5)); height: clamp(130px, 24vh, 220px); }
@@ -3436,3 +3432,24 @@ body.is-checkout .ft-nav > :not(:nth-last-child(-n + 2)) { display: none; }
   .evl-item { grid-template-columns: 72px minmax(0, 1fr); grid-template-rows: auto; align-items: center; gap: var(--s-4); padding: var(--s-3); }
   .evl-img { grid-column: auto; width: 72px; height: 72px; aspect-ratio: 1; }
 }
+
+/* Confirmation, straight after checkout: the drop lands on your ticket. The headline and names step aside, the real
+   ticket prints in over the waveform (fed top to bottom) and its barcode draws, then confirmation.js flies it into
+   its place in the card while the card fades up around it. One moment; reduced motion never runs the intro. */
+.intro-say { display: flex; flex-direction: column; align-items: center; gap: 18px; animation: sayOut .3s var(--ease) calc(var(--drop, 1.5s) + .05s) forwards; }
+@keyframes sayOut { to { opacity: 0; transform: translateY(-14px); } }
+.intro-tk { position: absolute; left: 50%; top: 50%; width: min(340px, calc(100% - 2 * var(--gutter))); transform: translate(-50%, -50%) scale(var(--tks, 1)); z-index: 1; pointer-events: none; }
+.intro-tk .ticket, .tk-fly { margin: 0; box-shadow: 0 24px 60px -24px rgb(var(--black-rgb) / .9); }
+.intro-tk .ticket { animation: tkPrint .7s var(--ease-out) var(--drop, 1.5s) both; }
+@keyframes tkPrint { from { clip-path: inset(0 0 100% 0); transform: translateY(-18px); } to { clip-path: inset(0); transform: none; } }
+.intro-tk .barcode i { animation: bar .35s var(--ease-out) calc(var(--drop, 1.5s) + var(--d) - .1s) forwards; }
+/* the notches are cut, so they read the same over the intro's glow and over the card */
+.intro-tk .ticket .tb, .tk-fly .tb { -webkit-mask: radial-gradient(circle at 0 0, transparent 12px, #000 12.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 0, transparent 12px, #000 12.5px) right / 51% 100% no-repeat; mask: radial-gradient(circle at 0 0, transparent 12px, #000 12.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 0, transparent 12px, #000 12.5px) right / 51% 100% no-repeat; }
+.intro-tk .ticket .tb::before, .intro-tk .ticket .tb::after, .tk-fly .tb::before, .tk-fly .tb::after { display: none; }
+.tk-fly { position: fixed; left: 0; top: 0; z-index: calc(var(--z-sticky) + 1); transform-origin: 0 0; pointer-events: none; will-change: transform; }
+.confirm-stage.is-flight .confirm-card { animation: cardFade .45s var(--ease) forwards; }
+@keyframes cardFade { to { opacity: 1; } }
+.confirm-stage.is-flight .check { display: none; }
+.ticket.is-landing { visibility: hidden; }
+.confirm-stage .ticket.is-landing .barcode i, .confirm-stage .ticket.is-landed .barcode i, .confirm-stage .tk-fly .barcode i { transform: none; animation: none; }
+@media (max-width: 1099px) { .cf-tickets + .cf-keep { margin-top: var(--s-6); } } /* side by side on wide screens */

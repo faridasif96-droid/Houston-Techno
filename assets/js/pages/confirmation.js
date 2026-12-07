@@ -1,5 +1,5 @@
-/* Confirmation: a short stamp right after checkout (tap, Skip or Esc ends it), then what to do next,
-   then a ticket for every show in the order. Opened without an order, it goes to your Tickets. */
+/* Confirmation: right after checkout a short intro whose drop prints your ticket, which then flies into its place
+   (tap, Skip or Esc ends it early). Then a ticket for every show in the order, and what to do next. Opened without an order, it goes to your Tickets. */
 HT.page((main) => {
   const { esc, fmt, venueName, money, I } = HT;
   const order = HT.orders.all().find((o) => o.id === HT.qs("order"));
@@ -23,26 +23,26 @@ HT.page((main) => {
   // each headliner in the order gets a voice in the intro: their name and colour, and a wave on their own tempo (up to three)
   const voices = HT.night.waveVoices(shows.map((x) => x.e)), colOf = HT.night.waveCol, mono = (v) => v.sat < 12;
   const glowOf = voices.find((v) => !mono(v));
-  const DROP = 1.55, END = 2.9; // seconds: build, breakdown, the drop, then the card
+  const DROP = 1.55, END = 3.25; // seconds: build, breakdown, the drop (your ticket prints in), then it flies into the card
 
   main.innerHTML = `<div class="confirm-stage">
     ${isNew ? `<p class="sr-only" role="status" id="cf-live"></p><div class="intro" aria-hidden="true" style="--drop:${DROP}s${glowOf ? `;--ig:${colOf(glowOf, 0.2)};--if:${colOf(glowOf)}` : ""}">
-      <span class="ticket-ico">${I.ticket}</span>
-      <span class="intro-h">${words.map((w, i) => `<span class="${i === 1 || i === 3 ? "hl" : ""}" style="--d:${(0.2 + i * 0.07).toFixed(2)}s">${w}</span>`).join(" ")}</span>
-      <span class="intro-who">${voices.map((v) => `<span style="--c:${colOf(v)}">${esc(v.name)}</span>`).join("")}</span>
+      <span class="intro-say"><span class="intro-h">${words.map((w, i) => `<span class="${i === 1 || i === 3 ? "hl" : ""}" style="--d:${(0.2 + i * 0.07).toFixed(2)}s">${w}</span>`).join(" ")}</span>
+      <span class="intro-who">${voices.map((v) => `<span style="--c:${colOf(v)}">${esc(v.name)}</span>`).join("")}</span></span>
+      <div class="intro-tk" inert>${HT.ticketStub(order, shows[0])}</div>
       <canvas class="intro-wave" aria-hidden="true"></canvas>
     </div><button type="button" class="btn btn-ghost btn-sm intro-skip">Skip</button>` : ""}
     <div class="confirm-card">
       <div class="check is-stamp" aria-hidden="true">${I.ticket.replace(/<path d="M23 6\.5v11"[^>]*\/>/, "").replace("</svg>", '<path d="M12 12.4l4 4 8.5-8.8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>')}</div>
       <h1 tabindex="-1">${title}</h1>
       <p class="cf-lede">${head}.${free ? "" : ` Total ${money(HT.orders.total(order))}, including the ${money(HT.orders.fees(order))} booking fee${order.card ? `, on ${esc(order.card.brand)} ending ${esc(order.card.last4)}` : ""}. This is a demo, so nothing was charged.`}</p>
+      <h2 class="sr-only">Your ${free ? "spot" : "ticket"}${tickets === 1 ? "" : "s"}</h2>
+      <div class="cf-tickets">${shows.map((it) => HT.ticketStub(order, it, { h: "h3" })).join("")}</div>
       <p class="cf-keep"><strong>Saved only in this browser.</strong> Clearing it removes your ${free ? "spots" : "tickets"}, so keep a copy on your phone. <a href="help.html#lost-phone">Other ways to move ${tickets === 1 ? "it" : "them"}</a></p>
       <div class="cf-save">
         <button type="button" class="btn btn-primary btn-lg btn-block" id="cf-img">${I.ticket} ${HT.saveWord(tickets, free)}</button>
         ${HT.onPhone() ? "" : `<p class="cf-send">Then send it to your phone, for example by AirDrop or by emailing it to yourself.</p>`}
       </div>
-      <h2 class="sr-only">Your ${free ? "spot" : "ticket"}${tickets === 1 ? "" : "s"}</h2>
-      <div class="cf-tickets">${shows.map((it) => HT.ticketStub(order, it, { h: "h3" })).join("")}</div>
       <div class="cf-actions">
         <div class="cf-sub">
           <button type="button" class="btn btn-ghost" id="cal">${I.calendar} Add to calendar</button>
@@ -63,7 +63,7 @@ HT.page((main) => {
   main.querySelector("#cf-img").addEventListener("click", () => HT.saveTicketImage(main.querySelectorAll(".cf-tickets .ticket"), `htx-underground-${order.id}`, `${first.title} tickets`));
   const stage = main.querySelector(".confirm-stage"), intro = main.querySelector(".intro"), skipBtn = main.querySelector(".intro-skip");
   // once the card is up, focus its heading so it's announced
-  const reveal = () => { stage.classList.add("revealed"); if (isNew && !matchMedia("(prefers-reduced-motion: reduce)").matches) main.querySelectorAll(".cf-tickets .ticket").forEach((t, i) => setTimeout(() => t.classList.add("tear-snap"), 520 + i * 160)); setTimeout(() => main.querySelector(".confirm-card h1").focus({ preventScroll: true }), 50); };
+  const reveal = (flew) => { stage.classList.add("revealed"); if (!flew && isNew && !matchMedia("(prefers-reduced-motion: reduce)").matches) main.querySelectorAll(".cf-tickets .ticket").forEach((t, i) => setTimeout(() => t.classList.add("tear-snap"), 520 + i * 160)); setTimeout(() => main.querySelector(".confirm-card h1").focus({ preventScroll: true }), 50); };
   main.addEventListener("click", (ce) => { if (!ce.target.closest("#cf-clear")) return;
     const st = HT.state(), before = st.cart.slice(), orig = main.querySelector("#cf-left").innerHTML;
     st.cart = st.cart.filter((i) => !boughtIds.has(i.eventId)); HT.save(); HT.updateBadges();
@@ -93,13 +93,40 @@ HT.page((main) => {
   };
   let stopWaves = null;
   const onKey = (ke) => { if (ke.key === "Escape") skip(); };
-  const skip = () => { if (!intro || intro.classList.contains("done")) return; intro.classList.add("done"); skipBtn?.remove(); setTimeout(() => stopWaves && stopWaves(), 260); setTimeout(() => { intro.remove(); reveal(); }, 200); document.removeEventListener("keydown", onKey); };
+  /* The landing: the ticket that printed in at the drop flies into its place in the card while the card fades up
+     around it. Only when the intro ran to its end (a Skip just fades) and the ticket's place is on screen. */
+  const fly = () => {
+    const from = intro.querySelector(".intro-tk .ticket"), to = main.querySelector(".cf-tickets .ticket");
+    if (!from || !to || !from.animate) return false;
+    stage.classList.add("is-flight"); to.classList.add("is-landing");
+    const f = from.getBoundingClientRect(), t = to.getBoundingClientRect(), w = to.offsetWidth;
+    if (t.top > innerHeight - 160 || t.bottom < 0 || !w) { stage.classList.remove("is-flight"); to.classList.remove("is-landing"); return false; }
+    const tk = to.cloneNode(true);
+    tk.classList.remove("is-landing"); tk.classList.add("tk-fly"); tk.setAttribute("aria-hidden", "true"); tk.inert = true;
+    tk.style.width = `${w}px`;
+    stage.append(tk); // in the stage, so it is styled exactly like the ticket it lands on
+    from.style.visibility = "hidden";
+    const run = tk.animate([{ transform: `translate(${f.left}px, ${f.top}px) scale(${f.width / w})` }, { transform: `translate(${t.left}px, ${t.top}px) scale(${t.width / w})` }],
+      { duration: 720, easing: "cubic-bezier(.16, 1, .3, 1)", fill: "forwards" });
+    const land = () => { to.classList.remove("is-landing"); to.classList.add("is-landed"); tk.remove(); };
+    run.onfinish = land; run.oncancel = land;
+    return true;
+  };
+  const skip = (atEnd) => { if (!intro || intro.classList.contains("done")) return;
+    const flew = atEnd === true && fly();
+    intro.classList.add("done"); skipBtn?.remove(); setTimeout(() => stopWaves && stopWaves(), 260);
+    if (flew) { reveal(true); setTimeout(() => intro.remove(), 260); }
+    else setTimeout(() => { intro.remove(); reveal(); }, 200);
+    document.removeEventListener("keydown", onKey); };
   if (intro) main.querySelector("#cf-live").textContent = `${title}. ${free ? "Reservation" : "Order"} ${order.id}.`;
   if (intro && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     intro.addEventListener("click", skip); skipBtn.addEventListener("click", skip);
     document.addEventListener("keydown", onKey);
     stopWaves = waves(intro.querySelector(".intro-wave"));
+    // the ticket that prints in is the one in the card, same width so it wraps the same; scaled down if the screen is short
+    const itk = intro.querySelector(".intro-tk"), real = main.querySelector(".cf-tickets .ticket");
+    if (itk && real && real.offsetWidth) { itk.style.width = `${real.offsetWidth}px`; const room = intro.clientHeight - 96; if (itk.offsetHeight > room) itk.style.setProperty("--tks", (room / itk.offsetHeight).toFixed(3)); }
     setTimeout(() => intro.isConnected && !intro.classList.contains("done") && intro.classList.add("drop"), DROP * 1000);
-    setTimeout(skip, END * 1000);
+    setTimeout(() => skip(true), END * 1000);
   } else { intro?.remove(); skipBtn?.remove(); reveal(); }
 });
