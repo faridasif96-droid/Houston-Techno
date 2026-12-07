@@ -6,7 +6,6 @@ Rules from the site owner's own corrections. Each has its reason; reasons marked
 
 - **Cards, artist pages and event pages never show statistics, analytics, counts or BPM numbers. Their character comes from photos, colour and layout.**
   Why: "It is way too much text and information being presented on the card." The visitor is not interested in analytics.
-  Known leftovers to remove: BPM in `PRODUCT.md` › Positioning.
   <!-- 2026-11-30: "The user is not interested in the analytics so remove it"; 2026-12-03: "We don't need statistics, we need design changes"; 2026-12-04: "remove the bpm from the genre cards", "remove the BPM number sparse" -->
 
 ## Layout

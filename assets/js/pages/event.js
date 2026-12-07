@@ -7,7 +7,7 @@ HT.page((main) => {
     document.title = "Show not found — Houston Techno";
     const asked = (HT.qs("id") || "").replace(/[-_]+/g, " ").trim(), guess = asked ? HT.searchAll(asked).events[0] || HT.searchAll(asked.split(" ")[0]).events[0] || HT.closestEvent(asked) : null;
     main.innerHTML = `<div class="nf"><h1 class="page-title">Show not found</h1><p>This link may be out of date, or the show has been taken down.${guess ? ` Did you mean <a class="sx-sug" href="event.html?id=${guess.id}">${esc(guess.title)}</a>?` : ""}</p>
-      <div class="nf-actions"><a class="btn btn-primary" href="events.html">See all shows</a><a class="btn btn-ghost" href="schedule.html">Open the calendar</a></div></div>`;
+      <div class="nf-actions"><a class="btn btn-primary" href="events.html">See what's on</a><a class="btn btn-ghost" href="schedule.html">Open the calendar</a></div></div>`;
     return;
   }
   const a = e.artist ? AR[e.artist] : null, g = GE[e.genre];
@@ -73,7 +73,7 @@ HT.page((main) => {
           <div class="buy-row"><div><span class="label" id="total-l">Total</span><div class="total" id="total" aria-live="polite"></div><div class="total-fee" id="total-fee"></div></div>
             <div class="buy-btns"><button type="button" class="btn btn-ghost" id="add">Add to cart</button><button type="button" class="btn btn-primary" id="buy">Buy now</button><a class="btn btn-primary" id="ev-checkout" href="cart.html?step=pay" hidden>Check out</a></div></div>
           <p class="ev-co-plain" hidden><a href="cart.html?step=pay"></a></p>
-          <p class="ev-facts">Refunds only if the show is cancelled or moved. <a href="help.html#refunds">How refunds work</a></p>`}
+          <p class="ev-facts">Refunds only if a show is cancelled or moved. <a href="help.html#refunds">How refunds work</a></p>`}
         </div>
         ${past || !HT.night ? "" : nightRun()}
       </div>

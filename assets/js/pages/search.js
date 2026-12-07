@@ -136,7 +136,7 @@ HT.page((main) => {
     }
     const show = (k) => tab === "all" || tab === k;
     const lim = (arr, n) => (tab === "all" && kinds > 1 ? arr.slice(0, n) : arr);
-    const more = (k, arr, n) => (tab === "all" && kinds > 1 && arr.length > n ? `<button type="button" class="link-arrow sx-more" data-tab="${k}">See all ${arr.length} ${k} ${I.arrowR}</button>` : "");
+    const more = (k, arr, n) => (tab === "all" && kinds > 1 && arr.length > n ? `<button type="button" class="link-arrow sx-more" data-tab="${k}">See all ${k} ${I.arrowR}</button>` : "");
     const groups = [
       ["events", r.events, () => `<div class="event-grid">${lim(r.events, 4).map(card).join("")}</div>${more("events", r.events, 4)}`],
       ["artists", r.artists, () => `<div class="artist-grid">${lim(r.artists, 4).map((a) => artistCard(a, { follow: true })).join("")}</div>${more("artists", r.artists, 4)}`],

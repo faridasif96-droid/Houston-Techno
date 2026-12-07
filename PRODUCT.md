@@ -13,7 +13,7 @@ Houston scene regulars, roughly 21 to 35, who already go out to techno, house, d
 Houston Techno is a portfolio and concept piece: a ticketing site for Houston's electronic music scene, built to show what a great ticket-buying experience can be, from the home page through event, cart, Pay, confirmation and My tickets. Success is how convincingly it demonstrates that experience, on a phone first and on desktop too.
 
 ## Positioning
-A ticket site made for one city's underground scene, not a generic marketplace. Shows carry the music itself: genre, BPM, sound texture, "Sounds like" matches, the artist's colour, and a doors-to-close view of the night. Every price shown is the all-in price.
+A ticket site made for one city's underground scene, not a generic marketplace. Shows carry the music itself: genre, sound texture, "Sounds like" matches, the artist's colour, and a doors-to-close view of the night. Every price shown is the all-in price.
 
 ## Operating Context
 - Buying usually happens on a phone, in the days before a show or on the night itself, often between other things.
@@ -30,7 +30,7 @@ A ticket site made for one city's underground scene, not a generic marketplace. 
 
 ## Brand Commitments
 - Name: Houston Techno.
-- Voice: plain, direct words in the scene's own language (genres, BPM, doors, the drop); no marketing filler.
+- Voice: plain, direct words in the scene's own language (genres, doors, the drop); no marketing filler.
 - Settled decisions, not defects (also listed in `.impeccable/critique/ignore.md`):
   - Roboto and Roboto Condensed, with Righteous for display, are the chosen typefaces.
   - On phones, Pay lists what you're buying both above the form and beside Place order, on purpose.

@@ -1,7 +1,7 @@
 HT.page((main) => {
   const { esc, I, AR, GE, D, fmt, venueName, followBtn } = HT;
   const s = HT.state();
-  const initials = () => s.profile.name.split(/\s+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "?";
+  const initials = () => s.profile.name.split(/\s+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || I.user;
   const mail = (m) => (m ? esc(m).replace("@", "@<wbr>") : "");
   const tabs = [["profile", "Profile"], ["following", "Following"], ["settings", "Settings"]];
   // older links still land in the right place
@@ -40,7 +40,7 @@ HT.page((main) => {
       <div class="acc-stats" data-reveal>
         ${stat("orders.html", "Your tickets", t ? `Next: ${esc(t.title)}, ${day(t.date)}` : "Nothing booked yet")}
         ${stat("wishlist.html", "Wishlist", w ? `Next: ${esc(w.title)}, ${day(w.date)}` : "Save a show with its heart")}
-        ${stat("orders.html?tab=all", "Orders", "Receipts and past nights")}
+        ${s.orders.length ? stat("orders.html?tab=all", "Orders", "Receipts and past nights") : ""}
       </div>
       <form class="panel" id="pform" data-reveal novalidate>
         <h2>Your details</h2>
@@ -165,7 +165,7 @@ HT.page((main) => {
       const prevNl = s.prefs && s.prefs.newsletterEmail, nlMoved = !!(email !== prevP.email && prevNl && prevNl === prevP.email);
       if (nlMoved) s.prefs = { ...s.prefs, newsletterEmail: email };
       HT.save();
-      main.querySelector("#un").textContent = name; main.querySelector("#ue").innerHTML = mail(email); main.querySelector("#ue").title = email; main.querySelector("#av").textContent = initials();
+      main.querySelector("#un").textContent = name; main.querySelector("#ue").innerHTML = mail(email); main.querySelector("#ue").title = email; main.querySelector("#av").innerHTML = initials();
       pdraft = {}; keepDraft(); showDirty();
       const savedP = { ...s.profile };
       HT.toast(nlMoved && s.prefs.newsletter ? `Profile saved. The Friday email now goes to ${email}` : "Profile saved", { label: "Undo", onClick: () => { const p = HT.state().profile, ks = Object.keys(savedP).filter((k) => savedP[k] !== prevP[k]);
@@ -320,7 +320,7 @@ HT.page((main) => {
     const nl = pane.querySelector("#nl-desc"), to = s.prefs.newsletterEmail || s.profile.email;
     if (nl) nl.textContent = `New shows every Friday${to ? `, to ${to}` : ". Add your email in Profile first"}.`;
     if (!e.detail || !e.detail.remote) return;
-    main.querySelector("#un").textContent = s.profile.name || "Your account"; main.querySelector("#ue").innerHTML = mail(s.profile.email); main.querySelector("#ue").title = s.profile.email || ""; main.querySelector("#av").textContent = initials();
+    main.querySelector("#un").textContent = s.profile.name || "Your account"; main.querySelector("#ue").innerHTML = mail(s.profile.email); main.querySelector("#ue").title = s.profile.email || ""; main.querySelector("#av").innerHTML = initials();
     { const pf = pane.querySelector("#pform"); if (pf) { ["name", "email", "bio"].forEach((k) => { if (!(k in pdraft) && pf.elements[k] && pf.elements[k].value !== (s.profile[k] || "")) pf.elements[k].value = s.profile[k] || ""; });
       // only a field you're editing that the other tab also changed is a clash
       const clash = Object.keys(pdraft).some((k) => (seenProfile[k] || "") !== (s.profile[k] || "") && String(pdraft[k]).trim() !== (s.profile[k] || "").trim());

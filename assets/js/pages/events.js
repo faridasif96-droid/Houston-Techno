@@ -11,7 +11,7 @@ HT.page((main) => {
   const hero = pool.find((e) => !HT.orders.heldFor(e.id)) || pool[0];
   const heroTitle = hero.artist ? `${hero.title}: ${hero.subtitle}` : hero.title;
   const heroHeld = HT.orders.heldFor(hero.id);
-  const heroWhen = fmt(hero.date, { weekday: "long", month: "long", day: "numeric" });
+  const heroWhen = fmt(hero.date, { weekday: "short", month: "short", day: "numeric" });
   // the badge says how far off the big show is, not just "soon"
   const heroDays = Math.round((HT.parseDate(hero.date) - HT.parseDate(HT.localISO())) / 864e5);
   const heroBadge = !(soon.length && hero.artist) ? "Coming up" : `Headliner ${heroDays <= 6 ? "this week" : heroDays <= 13 ? "next week" : `in ${Math.round(heroDays / 7)} weeks`}`;
@@ -166,8 +166,7 @@ HT.page((main) => {
     if (st.sort !== "date") return `<div class="event-grid">${items.map(card).join("")}</div>`;
     const groups = [];
     items.forEach((e) => { const k = groupOf(e), g = groups[groups.length - 1]; if (g && g.k === k) g.items.push(e); else groups.push({ k, items: [e] }); });
-    const total = (k) => lastList.filter((e) => groupOf(e) === k).length;
-    return groups.map((g) => `<section class="ev-group" aria-label="${esc(g.k)}"><div class="ev-group-head"><h3>${esc(g.k)}</h3><span>${total(g.k)} show${total(g.k) === 1 ? "" : "s"}</span></div><div class="event-grid">${g.items.map(card).join("")}</div></section>`).join("");
+    return groups.map((g) => `<section class="ev-group" aria-label="${esc(g.k)}"><div class="ev-group-head"><h3>${esc(g.k)}</h3></div><div class="event-grid">${g.items.map(card).join("")}</div></section>`).join("");
   }
   let lastList = [];
   function draw() {
@@ -180,7 +179,7 @@ HT.page((main) => {
     lastList = list;
     { const h = main.querySelector(".ev-hero"); if (h) h.hidden = filteredView() || st.sort !== "date"; }
     const heroOut = !filteredView() && st.sort === "date" && HT.isUpcoming(hero) && HT.parseDate(hero.date).getTime() - t0 <= 45 * dayMs ? 1 : 0;
-    meta.textContent = `${list.length + heroOut} event${list.length + heroOut === 1 ? "" : "s"}${st.from && st.label ? ` · ${st.label}` : ""}`;
+    meta.textContent = !filteredView() ? "" : `${list.length + heroOut} event${list.length + heroOut === 1 ? "" : "s"}${st.from && st.label ? ` · ${st.label}` : ""}`;
     grid.innerHTML = list.length ? render(list.slice(0, shown)) : emptyState();
     grid.dataset.shown = shown;
     more.hidden = list.length <= shown;

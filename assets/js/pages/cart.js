@@ -59,7 +59,7 @@ HT.page((main) => {
       step = "cart"; setURL();
       const picks = upcomingEvents().filter((e) => e.artist && !HT.orders.heldFor(e.id)).slice(0, 4);
       main.innerHTML = `<h1 class="page-title">Cart</h1>
-        <div class="cart-empty"><p>Your cart is empty. Tickets you add will show up here.</p><a class="btn btn-primary" href="events.html">Browse events</a></div>
+        <div class="cart-empty"><p>Your cart is empty. Tickets you add will show up here.</p><a class="btn btn-primary" href="events.html">Find your next night out</a></div>
         ${savedRow([])}
         <section class="section"><h2 class="section-title">Coming up soon</h2><div class="event-grid" data-stagger>${picks.map((e) => eventCard(e, { venue: true, quiet: true })).join("")}</div></section>`;
       return;
@@ -107,7 +107,7 @@ HT.page((main) => {
         <h2 id="sum-h">Order summary</h2>
         ${summaryRows(t)}
         <button type="button" class="btn btn-primary btn-lg btn-block" id="go-pay" data-go-pay>${free ? "Continue to reserve" : "Continue to payment"}</button>
-        ${free ? "" : `<p class="sum-note">Refunds if a show is cancelled or moved. <a href="help.html#refunds">How refunds work</a></p>`}` : `
+        ${free ? "" : `<p class="sum-note">Refunds only if a show is cancelled or moved. <a href="help.html#refunds">How refunds work</a></p>`}` : `
         <div class="sum-head"><h2 id="sum-h">${free ? (count === 1 ? "Your spot" : "Your spots") : "Order summary"}</h2>${express ? `<a class="sum-edit" href="event.html?id=${buyId}&tier=${express[0].tier}&qty=${express[0].qty}">Edit<span class="sr-only"> on the show page</span></a>` : `<a class="sum-edit" href="cart.html" data-local data-cart-back>Edit<span class="sr-only"> your cart</span></a>`}</div>
         ${`<ul class="co-lines">${lines.map((i) => { const e = EV[i.eventId]; return `<li><span><b>${esc(e.title)}</b><small>${day(e.date)} · ${e.price === 0 ? "Free" : HT.tierShort(e, i.tier)} × ${i.qty}</small></span><strong>${e.price === 0 ? "Free" : money(HT.allIn(e, i.tier) * i.qty)}</strong></li>`; }).join("")}</ul>`}
         <div class="co-sum">${summaryRows(t)}</div>
@@ -134,7 +134,7 @@ HT.page((main) => {
         <div class="co-where"><span class="co-where-i" aria-hidden="true">${I.ticket}</span><div>
           <p>Your ${unit}s appear right after you ${free ? "reserve" : "pay"}, with ways to get them onto your phone.</p>
         </div></div>
-        <div class="field co-name"><label for="co-name">Name on the ${unit}s <span class="opt">required</span></label><input class="input" id="co-name" aria-required="true" autocomplete="name" autocapitalize="words" spellcheck="false" value="${esc(nm)}" aria-describedby="e-co-name co-name-h"><p class="field-err" id="e-co-name"></p><p class="co-hint" id="co-name-h">Must match a photo ID.${group ? ` One barcode admits your whole group. <button type="button" class="link-btn r-help" aria-expanded="false" aria-controls="co-apart" data-why>Arriving separately?</button><span class="co-apart" id="co-apart" hidden>Then buy separately: each person checks out their own tickets for the same show, under their own name. One order means one barcode, scanned once.</span>` : ""}</p></div>
+        <div class="field co-name"><label for="co-name">Name on the ${unit}s <span class="opt">required</span></label><input class="input" id="co-name" aria-required="true" autocomplete="name" autocapitalize="words" spellcheck="false" value="${esc(nm)}" aria-describedby="e-co-name co-name-h"><p class="field-err" id="e-co-name"></p><p class="co-hint" id="co-name-h"><span class="co-id">Must match a photo ID.</span>${group ? ` One barcode admits your whole group. <button type="button" class="link-btn r-help" aria-expanded="false" aria-controls="co-apart" data-why>Arriving separately?</button><span class="co-apart" id="co-apart" hidden>Then buy separately: each person checks out their own tickets for the same show, under their own name. One order means one barcode, scanned once.</span>` : ""}</p></div>
       </fieldset>
       ${free ? "" : cardFields()}
     </form>`;
