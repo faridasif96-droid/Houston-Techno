@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mobile version — Houston Techno</title>
+<title>Mobile version — HTX Underground</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0A0A0B">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/righteous-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/roboto-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/roboto-condensed-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/styles.css?v=20261206235039">
+<link rel="stylesheet" href="assets/css/styles.css?v=20261206235928">
 <style>
   /* The site as a phone sees it: the real pages, in a 390px-wide frame, so every phone layout applies */
   html, body { height: 100%; }
@@ -38,7 +38,7 @@
   <a class="mv-back" id="mv-back" href="index.html" target="_top">Desktop version</a>
 </div>
 <div class="mv-stage">
-  <div class="mv-phone"><iframe id="mv-frame" title="Houston Techno, mobile version" src="about:blank"></iframe></div>
+  <div class="mv-phone"><iframe id="mv-frame" title="HTX Underground, mobile version" src="about:blank"></iframe></div>
 </div>
 <script>
   (function () {
@@ -62,7 +62,7 @@
         frame.contentDocument.head.append(s);
         back.href = here;
         history.replaceState(null, "", "mobile.html?u=" + encodeURIComponent(here));
-        document.title = frame.contentDocument.title.replace(/ — Houston Techno$/, "") + " (mobile) — Houston Techno";
+        document.title = frame.contentDocument.title.replace(/ — HTX Underground$/, "") + " (mobile) — HTX Underground";
       } catch (e) { /* not our page */ }
     });
   })();

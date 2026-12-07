@@ -1,6 +1,6 @@
 # Glossary
 
-Domain terms for Houston Techno, used in code, reviews and architecture notes.
+Domain terms for HTX Underground, used in code, reviews and architecture notes.
 
 ## Saved data
 

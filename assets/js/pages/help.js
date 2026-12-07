@@ -10,7 +10,7 @@ HT.page((main) => {
     ["lost-phone", "Lost or dead phone", `<p>Your tickets are saved in this browser, so a lost or flat phone means no barcode. Before the night, add the show to your calendar and keep a screenshot of the ticket. Bought on another device? There, open <a href="account.html#settings">Account › Settings</a> and choose Download my data. Send the file to your phone (email it to yourself, for example), then choose Restore from a file on the phone. Restoring replaces what's on the phone. If something goes wrong on the night, <a href="#contact">contact us</a> with your order number and name, and we'll help where we can.</p>`],
     ["fees", "Fees", `<p>Paid tickets carry a ${money(FEE)} booking fee per ticket. Free events have no fee. Every price on the site already includes it, so the price you see is the price you pay; the order summary shows the fee on its own line. This preview takes no payment.</p>`],
     ["refunds", "Refunds and changes", `<ul><li>If a show is cancelled, you get a full refund, fees included, to the card you paid with (this preview takes no payment).</li><li>If a show moves to a new date, your tickets carry over. If you can't make the new date, you can ask for a refund.</li><li>Otherwise tickets can't be refunded. If you can't go, <a href="#contact">get in touch</a> and we'll help where we can.</li></ul>`],
-    ["contact", "Contact us", `<p>Questions about an order, a venue or an artist? Write your message here and it opens in your email app, ready to send to support@houstontechno.example.</p>
+    ["contact", "Contact us", `<p>Questions about an order, a venue or an artist? Write your message here and it opens in your email app, ready to send to support@htxunderground.example.</p>
       <form class="help-form" data-contact novalidate>
         <div class="field"><label for="c-name">Name</label><input class="input" id="c-name" name="name" autocomplete="name" required aria-describedby="e-c-name"><p class="field-err" id="e-c-name"></p></div>
         <div class="field"><label for="c-email">Your email</label><input class="input" id="c-email" name="email" type="email" autocomplete="email" required aria-describedby="e-c-email"><p class="field-err" id="e-c-email"></p></div>
@@ -81,15 +81,15 @@ HT.page((main) => {
     if (firstBad) { firstBad.focus(); return; }
     const body = `${t.value.trim()}\n\n${n.value.trim()} (${m.value.trim()})`;
     f._body = body;
-    location.href = `mailto:support@houstontechno.example?subject=${encodeURIComponent("Question from the website")}&body=${encodeURIComponent(body)}`;
+    location.href = `mailto:support@htxunderground.example?subject=${encodeURIComponent("Question from the website")}&body=${encodeURIComponent(body)}`;
     // without an email app nothing visible happens, so say what to do instead
     let note = f.querySelector(".help-sent");
     if (!note) {
       note = document.createElement("div"); note.className = "help-sent";
-      note.innerHTML = `<p>Your email app should open with the message ready. If it didn't, copy your message and send it to <strong>support@houstontechno.example</strong>.</p><button type="button" class="btn btn-ghost btn-sm" data-copy>Copy message</button>`;
+      note.innerHTML = `<p>Your email app should open with the message ready. If it didn't, copy your message and send it to <strong>support@htxunderground.example</strong>.</p><button type="button" class="btn btn-ghost btn-sm" data-copy>Copy message</button>`;
       f.querySelector(".help-sent-wrap").appendChild(note);
       note.querySelector("[data-copy]").addEventListener("click", async () => {
-        try { await navigator.clipboard.writeText(`To: support@houstontechno.example
+        try { await navigator.clipboard.writeText(`To: support@htxunderground.example
 
 ${f.elements.msg.value.trim()}
 

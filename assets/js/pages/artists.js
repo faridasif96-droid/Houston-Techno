@@ -54,7 +54,7 @@ HT.page((main) => {
 
 
     <section class="section" id="all" aria-labelledby="all-title">
-      <div class="section-head"><div><h2 class="section-title" id="all-title">All artists</h2><p class="section-sub">Everyone on the Houston Techno roster, and when they play next.</p></div><span class="results-meta" aria-live="polite"></span></div>
+      <div class="section-head"><div><h2 class="section-title" id="all-title">All artists</h2><p class="section-sub">Everyone on the HTX Underground roster, and when they play next.</p></div><span class="results-meta" aria-live="polite"></span></div>
       <div class="ar-tools">
         <div class="chip-row scroll" role="group" aria-label="Filter artists">
           <button class="chip" type="button" data-f="all" aria-pressed="true">All</button>

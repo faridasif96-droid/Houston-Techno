@@ -8,12 +8,12 @@ HT.page((main) => {
   const chipsFor = (ids) => ids.map((x) => `<a class="chip vn-other" href="venue.html?v=${x}">${esc(D.venues[x].name)}<span>${count(x)}</span></a>`).join("");
 
   if (!v) {
-    document.title = "Venue not found — Houston Techno";
+    document.title = "Venue not found — HTX Underground";
     main.innerHTML = `<div class="page"><div class="nf"><h1 class="page-title">Venue not found</h1><p>There's no venue at this link. These rooms have shows coming up:</p>
       <div class="chip-row vn-others">${chipsFor(HT.busiestVenues(8))}</div></div></div>`;
     return;
   }
-  document.title = `${v.name} — Houston Techno`;
+  document.title = `${v.name} — HTX Underground`;
   const shows = all.filter((e) => e.venue === id);
   const next = shows[0];
   // the genres heard here, most nights first

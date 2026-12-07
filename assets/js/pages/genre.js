@@ -15,13 +15,13 @@ HT.page((main) => {
     // edit distance, for one or two mistyped letters ("hause")
     const dist = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
     if (!(HT.qs("g") || "").trim()) { location.replace("genres.html"); return; }
-    if (false) { document.title = "Genres — Houston Techno"; main.innerHTML = `<div class="page"><div class="nf"><h1 class="page-title">Pick a genre</h1><div class="sx-genres">${HT.D.genres.map((x) => `<a class="sx-genre" href="genre.html?g=${x.id}"><img src="${x.thumb}" alt="" loading="lazy"><span>${x.name}</span></a>`).join("")}</div></div></div>`; return; }
-    document.title = "Genre not found — Houston Techno";
+    if (false) { document.title = "Genres — HTX Underground"; main.innerHTML = `<div class="page"><div class="nf"><h1 class="page-title">Pick a genre</h1><div class="sx-genres">${HT.D.genres.map((x) => `<a class="sx-genre" href="genre.html?g=${x.id}"><img src="${x.thumb}" alt="" loading="lazy"><span>${x.name}</span></a>`).join("")}</div></div></div>`; return; }
+    document.title = "Genre not found — HTX Underground";
     main.innerHTML = `<div class="page"><div class="nf"><h1 class="page-title">Genre not found</h1><p>There's no genre at this link.${(() => { const q = (HT.qs("g") || "").replace(/[-_]+/g, " ").trim(), m = q && (HT.GE[HT.guessGenre(q)] || HT.searchAll(q).genres[0] || HT.D.genres.find((x) => [x.id, x.name.toLowerCase()].some((w) => dist(w, q.toLowerCase()) <= 2))); return m ? ` Did you mean <a class="sx-sug" href="genre.html?g=${m.id}">${m.name}</a>? Or pick one of the six:` : " Pick one of the six:"; })()}</p>
       <div class="sx-genres">${HT.D.genres.map((x) => `<a class="sx-genre" href="genre.html?g=${x.id}"><img src="${x.thumb}" alt="" loading="lazy"><span>${x.name}</span></a>`).join("")}</div></div></div>`;
     return;
   }
-  document.title = `${g.name} — Houston Techno`;
+  document.title = `${g.name} — HTX Underground`;
   const events = upcomingEvents().filter((e) => e.genre === g.id);
   // who plays it here, soonest show first
   const roster = D.artists.filter((a) => a.genre === g.id).sort((a, b) => {

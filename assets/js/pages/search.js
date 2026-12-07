@@ -76,7 +76,7 @@ HT.page((main) => {
   // a venue: its upcoming shows
   function venueView() {
     const v = D.venues[venue], list = showsAt(venue);
-    document.title = `${v.name} — Houston Techno`;
+    document.title = `${v.name} — HTX Underground`;
     main.querySelector(".page-title").textContent = v.name;
     tabsWrap.innerHTML = "";
     const r = v.entry, rules = r ? `${r.age}${r.age === "All ages" ? "" : " · photo ID"} · doors ${r.doorsBefore} min before the show · ${r.bags.charAt(0).toLowerCase() + r.bags.slice(1)}` : "";
@@ -94,7 +94,7 @@ HT.page((main) => {
     main.querySelector(".page-title").textContent = venue ? D.venues[venue].name : "Search";
     if (venue) { results.removeAttribute("role"); results.removeAttribute("aria-labelledby"); return venueView(); }
     const term = q.trim();
-    document.title = term ? `“${term}” — Search — Houston Techno` : "Search — Houston Techno";
+    document.title = term ? `“${term}” — Search — HTX Underground` : "Search — HTX Underground";
     results.removeAttribute("role");
     if (!term) { tabsWrap.innerHTML = ""; results.removeAttribute("aria-labelledby"); results.innerHTML = startState(); status.textContent = ""; return; }
     const r = searchAll(term);

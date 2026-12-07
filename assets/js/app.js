@@ -1,4 +1,4 @@
-/* Houston Techno — shared app layer: store, chrome (header/sidebar/footer/tab bar),
+/* HTX Underground — shared app layer: store, chrome (header/sidebar/footer/tab bar),
    components, animations. Each page calls HT.page(render). */
 (function () {
   const D = window.HT_DATA;
@@ -461,7 +461,7 @@
       const bars = [...t.querySelectorAll(".barcode i")], bx = 50, bw = W - 100, step = bw / bars.length;
       g.fillStyle = col("--text", "#fff");
       bars.forEach((b, i) => { const w = parseFloat(b.style.getPropertyValue("--w")) * 2, h = parseFloat(b.style.getPropertyValue("--h")) / 100 * 80; g.fillRect(bx + i * step, y + 340 - h, w, h); });
-      g.fillStyle = col("--muted", "#aaa"); g.font = `400 18px ${font}`; g.fillText(`${t.hasAttribute("data-free") ? "Reservation" : "Order"} ${t.dataset.order || ""} · Houston Techno`, 50, y + 375);
+      g.fillStyle = col("--muted", "#aaa"); g.font = `400 18px ${font}`; g.fillText(`${t.hasAttribute("data-free") ? "Reservation" : "Order"} ${t.dataset.order || ""} · HTX Underground`, 50, y + 375);
     });
     cv.toBlob((b) => {
       const file = new File([b], `${name}.png`, { type: "image/png" });
@@ -476,14 +476,14 @@
     const show = (id) => (EV[id] ? `${EV[id].title}, ${EV[id].date}` : id);
     const readable = state.orders.map((o) => ({ order: o.id, placed: o.placed, status: o.status === "cancelled" ? (orders.total(o) === 0 ? "released" : "refunded") : o.status === "completed" ? "past" : o.status, total: orders.total(o), lines: o.items.map((i) => ({ show: show(i.eventId), type: EV[i.eventId] ? seatOf(EV[i.eventId], i.tier) : i.tier, qty: i.qty })) }));
     const blob = new Blob([JSON.stringify({ exported: localISO(), restore: state, tickets: held, profile: state.profile, settings: { fridayEmail: !!(state.prefs && state.prefs.newsletter), fridayEmailTo: state.prefs && state.prefs.newsletter ? (state.prefs.newsletterEmail || state.profile.email || "") : "" }, cart: state.cart.map((i) => ({ show: show(i.eventId), type: EV[i.eventId] ? seatOf(EV[i.eventId], i.tier) : i.tier, qty: i.qty })), saved: state.wishlist.map(show), follows: state.follows, recentSearches: state.recent || [], orders: readable }, null, 2)], { type: "application/json" });
-    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `houston-techno-${localISO()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `htx-underground-${localISO()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
   function calendarFile(evs, file) {
     const pad2 = (n) => String(n).padStart(2, "0");
     const local = (d) => `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}T${pad2(d.getHours())}${pad2(d.getMinutes())}00`;
     const txt = (v) => String(v).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
     const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Houston Techno//Tickets//EN", "CALSCALE:GREGORIAN",
+    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//HTX Underground//Tickets//EN", "CALSCALE:GREGORIAN",
       "BEGIN:VTIMEZONE", "TZID:America/Chicago",
       "BEGIN:DAYLIGHT", "TZOFFSETFROM:-0600", "TZOFFSETTO:-0500", "TZNAME:CDT", "DTSTART:19700308T020000", "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU", "END:DAYLIGHT",
       "BEGIN:STANDARD", "TZOFFSETFROM:-0500", "TZOFFSETTO:-0600", "TZNAME:CST", "DTSTART:19701101T020000", "RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU", "END:STANDARD",
@@ -653,7 +653,7 @@
   const navCur = (p) => (p === page ? ' aria-current="page"' : "");
   // Logo: the mark sits in a wrapper that can send out sound rings, and the wordmark is split
   // into letters so a wave can travel through it on hover.
-  const logoInner = () => `<span class="logo-mark">${I.logo}</span><span class="logo-word">${[..."Houston Techno"].map((c, i) => `<i style="--i:${i}">${c === " " ? "&nbsp;" : c}</i>`).join("")}</span>`;
+  const logoInner = () => `<span class="logo-mark">${I.logo}</span><span class="logo-word">${[..."HTX Underground"].map((c, i) => `<i style="--i:${i}">${c === " " ? "&nbsp;" : c}</i>`).join("")}</span>`;
   function wireLogos() {
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     document.querySelectorAll(".logo").forEach((logo) => {
@@ -683,7 +683,7 @@
   function header() {
     return `<header class="site-header">
       <div class="header-left">
-        <a class="logo" href="index.html" aria-label="Houston Techno home">${logoInner()}</a>
+        <a class="logo" href="index.html" aria-label="HTX Underground home">${logoInner()}</a>
         <nav class="main-nav" aria-label="Main">
           <a href="events.html"${navCur("events")}>Events</a>
           <div class="nav-genres nav-explore">
@@ -709,7 +709,7 @@
     </header>
     <header class="m-header">
       <button class="m-btn m-menu" type="button" data-drawer aria-label="Open menu" aria-expanded="false" aria-controls="site-drawer">${I.menu}</button>
-      <a class="logo" href="index.html" aria-label="Houston Techno home">${logoInner()}</a>
+      <a class="logo" href="index.html" aria-label="HTX Underground home">${logoInner()}</a>
       <span class="m-right"><a class="m-btn m-wish" href="wishlist.html" aria-label="Wishlist"${navCur("wishlist")}>${I.heart}<span class="count-badge wish-count"></span></a><a class="m-btn m-search" href="search.html" aria-label="Search"${navCur("search")}>${I.search}</a><a class="m-btn m-cart" href="cart.html" aria-label="Cart"${navCur("cart")}>${I.bag}<span class="count-badge cart-count"></span></a></span>
     </header>`;
   }
@@ -747,8 +747,8 @@
     const signed = state.prefs && state.prefs.newsletter;
     return `<footer class="site-footer"><div class="footer-inner">
       <div class="ft-brand">
-        <a class="logo" href="index.html" aria-label="Houston Techno home">${logoInner()}</a>
-        <p class="footer-blurb">Tickets, artists and the full schedule for Houston's underground electronic scene.</p>
+        <a class="logo" href="index.html" aria-label="HTX Underground home">${logoInner()}</a>
+        <p class="footer-blurb">Houston's electronic scene, all in one place.</p>
         <div class="ft-news-slot">${newsBlock(signed)}</div>
       </div>
       <nav class="ft-nav" aria-label="Footer">
@@ -757,7 +757,7 @@
         ${group("Help", [["help.html#tickets", "Your tickets"], ["help.html#fees", "Fees"], ["help.html#refunds", "Refunds and changes"], ["help.html#contact", "Contact us"], ["help.html#accessibility", "Accessibility"]])}
       </nav>
     </div>
-    <div class="footer-legal"><p>© ${new Date().getFullYear()} Houston Techno · Houston, TX</p><ul>${viewSwitch()}<li><a href="help.html#privacy">Privacy</a></li><li><a href="help.html#terms">Terms</a></li></ul></div></footer>`;
+    <div class="footer-legal"><p>© ${new Date().getFullYear()} HTX Underground · Houston, TX</p><ul>${viewSwitch()}<li><a href="help.html#privacy">Privacy</a></li><li><a href="help.html#terms">Terms</a></li></ul></div></footer>`;
   }
   // footer groups are open lists on wide screens and tap-to-open sections on phones
   function setupFooter() {
@@ -799,7 +799,7 @@
   function drawer() {
     return `<div class="drawer-backdrop" data-drawer-close></div>
     <aside class="drawer" id="site-drawer" role="dialog" aria-modal="true" aria-label="Menu">
-      <div class="drawer-top"><a class="logo" href="index.html" aria-label="Houston Techno home">${logoInner()}</a><button class="drawer-close" data-drawer-close aria-label="Close menu">${I.close}</button></div>
+      <div class="drawer-top"><a class="logo" href="index.html" aria-label="HTX Underground home">${logoInner()}</a><button class="drawer-close" data-drawer-close aria-label="Close menu">${I.close}</button></div>
       <nav class="drawer-nav" aria-label="Site"><a class="in-tabbar" href="index.html"${navCur("home")}>Home</a><a class="in-tabbar" href="events.html"${navCur("events")}>Events</a><a href="artists.html"${navCur("artists")}>Artists</a><a href="venues.html"${page === "venues" || page === "venue" ? ' aria-current="page"' : ""}>Venues</a><a href="schedule.html"${navCur("schedule")}>Calendar</a><a class="in-tabbar" href="search.html"${navCur("search")}>Search</a><a href="wishlist.html"${navCur("wishlist")}>Wishlist</a><a class="in-tabbar" href="orders.html"${(["orders", "confirmation"].includes(page) ? ' aria-current="page"' : "")}>My tickets</a><a href="cart.html"${navCur("cart")}>Cart<span class="count-badge cart-count"></span></a><a href="help.html"${navCur("help")}>Help</a></nav>
       <div class="side-group"><div class="label">Genres</div><div class="chip-row">${D.genres.map((g) => `<a class="chip chip-light" href="genre.html?g=${g.id}"${page === "genre" && qs("g") === g.id ? ' aria-current="page"' : ""}>${g.name}</a>`).join("")}<a class="chip chip-light" href="genres.html"${navCur("genres")}>All genres</a></div></div>
     </aside>`;

@@ -4,7 +4,7 @@ HT.page((main) => {
   const { EV, AR, GE, esc, money, fmt, venueName, eventCard, upcomingEvents, I, tierPrice } = HT;
   const e = HT.findEvent(HT.qs("id"));
   if (!e) {
-    document.title = "Show not found — Houston Techno";
+    document.title = "Show not found — HTX Underground";
     const asked = (HT.qs("id") || "").replace(/[-_]+/g, " ").trim(), guess = asked ? HT.searchAll(asked).events[0] || HT.searchAll(asked.split(" ")[0]).events[0] || HT.closestEvent(asked) : null;
     main.innerHTML = `<div class="nf"><h1 class="page-title">Show not found</h1><p>This link may be out of date, or the show has been taken down.${guess ? ` Did you mean <a class="sx-sug" href="event.html?id=${guess.id}">${esc(guess.title)}</a>?` : ""}</p>
       <div class="nf-actions"><a class="btn btn-primary" href="events.html">See what's on</a><a class="btn btn-ghost" href="schedule.html">Open the calendar</a></div></div>`;
@@ -13,7 +13,7 @@ HT.page((main) => {
   const a = e.artist ? AR[e.artist] : null, g = GE[e.genre];
   // the address bar shows the artist's current name ("?id=kessler"); old links still work
   if (a && a.slug && a.slug !== a.id && HT.qs("id") !== a.slug) { const u = new URL(location.href); u.searchParams.set("id", a.slug); history.replaceState(history.state, "", u); }
-  document.title = `${e.title} — Houston Techno`;
+  document.title = `${e.title} — HTX Underground`;
   const free = e.price === 0, past = !HT.isUpcoming(e);
   let tier = (HT.qs("tier") || "").toLowerCase() === "vip" ? "vip" : "ga", qty = Math.max(1, Math.min(10, Math.floor(+HT.qs("qty")) || 1));
   const s = a && a.sig;

@@ -108,7 +108,7 @@ HT.page((main) => {
     if (cur === "settings") bindSettings();
     history.replaceState(null, "", `#${cur}`);
     placeLinks();
-    document.title = `${tabs.find(([k]) => k === cur)[1]} — Account — Houston Techno`;
+    document.title = `${tabs.find(([k]) => k === cur)[1]} — Account — HTX Underground`;
     if (focus) main.querySelector(`#tab-${cur}`).focus();
   }
 
@@ -187,7 +187,7 @@ HT.page((main) => {
       f.text().then((txt) => {
         let data = null; try { data = JSON.parse(txt); } catch (err) { /* not JSON */ }
         const st = data && data.restore;
-        if (!st || typeof st !== "object" || !Array.isArray(st.orders) || !Array.isArray(st.cart)) { HT.toast("That file isn't a Houston Techno download, so nothing changed. Pick the .json file that Download my data saved", { label: "Choose again", onClick: () => { file.click(); return pane.querySelector("#import"); } }); return; }
+        if (!st || typeof st !== "object" || !Array.isArray(st.orders) || !Array.isArray(st.cart)) { HT.toast("That file isn't a HTX Underground download, so nothing changed. Pick the .json file that Download my data saved", { label: "Choose again", onClick: () => { file.click(); return pane.querySelector("#import"); } }); return; }
         // only shows this site still lists come back; anything else is left out and said so
         const capped = st.orders.reduce((t, o) => t + (o && Array.isArray(o.items) ? o.items.filter((i) => i && Number.isInteger(i.qty) && i.qty > 10).length : 0), 0) + st.cart.filter((i) => i && Number.isInteger(i.qty) && i.qty > 10).length;
         st.orders = st.orders.map((o) => (o && Array.isArray(o.items) ? { ...o, items: o.items.map((i) => (i && Number.isInteger(i.qty) && i.qty > 10 ? { ...i, qty: 10 } : i)) } : o));

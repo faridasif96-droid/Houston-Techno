@@ -330,7 +330,7 @@ HT.page((main) => {
   async function share(iso) {
     const url = `${location.origin}${location.pathname}?day=${iso}`;
     const es = inMonth.filter((e) => e.date === iso), text = `${dayName(iso)}: ${es.map((e) => e.title).join(", ")} in Houston`;
-    if (navigator.share && matchMedia("(pointer: coarse)").matches) { try { await navigator.share({ title: "Houston Techno", text, url }); } catch (err) { /* closed */ } return; }
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) { try { await navigator.share({ title: "HTX Underground", text, url }); } catch (err) { /* closed */ } return; }
     try { await navigator.clipboard.writeText(url); HT.toast("Link copied. Send it to whoever's coming."); }
     catch (err) { HT.toast(`Copy this link: ${url}`); }
   }
@@ -338,7 +338,7 @@ HT.page((main) => {
   const icsText = (v) => String(v).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
   function ics(evs, reminder) {
     const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Houston Techno//Schedule//EN", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Houston Techno",
+    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//HTX Underground//Schedule//EN", "CALSCALE:GREGORIAN", "X-WR-CALNAME:HTX Underground",
       // Houston's time zone, so times stay right wherever the file is opened
       "BEGIN:VTIMEZONE", "TZID:America/Chicago",
       "BEGIN:DAYLIGHT", "TZOFFSETFROM:-0600", "TZOFFSETTO:-0500", "TZNAME:CDT", "DTSTART:19700308T020000", "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU", "END:DAYLIGHT",
@@ -364,7 +364,7 @@ HT.page((main) => {
     save(ics([e], true), `${e.id}.ics`);
     HT.toast(`${e.title} saved to a calendar file, with a reminder the day before`);
   }
-  main.querySelector("#ics").addEventListener("click", () => { save(ics(all, false), "houston-techno.ics"); HT.toast(`Calendar file with ${all.length} shows downloaded`); });
+  main.querySelector("#ics").addEventListener("click", () => { save(ics(all, false), "htx-underground.ics"); HT.toast(`Calendar file with ${all.length} shows downloaded`); });
 
   draw();
   // a shared night: open on it and mark it

@@ -10,7 +10,7 @@ web
 Houston scene regulars, roughly 21 to 35, who already go out to techno, house, drum & bass and trance nights. They buy on their phone, often in the week of the show or the same night, sometimes for a few friends at once. They know the genres and many of the venues; what they want is to find the night, see the real price and hold a ticket quickly. Judge the site against this buyer first.
 
 ## Product Purpose
-Houston Techno is a portfolio and concept piece: a ticketing site for Houston's electronic music scene, built to show what a great ticket-buying experience can be, from the home page through event, cart, Pay, confirmation and My tickets. Success is how convincingly it demonstrates that experience, on a phone first and on desktop too.
+HTX Underground is a portfolio and concept piece: a ticketing site for Houston's electronic music scene, built to show what a great ticket-buying experience can be, from the home page through event, cart, Pay, confirmation and My tickets. Success is how convincingly it demonstrates that experience, on a phone first and on desktop too.
 
 ## Positioning
 A ticket site made for one city's underground scene, not a generic marketplace. Shows carry the music itself: genre, sound texture, "Sounds like" matches, the artist's colour, and a doors-to-close view of the night. Every price shown is the all-in price.
@@ -29,7 +29,8 @@ A ticket site made for one city's underground scene, not a generic marketplace. 
 - Shows, artists and their details are fictional demo content in `assets/js/data.js`. Venue names are real Houston venues.
 
 ## Brand Commitments
-- Name: Houston Techno.
+- Name: HTX Underground (renamed from Houston Techno on 2026-12-07). Tagline: "Houston's electronic scene, all in one place." The home page headline, "Find your sound in Houston's underground", stays.
+- Saved data keeps its old storage key (`houston-techno:v1`) and calendar files keep their old event IDs, so nobody loses orders or gets duplicate calendar entries.
 - Voice: plain, direct words in the scene's own language (genres, doors, the drop); no marketing filler.
 - Settled decisions, not defects (also listed in `.impeccable/critique/ignore.md`):
   - Roboto and Roboto Condensed, with Righteous for display, are the chosen typefaces.

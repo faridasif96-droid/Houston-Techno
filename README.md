@@ -1,6 +1,6 @@
-# Houston Techno
+# HTX Underground
 
-A responsive ticketing site for Houston's electronic music scene, built from the Houston Techno Paper design (desktop and mobile).
+A responsive ticketing site for Houston's electronic music scene, built from the Houston Techno Paper design (desktop and mobile). The site is now called HTX Underground.
 
 Plain HTML, CSS and JavaScript — no build step and no dependencies.
 

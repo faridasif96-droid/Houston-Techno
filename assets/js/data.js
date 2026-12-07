@@ -1,4 +1,4 @@
-/* Houston Techno — content data.
+/* HTX Underground — content data.
    Names and dates were normalised from the Paper file (e.g. "DJ Zone" → DJ Zane,
    "EchoLove"/"EchoHive" → EchoWave, since renamed Ivory Fold) and events moved to upcoming dates. */
 (function () {
@@ -242,7 +242,7 @@
     v1b3: { growth: 52, plays: 164000, reasons: [
       ["show", "Last two Houston shows sold out before the lineup was announced"],
       ["release", "Kaleidoscope EP picked up by UK jungle radio"],
-      ["buzz", "Fastest-growing jungle act on Houston Techno this year"] ] },
+      ["buzz", "Fastest-growing jungle act on HTX Underground this year"] ] },
     hwoev: { growth: 41, plays: 72000, reasons: [
       ["show", "Dub Rooms residency grew from 80 to 300 people in three months"],
       ["release", "Remixed by two European dub labels this year"],
@@ -250,7 +250,7 @@
     sqenix: { growth: 37, plays: 95000, reasons: [
       ["release", "Debut album Micro lands this spring"],
       ["show", "Booked for a five-hour, eyes-closed set at Warehouse Live"],
-      ["buzz", "Most-followed new minimal act on Houston Techno"] ] },
+      ["buzz", "Most-followed new minimal act on HTX Underground"] ] },
     kinetik: { growth: 29, plays: 88000, reasons: [
       ["show", "Monthly Liquid Residency at The Silo is now selling out"],
       ["release", "Vocal single Afterlight crossed 50k plays in a week"],

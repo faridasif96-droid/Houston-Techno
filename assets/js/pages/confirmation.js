@@ -19,7 +19,7 @@ HT.page((main) => {
   const head = (afterRelease && order.released ? `${order.released} ${order.released === 1 ? "spot" : "spots"} released. ` : "") + (added ? `${added} more spot${added === 1 ? "" : "s"} added, ${tickets} in all. ` : "") + (short ? `${short} didn't fit: 10 is the most per show. ` : "") + (shows.length === 1 ? `See you at ${esc(first.title)}, ${/^to/.test(rel(first)) ? rel(first) : when(first)} at ${HT.time(first.start)}, ${esc(venueName(first.venue))}` : `You're going to ${shows.length} shows, the first is ${esc(first.title)}, ${/^to/.test(rel(first)) ? rel(first) : when(first)} at ${HT.time(first.start)}`);
   const words = free ? ["You're", "on", "the", "list!"] : ["Your", `ticket${tickets === 1 ? "" : "s"}`, tickets === 1 ? "is" : "are", "in!"];
   const title = free ? (afterRelease && order.released ? "Reservation updated" : tickets === 1 ? "Spot reserved" : "Spots reserved") : tickets === 1 ? "Ticket confirmed" : "Tickets confirmed";
-  document.title = `${title} — Houston Techno`;
+  document.title = `${title} — HTX Underground`;
   // each headliner in the order gets a voice in the intro: their name and colour, and a wave on their own tempo (up to three)
   const voices = HT.night.waveVoices(shows.map((x) => x.e)), colOf = HT.night.waveCol, mono = (v) => v.sat < 12;
   const glowOf = voices.find((v) => !mono(v));
@@ -56,11 +56,11 @@ HT.page((main) => {
   </div>`;
 
   main.querySelector("#cal").addEventListener("click", () => {
-    HT.calendarFile(shows.map((s) => s.e), `houston-techno-${order.id}.ics`);
+    HT.calendarFile(shows.map((s) => s.e), `htx-underground-${order.id}.ics`);
     HT.toast(shows.length === 1 ? "Calendar file saved, with a reminder the day before" : `${shows.length} shows saved to a calendar file`);
   });
   // the tickets as a PNG for the phone's photos (on a laptop it downloads, with how to get it across)
-  main.querySelector("#cf-img").addEventListener("click", () => HT.saveTicketImage(main.querySelectorAll(".cf-tickets .ticket"), `houston-techno-${order.id}`, `${first.title} tickets`));
+  main.querySelector("#cf-img").addEventListener("click", () => HT.saveTicketImage(main.querySelectorAll(".cf-tickets .ticket"), `htx-underground-${order.id}`, `${first.title} tickets`));
   const stage = main.querySelector(".confirm-stage"), intro = main.querySelector(".intro"), skipBtn = main.querySelector(".intro-skip");
   // once the card is up, focus its heading so it's announced
   const reveal = () => { stage.classList.add("revealed"); if (isNew && !matchMedia("(prefers-reduced-motion: reduce)").matches) main.querySelectorAll(".cf-tickets .ticket").forEach((t, i) => setTimeout(() => t.classList.add("tear-snap"), 520 + i * 160)); setTimeout(() => main.querySelector(".confirm-card h1").focus({ preventScroll: true }), 50); };

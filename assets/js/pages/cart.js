@@ -12,7 +12,7 @@ HT.page((main) => {
   const params = new URLSearchParams(location.search);
   const asked = params.get("buy"), askedEv = asked ? HT.findEvent(asked) : null, buyId = askedEv && HT.isUpcoming(askedEv) ? askedEv.id : "";
   if (asked && !buyId) {
-    document.title = "Not on sale — Houston Techno";
+    document.title = "Not on sale — HTX Underground";
     const guess = askedEv ? null : (HT.searchAll(asked.replace(/[-_]+/g, " ")).events[0] || HT.closestEvent(asked) || (asked.length >= 4 && HT.searchAll(asked.slice(0, 5)).events[0]) || null);
     main.innerHTML = `<div class="nf"><h1 class="page-title">${askedEv ? "This show has ended" : "This show isn't on sale"}</h1><p>${askedEv ? `${esc(askedEv.title)} has already happened.` : "There's no show at this link."}${guess ? (() => { const buyable = HT.isUpcoming(guess) && guess.price > 0, q = Math.max(1, Math.min(10, Math.floor(+params.get("qty")) || 1)), t = (params.get("tier") || "").toLowerCase() === "vip" ? "vip" : "ga";
       return buyable ? ` Did you mean <a href="cart.html?buy=${guess.id}&tier=${t}&qty=${q}">${esc(guess.title)}</a>? Buy ${q} there, or <a href="event.html?id=${guess.id}">see the show first</a>.` : ` Did you mean <a href="event.html?id=${guess.id}${q > 1 ? `&qty=${q}` : ""}">${esc(guess.title)}</a>?`; })() : ""}</p><div class="nf-actions"><a class="btn btn-primary" href="events.html">See what's on</a>${HT.cart.count() ? `<a class="btn btn-ghost" href="cart.html">Go to your cart</a>` : ""}</div></div>`;
@@ -25,7 +25,7 @@ HT.page((main) => {
   const note = (m) => { try { sessionStorage.setItem("ht:buy-note", m); } catch (err) { /* storage blocked */ } };
   try { const m = sessionStorage.getItem("ht:buy-note"); if (m) { sessionStorage.removeItem("ht:buy-note"); setTimeout(() => HT.toast(m), 400); } } catch (err) { /* storage blocked */ }
   if (buyId && !room) {
-    document.title = "Most per show — Houston Techno";
+    document.title = "Most per show — HTX Underground";
     main.innerHTML = `<div class="nf"><h1 class="page-title">${HT.orders.heldFor(buyId) ? "You have 10 for this show" : "Your cart has 10 for this show"}</h1><p>${esc(EV[buyId].title)}, ${day(EV[buyId].date)}. 10 is the most per show, counting tickets you hold and tickets in your cart.</p><div class="nf-actions">${HT.orders.heldFor(buyId) ? `<a class="btn btn-primary" href="orders.html#t-${buyId}">Your tickets</a>${HT.cart.held(buyId) ? `<a class="btn btn-ghost" href="cart.html">Go to your cart</a>` : ""}` : `<a class="btn btn-primary" href="cart.html">Go to your cart</a>`}</div></div>`;
     return;
   }
@@ -69,7 +69,7 @@ HT.page((main) => {
     const editable = !paying && !express, expressQty = !!express;
     const unit = free ? "spot" : "ticket";
     const heading = paying ? (free ? "Reserve" : "Pay") : "Cart";
-    document.title = `${heading} — Houston Techno`;
+    document.title = `${heading} — HTX Underground`;
     if (express) document.querySelectorAll('a[href="cart.html"][aria-current]').forEach((a) => a.removeAttribute("aria-current"));
     const back = paying ? (express ? HT.backBtn(`event.html?id=${buyId}&tier=${express[0].tier}&qty=${express[0].qty}`, "Back to the show", "data-local") : HT.backBtn("cart.html", "Back to cart", "data-local data-cart-back")) : HT.backBtn("events.html");
     main.innerHTML = `<div class="top-row top-row-end">${back}</div><div class="cart-layout">
