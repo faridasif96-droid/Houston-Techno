@@ -146,9 +146,9 @@ HT.page((main) => {
       </div>`;
       if (on.length) firstLink = false;
     }
+    const was = turnFrom();
     cal.innerHTML = html;
-    // the month slides in from the side you moved towards
-    if (lastMi !== mi && !calm.matches) { cal.classList.remove("slide-next", "slide-prev"); void cal.offsetWidth; cal.classList.add(mi > lastMi ? "slide-next" : "slide-prev"); }
+    turnTo(was, lastMi === mi ? 0 : mi > lastMi ? 1 : -1);
     lastMi = mi;
 
     // the nights, with a marker before each weekend
@@ -186,6 +186,48 @@ HT.page((main) => {
     }).join("") : emptyMonth(m, evs);
     const p = new URLSearchParams({ m }); if (genre) p.set("genre", genre); if (mine) p.set("mine", "1"); if (focusDay && focusDay.startsWith(m)) p.set("day", focusDay);
     history.replaceState(null, "", `?${p}`);
+  }
+  /* Month turn: the calendar is one surface. Going to another month, the month you leave slides out as the next
+     slides in beside it, from the side you moved towards; the weekday row stays put. Changing a filter keeps
+     every night that didn't change still and cross-fades only the nights that did. The old month is a stand-in
+     copy laid over the calendar (never clickable), so a quick run of taps simply starts the next turn.
+     Reduced motion keeps only the fades. */
+  const cellSig = (c) => `${c.className}|${c.querySelector(".sc-day-img")?.getAttribute("src") || ""}|${c.querySelector(".sc-evs")?.textContent || ""}|${c.querySelector(".sc-dots")?.innerHTML || ""}`;
+  const EASE = getComputedStyle(document.documentElement).getPropertyValue("--ease-out").trim() || "cubic-bezier(.16, 1, .3, 1)";
+  function turnFrom() {
+    cal.querySelector(".sc-ghost")?.remove();
+    if (!cal.querySelector(".sc-day") || !cal.animate) return null;
+    const sig = new Map([...cal.querySelectorAll(".sc-day")].map((c) => [c.dataset.iso, cellSig(c)]));
+    return { html: cal.innerHTML, h: cal.clientHeight, w: cal.clientWidth, sig };
+  }
+  function turnTo(was, dir) {
+    if (!was) return;
+    const ghost = document.createElement("div");
+    ghost.className = "sc-cal sc-ghost"; ghost.setAttribute("aria-hidden", "true"); ghost.inert = true;
+    ghost.innerHTML = was.html; ghost.style.height = `${was.h}px`;
+    ghost.querySelectorAll("img").forEach((i) => i.removeAttribute("loading"));
+    if (!dir) {
+      // same month, other filters: only the nights that changed move
+      const now = new Map([...cal.querySelectorAll(".sc-day")].map((c) => [c.dataset.iso, c]));
+      let changed = 0;
+      ghost.querySelectorAll(".sc-day").forEach((g) => { const c = now.get(g.dataset.iso);
+        if (c && cellSig(c) === was.sig.get(g.dataset.iso)) { g.style.visibility = "hidden"; return; }
+        changed++; if (c) c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: EASE }); });
+      if (!changed) return;
+      cal.append(ghost);
+      ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: "linear", fill: "forwards" }).finished.then(() => ghost.remove(), () => {});
+      return;
+    }
+    cal.append(ghost);
+    const D = 320, W = was.w, cells = [...cal.querySelectorAll(":scope > .sc-day")];
+    if (calm.matches) {
+      cells.forEach((c) => c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "linear" }));
+      ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: "linear", fill: "forwards" }).finished.then(() => ghost.remove(), () => {});
+      return;
+    }
+    cells.forEach((c) => c.animate([{ transform: `translateX(${dir * W}px)` }, { transform: "none" }], { duration: D, easing: EASE }));
+    ghost.animate([{ transform: "none", opacity: 1 }, { transform: `translateX(${-dir * W}px)`, opacity: 0.35 }], { duration: D, easing: EASE, fill: "forwards" })
+      .finished.then(() => ghost.remove(), () => {});
   }
   // nothing this month for these filters: say so and offer the next month that has something
   function emptyMonth(m, evs) {

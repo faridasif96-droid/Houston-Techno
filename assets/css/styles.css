@@ -1054,10 +1054,11 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 /* the month: nights with shows carry a photo, one label, a small mark if they're yours */
 .sc-cal-wrap { position: relative; }
 .sc-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--surface); }
-.sc-cal.slide-next { animation: scSlideN var(--dur-2) var(--ease-out); }
-.sc-cal.slide-prev { animation: scSlideP var(--dur-2) var(--ease-out); }
-@keyframes scSlideN { from { opacity: .3; transform: translateX(24px); } }
-@keyframes scSlideP { from { opacity: .3; transform: translateX(-24px); } }
+/* Month turn (schedule.js): the month you leave, laid over the calendar while it slides out; its weekday row is
+   hidden so the real one stays still */
+.sc-cal { position: relative; }
+.sc-ghost { position: absolute; inset: 0 0 auto 0; z-index: 1; border: 0; border-radius: 0; background: none; pointer-events: none; will-change: transform, opacity; }
+.sc-ghost .sc-dow { visibility: hidden; }
 .sc-dow { padding: 10px var(--s-3); font-family: var(--font-label); font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); }
 .sc-day { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 112px; padding: var(--s-2) 10px; border-left: 1px solid var(--line); border-top: 1px solid var(--line); }
 .sc-day:nth-child(7n + 8) { border-left: 0; }
@@ -1124,7 +1125,7 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 .sc-export h2 { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-2xl); }
 .sc-export p { margin: 10px 0 18px; max-width: 70ch; }
 @media (prefers-reduced-motion: reduce) {
-  .sc-night.flash, .sc-cal.slide-next, .sc-cal.slide-prev { animation: none; }
+  .sc-night.flash { animation: none; }
   .sc-player-eq i { animation: none; transform: scaleY(.7); }
   .sc-row, .sc-day-img, .sc-peek { transition: none; }
 }
