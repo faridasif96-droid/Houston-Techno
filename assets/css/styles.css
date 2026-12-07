@@ -857,8 +857,8 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 .ev-filters .sort select { height: var(--btn-h); text-transform: uppercase; }
 /* results grouped by when they are */
 .ev-results { display: flex; flex-direction: column; gap: var(--s-7); }
-.ev-results { position: relative; isolation: isolate; }
-.ev-ghosts { position: absolute; inset: 0; pointer-events: none; z-index: -1; } /* shows leaving the list fade here, under the ones arriving (events.js) */
+.ev-results { position: relative; z-index: 1; }
+.ev-ghosts { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; } /* shows leaving the list fade here, under the ones arriving (events.js) */
 .ev-group-head { display: flex; align-items: baseline; gap: var(--s-3); margin-bottom: 20px; padding-bottom: var(--s-3); border-bottom: 1px solid var(--line); }
 .ev-group-head h3 { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-2xl); line-height: var(--lh-tight); text-wrap: balance; }
 .ev-more { display: flex; flex-direction: column; align-items: center; gap: 14px; }
@@ -971,6 +971,8 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 .ax-grid { --cols: 4; --gap: 16px; container-type: inline-size; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: calc((100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols)); grid-auto-flow: row dense; gap: var(--gap); }
 .ax-tile { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; padding: var(--s-4); border-radius: var(--r); background: var(--surface-2); outline: 1px solid var(--line); outline-offset: -1px; transition: transform var(--dur-2) var(--ease-out), outline-color var(--dur-2); }
 .ax-tile.is-big { grid-column: span 2; grid-row: span 2; padding: 26px; }
+.ax-grid { position: relative; z-index: 1; } /* a tile gliding up out of the space the footer now fills stays on top of it */
+.ax-ghosts { position: absolute; inset: 0; overflow: hidden; z-index: -1; pointer-events: none; list-style: none; } .ax-ghosts ul { margin: 0; padding: 0; list-style: none; } /* artists leaving the roster fade here, under the ones arriving (artists.js) */
 .ax-tile.is-big.is-right { grid-column: calc(var(--cols) - 1) / span 2; }
 .ax-tile > img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transition: transform var(--dur-zoom) var(--ease-out); }
 .ax-tile::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(10, 10, 11, 0) 35%, rgba(10, 10, 11, .55) 62%, rgba(10, 10, 11, .94) 100%); }
