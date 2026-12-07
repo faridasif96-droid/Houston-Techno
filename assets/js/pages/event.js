@@ -254,7 +254,7 @@ HT.page((main) => {
   } else {
     main.querySelector("#add").addEventListener("click", (ae) => {
       const n = HT.cart.add(e.id, qty, tier), label = tier === "vip" ? "VIP" : "General";
-      if (n) { const v = HT.night.waveVoices([e])[0]; HT.flyToCart(ae.currentTarget, e, v && HT.night.waveCol(v)); }
+      if (n) { const v = HT.night.waveVoices([e])[0]; HT.flyToCart(ae.currentTarget, e, v && HT.night.waveCol(v), n); }
       if (!n) HT.toast(`You already have 10 tickets for ${e.title} in your cart, the most per show`, { href: "cart.html", label: "View cart" });
       else if (n < qty) HT.toast(`${n} × ${label} added. 10 is the most per show`, { href: "cart.html", label: "View cart" });
       if (n) setTimeout(() => { evLive.textContent = ""; setTimeout(() => (evLive.textContent = `${n} × ${label} for ${e.title} added to your cart`), 30); }, 0);

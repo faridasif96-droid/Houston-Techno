@@ -135,10 +135,10 @@
   };
   const wish = {
     has: (id) => state.wishlist.includes(id),
-    toggle(id) {
+    toggle(id, quiet) {
       const on = !wish.has(id);
       state.wishlist = on ? [...state.wishlist, id] : state.wishlist.filter((x) => x !== id);
-      save(); bump(".wish-count");
+      save(); if (!(quiet && on)) bump(".wish-count");
       return on;
     },
   };
@@ -216,24 +216,82 @@
   /* Into the cart: a small ticket with the show's photo and colour leaves the button you pressed and lands in the
      Cart icon you can see (header on desktop, tab bar on phones), which takes it in. Feedback only; the cart has
      already changed. Under reduced motion, or with no Cart icon on screen, the badge just bumps. */
-  function flyToCart(from, e, col) {
+  function flyToCart(from, e, col, n = 1) {
     const to = $$('.header-icons a[href="cart.html"], .tabbar a[href="cart.html"]').map((a) => a.querySelector("svg") || a).find((el) => { const r = el.getBoundingClientRect(); return r.width && r.height && r.bottom > 0 && r.top < innerHeight && getComputedStyle(el).visibility !== "hidden"; });
-    const land = () => { bump(".cart-count"); if (to) { const a = to.closest("a"); a.classList.remove("is-taking"); void a.offsetWidth; a.classList.add("is-taking"); } };
+    const c = col || "var(--coral)";
+    // the icon takes it in: a short press, and one ring in the show's colour opens out from it
+    const land = () => { updateBadges(); bump(".cart-count"); if (!to) return; const a = to.closest("a"); a.classList.remove("is-taking"); void a.offsetWidth; a.classList.add("is-taking");
+      if (!document.body.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const t = to.getBoundingClientRect(), ring = document.createElement("div"); ring.className = "cart-ring"; ring.setAttribute("aria-hidden", "true");
+      ring.style.cssText = `--c:${c};left:${t.left + t.width / 2 - 22}px;top:${t.top + t.height / 2 - 22}px`; document.body.append(ring);
+      ring.animate([{ transform: "scale(.5)", opacity: 0.9 }, { transform: "scale(1.7)", opacity: 0 }], { duration: 460, easing: "cubic-bezier(.16, 1, .3, 1)", fill: "forwards" }).finished.then(() => ring.remove(), () => ring.remove()); };
     if (!to || !from || !document.body.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) { land(); return; }
-    const f = from.getBoundingClientRect(), t = to.getBoundingClientRect(), W = 64, H = 40;
+    // the badge keeps the old count (on screen only; the link's label is already right) until the ticket lands
+    const was = Math.max(0, cart.count() - n); $$(".cart-count").forEach((b) => { b.textContent = was; b.classList.toggle("show", was > 0); });
+    const W = 84, H = 52, D = 780, f = from.getBoundingClientRect(), t = to.getBoundingClientRect();
     const x0 = f.left + f.width / 2 - W / 2, y0 = f.top + f.height / 2 - H / 2, x1 = t.left + t.width / 2 - W / 2, y1 = t.top + t.height / 2 - H / 2;
-    const tk = document.createElement("div"); tk.className = "cart-fly"; tk.setAttribute("aria-hidden", "true");
+    const dx = x1 - x0, dy = y1 - y0, side = dx > 0 ? 1 : -1, rise = -26;
+    // a Cart icon above (the header) is reached on a curve; one below (the tab bar) is reached up and over
+    const up = dy < rise - 40, peak = Math.max(8 - y0, rise - Math.min(150, Math.max(70, Math.abs(dx) * 0.25)));
+    const Y = up ? [
+      { transform: "translateY(0)", easing: "cubic-bezier(.16, 1, .3, 1)" },
+      { transform: `translateY(${rise}px)`, offset: 0.2, easing: "cubic-bezier(.45, 0, .3, 1)" },
+      { transform: `translateY(${dy}px)` },
+    ] : [
+      { transform: "translateY(0)", easing: "cubic-bezier(.16, 1, .3, 1)" },
+      { transform: `translateY(${rise}px)`, offset: 0.2, easing: "cubic-bezier(.25, .6, .4, 1)" },
+      { transform: `translateY(${peak}px)`, offset: 0.5, easing: "cubic-bezier(.45, 0, .4, 1)" },
+      { transform: `translateY(${dy}px)` },
+    ];
+    /* three layers, three jobs: across (x), up and over (y), and the ticket itself: it lifts out of the button,
+       holds its size through the flight, then goes into the icon. One ticket flies for each one added, up to three. */
+    const fly = (delay, k) => {
+      const tk = document.createElement("div"); tk.className = "cart-fly"; tk.setAttribute("aria-hidden", "true");
+      tk.style.cssText = `--c:${c};left:${x0}px;top:${y0}px`;
+      tk.innerHTML = `<span class="cf-arc"><span class="cf-tk"><img src="${esc(e.img)}" alt=""></span></span>`;
+      document.body.append(tk);
+      const o = { duration: D, delay, fill: "both" };
+      tk.animate([{ transform: "translateX(0)" }, { transform: "translateX(0)", offset: 0.2, easing: up ? "cubic-bezier(.3, .5, .35, 1)" : "cubic-bezier(.45, 0, .3, 1)" }, { transform: `translateX(${dx}px)` }], o);
+      tk.firstChild.animate(Y, o);
+      const r0 = k ? side * -4 * k : 0; // a second or third ticket sits a little askew, like a fanned hand
+      const run = tk.firstChild.firstChild.animate([
+        { transform: `scale(.5) rotate(${r0}deg)`, opacity: 0, easing: "cubic-bezier(.16, 1, .3, 1)" },
+        { transform: `scale(1) rotate(${r0}deg)`, opacity: 1, offset: 0.18 },
+        { transform: `scale(.94) rotate(${side * 7 + r0}deg)`, opacity: 1, offset: 0.62, easing: "cubic-bezier(.45, 0, .6, 1)" },
+        { transform: `scale(.2) rotate(${side * 14}deg)`, opacity: 0.4 },
+      ], o);
+      run.finished.then(() => tk.remove(), () => tk.remove());
+      return run;
+    };
+    const many = Math.max(1, Math.min(3, n | 0));
+    for (let k = many - 1; k > 0; k--) fly(k * 90, k);
+    fly(0, 0); // the first ticket is drawn last, so it leads on top
+    setTimeout(land, D + (many - 1) * 90);
+  }
+  /* Into Saved: saving a show sends a small heart on the same arc into the Saved icon in the header, which takes it
+     in. Unsaving doesn't fly. Quicker than the cart (hearts are tapped often) and never in the way of the next tap. */
+  function flyToSaved(from) {
+    flyInto(from, '.header-icons a[href="wishlist.html"], .m-header a[href="wishlist.html"]', ".wish-count", "save-fly", I.heartSm, 30, 30, 520);
+  }
+  // the shared flight: across steadily on one axis, up then down into the icon on the other, so it travels on an arc
+  function flyInto(from, targets, badge, cls, inner, W, H, D, col) {
+    const to = $$(targets).map((a) => a.querySelector("svg") || a).find((el) => { const r = el.getBoundingClientRect(); return r.width && r.height && r.bottom > 0 && r.top < innerHeight && getComputedStyle(el).visibility !== "hidden"; });
+    const land = () => { bump(badge); if (to) { const a = to.closest("a"); a.classList.remove("is-taking"); void a.offsetWidth; a.classList.add("is-taking"); } };
+    if (!to || !from || !document.body.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) { land(); return; }
+    const f = from.getBoundingClientRect(), t = to.getBoundingClientRect();
+    const x0 = f.left + f.width / 2 - W / 2, y0 = f.top + f.height / 2 - H / 2, x1 = t.left + t.width / 2 - W / 2, y1 = t.top + t.height / 2 - H / 2;
+    const tk = document.createElement("div"); tk.className = cls; tk.setAttribute("aria-hidden", "true");
     tk.style.cssText = `--c:${col || "var(--coral)"};left:${x0}px;top:${y0}px`;
-    tk.innerHTML = `<span class="cf-arc"><img src="${esc(e.img)}" alt=""></span>`;
+    tk.innerHTML = `<span class="cf-arc">${inner}</span>`;
     document.body.append(tk);
-    // two axes on two curves: across steadily, up then down into the icon, so it travels on an arc
-    const dx = x1 - x0, dy = y1 - y0, lift = Math.min(140, Math.max(60, Math.abs(dx) * 0.25)), D = 620;
+    const dx = x1 - x0, dy = y1 - y0, lift = Math.min(140, Math.max(60, Math.abs(dx) * 0.25));
     const peak = Math.max(8 - y0, Math.min(0, dy) - lift); // never above the top of the screen
+    const end = W < 40 ? 0.6 : 0.35, tilt = W < 40 ? 0 : 1;
     tk.animate([{ transform: "translateX(0)" }, { transform: `translateX(${dx}px)` }], { duration: D, easing: "cubic-bezier(.45, 0, .25, 1)", fill: "forwards" });
     const run = tk.firstChild.animate([
       { transform: "translateY(0) scale(1) rotate(0deg)", opacity: 1 },
-      { transform: `translateY(${peak}px) scale(.9) rotate(${dx > 0 ? 8 : -8}deg)`, opacity: 1, offset: 0.45, easing: "cubic-bezier(.4, 0, 1, 1)" },
-      { transform: `translateY(${dy}px) scale(.35) rotate(${dx > 0 ? 14 : -14}deg)`, opacity: 0.85 },
+      { transform: `translateY(${peak}px) scale(.9) rotate(${tilt * (dx > 0 ? 8 : -8)}deg)`, opacity: 1, offset: 0.45, easing: "cubic-bezier(.4, 0, 1, 1)" },
+      { transform: `translateY(${dy}px) scale(${end}) rotate(${tilt * (dx > 0 ? 14 : -14)}deg)`, opacity: 0.85 },
     ], { duration: D, easing: "cubic-bezier(.2, .6, .35, 1)", fill: "forwards" });
     const done = () => tk.remove();
     run.onfinish = () => { done(); land(); };
@@ -1320,7 +1378,8 @@
     if (w) {
       e.preventDefault();
       const prevList = [...state.wishlist];
-      const id = w.dataset.wish, on = wish.toggle(id), name = EV[id]?.title || id;
+      const id = w.dataset.wish, on = wish.toggle(id, true), name = EV[id]?.title || id;
+      if (on) flyToSaved(w);
       $$(`[data-wish="${id}"]`).forEach((b) => b.setAttribute("aria-pressed", on));
       const undo = () => { if (!wish.has(id)) { state.wishlist = prevList.includes(id) ? prevList.filter((x) => state.wishlist.includes(x) || x === id) : [...state.wishlist, id]; save(); bump(".wish-count"); } $$(`[data-wish="${id}"]`).forEach((b) => b.setAttribute("aria-pressed", "true")); document.dispatchEvent(new CustomEvent("ht:wish", { detail: { id, on: true } })); setTimeout(() => toast(`${name} saved again`), 50); return document.contains(w) ? w : $(`[data-wish="${id}"]`); };
       toast(on ? `${name} saved to your wishlist` : `${name} removed from wishlist`, on ? { href: "wishlist.html", label: "View" } : { label: "Undo", onClick: undo }, `wish:${id}`);
@@ -1388,7 +1447,7 @@
   }
 
   const risingArtists = (n = 4) => D.artists.filter((a) => D.rising && D.rising[a.id] && isUpcoming(EV[a.id])).sort((a, b) => D.rising[b.id].growth - D.rising[a.id].growth).slice(0, n);
-  window.HT = { loadSample, WAVE_COLORS, waveColor, WAVE_MODES, waveMode, byFavourite, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, clearToasts, ticketStub, flyToCart, saveTicketImage, saveWord, onPhone, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, allIn, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, shareBtn, searchAll, reveal, page: pageInit, updateBadges };
+  window.HT = { loadSample, WAVE_COLORS, waveColor, WAVE_MODES, waveMode, byFavourite, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, clearToasts, ticketStub, flyToCart, flyToSaved, saveTicketImage, saveWord, onPhone, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, allIn, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, shareBtn, searchAll, reveal, page: pageInit, updateBadges };
 })();
 
 /* Card to page: open a show from any card or row and its photo grows into the event page's photo, its title into

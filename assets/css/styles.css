@@ -3481,12 +3481,16 @@ body.is-checkout .ft-nav > :not(:nth-last-child(-n + 2)) { display: none; }
 /* below that, the box becomes the search icon, as it already does on narrow laptops */
 @media (min-width: 821px) and (max-width: 1379px) { .header-search { display: none; } .header-icons .search-btn { display: inline-flex; } }
 
-/* Into the cart (HT.flyToCart): a small ticket with the show's photo, edged in its colour, arcs into the Cart icon */
-.cart-fly { position: fixed; z-index: calc(var(--z-sticky) + 2); width: 64px; height: 40px; pointer-events: none; will-change: transform; }
-.cart-fly .cf-arc { display: block; width: 100%; height: 100%; padding: 2px; background: var(--c); box-shadow: 0 10px 24px -8px rgb(var(--black-rgb) / .8); will-change: transform;
-  -webkit-mask: radial-gradient(circle at 0 50%, transparent 6px, #000 6.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 6px, #000 6.5px) right / 51% 100% no-repeat;
-  mask: radial-gradient(circle at 0 50%, transparent 6px, #000 6.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 6px, #000 6.5px) right / 51% 100% no-repeat; }
+/* Into the cart (HT.flyToCart): a ticket with the show's photo, edged in its colour and perforated before the stub,
+   lifts out of Add to cart and arcs into the Cart icon */
+.cart-fly { position: fixed; z-index: calc(var(--z-sticky) + 2); width: 84px; height: 52px; pointer-events: none; will-change: transform; }
+.cart-fly .cf-arc { display: block; width: 100%; height: 100%; filter: drop-shadow(0 12px 18px rgb(var(--black-rgb) / .75)); will-change: transform; }
+.cart-fly .cf-tk { position: relative; display: block; width: 100%; height: 100%; padding: 3px; background: var(--c); will-change: transform, opacity;
+  -webkit-mask: radial-gradient(circle at 0 50%, transparent 7px, #000 7.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 7px, #000 7.5px) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle at 0 50%, transparent 7px, #000 7.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 7px, #000 7.5px) right / 51% 100% no-repeat; }
+.cart-fly .cf-tk::after { content: ""; position: absolute; top: 7px; bottom: 7px; right: 24%; border-left: 2px dashed rgb(var(--black-rgb) / .55); }
 .cart-fly img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cart-ring { position: fixed; z-index: calc(var(--z-sticky) + 2); width: 44px; height: 44px; border: 2px solid var(--c); border-radius: 50%; pointer-events: none; }
 /* the Cart icon takes it in: a short press, no bounce */
 a.is-taking svg { animation: cartTake .28s var(--ease-out); }
 @keyframes cartTake { 0% { transform: scale(.86) translateY(2px); } 100% { transform: none; } }
@@ -3519,3 +3523,9 @@ body[data-page="orders"] .ticket:not(.is-torn) .tb::before, body[data-page="orde
 .rd { position: relative; overflow: clip; overflow-clip-margin: 0; }
 .rd-n { display: inline-block; }
 .rd-o { position: absolute; inset: 0; text-align: center; }
+
+/* Into Saved (HT.flyToSaved): a small filled heart on the cart's arc */
+.save-fly { position: fixed; z-index: calc(var(--z-sticky) + 2); width: 30px; height: 30px; pointer-events: none; will-change: transform; }
+.save-fly .cf-arc { display: block; width: 100%; height: 100%; filter: drop-shadow(0 6px 12px rgb(var(--black-rgb) / .7)); will-change: transform; }
+.save-fly svg { display: block; width: 100%; height: 100%; }
+.save-fly svg path { fill: var(--coral); stroke: var(--coral); stroke-width: 2.2; }
