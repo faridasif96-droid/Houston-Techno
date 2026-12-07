@@ -446,8 +446,49 @@ HT.page((main) => {
     watchDock.io = new IntersectionObserver(([en]) => { const seen = en.intersectionRatio >= 0.99; dock.classList.toggle("is-hidden", seen); setDock(!seen); }, { rootMargin: `0px 0px -${edge}px 0px`, threshold: [0, 1] });
     watchDock.io.observe(btn);
   };
+  /* A cart that adds up: when a line changes, the other lines glide to their new places (a line that comes back
+     fades in) and the figures that changed roll to their new value digit by digit, the way a counter turns.
+     Feedback only: the cart has already changed and nothing waits on it. Reduced motion just redraws. */
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const rowKey = (r) => `${r.dataset.ev}|${r.querySelector(".tier-tag")?.textContent || ""}`;
+  const FIGS = { total: ".summary .t strong", dock: ".cart-dock > div > strong" };
+  const figures = () => { const m = new Map();
+    Object.entries(FIGS).forEach(([k, sel]) => { const el = main.querySelector(sel); if (el) m.set(k, el); });
+    main.querySelectorAll(".cart-item").forEach((r) => { const k = rowKey(r), l = r.querySelector(".line"), q = r.querySelector(".qty output");
+      if (l) m.set(`l:${k}`, l); if (q) m.set(`q:${k}`, q); });
+    return m; };
+  const valueOf = (el) => el.dataset.v || el.textContent.trim();
+  const numOf = (t) => parseFloat(t.replace(/[^\d.]/g, ""));
+  const EASE = getComputedStyle(document.documentElement).getPropertyValue("--ease-out").trim() || "cubic-bezier(.16, 1, .3, 1)";
+  // turn each digit that changed: the old one leaves, the new one arrives, upward when the figure grows
+  function roll(el, from, to) {
+    if (from === to || !/^[$\d.,]+$/.test(from) || !/^[$\d.,]+$/.test(to)) return;
+    // the "$" stays put; the digits line up from the right, so a new leading digit rolls in from nothing
+    const cur = /^\$/.test(to) && /^\$/.test(from) ? "$" : "", f = from.slice(cur.length), t = to.slice(cur.length);
+    const up = numOf(to) > numOf(from), n = Math.max(f.length, t.length), a = f.padStart(n), b = t.padStart(n);
+    let html = cur ? `<span>${cur}</span>` : "", k = 0;
+    for (let i = 0; i < n; i++) html += a[i] === b[i] ? `<span>${b[i].trim()}</span>` : `<span class="rd"><span class="rd-o">${a[i].trim()}</span><span class="rd-n">${b[i].trim()}</span></span>`;
+    el.dataset.v = to;
+    el.innerHTML = `<span class="sr-only">${to}</span><span class="rl" aria-hidden="true">${html}</span>`;
+    const ds = [...el.querySelectorAll(".rd")].reverse(), dir = up ? 1 : -1; // the rightmost digit turns first
+    let left = ds.length;
+    ds.forEach((d) => { const o = { duration: 300, easing: EASE, delay: Math.min(k++, 4) * 30, fill: "backwards" };
+      d.lastChild.animate([{ transform: `translateY(${dir * 100}%)`, opacity: 0, filter: "blur(2px)" }, { transform: "none", opacity: 1, filter: "none" }], o);
+      d.firstChild.animate([{ transform: "none", opacity: 1 }, { transform: `translateY(${-dir * 100}%)`, opacity: 0 }], { ...o, fill: "forwards" })
+        .finished.then(() => { if (--left === 0 && el.isConnected && el.dataset.v === to) { el.textContent = to; delete el.dataset.v; } }, () => {}); });
+  }
   const drawAll = draw;
-  draw = () => { drawAll(); const has = !!main.querySelector(".cart-layout"); document.body.classList.toggle("is-checkout", has); document.body.classList.toggle("is-paying", has && step === "pay"); watchDock(); };
+  draw = () => {
+    const live = !still.matches && main.querySelector(".cart-items:not(.is-locked)"), was = live ? new Map([...main.querySelectorAll(".cart-item")].map((r) => [rowKey(r), r.getBoundingClientRect()])) : null;
+    const before = live ? new Map([...figures()].map(([k, el]) => [k, valueOf(el)])) : null;
+    paint();
+    if (!was || !main.querySelector(".cart-items:not(.is-locked)")) return;
+    main.querySelectorAll(".cart-item").forEach((r) => { const k = rowKey(r), o = was.get(k), now = r.getBoundingClientRect();
+      if (!o) { if (was.size) r.animate([{ opacity: 0, transform: "scale(.98)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: EASE }); return; }
+      const dy = o.top - now.top; if (Math.abs(dy) > 1) r.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 320, easing: EASE }); });
+    figures().forEach((el, k) => { if (before.has(k)) roll(el, before.get(k), el.textContent.trim()); });
+  };
+  const paint = () => { drawAll(); const has = !!main.querySelector(".cart-layout"); document.body.classList.toggle("is-checkout", has); document.body.classList.toggle("is-paying", has && step === "pay"); watchDock(); };
   draw();
   if (express) { const h = main.querySelector("h1"); h.tabIndex = -1; h.focus({ preventScroll: true }); }
   else if (step === "pay") { const h = main.querySelector("h1"); h.tabIndex = -1; h.focus({ preventScroll: true }); }

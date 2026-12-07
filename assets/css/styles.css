@@ -3511,3 +3511,10 @@ body[data-page="orders"] .ticket:not(.is-torn) .media::after {
   mix-blend-mode: soft-light; }
 /* the notches sit above the foil, so they stay the colour of the page behind */
 body[data-page="orders"] .ticket:not(.is-torn) .tb::before, body[data-page="orders"] .ticket:not(.is-torn) .tb::after { z-index: 2; }
+
+/* A cart that adds up (cart.js): a figure that changed rolls digit by digit; each turning digit is clipped to its own line */
+.rl { display: inline-flex; align-items: flex-start; white-space: pre; }
+.rl > span { display: inline-block; }
+.rd { position: relative; overflow: clip; overflow-clip-margin: 0; }
+.rd-n { display: inline-block; }
+.rd-o { position: absolute; inset: 0; text-align: center; }
