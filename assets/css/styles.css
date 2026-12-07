@@ -3489,3 +3489,25 @@ body.is-checkout .ft-nav > :not(:nth-last-child(-n + 2)) { display: none; }
 /* the Cart icon takes it in: a short press, no bounce */
 a.is-taking svg { animation: cartTake .28s var(--ease-out); }
 @keyframes cartTake { 0% { transform: scale(.86) translateY(2px); } 100% { transform: none; } }
+
+/* Living ticket (app.js): the photo on an upcoming ticket in My tickets is foil. A band of colour around the
+   headliner's hue and a soft highlight move with --fx/--fy; the barcode and the ticket itself never move. */
+@property --fx { syntax: "<number>"; inherits: true; initial-value: 0.3; }
+@property --fy { syntax: "<number>"; inherits: true; initial-value: 0.2; }
+body[data-page="orders"] .ticket:not(.is-torn) { --fh: 6; --fs: 88%; transition: --fx .45s var(--ease-out), --fy .45s var(--ease-out); }
+body[data-page="orders"] .ticket:not(.is-torn) .media { position: relative; }
+body[data-page="orders"] .ticket:not(.is-torn) .media::before, body[data-page="orders"] .ticket:not(.is-torn) .media::after { content: ""; display: block; position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+/* the colour band, with a fine diffraction grain, slides across as the light moves */
+body[data-page="orders"] .ticket:not(.is-torn) .media::before {
+  background:
+    repeating-linear-gradient(115deg, rgb(var(--white-rgb) / .14) 0 1px, transparent 1px 4px),
+    linear-gradient(115deg, transparent 18%, hsl(calc(var(--fh) - 110) var(--fs) 66%) 32%, hsl(calc(var(--fh) - 40) var(--fs) 70%) 42%, hsl(calc(var(--fh) + 40) var(--fs) 72%) 52%, hsl(calc(var(--fh) + 110) var(--fs) 66%) 62%, transparent 76%);
+  background-size: 100% 100%, 280% 280%;
+  background-position: calc(var(--fx) * 40px) 0, calc(var(--fx) * 100%) calc(var(--fy) * 100%);
+  mix-blend-mode: color-dodge; opacity: .3; }
+/* and a soft highlight where the light falls */
+body[data-page="orders"] .ticket:not(.is-torn) .media::after {
+  background: radial-gradient(circle at calc(var(--fx) * 100%) calc(var(--fy) * 100%), rgb(var(--white-rgb) / .45), transparent 40%);
+  mix-blend-mode: soft-light; }
+/* the notches sit above the foil, so they stay the colour of the page behind */
+body[data-page="orders"] .ticket:not(.is-torn) .tb::before, body[data-page="orders"] .ticket:not(.is-torn) .tb::after { z-index: 2; }

@@ -451,7 +451,7 @@
     // bars rise and fall like a waveform: a slow swell with a kick every few bars
     const bars = Array.from({ length: 64 }, (_, i) => { const env = 0.35 + 0.65 * Math.abs(Math.sin(i / 64 * Math.PI * 3)), kick = i % 8 === 0 ? 1 : 0.55 + rnd() * 0.45; return `<i style="--w:${1 + Math.round(rnd() * 3)}px;--h:${Math.round(Math.max(18, env * kick * 100))}%;--d:${(0.6 + i * 0.008).toFixed(3)}s"></i>`; }).join("");
     // a past show's ticket is torn at the perforation, its code spent
-    return `<article class="ticket${opts.torn ? " is-torn" : ""}" data-order="${esc(o.id)}"${orders.total(o) === 0 ? " data-free" : ""}>
+    return `<article class="ticket${opts.torn ? " is-torn" : ""}" data-order="${esc(o.id)}" data-ev="${esc(it.eventId)}"${orders.total(o) === 0 ? " data-free" : ""}>
       <div class="media"><img src="${e.img}" alt=""></div>
       <div class="tb"><span class="perf" aria-hidden="true"></span>
         <span class="k">${fmt(opts.date || e.date, { weekday: "long", month: "long", day: "numeric", ...(opts.torn ? { year: "numeric" } : {}) })}${opts.torn ? "" : ` · ${time(e.start)}`}</span>
@@ -1440,4 +1440,32 @@
     if (!p) { e.viewTransition.skipTransition(); return; }
     name(p); unname(p, e.viewTransition);
   });
+})();
+
+/* Living ticket (My tickets): the photo on an upcoming ticket is foil. Its light follows the pointer on a laptop,
+   and on a phone it follows the phone's tilt where the browser gives it freely, or else the scroll. The foil is
+   tinted around the headliner's colour. Only light moves: the ticket never tilts and the barcode is never touched,
+   so it scans the same at the door. Reduced motion leaves the foil still. */
+(function () {
+  if (document.body.dataset.page !== "orders" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const clamp = (v) => Math.min(1, Math.max(0, v));
+  const live = () => [...document.querySelectorAll(".ticket:not(.is-torn)")].filter((t) => { const r = t.getBoundingClientRect(); return r.height && r.bottom > 0 && r.top < innerHeight; });
+  const tint = (t) => { if (t.dataset.fh) return; const e = HT.EV[t.dataset.ev], v = e && HT.night && HT.night.waveVoices([e])[0];
+    t.dataset.fh = "1"; if (v) { t.style.setProperty("--fh", v.hue); t.style.setProperty("--fs", v.sat < 12 ? "12%" : "88%"); } };
+  const put = (t, x, y) => { tint(t); t.style.setProperty("--fx", x.toFixed(3)); t.style.setProperty("--fy", y.toFixed(3)); };
+  let raf = 0, tilt = null, hovered = null;
+  const fromView = () => { raf = 0; if (matchMedia("(hover: hover) and (pointer: fine)").matches && !tilt) return;
+    live().forEach((t) => { const r = t.getBoundingClientRect(), sy = clamp((r.top + r.height / 2) / innerHeight);
+      if (tilt) put(t, clamp(0.5 + tilt.g / 50), clamp(0.5 + (tilt.b - 40) / 50)); else put(t, clamp(0.25 + sy * 0.5), clamp(1 - sy)); }); };
+  const soon = () => { if (!raf) raf = requestAnimationFrame(fromView); };
+  // laptop: the light sits where the pointer is, and drifts back when it leaves
+  addEventListener("pointermove", (e) => { if (e.pointerType === "touch") return;
+    const t = e.target.closest && e.target.closest(".ticket:not(.is-torn)");
+    if (hovered && hovered !== t) { put(hovered, 0.3, 0.2); hovered = null; }
+    if (!t) return; hovered = t; const r = t.getBoundingClientRect(); put(t, clamp((e.clientX - r.left) / r.width), clamp((e.clientY - r.top) / r.height)); }, { passive: true });
+  // phone: tilt where it needs no permission prompt (we never ask), otherwise scroll
+  addEventListener("deviceorientation", (e) => { if (e.gamma == null || e.beta == null) return; tilt = { g: e.gamma, b: e.beta }; soon(); }, { passive: true });
+  addEventListener("scroll", soon, { passive: true });
+  addEventListener("resize", soon, { passive: true });
+  soon();
 })();
