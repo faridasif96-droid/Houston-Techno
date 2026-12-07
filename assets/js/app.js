@@ -213,25 +213,42 @@
 
   /* ---------------- UI helpers ---------------- */
   function bump(sel) { $$(sel).forEach((b) => { b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); }); }
-  /* Into the cart: a small ticket with the show's photo and colour leaves the button you pressed and lands in the
-     Cart icon you can see (header on desktop, tab bar on phones), which takes it in. Feedback only; the cart has
-     already changed. Under reduced motion, or with no Cart icon on screen, the badge just bumps. */
+  /* Into the cart: a ticket with the show's photo and colour lifts out of the button you pressed and flies into the
+     Cart icon you can see (header on desktop, tab bar on phones), one ticket for each one added, up to three. The
+     icon takes it in with a press and one ring in the show's colour, and the badge turns over as it lands. */
   function flyToCart(from, e, col, n = 1) {
-    const to = $$('.header-icons a[href="cart.html"], .tabbar a[href="cart.html"]').map((a) => a.querySelector("svg") || a).find((el) => { const r = el.getBoundingClientRect(); return r.width && r.height && r.bottom > 0 && r.top < innerHeight && getComputedStyle(el).visibility !== "hidden"; });
-    const c = col || "var(--coral)";
-    // the icon takes it in: a short press, and one ring in the show's colour opens out from it
-    const land = () => { updateBadges(); bump(".cart-count"); if (!to) return; const a = to.closest("a"); a.classList.remove("is-taking"); void a.offsetWidth; a.classList.add("is-taking");
-      if (!document.body.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    flight({ from, n, col, targets: '.header-icons a[href="cart.html"], .tabbar a[href="cart.html"]', badge: ".cart-count", was: () => cart.count() - n,
+      cls: "cart-fly", inner: `<span class="cf-tk"><img src="${esc(e.img)}" alt=""></span>`, W: 84, H: 52, D: 780, rise: -26, tilt: 1, end: 0.2, ring: true });
+  }
+  /* Into Saved: the same flight, smaller and quicker (hearts are tapped often): a heart lifts out of the one you
+     pressed and settles into the Saved icon in the header. No ring. Unsaving doesn't fly. */
+  function flyToSaved(from) {
+    flight({ from, n: 1, targets: '.header-icons a[href="wishlist.html"], .m-header a[href="wishlist.html"]', badge: ".wish-count", was: () => state.wishlist.filter((id) => EV[id]).length - 1,
+      cls: "save-fly", inner: `<span class="cf-tk">${I.heartSm}</span>`, W: 30, H: 30, D: 560, rise: -16, tilt: 0, end: 0.5, ring: false });
+  }
+  // the icon a flight can land in: on screen and not covered by anything (a bar sliding over the tab bar, say)
+  function seenIcon(targets) {
+    return $$(targets).map((a) => a.querySelector("svg") || a).find((el) => {
+      const r = el.getBoundingClientRect(); if (!r.width || !r.height || r.bottom <= 0 || r.top >= innerHeight || getComputedStyle(el).visibility === "hidden") return false;
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!top && !!el.closest("a") && el.closest("a").contains(top); });
+  }
+  /* The shared flight. Three layers, three jobs: across (x), up and over (y), and the thing itself, which lifts out of
+     the button, holds its size through the flight, then goes into the icon. Feedback only: what it shows has already
+     happened. Under reduced motion, or with no icon to land in, the badge just updates and bumps. */
+  function flight(o) {
+    const to = seenIcon(o.targets), c = o.col || "var(--coral)", still = !document.body.animate || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const land = () => { updateBadges(); bump(o.badge); if (!to) return; const a = to.closest("a"); a.classList.remove("is-taking"); void a.offsetWidth; a.classList.add("is-taking");
+      if (!o.ring || still) return;
       const t = to.getBoundingClientRect(), ring = document.createElement("div"); ring.className = "cart-ring"; ring.setAttribute("aria-hidden", "true");
       ring.style.cssText = `--c:${c};left:${t.left + t.width / 2 - 22}px;top:${t.top + t.height / 2 - 22}px`; document.body.append(ring);
       ring.animate([{ transform: "scale(.5)", opacity: 0.9 }, { transform: "scale(1.7)", opacity: 0 }], { duration: 460, easing: "cubic-bezier(.16, 1, .3, 1)", fill: "forwards" }).finished.then(() => ring.remove(), () => ring.remove()); };
-    if (!to || !from || !document.body.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) { land(); return; }
-    // the badge keeps the old count (on screen only; the link's label is already right) until the ticket lands
-    const was = Math.max(0, cart.count() - n); $$(".cart-count").forEach((b) => { b.textContent = was; b.classList.toggle("show", was > 0); });
-    const W = 84, H = 52, D = 780, f = from.getBoundingClientRect(), t = to.getBoundingClientRect();
+    if (!to || !o.from || still) { land(); return; }
+    // the badge keeps the old count (on screen only; the link's label is already right) until the flight lands
+    const was = Math.max(0, o.was()); $$(o.badge).forEach((b) => { b.textContent = was; b.classList.toggle("show", was > 0); });
+    const { W, H, D, rise } = o, f = o.from.getBoundingClientRect(), t = to.getBoundingClientRect();
     const x0 = f.left + f.width / 2 - W / 2, y0 = f.top + f.height / 2 - H / 2, x1 = t.left + t.width / 2 - W / 2, y1 = t.top + t.height / 2 - H / 2;
-    const dx = x1 - x0, dy = y1 - y0, side = dx > 0 ? 1 : -1, rise = -26;
-    // a Cart icon above (the header) is reached on a curve; one below (the tab bar) is reached up and over
+    const dx = x1 - x0, dy = y1 - y0, side = (dx > 0 ? 1 : -1) * o.tilt;
+    // an icon above (the header) is reached on a curve; one below (the tab bar) is reached up and over
     const up = dy < rise - 40, peak = Math.max(8 - y0, rise - Math.min(150, Math.max(70, Math.abs(dx) * 0.25)));
     const Y = up ? [
       { transform: "translateY(0)", easing: "cubic-bezier(.16, 1, .3, 1)" },
@@ -243,59 +260,26 @@
       { transform: `translateY(${peak}px)`, offset: 0.5, easing: "cubic-bezier(.45, 0, .4, 1)" },
       { transform: `translateY(${dy}px)` },
     ];
-    /* three layers, three jobs: across (x), up and over (y), and the ticket itself: it lifts out of the button,
-       holds its size through the flight, then goes into the icon. One ticket flies for each one added, up to three. */
     const fly = (delay, k) => {
-      const tk = document.createElement("div"); tk.className = "cart-fly"; tk.setAttribute("aria-hidden", "true");
+      const tk = document.createElement("div"); tk.className = o.cls; tk.setAttribute("aria-hidden", "true");
       tk.style.cssText = `--c:${c};left:${x0}px;top:${y0}px`;
-      tk.innerHTML = `<span class="cf-arc"><span class="cf-tk"><img src="${esc(e.img)}" alt=""></span></span>`;
+      tk.innerHTML = `<span class="cf-arc">${o.inner}</span>`;
       document.body.append(tk);
-      const o = { duration: D, delay, fill: "both" };
-      tk.animate([{ transform: "translateX(0)" }, { transform: "translateX(0)", offset: 0.2, easing: up ? "cubic-bezier(.3, .5, .35, 1)" : "cubic-bezier(.45, 0, .3, 1)" }, { transform: `translateX(${dx}px)` }], o);
-      tk.firstChild.animate(Y, o);
+      const ot = { duration: D, delay, fill: "both" };
+      tk.animate([{ transform: "translateX(0)" }, { transform: "translateX(0)", offset: 0.2, easing: up ? "cubic-bezier(.3, .5, .35, 1)" : "cubic-bezier(.45, 0, .3, 1)" }, { transform: `translateX(${dx}px)` }], ot);
+      tk.firstChild.animate(Y, ot);
       const r0 = k ? side * -4 * k : 0; // a second or third ticket sits a little askew, like a fanned hand
-      const run = tk.firstChild.firstChild.animate([
+      tk.firstChild.firstChild.animate([
         { transform: `scale(.5) rotate(${r0}deg)`, opacity: 0, easing: "cubic-bezier(.16, 1, .3, 1)" },
         { transform: `scale(1) rotate(${r0}deg)`, opacity: 1, offset: 0.18 },
         { transform: `scale(.94) rotate(${side * 7 + r0}deg)`, opacity: 1, offset: 0.62, easing: "cubic-bezier(.45, 0, .6, 1)" },
-        { transform: `scale(.2) rotate(${side * 14}deg)`, opacity: 0.4 },
-      ], o);
-      run.finished.then(() => tk.remove(), () => tk.remove());
-      return run;
+        { transform: `scale(${o.end}) rotate(${side * 14}deg)`, opacity: 0.4 },
+      ], ot).finished.then(() => tk.remove(), () => tk.remove());
     };
-    const many = Math.max(1, Math.min(3, n | 0));
+    const many = Math.max(1, Math.min(3, o.n | 0));
     for (let k = many - 1; k > 0; k--) fly(k * 90, k);
-    fly(0, 0); // the first ticket is drawn last, so it leads on top
+    fly(0, 0); // the first is drawn last, so it leads on top
     setTimeout(land, D + (many - 1) * 90);
-  }
-  /* Into Saved: saving a show sends a small heart on the same arc into the Saved icon in the header, which takes it
-     in. Unsaving doesn't fly. Quicker than the cart (hearts are tapped often) and never in the way of the next tap. */
-  function flyToSaved(from) {
-    flyInto(from, '.header-icons a[href="wishlist.html"], .m-header a[href="wishlist.html"]', ".wish-count", "save-fly", I.heartSm, 30, 30, 520);
-  }
-  // the shared flight: across steadily on one axis, up then down into the icon on the other, so it travels on an arc
-  function flyInto(from, targets, badge, cls, inner, W, H, D, col) {
-    const to = $$(targets).map((a) => a.querySelector("svg") || a).find((el) => { const r = el.getBoundingClientRect(); return r.width && r.height && r.bottom > 0 && r.top < innerHeight && getComputedStyle(el).visibility !== "hidden"; });
-    const land = () => { bump(badge); if (to) { const a = to.closest("a"); a.classList.remove("is-taking"); void a.offsetWidth; a.classList.add("is-taking"); } };
-    if (!to || !from || !document.body.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) { land(); return; }
-    const f = from.getBoundingClientRect(), t = to.getBoundingClientRect();
-    const x0 = f.left + f.width / 2 - W / 2, y0 = f.top + f.height / 2 - H / 2, x1 = t.left + t.width / 2 - W / 2, y1 = t.top + t.height / 2 - H / 2;
-    const tk = document.createElement("div"); tk.className = cls; tk.setAttribute("aria-hidden", "true");
-    tk.style.cssText = `--c:${col || "var(--coral)"};left:${x0}px;top:${y0}px`;
-    tk.innerHTML = `<span class="cf-arc">${inner}</span>`;
-    document.body.append(tk);
-    const dx = x1 - x0, dy = y1 - y0, lift = Math.min(140, Math.max(60, Math.abs(dx) * 0.25));
-    const peak = Math.max(8 - y0, Math.min(0, dy) - lift); // never above the top of the screen
-    const end = W < 40 ? 0.6 : 0.35, tilt = W < 40 ? 0 : 1;
-    tk.animate([{ transform: "translateX(0)" }, { transform: `translateX(${dx}px)` }], { duration: D, easing: "cubic-bezier(.45, 0, .25, 1)", fill: "forwards" });
-    const run = tk.firstChild.animate([
-      { transform: "translateY(0) scale(1) rotate(0deg)", opacity: 1 },
-      { transform: `translateY(${peak}px) scale(.9) rotate(${tilt * (dx > 0 ? 8 : -8)}deg)`, opacity: 1, offset: 0.45, easing: "cubic-bezier(.4, 0, 1, 1)" },
-      { transform: `translateY(${dy}px) scale(${end}) rotate(${tilt * (dx > 0 ? 14 : -14)}deg)`, opacity: 0.85 },
-    ], { duration: D, easing: "cubic-bezier(.2, .6, .35, 1)", fill: "forwards" });
-    const done = () => tk.remove();
-    run.onfinish = () => { done(); land(); };
-    run.oncancel = done;
   }
   function toastWrap() {
     let wrap = $(".toast-wrap");
