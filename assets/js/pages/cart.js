@@ -92,7 +92,7 @@ HT.page((main) => {
         ${express ? (() => { const hd = HT.orders.heldFor(buyId), inC = HT.cart.held(buyId), c = HT.cart.items(), onlyThis = c.length && c.every((i) => i.eventId === buyId);
           const lim = capNote && !hd && !inC ? "10 is the most per show, so this is set to 10." : express[0].qty === room && room === 10 ? "10 is the most per show." : room < 4 ? `${room} more ${room === 1 ? "fits" : "fit"} for this show (10 per show${hd ? `, you hold ${hd}` : ""}${inC ? `, ${inC} in your cart` : ""}).` : "";
           const sp = c.filter((i) => EV[i.eventId].price === 0).reduce((t, i) => t + i.qty, 0), tk = HT.cart.count() - sp;
-          const stay = !c.length ? "" : inC && onlyThis && lim.includes("in your cart") ? `Those stay in <a href="cart.html">your cart</a>.` : inC ? `<a href="cart.html">Your cart</a> also has ${inC} for this show. This buys ${express[0].qty} more.` : `The ${[tk && `${tk} ticket${tk === 1 ? "" : "s"}`, sp && `${sp} spot${sp === 1 ? "" : "s"}`].filter(Boolean).join(" + ")} in <a href="cart.html">your cart</a> stay there.`;
+          const stay = !c.length ? "" : inC && onlyThis && lim.includes("in your cart") ? `Those stay in <a href="cart.html">your cart</a>.` : inC ? `<a href="cart.html">Your cart</a> also has ${inC} for this show. This buys ${express[0].qty} more.` : `The ${[tk && `${tk} ticket${tk === 1 ? "" : "s"}`, sp && `${sp} spot${sp === 1 ? "" : "s"}`].filter(Boolean).join(" + ")} in <a href="cart.html">your cart</a> ${tk + sp === 1 ? "stays" : "stay"} there.`;
           const alt = inC && !hd ? `<a class="btn btn-ghost btn-sm cart-alt" href="${onlyThis ? "cart.html?step=pay" : "cart.html"}">${onlyThis ? `Pay for the ${inC} in your cart instead` : "Check out your cart instead"}</a>` : "";
           return lim || stay ? `<div class="cart-aside"><p>${[lim, stay].filter(Boolean).join(" ")}</p>${alt}</div>` : ""; })() : ""}
         ${tonightNote(lines)}
@@ -114,7 +114,7 @@ HT.page((main) => {
             ${editable ? `<button type="button" class="trash" data-rm aria-label="Remove ${e.price === 0 ? "spots" : HT.tierShort(e, i.tier)}, ${esc(e.title)}">${I.trash}</button>` : ""}
           </div>`;
         }).join("")}</div>`}
-        ${paying && !express ? `<div class="co-top"><ul>${lines.map((i) => { const e = EV[i.eventId]; return `<li><b>${esc(e.title)}</b> · <span class="nowrap">${day(e.date)} · ${e.price === 0 ? "Free" : HT.tierShort(e, i.tier)} × ${i.qty}</span></li>`; }).join("")}</ul><strong>${free ? "Free" : money(t.total)}</strong><a href="cart.html" data-local data-cart-back>Edit<span class="sr-only"> your cart</span></a></div>` : ""}
+        ${paying && !express ? `<div class="co-top"><ul>${lines.map((i) => { const e = EV[i.eventId]; return `<li><b>${esc(e.title)}</b> <span class="nowrap co-d">${day(e.date)} · ${e.price === 0 ? "Free" : HT.tierShort(e, i.tier)} × ${i.qty}</span></li>`; }).join("")}</ul><strong>${free ? "Free" : money(t.total)}</strong><a href="cart.html" data-local data-cart-back>Edit<span class="sr-only"> your cart</span></a></div>` : ""}
         ${paying ? payForm(free) : ""}
       </div>
       <div class="cart-dock"><div><strong>${free ? "Free" : money(t.total)}</strong><span>${mixLabel(lines, count, unit)}</span></div>${paying ? `<button type="button" class="btn btn-primary" data-dock-pay>${free ? "Review and reserve" : "Review and pay"}</button>` : `<button type="button" class="btn btn-primary" data-go-pay>${free ? "Continue to reserve" : "Continue to payment"}</button>`}</div>
@@ -461,10 +461,10 @@ HT.page((main) => {
     if (!dock || !btn || !("IntersectionObserver" in window)) { setDock(false); return; }
     if (watchDock.io) watchDock.io.disconnect();
     const tb = document.querySelector(".tabbar"), cover = tb && getComputedStyle(tb).display !== "none" ? tb.offsetHeight : 0;
-    // the dock hides only once the summary's own button is wholly on screen above it, so there is always one whole button to press
+    // the dock steps away as soon as any of the summary's own button shows above it, so the two never show at once
     const edge = Math.max(cover, dock.offsetHeight);
-    { const r = btn.getBoundingClientRect(), seen = r.top >= 0 && r.bottom <= innerHeight - edge; dock.classList.toggle("is-hidden", seen); setDock(!seen); }
-    watchDock.io = new IntersectionObserver(([en]) => { const seen = en.intersectionRatio >= 0.99; dock.classList.toggle("is-hidden", seen); setDock(!seen); }, { rootMargin: `0px 0px -${edge}px 0px`, threshold: [0, 1] });
+    { const r = btn.getBoundingClientRect(), seen = r.top < innerHeight - edge && r.bottom > 0; dock.classList.toggle("is-hidden", seen); setDock(!seen); }
+    watchDock.io = new IntersectionObserver(([en]) => { const seen = en.isIntersecting; dock.classList.toggle("is-hidden", seen); setDock(!seen); }, { rootMargin: `0px 0px -${edge}px 0px`, threshold: 0 });
     watchDock.io.observe(btn);
   };
   /* A cart that adds up: when a line changes, the other lines glide to their new places (a line that comes back
