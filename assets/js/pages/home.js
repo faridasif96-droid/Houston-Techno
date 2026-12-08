@@ -325,7 +325,12 @@ HT.page((main) => {
     if (r.left < n.left + f || r.right > n.right - f) agTabs.scrollBy({ left: r.left < n.left + f ? r.left - n.left - f : r.right - n.right + f, behavior: how || (calm ? "auto" : "smooth") }); }
   const travel = (key) => { picked = key; live.textContent = ""; const note = ag.querySelector(".ag-moved"); if (note) note.remove(); if (key === mCur) return; HT.tabTravel(() => agTabs, () => drawMonth(key), () => ag);
     showTab(); };
-  agTabs.addEventListener("click", (e) => { const b = e.target.closest("[data-m]"); if (b && b.getAttribute("aria-disabled") !== "true") travel(b.dataset.m); });
+  agTabs.addEventListener("click", (e) => { const b = e.target.closest("[data-m]"); if (!b) return;
+    if (b.getAttribute("aria-disabled") !== "true") { travel(b.dataset.m); return; }
+    const i = months.findIndex((m) => m.key === b.dataset.m), nx = months.find((m, k) => k > i && m.list.length) || months.find((m) => m.list.length);
+    const msg = `No ${filterWords()} in ${months[i].full}.${nx ? ` The next ${filt.free && !filt.follow ? "free shows are" : "ones are"} in ${nx.full}.` : ""}`;
+    const old = ag.querySelector(".ag-moved"); if (old) old.remove();
+    ag.insertAdjacentHTML("afterbegin", `<p class="ag-moved">${msg}</p>`); live.textContent = msg; });
   agTabs.addEventListener("keydown", (e) => {
     const tabs = [...agTabs.querySelectorAll('[data-m]:not([aria-disabled="true"])')], i = tabs.findIndex((t) => t.dataset.m === mCur);
     const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];

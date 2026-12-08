@@ -650,6 +650,7 @@
       pill.addEventListener("mouseenter", () => { if (hov.matches) open(true); });
       pill.addEventListener("mouseleave", () => { if (!pill.matches(":has(:focus-visible)")) open(false); });
       pill.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) open(true); });
+      pill.addEventListener("keydown", (e) => { if (e.key === "Escape" && pill.classList.contains("is-open")) { e.stopPropagation(); open(false); } });
       pill.addEventListener("focusout", (e) => { if (!pill.contains(e.relatedTarget) && !pill.matches(":hover")) open(false); });
       // the room kept for the player is the slim row's, not the row that opens above it
       const setH = () => pill && !pill.classList.contains("is-open") && document.body.style.setProperty("--np-h", `${pill.offsetHeight}px`);
@@ -661,7 +662,8 @@
     let full = null, guardRaf = 0;
     // the part of a button you can actually see: a card scrolled out of a carousel doesn't count
     const seen = (b) => { let q = b.getBoundingClientRect(), l = q.left, t = q.top, rr = q.right, bb = q.bottom; for (let el = b.parentElement; el && el !== document.body; el = el.parentElement) { if (getComputedStyle(el).overflow === "visible") continue; const c = el.getBoundingClientRect(); l = Math.max(l, c.left); t = Math.max(t, c.top); rr = Math.min(rr, c.right); bb = Math.min(bb, c.bottom); } return { left: l, top: t, right: rr, bottom: bb }; };
-    const overlaps = (r) => $$(".btn-primary, input[type=email]").some((b) => { if (b.closest(".np") || !b.offsetParent) return false; const q = seen(b); if (q.right - q.left < b.offsetWidth / 2) return false; /* a card only peeking in from the edge doesn't count */ return Math.min(q.bottom + 12, r.bottom) - Math.max(q.top - 12, r.top) > 6 && Math.min(q.right, r.right) - Math.max(q.left, r.left) > 6; }); // 12px of air above and below a button // a few pixels of a card's edge don't count
+    const wide = matchMedia("(min-width: 821px)");
+    const overlaps = (r, heads) => $$(heads && wide.matches ? ".btn-primary, input[type=email], .section-title" : ".btn-primary, input[type=email]").some((b) => { if (b.closest(".np") || !b.offsetParent) return false; const q = seen(b); if (q.right - q.left < b.offsetWidth / 2) return false; /* a card only peeking in from the edge doesn't count */ return Math.min(q.bottom + 12, r.bottom) - Math.max(q.top - 12, r.top) > 6 && Math.min(q.right, r.right) - Math.max(q.left, r.left) > 6; }); // 12px of air above and below a button // a few pixels of a card's edge don't count
     // a free spot near the cards, clear of the bars and of any button: the end of the fees line under the deck,
     // or else the strip where the next card peeks in, over its photo (the parked button is 4px slimmer all round)
     const bar = (sel) => [...document.querySelectorAll(sel)].find((x) => x.offsetHeight && getComputedStyle(x).position !== "static");
@@ -685,7 +687,7 @@
       if (!pill.classList.contains("is-mini") && !pill.classList.contains("is-open")) full = pill.getBoundingClientRect();
       const dk = $(".un-deck"), up = dk && dk.offsetParent && dk.closest(".upnext").getBoundingClientRect();
       const near = !!up && up.bottom > 0 && up.top < innerHeight;
-      const mini = !!full && (near || overlaps(full));
+      const mini = !!full && (near || overlaps(full, true));
       pill.classList.toggle("is-mini", mini);
       pill.classList.remove("is-parked"); // measure the round button at its home corner
       const pr = pill.getBoundingClientRect(), deck = $(".un-deck"), d = deck && deck.offsetParent && deck.getBoundingClientRect();

@@ -3732,5 +3732,12 @@ body:has(.np.is-in) .site-footer { padding-bottom: calc(24px + var(--np-h, 102px
   .np.is-open:not(.is-mini) { row-gap: 4px; padding-top: var(--s-2); }
   .np.is-open:not(.is-mini) .np-range { padding-right: 6px; }
 }
-/* the round button: a coral ring sets it apart from any photo under it */
+/* the round button: dark, with a coral ring and icon and small coral bars that move while it plays,
+   so Get tickets stays the only filled coral shape on screen */
 .np.is-mini { box-shadow: 0 0 0 2px var(--coral), var(--shadow-2); }
+.np.is-mini .np-btn { background: transparent; color: var(--coral); }
+.np.is-mini .np-btn svg { transform: translateY(-4px); }
+.np.np.is-mini > .np-eq { display: flex; position: absolute; left: 50%; bottom: 11px; height: 8px; gap: 2px; transform: translateX(-50%); pointer-events: none; }
+.np.is-mini > .np-eq i { width: 2px; }
+/* desktop: the round button waits in the right-hand corner, away from the left-aligned headings and list text */
+@media (min-width: 821px) { .np.is-mini { left: auto; right: 24px; } }
