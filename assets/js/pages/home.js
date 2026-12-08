@@ -185,6 +185,8 @@ HT.page((main) => {
 
   /* ---------- Coming up: agenda by season ---------- */
   const ag = main.querySelector(".ag"), agTabs = main.querySelector(".ag-tabs");
+  // list thumbnails are 72px at most: every artist and event photo has a 480px "-sm" copy, a fraction of the original's weight
+  const thumb = (src) => (/assets\/img\/(a|e)-[^/?]+\.jpg/.test(src) ? src.replace(/\.jpg/, "-sm.jpg") : src);
   let mCur = "";
   function drawMonth(key) {
     if (key === mCur) return;
@@ -200,7 +202,7 @@ HT.page((main) => {
     ag.innerHTML = `${m.above ? `<p class="ag-above">The first ${m.aboveIn} shows are in Up next, above.</p>` : ""}<ol class="ag-list">${shown.map((e) => `${head(e)}<li class="ag-row">
         <a class="ag-link" href="event.html?id=${e.id}" aria-label="${esc(`${fmt(e.date, { weekday: "long", month: "long", day: "numeric" })} at ${HT.time(e.start)}: ${e.title}, ${e.artist ? AR[e.artist].tag : GE[e.genre].name}, ${venueName(e.venue)}${D.venues[e.venue] ? `, ${D.venues[e.venue].area}` : ""}, ${e.price === 0 ? "free" : money(HT.allIn(e))}`)}">
           <span class="ag-date"><b>${fmt(e.date, { day: "2-digit" })}</b>${fmt(e.date, { weekday: "short" })}</span>
-          <img src="${e.img}" alt="" loading="lazy">
+          <img src="${thumb(e.img)}" alt="" loading="lazy" decoding="async">
           <span class="ag-info"><strong>${esc(e.title)}</strong><span class="ag-where"><span class="ag-time-inline">${HT.time(e.start)} · </span>${esc(e.artist ? AR[e.artist].tag : GE[e.genre].name)} · ${esc(venueName(e.venue))}${D.venues[e.venue] ? `, ${esc(D.venues[e.venue].area)}` : ""}</span></span>
           <span class="ag-time">${HT.time(e.start)}</span>
           ${HT.orders.heldFor(e.id) ? `<span class="ag-price going">${HT.going(e, HT.orders.heldFor(e.id), true)}</span>` : `<span class="ag-price">${e.price === 0 ? "Free" : money(HT.allIn(e))}</span>`}
