@@ -1270,13 +1270,21 @@
       // removals in a row share one toast ("3 shows removed"), and its Undo brings all of them back where they were
       // (a show counts once; saving one again takes it out of the pending Undo)
       if (!on) { if (!$('.toast[data-key="wish:out"]:not(.out)')) wishGone = { ids: [], before: prevList }; if (!wishGone.ids.includes(id)) wishGone.ids.push(id); }
-      else wishGone.ids = wishGone.ids.filter((x) => x !== id);
+      else if (wishGone.ids.includes(id)) {
+        wishGone.ids = wishGone.ids.filter((x) => x !== id);
+        const live = $('.toast[data-key="wish:out"]:not(.out)'), left = wishGone.ids;
+        if (live && !left.length) { if (liveUndo && liveUndo.toast === live) liveUndo = null; leave(live); }
+        else if (live) { const m = left.length > 1 ? `${left.length} shows removed from wishlist` : `${EV[left[0]]?.title || left[0]} removed from wishlist`; live.dataset.msg = m; live.querySelector(".dot + span").textContent = m; }
+      }
       const run = wishGone, n = on ? 0 : run.ids.length;
       const undo = () => { const back = run.ids.filter((x) => !wish.has(x)); if (back.length) { state.wishlist = [...run.before.filter((x) => state.wishlist.includes(x) || back.includes(x)), ...state.wishlist.filter((x) => !run.before.includes(x)), ...back.filter((x) => !run.before.includes(x) && !state.wishlist.includes(x))]; save(); bump(".wish-count"); }
         // one ht:wish for the whole Undo, so lists redraw once (id is the first show back, ids all of them)
         run.ids.forEach((x) => $$(`[data-wish="${x}"]`).forEach((b) => b.setAttribute("aria-pressed", "true")));
         if (run.ids.length) document.dispatchEvent(new CustomEvent("ht:wish", { detail: { id: run.ids[0], ids: [...run.ids], on: true } }));
-        setTimeout(() => toast(n > 1 ? `${n} shows saved again` : `${name} saved again`), 50); const first = run.ids[0]; return first === id && document.contains(w) ? w : $(`[data-wish="${first}"]`); };
+        const k = run.ids.length; if (!k) return null;
+        setTimeout(() => toast(k > 1 ? `${k} shows saved again` : `${EV[run.ids[0]]?.title || run.ids[0]} saved again`), 50);
+        const first = run.ids[0], shown = (b) => b.isConnected && b.getClientRects().length;
+        return first === id && shown(w) ? w : $$(`[data-wish="${first}"]`).find(shown) || null; };
       toast(on ? `${name} saved to your wishlist` : n > 1 ? `${n} shows removed from wishlist` : `${name} removed from wishlist`, on ? { href: "wishlist.html", label: "View" } : { label: "Undo", onClick: undo }, on ? `wish:${id}` : "wish:out");
       document.dispatchEvent(new CustomEvent("ht:wish", { detail: { id, on } }));
       return;

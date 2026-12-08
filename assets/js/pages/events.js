@@ -79,7 +79,7 @@ const evPage = (main) => {
     </section>
 
     <section class="section" id="upcoming" aria-labelledby="upcoming-title">
-      <div class="section-head"><div><h2 class="section-title" id="upcoming-title">Upcoming events</h2><p class="section-sub">Prices include fees.</p></div><span class="results-meta" aria-live="polite"></span></div>
+      <div class="section-head"><div><h2 class="section-title" id="upcoming-title">Upcoming events</h2><p class="section-sub">Prices include fees.</p></div><span class="results-meta sr-only" aria-live="polite"></span></div>
       <div class="ev-filters" data-open="false">
         <div class="ev-filter-top">
         <button class="chip ev-filter-toggle" type="button" aria-expanded="false" aria-controls="ev-more-filters">Filters<span class="ev-filter-n" hidden></span></button>
@@ -98,7 +98,7 @@ const evPage = (main) => {
         </div>
       </div>
       <div class="ev-results" id="grid"></div>
-      <div class="ev-more"><p class="ev-count" id="count"></p><button class="btn btn-ghost btn-lg" type="button" id="more">Show more events</button></div>
+      <div class="ev-more"><p class="ev-count sr-only" id="count"></p><button class="btn btn-ghost btn-lg" type="button" id="more">Show more events</button></div>
     </section>`;
 
   const grid = main.querySelector("#grid"), more = main.querySelector("#more"), meta = main.querySelector(".results-meta"), count = main.querySelector("#count");
@@ -237,8 +237,7 @@ const evPage = (main) => {
     const sortNote = sortSaid || st.sort !== "date" ? SORTS[st.sort] : "";
     if (filteredView() || st.sort !== "date") touched = true;
     meta.textContent = !list.length ? (st.saved && !st.genre && !st.collection && !st.free && !st.follow && !st.from && st.when === "all" ? "Your wishlist is empty" : "No shows match these filters") : filteredView() ? [`${n1}${range}`, sortNote].filter(Boolean).join(" · ") : sortNote ? `${n1} · ${sortNote}` : touched ? `All ${n1}` : "";
-    meta.classList.toggle("sr-only", !list.length);
-    grid.classList.toggle("is-saved", st.saved);
+        grid.classList.toggle("is-saved", st.saved);
     sortSaid = false;
     grid.innerHTML = list.length ? render(list.slice(0, shown)) : emptyState();
     grid.dataset.shown = shown;
@@ -287,6 +286,7 @@ const evPage = (main) => {
     setOpen(false);
     if (inside) ftg.focus({ preventScroll: true });
   }, { passive: true });
+  const clearColl = () => { st.collection = ""; main.querySelector("[data-coll-clear]")?.remove(); };
   const clearRange = () => { st.from = st.to = st.label = ""; st.openTo = st.openFrom = false; main.querySelector("[data-range-clear]")?.remove(); };
   // after a filter change, bring the top of the results back into view if the list was scrolled past
   // (under the sticky header counts as scrolled past, so the results line is never hidden behind it)
@@ -296,19 +296,19 @@ const evPage = (main) => {
 
   main.addEventListener("click", (e) => {
     if (e.target.closest("[data-follow-clear]")) { st.follow = false; main.querySelector("[data-follow-clear]")?.remove(); changed(); main.querySelector("[data-when]").focus(); return; }
-    if (e.target.closest("[data-coll-clear]")) { st.collection = ""; main.querySelector("[data-coll-clear]")?.remove(); changed(); main.querySelector("[data-when]").focus(); return; }
+    if (e.target.closest("[data-coll-clear]")) { clearColl(); changed(); main.querySelector("[data-when]").focus(); return; }
     if (e.target.closest("[data-range-clear]")) { clearRange(); changed(); main.querySelector("[data-when]").focus(); return; }
     if (e.target.closest("[data-free]")) { st.free = !st.free; changed(); return; }
     if (e.target.closest("[data-saved]")) { st.saved = !st.saved; changed(); return; }
     const drop = e.target.closest("[data-drop]");
     if (drop) {
       const k = drop.dataset.drop;
-      if (k === "range") clearRange(); else if (k === "when") st.when = "all"; else if (k === "free" || k === "saved" || k === "follow") { st[k] = false; if (k === "follow") main.querySelector("[data-follow-clear]")?.remove(); } else st[k] = "";
+      if (k === "range") clearRange(); else if (k === "collection") clearColl(); else if (k === "when") st.when = "all"; else if (k === "free" || k === "saved" || k === "follow") { st[k] = false; if (k === "follow") main.querySelector("[data-follow-clear]")?.remove(); } else st[k] = "";
       changed(); (main.querySelector("[data-drop]") || main.querySelector(".event-card .card-link") || main.querySelector("[data-when]"))?.focus(); return;
     }
     const tg = e.target.closest(".ev-filter-toggle");
     if (tg) { setOpen(tg.getAttribute("aria-expanded") !== "true"); return; }
-    if (e.target.closest("[data-reset]")) { Object.assign(st, { when: "all", free: false, saved: false, follow: false, genre: "", collection: "" }); main.querySelector("[data-follow-clear]")?.remove(); clearRange(); changed(); main.querySelector("[data-when]").focus(); }
+    if (e.target.closest("[data-reset]")) { Object.assign(st, { when: "all", free: false, saved: false, follow: false, genre: "" }); clearColl(); main.querySelector("[data-follow-clear]")?.remove(); clearRange(); changed(); main.querySelector("[data-when]").focus(); }
   });
   sel("when").addEventListener("change", (e) => { if (e.target.value === "range") { e.target.value = st.from ? "range" : st.when; return; } st.when = e.target.value; clearRange(); changed(); });
   sel("genre").addEventListener("change", (e) => { st.genre = e.target.value; changed(); });
@@ -326,14 +326,16 @@ const evPage = (main) => {
   new ResizeObserver(() => { if (!grid.querySelector(".event-grid")) return; const n = cols(); if (n !== lastCols) { lastCols = n; st.shown = Math.max(st.shown, grew ? batch() : first()); draw(); } }).observe(grid);
 
   // with Saved on, un-saving a show takes it off the list; focus moves to the show that takes its place (or the one before it, or the empty note)
-  document.addEventListener("ht:wish", () => {
+  document.addEventListener("ht:wish", (ev) => {
     if (!st.saved) return;
+    // Undo puts focus on the first show it brings back itself
+    if (ev.detail && ev.detail.on) { draw(true); return; }
     const i = [...grid.querySelectorAll(".event-card")].findIndex((c) => c.contains(document.activeElement));
     draw(true);
     if (i < 0) return;
     // (shows fading out on the ghost layer can't take focus)
     const now = [...grid.querySelectorAll(".event-card")].filter((el) => !el.closest(".ev-ghosts")), c = now[i] || now[i - 1];
-    (c?.querySelector(".card-link") || grid.querySelector(".ev-empty h3") || sel("when")).focus({ preventScroll: !!c });
+    (c?.querySelector("[data-wish]") || grid.querySelector(".ev-empty h3") || sel("when")).focus({ preventScroll: !!c });
   });
 
   draw();
