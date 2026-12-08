@@ -3199,6 +3199,8 @@ a.evl-name::after { content: ""; position: absolute; inset: 0; border-radius: in
 .vns-areas { margin: calc(var(--s-5) * -1) 0 var(--s-6); }
 .vns-areas .chip span { margin-left: 6px; opacity: .6; font-variant-numeric: tabular-nums; }
 .vn-card[hidden] { display: none; }
+.vns-page .ag-grid { position: relative; z-index: 1; }
+.vn-ghosts { position: absolute; inset: 0; overflow: hidden; z-index: -1; pointer-events: none; list-style: none; } /* venues leaving an area fade here, under the ones arriving (venues.js) */
 .vn-up { max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vn-count { margin: calc(var(--s-2) * -1) 0 0; font-size: var(--fs-sm); color: var(--muted); }
 .vn-card dd a { padding-block: 12px; margin-block: -12px; } /* a 44px tap target that keeps the line height */
