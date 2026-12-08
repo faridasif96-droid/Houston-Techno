@@ -55,7 +55,6 @@ HT.page((main) => {
         <div class="hh-copy">
           <h1 id="hh-title">Find your <span class="coral">sound</span> in Houston's underground</h1>
           <p class="hh-lede">Discover <span class="hh-ra">rising artists</span><a class="hh-ra-a" href="artists.html">rising artists</a> and genres you haven't heard yet, and see who's playing next<span class="hh-where">, from EaDo to Montrose</span>.</p>
-          <div class="hh-actions"><a class="hh-alt hh-cta" href="events.html"><span>Plan your next night out</span>${I.arrowR}</a><a class="hh-alt" href="artists.html">or meet the artists ${I.arrowR}</a></div>
         </div>
         ${queue.length ? `<aside class="upnext" aria-labelledby="un-title">
           <div class="upnext-head"><h2 id="un-title">${soonTag(queue[0]) === "Tonight" ? '<span class="live-dot" title="On tonight"></span>' : ""}Up next in Houston</h2><div class="un-dots" aria-hidden="true">${queue.map((e, i) => `<i${i === 0 ? ' class="on"' : ""}></i>`).join("")}</div><div class="und-nav"><button type="button" data-dir="-1" aria-label="Previous show" disabled>${I.arrowR}</button><button type="button" data-dir="1" aria-label="Next show">${I.arrowR}</button></div><a class="link-arrow un-cal" href="schedule.html">Calendar ${I.arrowR}</a></div>${tonightLine}
@@ -84,7 +83,7 @@ HT.page((main) => {
               <button type="button" class="gx-play" data-sound="${g.id}" aria-pressed="false" aria-label="Hear ${g.name}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path class="gxp-play" d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/><g class="gxp-pause" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></g></svg></button>
               <span class="gx-eq" aria-hidden="true"><i></i><i></i><i></i></span>
               <h3 class="gx-name"><a class="gx-link" href="genre.html?g=${g.id}">${g.name}</a></h3>
-              <span class="gx-meta">${favs.includes(g.id) ? `<span class="gx-fav">Following ·</span>` : ""}${g.sig ? `<span class="gx-mood">${g.sig.moods[0]}${nx ? `<span class="gx-dot" aria-hidden="true"> ·</span>` : ""}</span>` : ""}${nx ? `<a class="gx-next${soonTag(nx) ? " is-soon" : ""}" href="event.html?id=${nx.id}" aria-label="${esc(`Next ${g.name} show: ${nx.title}, ${fmt(nx.date, { weekday: "long", month: "long", day: "numeric" })}`)}"><span class="gx-next-t">${esc(nx.title)}</span><span class="gx-next-d">&nbsp;· ${soonTag(nx) || HT.parseDate(nx.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span></a>` : ""}</span>
+              <span class="gx-meta">${favs.includes(g.id) ? `<span class="gx-fav">Following ·</span>` : ""}${g.sig ? `<span class="gx-mood">${g.sig.moods[0]}${nx ? `<span class="gx-dot" aria-hidden="true"> ·</span>` : ""}</span>` : ""}${nx ? `<a class="gx-next${soonTag(nx) ? " is-soon" : ""}" href="event.html?id=${nx.id}" aria-label="${esc(`Next ${g.name} show: ${nx.title}, ${fmt(nx.date, { weekday: "long", month: "long", day: "numeric" })}`)}"><span class="gx-next-wrap"><span class="gx-next-t">${esc(nx.title)}</span><span class="gx-next-d">&nbsp;· ${soonTag(nx) || HT.parseDate(nx.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span></span></a>` : ""}</span>
             </div>`;
           }).join("")}
         </div></div>
@@ -179,11 +178,16 @@ HT.page((main) => {
   let posT = 0;
   const deckPos = () => { posT = 0; const card = deck.querySelector(".und-card"); if (!card) return;
     const step = card.getBoundingClientRect().width + 12, max = deck.scrollWidth - deck.clientWidth;
-    const at = deck.scrollLeft >= max - 2 ? queue.length - 1 : Math.max(0, Math.min(queue.length - 1, Math.round(deck.scrollLeft / step)));
+    const at = Math.max(0, Math.min(queue.length - 1, Math.round(deck.scrollLeft / step)));
     dots.forEach((d, i) => d.classList.toggle("on", i === at));
+    deck.querySelectorAll(".und-card").forEach((c, i) => c.classList.toggle("is-lead", i === at));
     navBtns[0].disabled = deck.scrollLeft <= 2; navBtns[1].disabled = deck.scrollLeft >= max - 2; };
   deck.addEventListener("scroll", () => { if (!posT) posT = requestAnimationFrame(deckPos); }, { passive: true });
-  new ResizeObserver(deckPos).observe(deck);
+  // room after the last card, so it too can rest at the start edge (where the screen shows two cards, the last one used to stop short)
+  // (a spacer after the cards, sized from the card's own width; the deck's padding stays put, so the cards keep their size)
+  const deckEnd = () => { const card = deck.querySelector(".und-card"); if (!card) return; const cs = getComputedStyle(deck), padL = parseFloat(cs.paddingLeft) || 0, padR = parseFloat(cs.paddingRight) || 0;
+    deck.style.setProperty("--deck-end", `${Math.max(0, deck.clientWidth - padL - padR - card.offsetWidth - 12)}px`); };
+  new ResizeObserver(() => { deckEnd(); deckPos(); }).observe(deck);
   // with a mouse (no swipe), the arrows step one card at a time
   upnextEl.querySelector(".und-nav").addEventListener("click", (e) => {
     const b = e.target.closest("[data-dir]"); if (!b || b.disabled) return;
@@ -247,14 +251,16 @@ HT.page((main) => {
       live.textContent = `No ${what} are announced ${afterUpNext}`;
       return;
     }
-    // stay on the month you were on if it still has shows, otherwise the nearest month after it that does
-    const at = Math.max(0, allMonths.findIndex((m) => m.key === was));
+    // stay on the month you picked if it has shows, otherwise the nearest month after it that does
+    // (so turning a filter off brings you back to the month you were reading)
+    const from = picked || was;
+    const at = Math.max(0, allMonths.findIndex((m) => m.key === from));
     const next = allMonths.findIndex((m, k) => k >= at && counts[k]), key = allMonths[next >= 0 ? next : counts.findIndex(Boolean)].key;
     mCur = key; drawTabs(); mCur = ""; drawMonth(key); agEdge();
     // when a filter moves the list to another month, say so: nothing moves without a word
     const m = months.find((x) => x.key === key), any = filt.free || filt.follow;
-    if (any && was && key !== was) {
-      const wasM = allMonths.find((x) => x.key === was);
+    if (any && from && key !== from) {
+      const wasM = allMonths.find((x) => x.key === from);
       ag.insertAdjacentHTML("afterbegin", `<p class="ag-moved">No ${filterWords()} in ${wasM.full}. The next ${filt.free && !filt.follow ? "free shows are" : "ones are"} in ${m.full}.</p>`);
     }
     live.textContent = any ? `Showing ${filterWords()}, ${m.full}` : `Showing every show, ${m.full}`;
@@ -294,7 +300,8 @@ HT.page((main) => {
   }
   // Home months travel: the filled pill slides from the old month to the new one and the rows come in from that side
   // on phones the row scrolls, so the chosen month is brought fully into view
-  const travel = (key) => { if (key === mCur) return; HT.tabTravel(() => agTabs, () => drawMonth(key), () => ag);
+  let picked = ""; // the month you chose yourself
+  const travel = (key) => { picked = key; live.textContent = ""; if (key === mCur) return; HT.tabTravel(() => agTabs, () => drawMonth(key), () => ag);
     const t = agTabs.querySelector('[aria-selected="true"]'), r = t.getBoundingClientRect(), n = agTabs.getBoundingClientRect();
     if (r.left < n.left || r.right > n.right) agTabs.scrollBy({ left: r.left < n.left ? r.left - n.left - 16 : r.right - n.right + 16, behavior: calm ? "auto" : "smooth" }); };
   agTabs.addEventListener("click", (e) => { const b = e.target.closest("[data-m]"); if (b && b.getAttribute("aria-disabled") !== "true") travel(b.dataset.m); });

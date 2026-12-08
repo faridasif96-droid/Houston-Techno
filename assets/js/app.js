@@ -629,9 +629,10 @@
       pill.setAttribute("role", "region");
       pill.setAttribute("aria-label", "Now playing");
       pill.innerHTML = `<span class="np-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><canvas class="np-scope" width="112" height="40" aria-hidden="true"></canvas>
-        <span class="np-txt"><span aria-live="polite"><span class="np-k">Now playing</span><span class="np-name"></span></span><a class="np-next" hidden></a></span>
+        <span class="np-txt"><span aria-live="polite"><span class="np-k">Now playing</span><span class="np-name"></span></span></span>
         <button type="button" class="np-btn" data-np-toggle><svg class="np-i-pause" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg><svg class="np-i-play" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg></button>
         <button type="button" class="np-btn np-x" data-np-stop aria-label="Stop and close">${I.closeSm}</button>
+        <a class="np-next" hidden></a>
         <div class="np-vol"><button type="button" class="np-mute" data-np-mute aria-pressed="false" aria-label="Mute"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="np-w1" d="M16 9.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="np-w2" d="M18.5 7a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="np-mx" d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><input type="range" class="np-range" min="0" max="100" step="1" aria-label="Volume"><span class="np-vol-val" aria-hidden="true"></span></div>`;
       document.body.appendChild(pill);
       pill.querySelector("[data-np-toggle]").addEventListener("click", () => toggle(cur));
@@ -651,7 +652,7 @@
     let full = null, guardRaf = 0;
     // the part of a button you can actually see: a card scrolled out of a carousel doesn't count
     const seen = (b) => { let q = b.getBoundingClientRect(), l = q.left, t = q.top, rr = q.right, bb = q.bottom; for (let el = b.parentElement; el && el !== document.body; el = el.parentElement) { if (getComputedStyle(el).overflow === "visible") continue; const c = el.getBoundingClientRect(); l = Math.max(l, c.left); t = Math.max(t, c.top); rr = Math.min(rr, c.right); bb = Math.min(bb, c.bottom); } return { left: l, top: t, right: rr, bottom: bb }; };
-    const overlaps = (r) => $$(".btn-primary").some((b) => { if (b.closest(".np") || !b.offsetParent) return false; const q = seen(b); if (q.right - q.left < b.offsetWidth / 2) return false; /* a card only peeking in from the edge doesn't count */ return Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top) > 6 && Math.min(q.right, r.right) - Math.max(q.left, r.left) > 6; }); // a few pixels of a card's edge don't count
+    const overlaps = (r) => $$(".btn-primary").some((b) => { if (b.closest(".np") || !b.offsetParent) return false; const q = seen(b); if (q.right - q.left < b.offsetWidth / 2) return false; /* a card only peeking in from the edge doesn't count */ return Math.min(q.bottom + 12, r.bottom) - Math.max(q.top - 12, r.top) > 6 && Math.min(q.right, r.right) - Math.max(q.left, r.left) > 6; }); // 12px of air above and below a button // a few pixels of a card's edge don't count
     function guard() {
       guardRaf = 0;
       if (!pill) return;

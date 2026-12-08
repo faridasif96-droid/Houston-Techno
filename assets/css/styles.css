@@ -3702,6 +3702,11 @@ html.hue-swap::view-transition-new(root) { z-index: 1; }
 .np-next-k, .np-next-d { flex: none; }
 .np-next-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* over a buy button the pill shrinks to its round play/pause button in the corner */
-.np.is-mini { left: auto; right: 12px; padding: 6px; gap: 0; border-radius: 50%; max-width: none; flex-wrap: nowrap; }
+.np.is-mini { padding: 6px; gap: 0; border-radius: 50%; max-width: none; flex-wrap: nowrap; }
 .np.is-mini > :not([data-np-toggle]) { display: none; }
 .np.is-aside { opacity: 0; transform: translateY(12px); visibility: hidden; pointer-events: none; }
+/* the next show has its own row under the genre, so its name always has room */
+.np-next { flex-basis: 100%; order: 5; margin-top: 0; padding: 2px 0 0; }
+.np-vol { order: 6; }
+/* phones: the round button tucks into the right corner, away from the card's button; on wide screens it stays where the pill was */
+@media (max-width: 820px) { .np.is-mini { left: auto; right: 12px; } }
