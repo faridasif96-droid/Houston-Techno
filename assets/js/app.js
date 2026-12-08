@@ -626,6 +626,7 @@
         t.setAttribute("aria-label", on ? `Pause ${cur ? GE[cur].name : ""}` : `Play ${cur ? GE[cur].name : ""}`);
         pill.dataset.tip = `${on ? "Now playing" : "Paused"}: ${cur ? GE[cur].name : ""}`;
       }
+      pulse();
       document.dispatchEvent(new CustomEvent("ht:sound", { detail: { id: cur, playing: on } }));
     }
     function ensurePill() {
@@ -743,8 +744,36 @@
         c.strokeStyle = ink; c.lineWidth = 2; c.stroke();
         if (!audio.paused) scopeRaf = requestAnimationFrame(draw);
       };
-      draw();
+      draw(); pulse();
       if (!audio.scopeBound) { audio.scopeBound = true; audio.addEventListener("play", () => { cancelAnimationFrame(scopeRaf); scope(); }); }
+    }
+    // the genre tile that's playing breathes with the bass: --bass (0-1) drives a coral glow at its edge and a 2% swell
+    // of its photo. Read from the same analyser as the waveform, only while that tile is on screen and the sound plays;
+    // with reduced motion there is no analyser, so the tile keeps its still coral edge
+    let pulseRaf = 0, pulseTile = null, pulseSeen = false, pulseIO = null, fbuf = null, lvl = 0, base = -1, peak = 0;
+    function pulse() {
+      cancelAnimationFrame(pulseRaf);
+      const b = $$("[data-sound].is-playing").find((x) => x.closest(".gx-tile")), t = b ? b.closest(".gx-tile") : null;
+      if (t !== pulseTile) {
+        if (pulseTile) pulseTile.style.removeProperty("--bass");
+        if (pulseIO) pulseIO.disconnect(); pulseTile = t; pulseSeen = false; lvl = 0; base = -1; peak = 0;
+        if (t && "IntersectionObserver" in window) { pulseIO = new IntersectionObserver(([en]) => { const was = pulseSeen; pulseSeen = en.isIntersecting; if (pulseSeen && !was) pulse(); }); pulseIO.observe(t); }
+      }
+      if (!t || !analyser || !audio || audio.paused || !pulseSeen) { if (t) t.style.setProperty("--bass", "0"); return; }
+      fbuf = fbuf || new Uint8Array(analyser.frequencyBinCount);
+      const step = () => {
+        if (audio.paused || !pulseSeen || !t.isConnected || t !== pulseTile) { t.style.setProperty("--bass", "0"); return; }
+        analyser.getByteFrequencyData(fbuf); // 512-point FFT: bins 1-3 are roughly 40-260 Hz, the kick and the bass line
+        // relative to this track's own recent loudness: a slow average is the floor and a slowly falling peak the top,
+        // so a bass-heavy track and a quiet one both breathe across the whole range
+        const cur = (fbuf[1] + fbuf[2] + fbuf[3]) / 765;
+        base = base < 0 ? cur : base + (cur - base) * 0.03; peak = Math.max(cur, peak * 0.996, base + 0.05);
+        const raw = Math.min(1, Math.max(0, (cur - base) / (peak - base)));
+        lvl += (raw - lvl) * (raw > lvl ? 0.5 : 0.12); // quick to rise, slow to settle, so it breathes instead of flickering
+        t.style.setProperty("--bass", lvl.toFixed(3));
+        pulseRaf = requestAnimationFrame(step);
+      };
+      step();
     }
     // the pill's slider shows the shared volume; the audio follows it
     function showVolume() {
