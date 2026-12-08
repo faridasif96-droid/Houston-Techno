@@ -182,7 +182,7 @@
 .hh-alt:not(.hh-cta) svg { width: 14px; height: 14px; }
 @media (hover: hover) { .hh-alt:not(.hh-cta):hover { color: var(--text); } }
 .hh-copy > :nth-child(3) { animation-delay: 140ms; }
-/* phones: the whole hero, Up next included, fits above the tab bar, and the wave stays out of the text */
+/* phones: the whole hero, Up next included, fits above the tab bar */
 @media (max-width: 820px) {
   .home-hero { padding: var(--s-5) var(--gutter) 28px; }
   .hh-inner { gap: 26px; }
@@ -192,8 +192,10 @@
   .un-feature { min-height: 200px; }
   .unf-media { inset: 0 0 52px; }
   .unf-body h3 { font-size: var(--fs-3xl); }
-  .hh-wave { opacity: .55; }
-  .home-hero::before { background: linear-gradient(180deg, rgba(10, 10, 11, .72) 0%, rgba(10, 10, 11, .6) 45%, rgba(10, 10, 11, .35) 80%, var(--bg) 100%); }
+  /* the wave at full strength in a band behind the headline, its own peak on the phone; it fades out before the
+     smaller text, and the scrim below keeps the lede and Up next as dark as before */
+  .hh-wave { bottom: auto; height: 210px; -webkit-mask-image: linear-gradient(180deg, #000 50%, transparent 92%); mask-image: linear-gradient(180deg, #000 50%, transparent 92%); }
+  .home-hero::before { background: linear-gradient(180deg, rgba(10, 10, 11, .2) 0px, rgba(10, 10, 11, .32) 140px, rgba(10, 10, 11, .72) 220px, rgba(10, 10, 11, .6) 60%, rgba(10, 10, 11, .35) 85%, var(--bg) 100%); }
 }
 
 /* ---------- Browse by genre: one row of compact tiles ---------- */
