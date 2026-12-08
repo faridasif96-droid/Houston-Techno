@@ -810,7 +810,7 @@
     if (forcedDesktop()) return `<li><button type="button" class="ft-view" data-view="mobile">Mobile version</button></li>`;
     if (matchMedia("(max-width: 820px)").matches) return `<li><button type="button" class="ft-view" data-view="desktop">Desktop version</button></li>`;
     // a laptop or desktop: see this page as a phone shows it
-    return `<li><a class="ft-view" href="mobile.html?u=${encodeURIComponent(here)}">Mobile version</a></li>`;
+    return `<li><a class="ft-view" href="mobile.html?u=${encodeURIComponent(here)}">See it on a phone</a></li>`;
   }
   document.addEventListener("click", (e) => {
     const b = e.target.closest(".ft-view"); if (!b) return;

@@ -142,7 +142,7 @@ HT.page((main) => {
       runs.splice(0, 2, { k: "This month", items: [...runs[0].items, ...runs[1].items] });
     }
     const fixed = (k) => k === "This week" || k === "This month" || k.startsWith("Later in");
-    // later shows group by season, the same seasons as Home's Coming up ("Spring 2027 · March – May")
+    // later shows group by season ("Spring 2027 · March – May")
     const SEASON = ["Winter", "Winter", "Spring", "Spring", "Spring", "Summer", "Summer", "Summer", "Fall", "Fall", "Fall", "Winter"];
     const seasonOf = (e) => { const d = HT.parseDate(e.date), mi = d.getMonth(); return `${SEASON[mi]} ${mi === 11 ? d.getFullYear() + 1 : d.getFullYear()}`; };
     const strip = (k) => k.replace(/ \d{4}$/, "");

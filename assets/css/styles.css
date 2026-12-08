@@ -2141,23 +2141,10 @@ img[src*="e-reduction-card"] { object-position: 60% 78%; }
 .help-fold-body { padding-top: 14px; transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out); }
 @starting-style { .help-fold-body { opacity: 0; transform: translateY(-4px); } } /* an opened answer settles in under its question */
 
-/* Up next: a visible pause */
-.un-pause { margin-left: auto; display: grid; place-items: center; width: 44px; height: var(--btn-h); border-radius: 50%; color: var(--text); border: 1px solid var(--line-strong); transition: transform var(--dur-2) var(--ease-out); }
-@media (hover: hover) { .un-pause:hover { border-color: var(--text); } }
-.un-pause .pl { display: none; }
-.upnext.is-manual .un-pause .p1, .upnext.is-manual .un-pause .p2 { display: none; }
-.upnext.is-manual .un-pause .pl { display: block; }
-/* paused by hand: the button says so and the bar holds at full, softened; paused by hover or focus: the bar dims while it waits */
-.un-pause-k { display: none; font-family: var(--font-label); font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: var(--track-label); }
-.upnext.is-manual .un-pause { width: auto; padding: 0 14px 0 12px; grid-auto-flow: column; gap: 6px; border-radius: var(--r-pill); }
-.upnext.is-manual .un-pause-k { display: block; }
-.unq-bar i { transition: opacity var(--dur-2) var(--ease-out); }
-.upnext:focus-within .unq-bar i, .upnext.is-manual [aria-selected="true"] .unq-bar i { opacity: .5; }
-@media (hover: hover) { .upnext:hover .unq-bar i { opacity: .5; } }
 /* the nights that are close read as words; tonight in the accent */
 .unq-date.is-soon { color: var(--text); font-weight: 700; }
 .unq-date.is-tonight { color: var(--coral); }
-.upnext-head .link-arrow { margin-left: 0; }
+.upnext-head .link-arrow { margin-left: auto; }
 
 /* Events hero button: short on small phones */
 .ev-cta-short { display: none; }
@@ -2589,7 +2576,6 @@ body.is-tinted.near-coral .ev-backdrop::before { filter: blur(60px) brightness(.
 #summary { scroll-margin-top: calc(var(--header-h) + 16px); }
 /* phones: a day heading wraps as a whole, never leaving the date number alone */
 .sc-night-head h3 { text-wrap: balance; }
-.ag-above { margin: 0 0 var(--s-2); font-size: var(--fs-sm); color: var(--muted); }
 /* wide account layout: the list links sit under the tabs on screen, before them in the tab order */
 @media (min-width: 1121px) { .acc-side .acc-user { order: 0; } .acc-side .acc-nav { order: 1; } .acc-side .acc-links { order: 2; } }
 /* the email in the account sidebar wraps rather than being cut */
@@ -3697,9 +3683,9 @@ html.hue-swap::view-transition-new(root) { z-index: 1; }
    release), and it scales to .96-.97: a press, never a squash. Each control below gets the same press. */
 .qty button, .qty .minus, .qty .plus, .np-btn, .ar-follow, .snd-btn { transition-duration: var(--dur-2); transition-timing-function: var(--ease-out); }
 .tabbar a { transition: color var(--dur-2), transform var(--dur-2) var(--ease-out); }
-.chip:active, .icon-btn:active, .tabbar a:active, .tier-seg button:active, .un-pause:active { transform: scale(.96); }
+.chip:active, .icon-btn:active, .tabbar a:active, .tier-seg button:active { transform: scale(.96); }
 .btn:active, .heart:active, .qty button:active, .qty .minus:active, .qty .plus:active, .np-btn:active, .ar-follow:active, .snd-btn:active,
-.chip:active, .icon-btn:active, .tabbar a:active, .tier-seg button:active, .un-pause:active { transition-duration: 160ms; transition-timing-function: var(--ease-out); }
+.chip:active, .icon-btn:active, .tabbar a:active, .tier-seg button:active { transition-duration: 160ms; transition-timing-function: var(--ease-out); }
 /* switching genre with the photo tabs: the new genre is just there; the staggered entrance is for arriving (genre.js) */
 .gn-hero.is-switch .gn-copy > * { animation: none; }
 /* Movement Off in Settings stills the endless CSS motion too (app.js sets is-still on the page) */
