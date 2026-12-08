@@ -743,13 +743,15 @@
   }
   // Explore: genres, artists and venues side by side, each column ending on its full list
   function exploreMenu() {
-    const up = upcomingEvents(), cnt = (n) => `${n} show${n === 1 ? "" : "s"}`;
-    const genres = D.genres.map((g) => { const n = up.filter((e) => e.genre === g.id).length; return `<a href="genre.html?g=${g.id}" aria-label="${g.name}, ${cnt(n)}"${page === "genre" && qs("g") === g.id ? ' aria-current="page"' : ""}><span>${g.name}</span><small>${n}</small></a>`; }).join("");
+    // every row carries the date of its next show, never a count (DESIGN: no statistics)
+    const up = upcomingEvents(), day = (e) => parseDate(e.date).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    const next = (e, name) => (e ? ` aria-label="${esc(name)}, next show ${parseDate(e.date).toLocaleDateString("en-US", { month: "long", day: "numeric" })}"` : "");
+    const genres = D.genres.map((g) => { const nx = up.find((e) => e.genre === g.id); return `<a href="genre.html?g=${g.id}"${next(nx, g.name)}${page === "genre" && qs("g") === g.id ? ' aria-current="page"' : ""}><span>${g.name}</span>${nx ? `<small>${day(nx)}</small>` : ""}</a>`; }).join("");
     // the next six artists to play, each with the date of their show
     const firstShow = up.filter((e, i, l) => e.artist && AR[e.artist] && l.findIndex((x) => x.artist === e.artist) === i);
     const artists = firstShow.slice(0, 6)
       .map((e) => `<a href="event.html?id=${e.id}"><span>${esc(AR[e.artist].name)}</span><small>${parseDate(e.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</small></a>`).join("");
-    const venues = busiestVenues(6).map((v) => { const n = up.filter((e) => e.venue === v).length; return `<a href="venue.html?v=${v}" aria-label="${esc(D.venues[v].name)}, ${cnt(n)}"${page === "venue" && qs("v") === v ? ' aria-current="page"' : ""}><span>${esc(D.venues[v].name)}</span><small>${n}</small></a>`; }).join("");
+    const venues = busiestVenues(6).map((v) => { const nx = up.find((e) => e.venue === v); return `<a href="venue.html?v=${v}"${next(nx, D.venues[v].name)}${page === "venue" && qs("v") === v ? ' aria-current="page"' : ""}><span>${esc(D.venues[v].name)}</span>${nx ? `<small>${day(nx)}</small>` : ""}</a>`; }).join("");
     const col = (h, links, href, all, cur) => `<div class="nx-col"><p class="nx-h" aria-hidden="true">${h}</p>${links}<a class="nav-genres-all" href="${href}"${cur ? ' aria-current="page"' : ""}>${all} ${I.arrowR}</a></div>`;
     return col("Genres", genres, "genres.html", "All genres", page === "genres") + col("Artists", artists, "artists.html", "All artists", page === "artists") + col("Venues", venues, "venues.html", "All venues", page === "venues");
   }
