@@ -320,7 +320,8 @@ const evPage = (main) => {
   });
   // the batch follows the column count when the window is resized
   let lastCols = 0;
-  new ResizeObserver(() => { const n = cols(); if (n !== lastCols) { lastCols = n; st.shown = Math.max(st.shown, grew ? batch() : first()); draw(); } }).observe(grid);
+  // (an empty list has no columns to fit, so a resize leaves it, and the focus on it, alone)
+  new ResizeObserver(() => { if (!grid.querySelector(".event-grid")) return; const n = cols(); if (n !== lastCols) { lastCols = n; st.shown = Math.max(st.shown, grew ? batch() : first()); draw(); } }).observe(grid);
 
   // with Saved on, un-saving a show takes it off the list; focus moves to the show that takes its place (or the one before it, or the empty note)
   document.addEventListener("ht:wish", () => {
