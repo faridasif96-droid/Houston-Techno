@@ -309,3 +309,26 @@
 /* short phones: a wider, shorter photo so the card's button stays above the tab bar */
 @media (max-width: 820px) and (max-height: 760px) { .und-media { aspect-ratio: 5 / 2; } .home-hero { padding-top: var(--s-4); } .hh-inner { gap: 20px; } .und-body { padding-block: 12px 14px; } }
 @media (prefers-reduced-motion: reduce) { .un-dots i { transition: none; } .und-media img { transition: none; } }
+
+/* ---------- Up next on laptops: a framed poster, then the four shows as a setlist ---------- */
+.unq-price { display: none; }
+@media (min-width: 821px) {
+  .upnext { gap: 16px; }
+  .un-feature { display: grid; grid-template-columns: minmax(0, 1fr) 40%; column-gap: 20px; align-items: stretch; min-height: 0; } /* the show's details on the left, its photo to their right */
+  .unf-media { position: relative; inset: auto; z-index: auto; display: block; grid-column: 2; grid-row: 1; min-height: 168px; border-radius: var(--r); overflow: hidden; opacity: 1; -webkit-mask-image: none; mask-image: none; background: rgb(var(--white-rgb) / .05); }
+  .unf-media::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(var(--white-rgb) / .1); pointer-events: none; } /* a fine edge, so light photos don't bleed into the page */
+  .unf-body { grid-column: 1; grid-row: 1; align-self: center; padding-top: 0; text-shadow: none; gap: 6px; }
+  .unf-body h3 { font-size: var(--fs-3xl); line-height: 1.05; }
+  .unf-body .unf-meta, .unf-body h3 { text-wrap: balance; }
+  .unf-actions { margin-top: var(--s-2); }
+  .un-queue { display: flex; flex-direction: column; gap: 0; border-top: 1px solid rgb(var(--white-rgb) / .1); }
+  .un-queue button { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; column-gap: 14px; row-gap: 0; min-height: 46px; padding: 0; position: relative; }
+  .un-queue .unq-bar { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; height: 1px; border-radius: 0; background: rgb(var(--white-rgb) / .1); }
+  .un-queue [aria-selected="true"] .unq-bar { height: 2px; }
+  .unq-date { font-size: var(--fs-sm); white-space: nowrap; }
+  .unq-name { font-size: var(--fs-md); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-line-clamp: unset; line-clamp: unset; }
+  .unq-price { display: block; font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text-soft); }
+  .un-queue [aria-selected="true"] .unq-price { color: var(--text); }
+  .un-queue .is-done .unq-bar i { opacity: 0; }
+  .un-queue button:focus-visible { outline-offset: 2px; }
+}
