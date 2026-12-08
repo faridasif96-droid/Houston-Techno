@@ -532,3 +532,18 @@ a.gx-next { display: inline-flex; max-width: 100%; min-width: 0; }
 .ag-tabs button[aria-disabled="true"] > span { opacity: .55; }
 /* the empty part of a deck card's button row opens the show like the rest of the card */
 @media (max-width: 820px) { .und-card .unf-actions { pointer-events: none; } .und-card .unf-actions > * { pointer-events: auto; } }
+/* Hero hand-off (overdrive): as you scroll off the top, the headline sinks back (it lags the page a little, shrinks
+   slightly and dims) while Up next moves ahead of the page and the wave behind it fades, so the shows take over from
+   the promise. Tied to the page's scroll position, off the main thread; only translate, scale and opacity move.
+   Browsers without scroll-driven animations, and reduced motion, keep today's still page. */
+@keyframes hhRecede { to { translate: 0 40px; scale: .95; opacity: .4; } }
+@keyframes unAhead { to { translate: 0 -24px; } }
+@keyframes hhDim { to { opacity: .35; } }
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hh-copy { transform-origin: 0 0; animation: hhRecede linear both; animation-timeline: scroll(root); animation-range: 0 70vh; }
+    .upnext { animation: enterUp var(--dur-enter) 80ms var(--ease-out) both, unAhead linear both; animation-timeline: auto, scroll(root); animation-range: normal, 0 70vh; }
+    .home-hero.is-back .upnext { animation: unAhead linear both; animation-timeline: scroll(root); animation-range: 0 70vh; }
+    .hh-bg { animation: hhDim linear both; animation-timeline: scroll(root); animation-range: 0 80vh; }
+  }
+}
