@@ -1273,7 +1273,9 @@
       else wishGone.ids = wishGone.ids.filter((x) => x !== id);
       const run = wishGone, n = on ? 0 : run.ids.length;
       const undo = () => { const back = run.ids.filter((x) => !wish.has(x)); if (back.length) { state.wishlist = [...run.before.filter((x) => state.wishlist.includes(x) || back.includes(x)), ...state.wishlist.filter((x) => !run.before.includes(x)), ...back.filter((x) => !run.before.includes(x) && !state.wishlist.includes(x))]; save(); bump(".wish-count"); }
-        run.ids.forEach((x) => { $$(`[data-wish="${x}"]`).forEach((b) => b.setAttribute("aria-pressed", "true")); document.dispatchEvent(new CustomEvent("ht:wish", { detail: { id: x, on: true } })); });
+        // one ht:wish for the whole Undo, so lists redraw once (id is the first show back, ids all of them)
+        run.ids.forEach((x) => $$(`[data-wish="${x}"]`).forEach((b) => b.setAttribute("aria-pressed", "true")));
+        if (run.ids.length) document.dispatchEvent(new CustomEvent("ht:wish", { detail: { id: run.ids[0], ids: [...run.ids], on: true } }));
         setTimeout(() => toast(n > 1 ? `${n} shows saved again` : `${name} saved again`), 50); const first = run.ids[0]; return first === id && document.contains(w) ? w : $(`[data-wish="${first}"]`); };
       toast(on ? `${name} saved to your wishlist` : n > 1 ? `${n} shows removed from wishlist` : `${name} removed from wishlist`, on ? { href: "wishlist.html", label: "View" } : { label: "Undo", onClick: undo }, on ? `wish:${id}` : "wish:out");
       document.dispatchEvent(new CustomEvent("ht:wish", { detail: { id, on } }));
