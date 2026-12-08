@@ -1,7 +1,12 @@
-// app.js defines HT; if it isn't there yet (a slow or failed load), wait for the page to finish rather than throw
+// app.js loads first and defines HT; if it failed to load, say so in the page instead of throwing
 const evPage = (main) => {
   const { D, esc, eventCard, upcomingEvents, I, fmt, qs, AR } = HT;
   const all = upcomingEvents();
+  // no upcoming shows at all: say so plainly, with somewhere to go
+  if (!all.length) {
+    main.innerHTML = `<h1 class="sr-only">Events</h1><section class="section"><div class="empty ev-empty"><h2>No upcoming shows are listed</h2><p>Every show on the site has already happened.</p><div class="ev-empty-chips"><a class="btn btn-ghost" href="venues.html">See the venues</a></div></div></section>`;
+    return;
+  }
   const dayMs = 864e5, t0 = HT.today.getTime();
 
   // the hero is the biggest show in the next month, skipping the next four (the home page already leads with those)
@@ -60,7 +65,7 @@ const evPage = (main) => {
 
   main.innerHTML = `
     <h1 class="sr-only">Events</h1>
-    <section class="ev-hero"${filteredView() || st.sort !== "date" ? " hidden" : ""}>
+    <section class="ev-hero"${filteredView() ? " hidden" : ""}>
       <div class="ev-hero-media" aria-hidden="true"><img src="${hero.img}" alt=""></div>
       <div class="hero-copy">
         <span class="badge badge-solid">${heroBadge}</span>
@@ -77,7 +82,7 @@ const evPage = (main) => {
         <div class="ev-filter-top">
         <button class="chip ev-filter-toggle" type="button" aria-expanded="false" aria-controls="ev-more-filters">Filters<span class="ev-filter-n" hidden></span></button>
         <select class="select ev-select" data-when aria-label="When"><option value="range" hidden>Your dates</option>${WHEN.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select>
-        <div class="chip-row scroll" role="group" aria-label="Dates" data-dates>
+        <div class="chip-row scroll" role="group" aria-label="Active filters" data-dates>
           ${st.from ? `<button class="chip is-active" type="button" data-range-clear aria-label="Showing ${esc(st.label || "selected dates")}. Remove this filter">${esc(st.label || "Selected dates")} ${I.close || "×"}</button>` : ""}
           ${st.follow ? `<button class="chip is-active" type="button" data-follow-clear aria-label="Showing genres you follow. Remove this filter">Genres you follow ${I.close || "×"}</button>` : ""}
           ${st.collection ? `<button class="chip is-active" type="button" data-coll-clear aria-label="Showing ${esc(D.collections.find((c) => c.id === st.collection).name)}. Remove this filter">${esc(D.collections.find((c) => c.id === st.collection).name)} ${I.close || "×"}</button>` : ""}
@@ -97,7 +102,7 @@ const evPage = (main) => {
   const grid = main.querySelector("#grid"), more = main.querySelector("#more"), meta = main.querySelector(".results-meta"), count = main.querySelector("#count");
   const sel = (k) => main.querySelector(`[data-${k}]`);
   // a batch is two full rows, whatever the column count (one column: ten cards)
-  const phone = matchMedia("(max-width: 820px)");
+  const phone = matchMedia("(max-width: 599px)");
   const cols = () => { const g = grid.querySelector(".event-grid"); const n = g ? getComputedStyle(g).gridTemplateColumns.split(" ").filter(Boolean).length : 0; return n || (phone.matches ? 1 : Math.max(1, Math.floor((grid.clientWidth + 24) / (280 + 24)))); };
   const batch = () => (cols() > 1 ? cols() * 2 : 10);
   let grew = st.shown > 0; // only "Show more" (or a shared link that had it) puts n in the address
@@ -142,7 +147,7 @@ const evPage = (main) => {
   const monthName = (dt) => dt.toLocaleDateString("en-US", { month: "long" });
   let gmap = new Map();
   const SORTS = { date: "by date", "price-asc": "by price, low to high", "price-desc": "by price, high to low", az: "A to Z" };
-  let sortSaid = false;
+  let sortSaid = false, touched = false;
   function planGroups(list) {
     gmap = new Map();
     if (st.when === "weekend" || st.when === "week") { const lab = WHEN.find(([k]) => k === st.when)[1]; list.forEach((e) => gmap.set(e.id, lab)); return; }
@@ -219,10 +224,12 @@ const evPage = (main) => {
     // grouped by date, a batch never stops halfway through a month
     if (st.sort === "date" && shown > 0) { const k = groupOf(list[shown - 1]); while (shown < list.length && groupOf(list[shown]) === k) shown++; }
     if (grew) st.shown = shown; // the address records what's on screen
-    { const h = main.querySelector(".ev-hero"); if (h) h.hidden = filteredView() || st.sort !== "date"; }
-    // the big show above is also a card in the list, so the counts are the list's own; a new sort is said with the count
-    const n1 = `${list.length} event${list.length === 1 ? "" : "s"}`;
-    meta.textContent = sortSaid ? `Sorted ${SORTS[st.sort]} · ${n1}` : filteredView() ? `${n1}${st.from && st.label ? ` · ${st.label}` : ""}` : "";
+    { const h = main.querySelector(".ev-hero"); if (h) h.hidden = filteredView(); }
+    // the big show above is also a card in the list, so the counts are the list's own. The line says what changed:
+    // a new sort, the filters on, a sort other than date, or (once anything was changed) that every show is back
+    const n1 = `${list.length} event${list.length === 1 ? "" : "s"}`, sorted = `Sorted ${SORTS[st.sort]} · ${n1}`;
+    if (filteredView() || st.sort !== "date") touched = true;
+    meta.textContent = sortSaid ? sorted : filteredView() ? `${n1}${st.from && st.label ? ` · ${st.label}` : ""}` : st.sort !== "date" ? sorted : touched ? `All ${n1}` : "";
     sortSaid = false;
     grid.innerHTML = list.length ? render(list.slice(0, shown)) : emptyState();
     grid.dataset.shown = shown;
@@ -257,7 +264,7 @@ const evPage = (main) => {
   const fbox = main.querySelector(".ev-filters"), ftg = main.querySelector(".ev-filter-toggle");
   let openAt = 0;
   const setOpen = (open) => { ftg.setAttribute("aria-expanded", open); fbox.dataset.open = open; openAt = scrollY; };
-  addEventListener("scroll", () => { if (fbox.dataset.open === "true" && getComputedStyle(ftg).display !== "none" && scrollY - openAt > 160 && !main.querySelector("#ev-more-filters").contains(document.activeElement)) setOpen(false); }, { passive: true });
+  addEventListener("scroll", () => { if (fbox.dataset.open === "true" && getComputedStyle(ftg).display !== "none" && scrollY - openAt > 160 && !(main.querySelector("#ev-more-filters").contains(document.activeElement) && document.activeElement.matches(":focus-visible"))) setOpen(false); }, { passive: true });
   const clearRange = () => { st.from = st.to = st.label = ""; st.openTo = st.openFrom = false; main.querySelector("[data-range-clear]")?.remove(); };
   // after a filter change, bring the top of the results back into view if the list was scrolled past
   const toTop = () => { const up = main.querySelector("#upcoming"); if (up.getBoundingClientRect().top < 0) up.scrollIntoView({ block: "start" }); };
@@ -304,4 +311,5 @@ const evPage = (main) => {
   function filteredView() { return !!(st.collection || st.genre || st.from || st.free || st.saved || st.follow || st.when !== "all"); }
   if ((filteredView() || location.hash === "#upcoming") && !(nav && nav.type === "back_forward")) setTimeout(() => main.querySelector("#upcoming").scrollIntoView(), 60);
 };
-if (window.HT) HT.page(evPage); else addEventListener("load", () => window.HT && HT.page(evPage), { once: true });
+if (window.HT) HT.page(evPage);
+else addEventListener("load", () => { const m = document.getElementById("main"); if (m) m.innerHTML = `<p class="noscript">The listings didn't load. Reload the page to try again.</p>`; }, { once: true });

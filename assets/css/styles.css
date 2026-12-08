@@ -788,7 +788,7 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
   .ft-group a { min-height: var(--btn-h); display: flex; }
   .footer-legal { margin-top: var(--s-5); padding-top: var(--s-2); border-top: 0; }
   .footer-legal a, .footer-legal .ft-view { min-height: var(--btn-h); }
-  .sort { align-self: flex-start; }
+  .sort:not(.ev-filters .sort) { align-self: flex-start; }
 }
 @media (max-width: 420px) {
   .genre-tiles { grid-template-columns: 1fr; }
@@ -891,7 +891,8 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 .ev-filter-n { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: var(--s-2); padding: 0 6px; border-radius: var(--r-sm); background: var(--text); color: var(--bg); font-size: var(--fs-xs); }
 .ev-filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .ev-select { width: auto; height: var(--btn-h); padding: 0 40px 0 18px; border-color: var(--line-strong); background-color: var(--bg-2); font-family: var(--font-label); font-size: var(--fs-sm); font-weight: 700; text-transform: uppercase; }
-.ev-select.is-set { border-color: var(--coral); color: var(--coral); }
+/* a filter that's on is outlined in coral, whether it's a menu, a toggle or a picked range */
+.ev-select.is-set, .ev-filters .chip.is-active, .ev-filters .chip[aria-pressed="true"] { background: var(--bg-2); border-color: var(--coral); color: var(--coral); }
 .ev-filters .sort { height: var(--btn-h); margin-left: auto; padding: 0 6px 0 18px; }
 .ev-filters .sort select { height: var(--btn-h); text-transform: uppercase; }
 /* results grouped by when they are */
@@ -933,7 +934,6 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
   .ev-group-head { margin-bottom: var(--s-3); }
   /* list rows: square photo, date, name, time and venue, price */
   .ev-results .event-grid { grid-template-columns: 1fr; gap: 10px; }
-  .ev-results .event-card .date { text-transform: uppercase; }
 }
 /* events: hero save, Saved filter, empty state */
 .ev-hero-actions { display: flex; align-items: center; gap: var(--s-3); }
@@ -944,8 +944,15 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 .ev-saved[aria-pressed="true"] svg path { fill: currentColor; }
 .ev-empty-chips { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin-top: var(--s-2); }
 .ev-empty-chips .chip { gap: 6px; border-radius: var(--r); }
-@media (max-width: 820px) {
+@media (max-width: 599px) {
   .ev-hero-actions .btn { flex: 1; width: auto; }
+}
+/* tablets: the big show's button keeps to its label; the filters fill the first row and Sort takes the whole second one */
+@media (min-width: 600px) and (max-width: 820px) {
+  .ev-hero:not(.vn-hero) .btn { width: auto; }
+  .ev-filters .ev-select { flex: 1 1 0; min-width: 0; }
+  .ev-filters .sort { flex: 1 1 100%; margin-left: 0; }
+  .ev-filters .sort select { flex: 1; min-width: 0; }
 }
 /* small phones: the big show keeps to the name, the date and the button (the genre and the heart are on its card in the list);
    one pinned filter row (Filters + dates), the rest opens from Filters as a 2 by 2 grid */
@@ -962,6 +969,7 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
   .ev-filters[data-open="true"] .ev-filter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out); }
   @starting-style { .ev-filters[data-open="true"] .ev-filter-row { opacity: 0; transform: translateY(-6px); } }
   .ev-filter-row > * { min-width: 0; }
+  .ev-filter-row [data-genre] { grid-column: 1 / -1; }
   .ev-filters .sort { margin-left: 0; grid-column: 1 / -1; }
   .ev-filters .sort select { flex: 1; min-width: 0; width: 100%; }
 }
@@ -1497,7 +1505,7 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 .page.page .sc-head, .page .sc-month-head { max-width: none; }
 /* tablets: two columns of cards between phone and laptop widths */
 @media (min-width: 600px) and (max-width: 820px) {
-  .event-grid, .ev-results .event-grid { gap: var(--s-4); }
+  .event-grid { gap: var(--s-4); }
   .sx-lead-grid > :nth-child(n+3) { display: flex; }
 }
 @media (max-width: 1120px) {
@@ -1749,8 +1757,7 @@ kbd, .toast-kbd { font-family: var(--font-body); font-size: var(--fs-xs); paddin
 /* one compact event card on phones, used by Events and Search alike */
 @media (max-width: 820px) {
   .ev-results .event-card, #results .event-card { display: grid; grid-template-columns: 92px minmax(0, 1fr); min-height: 120px; }
-  .ev-results .event-card .media, #results .event-card .media { position: static; display: grid; height: auto; min-height: 108px; }
-  .ev-results .event-card .media img, #results .event-card .media img { height: 100%; }
+  .ev-results .event-card .media, #results .event-card .media { display: grid; height: auto; }
   .ev-results .event-card .media .badge, #results .event-card .media .badge { display: none; }
   .ev-results .event-card .heart, #results .event-card .heart { position: absolute; top: 6px; right: 6px; }
   .ev-results .event-card .body, #results .event-card .body { padding: var(--s-3) 52px var(--s-3) 14px; gap: var(--s-1); }
@@ -2163,7 +2170,7 @@ img[src*="e-reduction-card"] { object-position: 60% 78%; }
 /* breadcrumb links are full-size targets */
 .breadcrumb a { display: inline-flex; align-items: center; min-height: var(--btn-h); }
 
-/* Links are rectangles (pills are for toggles); selects are rectangles with a chevron */
+/* Links are rectangles (pills are for toggles, except in the Events filter bar, where every control shares one shape); selects are rectangles with a chevron */
 a.chip, .drawer .chip { border-radius: var(--r); }
 .ev-select, .ev-filters .sort, .ar-tools .sort, .ev-filters .chip { border-radius: var(--r); }
 
@@ -2985,20 +2992,13 @@ a.evl-name::after { content: ""; position: absolute; inset: 0; border-radius: in
 /* Events: why the top show matters, one quiet line above the date */
 .ev-hero .ev-hero-why { display: inline-flex; align-items: center; gap: 10px; margin: 0; color: var(--text); font-size: var(--fs-md); font-weight: 500; max-width: 46ch; }
 .ev-hero-dot { flex: none; width: 8px; min-width: 8px; min-height: 8px; height: 8px; border-radius: 50%; background: var(--coral); box-shadow: 0 0 0 4px color-mix(in srgb, var(--coral) 18%, transparent); }
-/* Events on wide screens: dates, genre, free, saved and sort on one line */
-@media (min-width: 1400px) {
-  .ev-filters { flex-direction: row; align-items: center; gap: 10px; }
-  .ev-filter-top { flex: 0 1 auto; }
-  .ev-filter-row { flex: 1 1 auto; flex-wrap: nowrap; }
-}
 /* Events on phones: the date chips fade at the edge so they read as a row that scrolls */
 @media (max-width: 820px) {
   .ev-filter-top .chip-row { -webkit-mask-image: linear-gradient(90deg, var(--black) calc(100% - 40px), transparent); mask-image: linear-gradient(90deg, var(--black) calc(100% - 40px), transparent); padding-right: 32px; }
-  /* every card the same height: one line of time and venue (Search titles keep to one line too; Events titles get two, below) (a floor, not a lid: larger text grows the card instead of cutting off the price) */
-  .ev-results .event-card, #results .event-card { min-height: 120px; }
+  /* the photo fills its column and never sets the card's height: the text does (this comes after the phone card rule for every grid, which makes the photo static) */
   .ev-results .event-card .media, #results .event-card .media { min-height: 0; position: relative; }
-  /* the photo fills its column and never sets the card's height: the text does */
   .ev-results .event-card .media img, #results .event-card .media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  /* Search titles keep to one line; Events titles get two, below */
   #results .event-card h3 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .ev-results .event-card .row > :first-child, #results .event-card .row > :first-child { max-width: 100%; min-width: 0; }
   .ev-results .event-card .desc, #results .event-card .desc { -webkit-line-clamp: 1; }
