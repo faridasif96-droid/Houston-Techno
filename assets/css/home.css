@@ -530,3 +530,5 @@ a.gx-next { display: inline-flex; max-width: 100%; min-width: 0; }
 @media (min-width: 821px) { .upnext-head .un-cal { display: inline-flex; } }
 /* months with nothing under the filter read as unavailable */
 .ag-tabs button[aria-disabled="true"] > span { opacity: .55; }
+/* the empty part of a deck card's button row opens the show like the rest of the card */
+@media (max-width: 820px) { .und-card .unf-actions { pointer-events: none; } .und-card .unf-actions > * { pointer-events: auto; } }

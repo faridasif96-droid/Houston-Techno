@@ -476,6 +476,9 @@
   // a hue close enough to coral that tinting with it would compete with the accent
   const nearCoral = (hue) => { const d = Math.abs(hue - accentHue()) % 360; return Math.min(d, 360 - d) <= 30; }; // near the accent (coral unless the visitor picked another colour)
   const relDay = (iso) => { const n = Math.round((parseDate(iso) - today) / 864e5); return n === 0 ? "Tonight" : n === 1 ? "Tomorrow" : ""; };
+  // "Tonight", "Tomorrow", or "This Fri/Sat/Sun" for this weekend's nights; "" otherwise (the page and the player both use it)
+  const soonDay = (iso) => { const r = relDay(iso); if (r) return r; const d = parseDate(iso), n = Math.round((d - today) / 864e5), wd = d.getDay();
+    return n > 1 && n <= (7 - today.getDay()) % 7 && (wd === 5 || wd === 6 || wd === 0) ? `This ${fmt(iso, { weekday: "short" })}` : ""; };
   function eventCard(e, opts = {}) {
     const g = GE[e.genre];
     const held = opts.going ?? orders.heldFor(e.id), unit = e.price === 0 ? "spot" : "ticket";
@@ -618,7 +621,7 @@
         // from the sound to its night: the genre's next show, one tap away
         const nx = cur && upcomingEvents().find((e) => e.genre === cur), nl = pill.querySelector(".np-next");
         nl.hidden = !nx;
-        if (nx) { nl.href = `event.html?id=${nx.id}`; nl.innerHTML = `<span class="np-next-k">Next:</span><span class="np-next-t">${esc(nx.title)}</span><span class="np-next-d">· ${relDay(nx.date) || parseDate(nx.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>${I.arrowR}`; nl.setAttribute("aria-label", `Next ${GE[cur].name} show: ${nx.title}, ${fmt(nx.date, { weekday: "long", month: "long", day: "numeric" })}`); }
+        if (nx) { nl.href = `event.html?id=${nx.id}`; nl.innerHTML = `<span class="np-next-k">Next:</span><span class="np-next-t">${esc(nx.title)}</span><span class="np-next-d">· ${soonDay(nx.date) || parseDate(nx.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>${I.arrowR}`; nl.setAttribute("aria-label", `Next ${GE[cur].name} show: ${nx.title}, ${fmt(nx.date, { weekday: "long", month: "long", day: "numeric" })}`); }
         const t = pill.querySelector("[data-np-toggle]");
         t.setAttribute("aria-label", on ? `Pause ${cur ? GE[cur].name : ""}` : `Play ${cur ? GE[cur].name : ""}`);
       }
@@ -629,9 +632,9 @@
       pill = document.createElement("div");
       pill.className = "np";
       pill.setAttribute("role", "region");
-      pill.setAttribute("aria-label", "Now playing");
+      pill.setAttribute("aria-label", "Now playing (F6 moves here)");
       pill.innerHTML = `<span class="np-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><canvas class="np-scope" width="112" height="40" aria-hidden="true"></canvas>
-        <span class="np-txt"><span aria-live="polite"><span class="np-k">Now playing</span><span class="np-name"></span></span></span>
+        <span class="np-txt"><span aria-live="polite"><span class="np-k">Now playing</span><span class="np-name"></span><span class="sr-only">. Press F6 to reach the player.</span></span></span>
         <a class="np-next" hidden></a>
         <div class="np-vol"><input type="range" class="np-range" min="0" max="100" step="1" aria-label="Volume"><span class="np-vol-val" aria-hidden="true"></span><button type="button" class="np-mute" data-np-mute aria-pressed="false" aria-label="Mute"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="np-w1" d="M16 9.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="np-w2" d="M18.5 7a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="np-mx" d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
         <button type="button" class="np-btn" data-np-toggle><svg class="np-i-pause" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg><svg class="np-i-play" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg></button>
@@ -663,7 +666,8 @@
     // the part of a button you can actually see: a card scrolled out of a carousel doesn't count
     const seen = (b) => { let q = b.getBoundingClientRect(), l = q.left, t = q.top, rr = q.right, bb = q.bottom; for (let el = b.parentElement; el && el !== document.body; el = el.parentElement) { if (getComputedStyle(el).overflow === "visible") continue; const c = el.getBoundingClientRect(); l = Math.max(l, c.left); t = Math.max(t, c.top); rr = Math.min(rr, c.right); bb = Math.min(bb, c.bottom); } return { left: l, top: t, right: rr, bottom: bb }; };
     const wide = matchMedia("(min-width: 821px)");
-    const overlaps = (r, heads) => $$(heads && wide.matches ? ".btn-primary, input[type=email], .section-title" : ".btn-primary, input[type=email]").some((b) => { if (b.closest(".np") || !b.offsetParent) return false; const q = seen(b); if (q.right - q.left < b.offsetWidth / 2) return false; /* a card only peeking in from the edge doesn't count */ return Math.min(q.bottom + 12, r.bottom) - Math.max(q.top - 12, r.top) > 6 && Math.min(q.right, r.right) - Math.max(q.left, r.left) > 6; }); // 12px of air above and below a button // a few pixels of a card's edge don't count
+    const keepClear = ".btn-primary, input[type=email], .gx-play, a.gx-next";
+    const overlaps = (r, heads) => $$(heads && wide.matches ? `${keepClear}, .section-title` : keepClear).some((b) => { if (b.closest(".np") || !b.offsetParent) return false; const q = seen(b); if (q.right - q.left < b.offsetWidth / 2) return false; /* a card only peeking in from the edge doesn't count */ return Math.min(q.bottom + 12, r.bottom) - Math.max(q.top - 12, r.top) > 6 && Math.min(q.right, r.right) - Math.max(q.left, r.left) > 6; }); // 12px of air above and below a button // a few pixels of a card's edge don't count
     // a free spot near the cards, clear of the bars and of any button: the end of the fees line under the deck,
     // or else the strip where the next card peeks in, over its photo (the parked button is 4px slimmer all round)
     const bar = (sel) => [...document.querySelectorAll(sel)].find((x) => x.offsetHeight && getComputedStyle(x).position !== "static");
@@ -1568,7 +1572,7 @@
       d.firstChild.animate([{ transform: "none", opacity: 1 }, { transform: `translateY(${-dir * 100}%)`, opacity: 0 }], { ...o, fill: "forwards" })
         .finished.then(() => { if (--left === 0 && el.isConnected && el.dataset.v === to) { el.textContent = to; delete el.dataset.v; } }, () => {}); });
   }
-  window.HT = { EASE_OUT, roll, tabTravel, fromKey, softSwap, loadSample, WAVE_COLORS, waveColor, WAVE_MODES, waveMode, NAV_WAVES, navWave, byFavourite, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, clearToasts, ticketStub, flyToCart, flyToSaved, saveTicketImage, saveWord, onPhone, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, allIn, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, shareBtn, searchAll, reveal, page: pageInit, updateBadges };
+  window.HT = { EASE_OUT, roll, tabTravel, fromKey, softSwap, loadSample, WAVE_COLORS, waveColor, WAVE_MODES, waveMode, NAV_WAVES, navWave, byFavourite, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, soonDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, clearToasts, ticketStub, flyToCart, flyToSaved, saveTicketImage, saveWord, onPhone, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, allIn, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, shareBtn, searchAll, reveal, page: pageInit, updateBadges };
 })();
 
 /* Card to page: open a show from any card or row and its photo grows into the event page's photo, its title into

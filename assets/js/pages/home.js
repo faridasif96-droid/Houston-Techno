@@ -39,8 +39,7 @@ HT.page((main) => {
   const TILE_W = { house: [480, 1000], dnb: [480, 1344], industrial: [480, 1344], melodic: [900, 1600], trance: [900, 1600], minimal: [900, 1600] };
   const CHECK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   // the queue says "Tonight", "Tomorrow" or "This Sat" for the nights that are close, so a same-night buyer sees them first
-  const soonTag = (e) => { const r = HT.relDay(e.date); if (r) return r; const d = HT.parseDate(e.date), n = Math.round((d - HT.today) / 864e5), wd = d.getDay();
-    return n > 1 && n <= (7 - HT.today.getDay()) % 7 && (wd === 5 || wd === 6 || wd === 0) ? `This ${fmt(e.date, { weekday: "short" })}` : ""; };
+  const soonTag = (e) => HT.soonDay(e.date);
   // one way of naming a show's day everywhere on the page: "Tonight, Dec 7", "This Fri, Dec 11", otherwise "Fri, Dec 18"
   const dayFull = (e) => (soonTag(e) ? `${soonTag(e)}, ${fmt(e.date, { month: "short", day: "numeric" })}` : fmt(e.date, { weekday: "short", month: "short", day: "numeric" }));
   // when nothing is on tonight, Up next says so and names the next night, so a same-night buyer needn't scan
@@ -192,7 +191,12 @@ HT.page((main) => {
   const deckEnd = () => { const card = deck.querySelector(".und-card"); if (!card) return; const cs = getComputedStyle(deck), padL = parseFloat(cs.paddingLeft) || 0, padR = parseFloat(cs.paddingRight) || 0;
     const room = deck.clientWidth - padL - padR, cw = card.offsetWidth;
     deck.style.setProperty("--deck-end", `${room >= cw * 2 + 11 ? 0 : Math.max(0, room - cw - 12)}px`); }; // where two fit, the deck stops at the last pair
-  new ResizeObserver(() => { deckEnd(); deckPos(); }).observe(deck);
+  let restored = false;
+  new ResizeObserver(() => { deckEnd(); deckPos();
+    if (restored) return; restored = true;
+    const nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0], at = +sessionStorage.getItem("ht-deck") || 0, c = deck.querySelectorAll(".und-card")[at];
+    if (nav && nav.type === "back_forward" && at && c) deck.scrollTo({ left: c.offsetLeft - (parseFloat(getComputedStyle(deck).paddingLeft) || 0), behavior: "auto" }); }).observe(deck);
+  deck.addEventListener("scrollend", () => { const card = deck.querySelector(".und-card"); if (card) try { sessionStorage.setItem("ht-deck", Math.round(deck.scrollLeft / (card.getBoundingClientRect().width + 12))); } catch (_) {} });
   // with a mouse (no swipe), the arrows step one card at a time
   upnextEl.querySelector(".und-nav").addEventListener("click", (e) => {
     const b = e.target.closest("[data-dir]"); if (!b || b.getAttribute("aria-disabled") === "true") return;
