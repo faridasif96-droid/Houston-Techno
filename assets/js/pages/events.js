@@ -1,4 +1,5 @@
-HT.page((main) => {
+// app.js defines HT; if it isn't there yet (a slow or failed load), wait for the page to finish rather than throw
+const evPage = (main) => {
   const { D, esc, eventCard, upcomingEvents, I, fmt, qs, AR } = HT;
   const all = upcomingEvents();
   const dayMs = 864e5, t0 = HT.today.getTime();
@@ -13,7 +14,7 @@ HT.page((main) => {
   const heroHeld = HT.orders.heldFor(hero.id);
   const heroWhen = fmt(hero.date, { weekday: "short", month: "short", day: "numeric" });
   // the badge says how far off the big show is, not just "soon"
-  const heroDays = Math.round((HT.parseDate(hero.date) - HT.parseDate(HT.localISO())) / 864e5);
+  const heroDays = Math.round((HT.parseDate(hero.date) - HT.parseDate(HT.localISO())) / dayMs);
   const heroBadge = !(soon.length && hero.artist) ? "Coming up" : `Headliner ${heroDays <= 6 ? "this week" : heroDays <= 13 ? "next week" : `in ${Math.round(heroDays / 7)} weeks`}`;
   // one sentence of the blurb, unless it only repeats the venue already named above it
   const heroBlurb = (() => { const t = (hero.about || "").split(/(?<=\.)\s/)[0]; return t && !t.includes(HT.venueName(hero.venue)) ? ` ${t}` : ""; })();
@@ -140,6 +141,8 @@ HT.page((main) => {
   const card = (e) => eventCard(e, { venue: true, quiet: true, h: "h4", rel: true });
   const monthName = (dt) => dt.toLocaleDateString("en-US", { month: "long" });
   let gmap = new Map();
+  const SORTS = { date: "by date", "price-asc": "by price, low to high", "price-desc": "by price, high to low", az: "A to Z" };
+  let sortSaid = false;
   function planGroups(list) {
     gmap = new Map();
     if (st.when === "weekend" || st.when === "week") { const lab = WHEN.find(([k]) => k === st.when)[1]; list.forEach((e) => gmap.set(e.id, lab)); return; }
@@ -176,7 +179,6 @@ HT.page((main) => {
     items.forEach((e) => { const k = groupOf(e), g = groups[groups.length - 1]; if (g && g.k === k) g.items.push(e); else groups.push({ k, items: [e] }); });
     return groups.map((g) => `<section class="ev-group" aria-label="${esc(g.k)}"><div class="ev-group-head"><h3>${esc(g.k)}</h3></div><div class="event-grid">${g.items.map(card).join("")}</div></section>`).join("");
   }
-  let lastList = [];
   /* Shows that stay put: when a filter or the sort changes, a show still in the list glides from where it was to
      where it is now, with its month heading; a show that drops out fades where it stood, and new ones fade in as the
      others settle. Only what's on screen moves, and a show that would travel too far fades in at its new place
@@ -217,15 +219,15 @@ HT.page((main) => {
     // grouped by date, a batch never stops halfway through a month
     if (st.sort === "date" && shown > 0) { const k = groupOf(list[shown - 1]); while (shown < list.length && groupOf(list[shown]) === k) shown++; }
     if (grew) st.shown = shown; // the address records what's on screen
-    lastList = list;
     { const h = main.querySelector(".ev-hero"); if (h) h.hidden = filteredView() || st.sort !== "date"; }
-    const heroOut = !filteredView() && st.sort === "date" && HT.isUpcoming(hero) && HT.parseDate(hero.date).getTime() - t0 <= 45 * dayMs ? 1 : 0;
-    meta.textContent = !filteredView() ? "" : `${list.length + heroOut} event${list.length + heroOut === 1 ? "" : "s"}${st.from && st.label ? ` · ${st.label}` : ""}`;
+    // the big show above is also a card in the list, so the counts are the list's own; a new sort is said with the count
+    const n1 = `${list.length} event${list.length === 1 ? "" : "s"}`;
+    meta.textContent = filteredView() ? `${n1}${st.from && st.label ? ` · ${st.label}` : ""}` : sortSaid ? `Sorted ${SORTS[st.sort]} · ${n1}` : "";
+    sortSaid = false;
     grid.innerHTML = list.length ? render(list.slice(0, shown)) : emptyState();
     grid.dataset.shown = shown;
     more.hidden = list.length <= shown;
-    count.textContent = list.length && shown < list.length ? `Showing ${shown + heroOut} of ${list.length + heroOut}` : grew && list.length ? `All ${list.length + heroOut} shown` : "";
-    sel("when").querySelector('[value="range"]').textContent = "Your dates"; // the dates themselves are named once, on the chip beside it
+    count.textContent = list.length && shown < list.length ? `Showing ${shown} of ${list.length}` : grew && list.length ? `All ${list.length} shown` : "";
     sel("when").value = st.from ? "range" : st.when; sel("when").classList.toggle("is-set", !!st.from || st.when !== "all");
     sel("free").setAttribute("aria-pressed", st.free);
     sel("saved").setAttribute("aria-pressed", st.saved);
@@ -234,7 +236,6 @@ HT.page((main) => {
     const n2 = [st.genre, st.collection, st.free, st.saved].filter(Boolean).length, badge = main.querySelector(".ev-filter-n");
     badge.hidden = !n2; badge.textContent = n2;
     main.querySelector(".ev-filter-toggle").setAttribute("aria-label", n2 ? `Filters, ${n2} on` : "Filters");
-    if (!st.collection) main.querySelector("[data-coll-clear]")?.remove();
     syncUrl();
   }
   // nothing matches: name each filter that's on, so one tap removes the one in the way
@@ -252,6 +253,11 @@ HT.page((main) => {
       <p>${onlySaved ? "Tap the heart on any show to keep it here." : "Remove a filter to see more."}</p>
       <div class="ev-empty-chips">${on.map(([k, l]) => `<button class="chip" type="button" data-drop="${k}" aria-label="Remove ${esc(l)}">${esc(l)} ${I.close || "×"}</button>`).join("")}${on.length > 1 ? `<button class="btn btn-ghost" type="button" data-reset>Clear all filters</button>` : ""}</div></div>`;
   }
+  // phones: Filters opens the rest of the filters; scrolling on down the list closes them again, so only the top row stays pinned
+  const fbox = main.querySelector(".ev-filters"), ftg = main.querySelector(".ev-filter-toggle");
+  let openAt = 0;
+  const setOpen = (open) => { ftg.setAttribute("aria-expanded", open); fbox.dataset.open = open; openAt = scrollY; };
+  addEventListener("scroll", () => { if (fbox.dataset.open === "true" && getComputedStyle(ftg).display !== "none" && scrollY - openAt > 160 && !main.querySelector("#ev-more-filters").contains(document.activeElement)) setOpen(false); }, { passive: true });
   const clearRange = () => { st.from = st.to = st.label = ""; st.openTo = st.openFrom = false; main.querySelector("[data-range-clear]")?.remove(); };
   // after a filter change, bring the top of the results back into view if the list was scrolled past
   const toTop = () => { const up = main.querySelector("#upcoming"); if (up.getBoundingClientRect().top < 0) up.scrollIntoView({ block: "start" }); };
@@ -270,12 +276,12 @@ HT.page((main) => {
       changed(); (main.querySelector("[data-drop]") || main.querySelector(".event-card .card-link") || main.querySelector("[data-when]"))?.focus(); return;
     }
     const tg = e.target.closest(".ev-filter-toggle");
-    if (tg) { const open = tg.getAttribute("aria-expanded") !== "true"; tg.setAttribute("aria-expanded", open); main.querySelector(".ev-filters").dataset.open = open; return; }
+    if (tg) { setOpen(tg.getAttribute("aria-expanded") !== "true"); return; }
     if (e.target.closest("[data-reset]")) { Object.assign(st, { when: "all", free: false, saved: false, follow: false, genre: "", collection: "" }); main.querySelector("[data-follow-clear]")?.remove(); clearRange(); changed(); main.querySelector("[data-when]").focus(); }
   });
   sel("when").addEventListener("change", (e) => { if (e.target.value === "range") return; st.when = e.target.value; clearRange(); changed(); });
   sel("genre").addEventListener("change", (e) => { st.genre = e.target.value; changed(); });
-  sel("sort").addEventListener("change", (e) => { st.sort = e.target.value; draw(toTop); });
+  sel("sort").addEventListener("change", (e) => { st.sort = e.target.value; sortSaid = true; draw(toTop); });
   // show more: add the next two rows without redrawing the ones already there, and move focus to the first new card
   more.addEventListener("click", () => {
     const from = +grid.dataset.shown;
@@ -297,4 +303,5 @@ HT.page((main) => {
   const nav = performance.getEntriesByType("navigation")[0];
   function filteredView() { return !!(st.collection || st.genre || st.from || st.free || st.saved || st.follow || st.when !== "all"); }
   if ((filteredView() || location.hash === "#upcoming") && !(nav && nav.type === "back_forward")) setTimeout(() => main.querySelector("#upcoming").scrollIntoView(), 60);
-});
+};
+if (window.HT) HT.page(evPage); else addEventListener("load", () => window.HT && HT.page(evPage), { once: true });

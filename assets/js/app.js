@@ -996,7 +996,7 @@
     const nth = (mo, wd, n, y0) => { const pick = (y) => { if (n > 0) { const d = new Date(y, mo, 1); d.setDate(1 + ((wd - d.getDay() + 7) % 7) + (n - 1) * 7); return d; } const d = new Date(y, mo + 1, 0); d.setDate(d.getDate() - ((d.getDay() - wd + 7) % 7)); return d; };
       let d = pick(y0 ? +y0 : today.getFullYear()); if (!y0 && dayN(d) < -30) d = pick(today.getFullYear() + 1); return `${mo + 1}/${d.getDate()}/${d.getFullYear()}`; };
     if (!titleHit) rest = rest.replace(/\bthanksgiving(?: day)?(?: (20\d\d))?\b/, (_, y) => nth(10, 4, 4, y)).replace(/\bmemorial day(?: (20\d\d))?\b/, (_, y) => nth(4, 1, -1, y)).replace(/\blabou?r day(?: (20\d\d))?\b/, (_, y) => nth(8, 1, 1, y)).replace(/\b(?:mlk|martin luther king(?: jr)?)(?: day)?(?: (20\d\d))?\b/, (_, y) => nth(0, 1, 3, y));
-    // D23-03: "week of dec 14" reads as "week of 12/14"
+    // "week of dec 14" reads as "week of 12/14"
     if (!titleHit) rest = rest.replace(/\b(week|weekend) of (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* (\d{1,2})(?:st|nd|rd|th)?\b/, (_, w, m, d) => `${w} of ${["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"].indexOf(m) + 1}/${d}`);
     if (!titleHit) rest = rest.replace(/\b(?:(?:the )?(week|weekend) of )?(\d{1,2})\/(\d{1,2})(?:\/(20\d\d))?(?: (week|weekend))?\b/, (all, w1, mo, da, y, w2) => { const w = w1 || w2; if (!w) return all;
       let d = new Date(y ? +y : today.getFullYear(), mo - 1, +da); if (!y && dayN(d) < -3) d = new Date(today.getFullYear() + 1, mo - 1, +da);
@@ -1005,7 +1005,7 @@
       const f = (x) => `${x.getMonth() + 1}/${x.getDate()}/${x.getFullYear()}`; return `${f(a)} until ${f(b)}`; });
     let when = "", badDate = "", badPast = false, cap = null, clash = "";
     { const pm = /\b(?:under|below|less than|max)\s*\$?\s*(\d+)\s*(?:dollars|bucks)?\b|\b(cheap(?:est)?|budget)\b|\$\s*(\d+)\b|\b(\d+)\s*(?:dollars|bucks)\b/.exec(String(q).toLowerCase()); if (pm && (pm[2] || pm[3] || pm[4] || /\$|dollars|bucks/.test(pm[0]) || !["18", "21"].includes(pm[1]))) { cap = pm[2] ? 25 : +(pm[1] || pm[3] || pm[4]); rest = rest.replace(/\b(?:under|below|less than|max) (\d+)(?: dollars| bucks)?\b|\bcheap(?:est)?\b|\bbudget\b|\b(\d+) (?:dollars|bucks)\b/, " ").trim(); if (pm[3]) rest = rest.replace(new RegExp(`\\b${pm[3]}\\b`), " ").trim(); } }
-    // D18-07: past words, and spans around a date ("after christmas", "before jan 10", "dec 10 until dec 20")
+    // past words, and spans around a date ("after christmas", "before jan 10", "dec 10 until dec 20")
     if (!titleHit && /\b(yesterday|last (?:night|weekend|week|month|friday|saturday|sunday))\b/.test(rest)) { badDate = "That's already passed"; badPast = true; rest = rest.replace(/\b(yesterday|last (?:night|weekend|week|month|friday|saturday|sunday))\b/, " ").trim(); }
     const findDate = (txt) => { for (const [re, fn] of TIME_WORDS) { const m = txt.match(re); if (!m) continue; const r = fn(m); if (r) return [r, m[0]]; } return null; };
     const bare = (l) => String(l || "").replace(/^(on|in) /, "");
