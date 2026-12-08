@@ -9,7 +9,6 @@ HT.page((main) => {
   const qWord = ["", "one", "two", "three", "four"][queue.length], qShows = queue.length === 1 ? "Next show" : `Next ${qWord} shows`;
   // with nothing announced, Up next says so plainly and offers the ways to explore that still work
   const emptyAside = `<aside class="upnext upnext-empty" aria-labelledby="un-title"><div class="upnext-head"><h2 id="un-title">Up next in Houston</h2></div><p class="un-empty">No shows are announced right now. Check back soon, or explore the sounds and artists in the meantime.</p><div class="un-empty-links"><a class="btn btn-ghost btn-sm" href="genres.html">Browse genres</a><a class="link-arrow" href="artists.html">Meet the artists ${I.arrowR}</a></div></aside>`;
-  const countFor = (g) => upcoming.filter((e) => e.genre === g).length;
   // Coming up: the calendar grouped by season (monthly lists are too thin to browse).
   const SEASON = ["Winter", "Winter", "Spring", "Spring", "Spring", "Summer", "Summer", "Summer", "Fall", "Fall", "Fall", "Winter"];
   const monthName = (iso, len = "long") => HT.parseDate(iso).toLocaleDateString("en-US", { month: len });
@@ -53,7 +52,7 @@ HT.page((main) => {
             <div class="unf-body" id="un-panel" role="tabpanel"></div>
           </article>
           <ol class="un-queue" role="tablist" aria-label="${qShows}">
-            ${queue.map((e, i) => `<li><button type="button" role="tab" aria-controls="un-panel" data-q="${i}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" aria-label="${esc(e.title)}, ${fmtShort(e.date)}"><span class="unq-bar"><i></i></span>${soonTag(e) ? `<span class="unq-date is-soon${soonTag(e) === "Tonight" ? " is-tonight" : ""}">${soonTag(e)}</span>` : `<span class="unq-date">${fmt(e.date, { weekday: "short" })} ${fmt(e.date, { day: "numeric" })}</span>`}<span class="unq-name" title="${esc(e.title)}">${esc(e.title)}</span><span class="unq-price">${HT.orders.heldFor(e.id) ? "Going" : e.price === 0 ? "Free" : money(HT.allIn(e))}</span></button></li>`).join("")}
+            ${queue.map((e, i) => `<li><button type="button" role="tab" aria-controls="un-panel" data-q="${i}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" aria-label="${esc(e.title)}, ${fmtShort(e.date)}"><span class="unq-bar"><i></i></span>${soonTag(e) ? `<span class="unq-date is-soon${soonTag(e) === "Tonight" ? " is-tonight" : ""}">${soonTag(e)}</span>` : `<span class="unq-date">${dayFull(e)}</span>`}<span class="unq-name" title="${esc(e.title)}">${esc(e.title)}</span><span class="unq-price">${HT.orders.heldFor(e.id) ? "Going" : e.price === 0 ? "Free" : money(HT.allIn(e))}</span></button></li>`).join("")}
           </ol>
           <p class="un-note"><a href="help.html#fees">All prices include fees</a></p><div class="un-deck-wrap"><ul class="un-deck" aria-label="${qShows}"></ul><div class="un-dots" aria-hidden="true">${queue.map((e, i) => `<i${i === 0 ? ' class="on"' : ""}></i>`).join("")}</div></div>
         </aside>` : emptyAside}
@@ -65,7 +64,7 @@ HT.page((main) => {
       <section class="section" aria-labelledby="genres-title">
         <div class="section-head"><div><h2 class="section-title" id="genres-title">Browse by genre</h2><p class="section-sub">${favs.length ? `The ${favs.length === 1 ? "genre" : "genres"} you follow first, then the rest.` : "Hear each sound, and see when it's on next."}</p></div><a class="link-arrow" href="genres.html">All genres ${I.arrowR}</a></div>
         <div class="gx-row-wrap"><div class="gx-row">
-          ${HT.byFavourite(D.genres.slice().sort((x, y) => countFor(y.id) - countFor(x.id))).map((g) => {
+          ${HT.byFavourite(D.genres.slice()).map((g) => {
             const names = D.artists.filter((a) => a.genre === g.id).sort((a, b) => b.followers - a.followers).slice(0, 2).map((a) => a.name);
             const nx = upcoming.find((e) => e.genre === g.id);
             return `<div class="gx-tile" data-gid="${g.id}" data-who="${esc(names.join(" and "))}" data-next="${nx ? fmt(nx.date, { weekday: "long", month: "long", day: "numeric" }) : ""}">
@@ -218,7 +217,7 @@ HT.page((main) => {
           <span class="ag-info"><strong>${esc(e.title)}</strong><span class="ag-where"><span class="ag-time-inline">${HT.time(e.start)} · </span>${esc(e.artist ? AR[e.artist].tag : GE[e.genre].name)} · ${esc(venueName(e.venue))}${D.venues[e.venue] ? `, ${esc(D.venues[e.venue].area)}` : ""}</span></span>
           <span class="ag-time">${HT.time(e.start)}</span>
           ${HT.orders.heldFor(e.id) ? `<span class="ag-price going">${HT.going(e, HT.orders.heldFor(e.id), true)}</span>` : `<span class="ag-price">${e.price === 0 ? "Free" : money(HT.allIn(e))}</span>`}
-        </a>${HT.heartBtn(e.id, e.title)}${HT.orders.heldFor(e.id) ? "" : `<a class="btn btn-ghost btn-sm ag-buy" href="event.html?id=${e.id}" tabindex="-1" aria-hidden="true">Tickets</a>`}</li>`).join("")}</ol>
+        </a>${HT.heartBtn(e.id, e.title)}</li>`).join("")}</ol>
       ${more > 0 ? `<a class="ag-more" href="${seasonUrl}">See all ${m.name.toLowerCase()} shows ${I.arrowR}</a>` : ""}`;
     // under reduced motion the rows keep their brief fade; otherwise they come in with the travelling pill
     if (calm) { ag.classList.remove("swap"); void ag.offsetWidth; ag.classList.add("swap"); }

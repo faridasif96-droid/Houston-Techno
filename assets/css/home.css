@@ -97,13 +97,12 @@
 .ag-time { font-family: var(--font-label); font-size: var(--fs-md); color: var(--muted); font-variant-numeric: tabular-nums; }
 .ag-price { font-family: var(--font-body); font-size: var(--fs-lg); font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
 .ag-row .heart { flex-shrink: 0; background: transparent; }
-.ag-buy { flex-shrink: 0; }
 .ag-more { display: inline-flex; align-items: center; gap: 6px; margin-top: 18px; font-family: var(--font-label); font-size: var(--fs-sm); font-weight: 700; color: var(--coral); transition: gap var(--dur-2) var(--ease); }
 @media (hover: hover) { .ag-more:hover { gap: 10px; } }
 @media (max-width: 820px) {
   .ag-tabs { width: calc(100% + 2 * var(--gutter)); margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); }
   .ag-link { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 14px; padding: 14px 10px; margin-left: -10px; }
-  .ag-link img, .ag-time, .ag-buy { display: none; }
+  .ag-link img, .ag-time { display: none; }
   .ag-date b { font-size: var(--fs-2xl); }
   .ag-info strong { font-size: var(--fs-lg); }
   .ag-info span { font-size: var(--fs-sm); }
@@ -326,7 +325,7 @@
   .unf-body .unf-meta, .unf-body h3 { text-wrap: balance; }
   .unf-actions { margin-top: var(--s-2); }
   .un-queue { display: flex; flex-direction: column; gap: 0; border-top: 1px solid rgb(var(--white-rgb) / .1); }
-  .un-queue button { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; column-gap: 14px; row-gap: 0; min-height: 46px; padding: 0; position: relative; }
+  .un-queue button { display: grid; grid-template-columns: 5.6em minmax(0, 1fr) auto; align-items: center; column-gap: 14px; /* the date column fits "Sat, Dec 19" */ row-gap: 0; min-height: 46px; padding: 0; position: relative; }
   .un-queue .unq-bar { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; height: 1px; border-radius: 0; background: rgb(var(--white-rgb) / .1); }
   .un-queue [aria-selected="true"] .unq-bar { height: 2px; }
   .unq-date { font-size: var(--fs-sm); white-space: nowrap; }
