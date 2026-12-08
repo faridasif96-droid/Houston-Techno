@@ -202,6 +202,10 @@
 @media (hover: hover) { .gx-tile:hover img { transform: scale(1.03); } }
 .gx-tile:focus-visible { outline: 2px solid var(--coral); outline-offset: var(--focus-offset); }
 .gx-meta { display: flex; gap: 2px var(--s-2); color: var(--text-soft); }
+/* the genre's next night: a this-week one reads brighter, like the soon dates in Up next */
+.gx-next.is-soon { color: var(--text); font-weight: 700; }
+/* phones: the mood and the next night stack on two lines on every tile, so a long mood never leaves the dot dangling */
+@media (max-width: 480px) { .gx-meta { flex-direction: column; gap: 0; } .gx-dot { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   .gx-tile img { transition: none; }
 }

@@ -63,7 +63,7 @@ HT.page((main) => {
     <div class="page home-body">
 
       <section class="section" aria-labelledby="genres-title">
-        <div class="section-head"><div><h2 class="section-title" id="genres-title">Browse by genre</h2><p class="section-sub">${favs.length ? `The ${favs.length === 1 ? "genre" : "genres"} you follow first, then the rest.` : "Pick a sound and see who's playing."}</p></div><a class="link-arrow" href="genres.html">All genres ${I.arrowR}</a></div>
+        <div class="section-head"><div><h2 class="section-title" id="genres-title">Browse by genre</h2><p class="section-sub">${favs.length ? `The ${favs.length === 1 ? "genre" : "genres"} you follow first, then the rest.` : "Hear each sound, and see when it's on next."}</p></div><a class="link-arrow" href="genres.html">All genres ${I.arrowR}</a></div>
         <div class="gx-row-wrap"><div class="gx-row">
           ${HT.byFavourite(D.genres.slice().sort((x, y) => countFor(y.id) - countFor(x.id))).map((g) => {
             const names = D.artists.filter((a) => a.genre === g.id).sort((a, b) => b.followers - a.followers).slice(0, 2).map((a) => a.name);
@@ -72,7 +72,7 @@ HT.page((main) => {
               <img src="${g.thumb || g.hero}" alt="" loading="lazy">
               <span class="gx-eq" aria-hidden="true"><i></i><i></i><i></i></span>
               <h3 class="gx-name"><a class="gx-link" href="genre.html?g=${g.id}">${g.name}</a></h3>
-              <span class="gx-meta">${favs.includes(g.id) ? `<span class="gx-fav">Following ·</span>` : ""}${g.sig ? `<span class="gx-mood">${g.sig.moods[0]}</span>` : ""}</span>
+              <span class="gx-meta">${favs.includes(g.id) ? `<span class="gx-fav">Following ·</span>` : ""}${g.sig ? `<span class="gx-mood">${g.sig.moods[0]}${nx ? `<span class="gx-dot" aria-hidden="true"> ·</span>` : ""}</span>` : ""}${nx ? `<span class="gx-next${soonTag(nx) ? " is-soon" : ""}">${soonTag(nx) || `Next on ${HT.parseDate(nx.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`}</span>` : ""}</span>
               <button type="button" class="gx-play" data-sound="${g.id}" aria-pressed="false" aria-label="Hear ${g.name}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path class="gxp-play" d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/><g class="gxp-pause" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></g></svg></button>
             </div>`;
           }).join("")}
@@ -102,7 +102,7 @@ HT.page((main) => {
   const slotHTML = (f) => `
       <span class="unf-meta"><span class="nw"><b>${dayFull(f)}</b> · ${HT.time(f.start)}</span><span class="unf-venue">${esc(venueName(f.venue))}</span></span>
       <h3><a href="event.html?id=${f.id}">${esc(f.title)}</a></h3>
-      <span class="unf-sub">${esc(tagOf(f))}${f.subtitle && f.artist ? " · “" + esc(f.subtitle) + "”" : ""}</span>
+      <span class="unf-sub">${esc(tagOf(f))}${f.subtitle && f.artist ? " · presents " + esc(f.subtitle) : ""}</span>
       <div class="unf-actions">${buyBtn(f, "btn-sm")}${HT.heartBtn(f.id, f.title)}</div>`;
   stageBody.innerHTML = queue.map((f, n) => `<div class="unf-slot" data-slot="${n}" aria-hidden="true" inert>${slotHTML(f)}</div>`).join("");
   function showQueued(i) {
@@ -182,7 +182,7 @@ HT.page((main) => {
   /* ---------- Browse by genre: a short preview per tile ---------- */
   main.querySelectorAll(".gx-tile").forEach((tile) => {
     const g = GE[tile.dataset.gid];
-    tile.querySelector(".gx-link").setAttribute("aria-label", `${g.name}, ${countFor(g.id)} shows${tile.dataset.who ? `, with ${tile.dataset.who}` : ""}${tile.dataset.next ? `, next show ${tile.dataset.next}` : ""}`);
+    tile.querySelector(".gx-link").setAttribute("aria-label", `${g.name}${tile.dataset.who ? `, with ${tile.dataset.who}` : ""}${tile.dataset.next ? `, next show ${tile.dataset.next}` : ""}`);
   });
   // the tiles play through the site's shared player; this keeps their state and labels in step
   document.addEventListener("ht:sound", (e) => {
