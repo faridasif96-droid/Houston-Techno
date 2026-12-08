@@ -608,7 +608,7 @@
       <div class="media"><img src="${a.img}" alt="" loading="lazy">${followBtn(a, "ar-follow-sm")}</div>
       <div class="body">${opts.isNew ? '<span class="badge badge-solid self-start">New</span>' : ""}
         <h3><a class="card-link" href="event.html?id=${a.id}">${esc(a.name)}</a></h3>
-        <div class="meta"><span class="g">${esc(a.tag)}</span><span class="f">${opts.about ? `${a.followers >= 1000 ? `${(a.followers / 1000).toFixed(1).replace(/\.0$/, "")}k` : a.followers} followers` : EV[a.id] && isUpcoming(EV[a.id]) ? `${fmt(EV[a.id].date, { weekday: "short", month: "short", day: "numeric" })} · ${esc(venueName(EV[a.id].venue))}` : "No show announced"}</span></div>
+        <div class="meta"><span class="g">${esc(a.tag)}</span><span class="f">${EV[a.id] && isUpcoming(EV[a.id]) ? `${fmt(EV[a.id].date, { weekday: "short", month: "short", day: "numeric" })} · ${esc(venueName(EV[a.id].venue))}` : "No show announced"}</span></div>
       </div></article>`;
   }
 

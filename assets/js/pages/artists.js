@@ -8,7 +8,6 @@ HT.page((main) => {
   const star = picks[Math.floor(Math.random() * picks.length)] || AR.sonicflux, starEv = EV[star.id];
   try { sessionStorage.setItem("ht:star", star.id); } catch (err) { /* storage blocked */ }
   const rising = HT.risingArtists(4);
-  const k = (n) => `${(n / 1000).toFixed(1)}k`;
   const day = (iso) => fmt(iso, { weekday: "short", month: "short", day: "numeric" });
 
   // following lives with the rest of the saved state (the genre page keeps its follows there too)
@@ -39,29 +38,29 @@ HT.page((main) => {
 
     <section class="section" aria-labelledby="rise-title">
       <div class="section-head"><div><h2 class="section-title" id="rise-title">Rising artists</h2><p class="section-sub">New names worth catching, all with shows on sale.</p></div></div>
-      <div class="ar-rise-wrap"><ol class="ar-rise">
-        ${rising.map((a, i) => { const r = D.rising[a.id], e = EV[a.id]; return `<li class="ar-rc">
-          <div class="ar-rc-media"><img src="${a.img}" alt="" loading="lazy"><span class="ar-rank">#${i + 1}</span></div>
+      <div class="ar-rise-wrap"><ul class="ar-rise">
+        ${rising.map((a) => { const r = D.rising[a.id], e = EV[a.id]; return `<li class="ar-rc">
+          <div class="ar-rc-media"><img src="${a.img}" alt="" loading="lazy"></div>
           <div class="ar-rc-body">
-            <div class="ar-rc-top"><span class="ar-tag">${esc(a.tag)}</span><span class="ar-growth">+${r.growth}% this month</span></div>
+            <div class="ar-rc-top"><span class="ar-tag">${esc(a.tag)}</span></div>
             <h3><a class="ar-rc-link" href="event.html?id=${a.id}">${esc(a.name)}</a></h3>
             <p class="ar-why">${esc(r.reasons[0][1])}</p>
             <span class="ar-rc-next">${HT.orders.heldFor(a.id) ? `<span class="going">You're going</span> · ` : ""}${day(e.date)} · ${esc(venueName(e.venue))}</span>
           </div>
         ${followBtn(a, "ar-follow-sm")}</li>`; }).join("")}
-      </ol></div>
+      </ul></div>
     </section>
 
 
     <section class="section" id="all" aria-labelledby="all-title">
-      <div class="section-head"><div><h2 class="section-title" id="all-title">All artists</h2><p class="section-sub">Everyone on the HTX Underground roster, and when they play next.</p></div><span class="results-meta" aria-live="polite"></span></div>
+      <div class="section-head"><div><h2 class="section-title" id="all-title">All artists</h2><p class="section-sub">Everyone on the HTX Underground roster, and when they play next.</p></div><span class="results-meta sr-only" aria-live="polite"></span></div>
       <div class="ar-tools">
         <div class="chip-row scroll" role="group" aria-label="Filter artists">
           <button class="chip" type="button" data-f="all" aria-pressed="true">All</button>
           <button class="chip ar-chip-follow" type="button" data-f="following" aria-pressed="false">Following</button>
           ${D.genres.map((g) => `<button class="chip" type="button" data-f="${g.id}" aria-pressed="false">${g.name}</button>`).join("")}
         </div>
-        <label class="sort"><span>Sort by</span><select data-sort><option value="next">Next show</option><option value="followers">Most followed</option><option value="az">A–Z</option></select></label>
+        <label class="sort"><span>Sort by</span><select data-sort><option value="next">Next show</option><option value="az">A–Z</option></select></label>
       </div>
       <ul class="ax-grid" id="roster"></ul>
     </section>`;
@@ -70,7 +69,7 @@ HT.page((main) => {
   // filter and sort live in the address bar, so Back and shared links keep them
   const okFilter = (f) => f === "all" || f === "following" || D.genres.some((g) => g.id === f);
   const fq = (HT.qs("filter") || HT.qs("genre") || "").trim(), fqLow = fq.toLowerCase();
-  let filter = okFilter(fq) ? fq : fqLow === "following" || fqLow === "all" ? fqLow : fq ? HT.genreFromLink(fq) || "all" : "all", sort = ["next", "followers", "az"].includes(HT.qs("sort")) ? HT.qs("sort") : "next";
+  let filter = okFilter(fq) ? fq : fqLow === "following" || fqLow === "all" ? fqLow : fq ? HT.genreFromLink(fq) || "all" : "all", sort = ["next", "az"].includes(HT.qs("sort")) ? HT.qs("sort") : "next";
   const syncURL = () => { const p = new URLSearchParams(); if (filter !== "all") p.set("filter", filter); if (sort !== "next") p.set("sort", sort); history.replaceState(null, "", (p.toString() ? `?${p}` : location.pathname) + location.hash); };
   if (HT.qs("filter") !== null || HT.qs("genre") !== null || HT.qs("sort") !== null) syncURL();
 
@@ -148,7 +147,6 @@ HT.page((main) => {
   function paint() {
     const sorters = {
       next: (a, b) => HT.sortByDate(EV[a.id], EV[b.id]),
-      followers: (a, b) => b.followers - a.followers,
       az: (a, b) => a.name.localeCompare(b.name),
     };
     const list = D.artists.filter((a) => filter === "all" || (filter === "following" ? isFollowing(a.id) : a.genre === filter)).sort(sorters[sort]);

@@ -83,7 +83,7 @@ HT.page((main) => {
 
       ${roster.some((a) => !events.some((x) => x.artist === a.id)) ? `<section class="section" aria-labelledby="gn-roster">
         <div data-reveal><h2 class="section-title" id="gn-roster">More ${g.name} artists</h2></div>
-        <div class="artist-grid" data-stagger>${roster.filter((a) => !events.some((x) => x.artist === a.id)).map((a) => artistCard(a, { about: true })).join("")}</div>
+        <div class="artist-grid" data-stagger>${roster.filter((a) => !events.some((x) => x.artist === a.id)).map((a) => artistCard(a)).join("")}</div>
       </section>` : ""}
     </div>
     <a class="gn-next" href="genre.html?g=${next.id}"${hueVars(next)}>
