@@ -16,6 +16,7 @@ const evPage = (main) => {
   const pool = (soon.length ? soon : all.slice(4).length ? all.slice(4) : all).slice().sort(HT.sortByDate);
   const hero = pool.find((e) => !HT.orders.heldFor(e.id)) || pool[0];
   const heroTitle = hero.artist ? `${hero.title}: ${hero.subtitle}` : hero.title;
+  const heroActions = () => { const heroHeld = HT.orders.heldFor(hero.id); return `${heroHeld ? `<a class="btn btn-ghost btn-lg" href="orders.html#t-${hero.id}">You're going · ${heroHeld} ${hero.price === 0 ? "spot" : "ticket"}${heroHeld === 1 ? "" : "s"}</a>` : `<a class="btn btn-primary btn-lg" href="event.html?id=${hero.id}">${hero.price === 0 ? "Reserve a free spot" : `<span><span class="ev-cta-long">Get tickets</span><span class="ev-cta-short">Tickets</span> · ${HT.money(HT.allIn(hero))}</span>`}</a>`}${HT.heartBtn(hero.id, heroTitle)}`; };
   const heroHeld = HT.orders.heldFor(hero.id);
   const heroWhen = fmt(hero.date, { weekday: "short", month: "short", day: "numeric" });
   // the badge says how far off the big show is, not just "soon"
@@ -75,7 +76,7 @@ const evPage = (main) => {
         <h2 class="ev-hero-h">${esc(hero.title)}</h2>${hero.artist && hero.subtitle ? `<p class="ev-hero-subt">“${esc(hero.subtitle)}”</p>` : ""}
         <p class="ev-hero-why"><span class="ev-hero-dot" aria-hidden="true"></span>${esc(hero.artist && AR[hero.artist].tag ? AR[hero.artist].tag : HT.GE[hero.genre].name)}</p>
         <p>${esc(heroWhen)} · ${HT.time(hero.start)} at ${esc(HT.venueName(hero.venue))}${D.venues[hero.venue] ? `, ${esc(D.venues[hero.venue].area)}` : ""}${heroBlurb ? `.${esc(heroBlurb)}` : ""}</p>
-        <div class="ev-hero-actions">${heroHeld ? `<a class="btn btn-ghost btn-lg" href="orders.html#t-${hero.id}">You're going · ${heroHeld} ${hero.price === 0 ? "spot" : "ticket"}${heroHeld === 1 ? "" : "s"}</a>` : `<a class="btn btn-primary btn-lg" href="event.html?id=${hero.id}">${hero.price === 0 ? "Reserve a free spot" : `<span><span class="ev-cta-long">Get tickets</span><span class="ev-cta-short">Tickets</span> · ${HT.money(HT.allIn(hero))}</span>`}</a>`}${HT.heartBtn(hero.id, heroTitle)}</div>
+        <div class="ev-hero-actions">${heroActions()}</div>
       </div>
     </section>
 
@@ -100,7 +101,7 @@ const evPage = (main) => {
         </div>
       </div>
       <div class="ev-results" id="grid"></div>
-      <div class="ev-more"><p class="ev-count sr-only" id="count"></p><button class="btn btn-ghost btn-lg" type="button" id="more">Show more events</button></div>
+      <div class="ev-pager"><p class="sr-only" id="count"></p><button class="btn btn-ghost btn-lg" type="button" id="more">Show more events</button></div>
     </section>`;
 
   const grid = main.querySelector("#grid"), more = main.querySelector("#more"), meta = main.querySelector(".results-meta"), count = main.querySelector("#count");
@@ -110,7 +111,7 @@ const evPage = (main) => {
   let lastCols = 0;
   const cols = () => { const g = grid.querySelector(".event-grid"); const n = g ? getComputedStyle(g).gridTemplateColumns.split(" ").filter(Boolean).length : 0; return n || lastCols || (phone.matches ? 1 : wide.matches ? 4 : 2); };
   const batch = () => (cols() > 1 ? cols() * 2 : 10);
-  let grew = st.shown > 0; // only "Show more" (or a shared link that had it) puts n in the address
+  let onScreen = 0, grew = st.shown > 0; // only "Show more" (or a shared link that had it) puts n in the address
   // the first view is four rows (about two months); each Show more adds two
   const first = () => (cols() > 1 ? cols() * 4 : 12);
   if (!st.shown) st.shown = first();
@@ -144,7 +145,7 @@ const evPage = (main) => {
     if (st.collection) p.set("collection", st.collection);
     if (st.from) { if (!st.openFrom) p.set("from", st.from); if (!st.openTo) p.set("to", st.to); if (st.label) p.set("label", st.label); }
     if (st.sort !== "date") p.set("sort", st.sort);
-    if (grew && st.shown > first()) p.set("n", st.shown);
+    if (grew && onScreen > first()) p.set("n", onScreen);
     const q = p.toString();
     history.replaceState(null, "", `${location.pathname}${q ? `?${q}` : ""}${location.hash}`);
   }
@@ -160,6 +161,18 @@ const evPage = (main) => {
     const wk = all.filter((e) => rawGroup(e) === "Next 7 days"), inMonth = (e) => HT.parseDate(e.date).getMonth() === HT.today.getMonth();
     return (folded = wk.length > 0 && wk.length < 3 && wk.every(inMonth) && all.some((e) => rawGroup(e).startsWith("Later in")));
   };
+  // a season's months are read from every upcoming show, not the filtered list, so its heading never changes with a filter
+  const SEASON = ["Winter", "Winter", "Spring", "Spring", "Spring", "Summer", "Summer", "Summer", "Fall", "Fall", "Fall", "Winter"];
+  const seasonOf = (e) => { const d = HT.parseDate(e.date), mi = d.getMonth(); return `${SEASON[mi]} ${mi === 11 ? d.getFullYear() + 1 : d.getFullYear()}`; };
+  let seasonNames = null;
+  const seasonName = (e) => {
+    if (!seasonNames) {
+      const months = new Map();
+      all.forEach((x) => { const k = rawGroup(x); if (k === "Next 7 days" || k.startsWith("Later in")) return; const sn = seasonOf(x), m = k.replace(/ \d{4}$/, ""); if (!months.has(sn)) months.set(sn, []); if (!months.get(sn).includes(m)) months.get(sn).push(m); });
+      seasonNames = new Map([...months].map(([sn, ms]) => [sn, `${sn} · ${ms.length === 1 ? ms[0] : `${ms[0]} – ${ms[ms.length - 1]}`}`]));
+    }
+    return seasonNames.get(seasonOf(e)) || seasonOf(e);
+  };
   function planGroups(list) {
     gmap = new Map();
     if (st.when === "weekend" || st.when === "week") { const lab = WHEN.find(([k]) => k === st.when)[1]; list.forEach((e) => gmap.set(e.id, lab)); return; }
@@ -170,16 +183,7 @@ const evPage = (main) => {
     if (foldWeek()) runs.forEach((r) => { if (r.k === "Next 7 days" || r.k === `Later in ${monthName(HT.today)}`) r.k = "This month"; });
     const fixed = (k) => k === "Next 7 days" || k === "This month" || k.startsWith("Later in");
     // later shows group by season ("Spring 2027 · March – May")
-    const SEASON = ["Winter", "Winter", "Spring", "Spring", "Spring", "Summer", "Summer", "Summer", "Fall", "Fall", "Fall", "Winter"];
-    const seasonOf = (e) => { const d = HT.parseDate(e.date), mi = d.getMonth(); return `${SEASON[mi]} ${mi === 11 ? d.getFullYear() + 1 : d.getFullYear()}`; };
-    const strip = (k) => k.replace(/ \d{4}$/, "");
-    const seasons = [];
-    runs.forEach((r) => {
-      if (fixed(r.k)) { r.items.forEach((e) => gmap.set(e.id, r.k)); return; }
-      const sn = seasonOf(r.items[0]), g = seasons[seasons.length - 1];
-      if (g && g.sn === sn) g.runs.push(r); else seasons.push({ sn, runs: [r] });
-    });
-    seasons.forEach((g) => { const a = strip(g.runs[0].k), b = strip(g.runs[g.runs.length - 1].k), label = `${g.sn} · ${a === b ? a : `${a} – ${b}`}`; g.runs.forEach((r) => r.items.forEach((e) => gmap.set(e.id, label))); });
+    runs.forEach((r) => r.items.forEach((e) => gmap.set(e.id, fixed(r.k) ? r.k : seasonName(e))));
   }
   const groupOf = (e) => gmap.get(e.id) || rawGroup(e);
   function rawGroup(e) {
@@ -236,7 +240,7 @@ const evPage = (main) => {
     let shown = Math.min(list.length, Math.ceil(st.shown / n) * n);
     // grouped by date, a batch never stops halfway through a month
     if (st.sort === "date" && shown > 0) { const k = groupOf(list[shown - 1]); while (shown < list.length && groupOf(list[shown]) === k) shown++; }
-    if (grew) st.shown = shown; // the address records what's on screen
+    onScreen = shown; // the address records what's on screen (st.shown stays what was asked for, so resizing never adds shows)
     { const h = main.querySelector(".ev-hero"); if (h) h.hidden = filteredView(); }
     // the big show above is also a card in the list, so the counts are the list's own. The line says what changed:
     // the filters on (with the sort, if it isn't the usual one), a new sort, or (once anything was changed) that every show is back.
@@ -341,11 +345,18 @@ const evPage = (main) => {
     draw();
     const nc = id && grid.querySelector(`[data-wish="${id}"]`)?.closest(".event-card");
     if (nc) (heart ? nc.querySelector("[data-wish]") : nc.querySelector(".card-link"))?.focus({ preventScroll: true });
+    else if (document.activeElement === document.body && grid.contains(f) === false && f !== document.body && !f.isConnected) (grid.querySelector("[data-drop], .ev-empty h3") || sel("when")).focus({ preventScroll: true });
   };
   // a change in columns redraws the list (a frame later, so the redraw's own size change isn't measured in the same pass)
   new ResizeObserver(() => requestAnimationFrame(() => { if (!grid.querySelector(".event-grid")) return; const n = cols(); if (n !== lastCols) { lastCols = n; st.shown = Math.max(st.shown, grew ? batch() : first()); redrawKeep(); } })).observe(grid);
   // the wishlist or tickets changed in another tab: the list and its hearts follow
-  document.addEventListener("ht:change", (e) => { if (e.detail && e.detail.remote) redrawKeep(); });
+  const remoteKey = () => JSON.stringify([HT.state().wishlist, all.map((e) => HT.orders.heldFor(e.id))]);
+  let lastRemote = remoteKey();
+  document.addEventListener("ht:change", (e) => {
+    const k = remoteKey(); if (k === lastRemote) return; lastRemote = k; if (!e.detail || !e.detail.remote) return;
+    const ha = main.querySelector(".ev-hero-actions"); if (ha && !ha.contains(document.activeElement)) ha.innerHTML = heroActions();
+    redrawKeep();
+  });
 
   // with Saved on, un-saving a show takes it off the list; focus moves to the show that takes its place (or the one before it, or the empty note)
   document.addEventListener("ht:wish", (ev) => {

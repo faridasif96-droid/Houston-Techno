@@ -367,9 +367,12 @@
     if (key) { t.dataset.key = key; [...wrap.children].forEach((x) => { if (x.dataset.key === key && !x.classList.contains("out")) { if (liveUndo && liveUndo.toast === x) liveUndo = null; leave(x); } }); }
     [...wrap.children].forEach((x) => { if ((x.dataset.msg === msg || x.dataset.msg === msg.replace(/ again$/, "")) && !x.classList.contains("out")) { if (liveUndo && liveUndo.toast === x) liveUndo = null; leave(x); } });
     const undo = link && link.onClick && link.label === "Undo";
-    t.innerHTML = `<span class="dot"></span><span>${esc(msg)}</span>${link ? (link.onClick ? `<button type="button"${undo ? ` aria-keyshortcuts="${isMac ? "Meta+Z" : "Control+Z"} F6"` : ""}>${esc(link.label)}${undo ? ` <kbd class="toast-kbd" aria-hidden="true">${isMac ? "⌘Z" : "Ctrl+Z"}</kbd>` : ""}</button>` : `<a href="${link.href}">${esc(link.label)}</a>`) : ""}`;
+    t.innerHTML = `<span class="dot"></span><span>${esc(msg)}</span>${link ? (link.onClick ? `<button type="button"${undo ? ` aria-keyshortcuts="${isMac ? "Meta+Z" : "Control+Z"}"` : ""}>${esc(link.label)}${undo ? ` <kbd class="toast-kbd" aria-hidden="true">${isMac ? "⌘Z" : "Ctrl+Z"}</kbd>` : ""}</button>` : `<a href="${link.href}">${esc(link.label)}</a>`) : ""}`;
     if (undo) wrap.querySelectorAll(".toast-kbd").forEach((k) => { k.closest("button")?.removeAttribute("aria-keyshortcuts"); k.remove(); });
     wrap.appendChild(t);
+    // F6 reaches the newest message's action: only that one carries it
+    if (link) { wrap.querySelectorAll("[aria-keyshortcuts]").forEach((x) => { if (t.contains(x)) return; const v = x.getAttribute("aria-keyshortcuts").replace(/\s*F6$/, ""); if (v) x.setAttribute("aria-keyshortcuts", v); else x.removeAttribute("aria-keyshortcuts"); });
+      const act = t.querySelector("a, button"); if (act) act.setAttribute("aria-keyshortcuts", `${act.getAttribute("aria-keyshortcuts") || ""} F6`.trim()); }
     for (let kids = [...wrap.children].filter((x) => !x.classList.contains("out")); kids.length > 3; kids = [...wrap.children].filter((x) => !x.classList.contains("out"))) { const old = kids.find((x) => x !== t && !x.querySelector("button")) || kids[0]; if (liveUndo && liveUndo.toast === old) liveUndo = null; leave(old); }
     const out = () => { if (t.classList.contains("out")) return; if (t.contains(document.activeElement) || !$$(".toast:not(.out)").some((x) => x !== t)) f6from = null; t.classList.add("out"); t.addEventListener("transitionend", (ev) => { if (ev.propertyName === "opacity") t.remove(); }); setTimeout(() => t.remove(), 600); };
     const act = () => {
@@ -1284,7 +1287,7 @@
         const k = run.ids.length; if (!k) return null;
         setTimeout(() => toast(k > 1 ? `${k} shows saved again` : `${EV[run.ids[0]]?.title || run.ids[0]} saved again`), 50);
         const first = run.ids[0], shown = (b) => b.isConnected && b.getClientRects().length;
-        return first === id && shown(w) ? w : run.ids.map((x) => $$(`[data-wish="${x}"]`).find(shown)).find(Boolean) || null; };
+        return first === id && shown(w) ? w : $$("[data-wish]").find((b) => run.ids.includes(b.dataset.wish) && shown(b)) || null; };
       toast(on ? `${name} saved to your wishlist` : n > 1 ? `${n} shows removed from wishlist` : `${name} removed from wishlist`, on ? { href: "wishlist.html", label: "View" } : { label: "Undo", onClick: undo }, on ? `wish:${id}` : "wish:out");
       document.dispatchEvent(new CustomEvent("ht:wish", { detail: { id, on } }));
       return;
