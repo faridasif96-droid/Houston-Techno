@@ -56,6 +56,7 @@ HT.page((main) => {
   { const st = HT.state(), before = st.cart.length; const gone = st.cart.filter((i) => !EV[i.eventId]).length; st.cart = st.cart.filter((i) => EV[i.eventId] && HT.isUpcoming(EV[i.eventId])); const ended = before - st.cart.length - gone; if (st.cart.length < before) { HT.save(); setTimeout(() => HT.toast([ended && `${ended === 1 ? "A show" : "Some shows"} in your cart ended`, gone && `${gone === 1 ? "a show is" : "some shows are"} no longer listed`].filter(Boolean).join(" and ").replace(/^./, (c) => c.toUpperCase()) + `, so ${before - st.cart.length === 1 ? "it was" : "they were"} taken out`), 300); } }
   const linesNow = () => (express || HT.state().cart.map((it, idx) => ({ ...it, idx }))).filter((i) => EV[i.eventId] && HT.isUpcoming(EV[i.eventId])).sort((a, b) => HT.sortByDate(EV[a.eventId], EV[b.eventId]));
   const totalsOf = (lines) => lines.reduce((t, i) => { const e = EV[i.eventId], sub = tierPrice(e, i.tier) * i.qty, fee = HT.lineFee(e, i.qty); return { sub: t.sub + sub, fee: t.fee + fee, total: t.total + sub + fee }; }, { sub: 0, fee: 0, total: 0 });
+  const TT = '.tier-tag, .tier-seg [aria-pressed="true"]'; // a line's ticket type, as a tag or as the switch's filled half
   const tag = (e, tier) => `${HT.tierShort(e, tier)}${e.price === 0 ? "" : ` · ${money(HT.allIn(e, tier))}`}${tier === "vip" ? '<span class="tt-long"> · fast entry + lounge</span>' : ""}`;
 
   // card details live only in the fields (and in memory across a redraw): never saved, never sent
@@ -98,7 +99,10 @@ HT.page((main) => {
           const tn = HT.night && HT.night.tonight(e);
           return `<div class="cart-item${cont ? " cont" : ""}${tn ? " is-tonight" : ""}" data-idx="${i.idx ?? ""}" data-ev="${e.id}">
             <a class="thumb" href="event.html?id=${e.id}" tabindex="-1" aria-hidden="true"><img src="${e.img}" alt=""></a>
-            <div><h3><a href="event.html?id=${e.id}"${cont ? ' tabindex="-1"' : ""}>${esc(e.title)}</a></h3><div class="sub"><span class="nowrap">${tn ? `<span class="ci-tonight">${tn.label}</span> · ` : ""}${day(e.date)} · ${HT.time(e.start)}</span><span class="cart-venue"><span class="sep" aria-hidden="true"> · </span><span class="nowrap">${esc(venueName(e.venue))}</span></span></div><span class="tier-tag">${tag(e, i.tier)}</span>${e.price && (express || (editable && lines.filter((x) => x.eventId === e.id).length === 1)) ? ` <button type="button" class="link-btn tier-switch" data-xt="${i.tier === "vip" ? "ga" : "vip"}"${express ? "" : ` data-xi="${i.idx}"`}>Switch to ${i.tier === "vip" ? "general admission" : "VIP"} · ${i.tier === "vip" ? "−" : "+"}${money(Math.abs(HT.allIn(e, "vip") - HT.allIn(e, "ga")))}&nbsp;each<span class="sr-only"> for ${esc(e.title)}</span></button>` : ""}${editable && lines.find((x) => x.eventId === e.id) === i ? (() => { const hd = HT.orders.heldFor(e.id), fit = Math.max(0, 10 - hd), two = lines.filter((x) => x.eventId === e.id).length > 1;
+            <div><h3><a href="event.html?id=${e.id}"${cont ? ' tabindex="-1"' : ""}>${esc(e.title)}</a></h3><div class="sub"><span class="nowrap">${tn ? `<span class="ci-tonight">${tn.label}</span> · ` : ""}${day(e.date)} · ${HT.time(e.start)}</span><span class="cart-venue"><span class="sep" aria-hidden="true"> · </span><span class="nowrap">${esc(venueName(e.venue))}</span></span></div>${e.price && (express || (editable && lines.filter((x) => x.eventId === e.id).length === 1))
+              // one line for this show: its ticket type is a two-way switch showing both prices, the current one filled
+              ? `<div class="tier-seg" role="group" aria-label="Ticket type for ${esc(e.title)}">${["ga", "vip"].map((t) => `<button type="button" data-xt="${t}"${express ? "" : ` data-xi="${i.idx}"`} aria-pressed="${i.tier === t}"><span class="tsg-k">${HT.tierShort(e, t)}</span><span class="tsg-p">${money(HT.allIn(e, t))}</span></button>`).join("")}</div>`
+              : `<span class="tier-tag">${tag(e, i.tier)}</span>`}${editable && lines.find((x) => x.eventId === e.id) === i ? (() => { const hd = HT.orders.heldFor(e.id), fit = Math.max(0, 10 - hd), two = lines.filter((x) => x.eventId === e.id).length > 1;
               const inC = HT.cart.held(e.id);
               if (hd + inC > 10) return `<p class="line-err" id="over-${i.idx}" data-live>${!fit ? "You already hold 10 for this show." : hd ? `You hold ${hd}, so ${fit} more ${fit === 1 ? "fits" : "fit"}; this cart has ${inC}${two ? " across both lines" : ""}.` : `10 is the most per show; this cart has ${inC}${two ? " across both lines" : ""}.`} <button type="button" class="link-btn" data-fit="${e.id}">${fit ? (two ? `Lower this show to ${fit}` : `Lower to ${fit}`) : "Remove"}</button></p>`;
               return !HT.cart.room(e.id) ? `<span class="cap-note">${hd ? `You hold ${hd}. ` : ""}10 is the most per show</span>` : ""; })() : ""}</div>
@@ -353,17 +357,18 @@ HT.page((main) => {
     }
     if (ev.target.closest("[data-cart-back]")) { ev.preventDefault(); if (history.state && history.state.step === "pay") { history.back(); return; } step = "cart"; setURL(); fold(() => { draw(); main.querySelector("#go-pay")?.focus(); }); return; }
     const xt = ev.target.closest("[data-xt]");
+    if (xt && xt.getAttribute("aria-pressed") === "true") return; // already this type
     if (xt && !express && xt.dataset.xi !== undefined) {
       const st = HT.state(), it = st.cart[+xt.dataset.xi]; if (!it) return;
       const from = it.tier; it.tier = xt.dataset.xt === "vip" ? "vip" : "ga"; HT.save(); HT.updateBadges(); draw();
       HT.toast(`Switched to ${it.tier === "vip" ? "VIP" : "general admission"} for ${EV[it.eventId].title}`, { label: "Undo", onClick: () => { const x = HT.state().cart.find((y) => y === it); if (x) { x.tier = from; HT.save(); draw(); } } });
-      main.querySelector(`[data-ev="${it.eventId}"] [data-xt]`)?.focus();
+      main.querySelector(`[data-ev="${it.eventId}"] [data-xt][aria-pressed="true"]`)?.focus();
       return;
     }
     if (xt && express) {
       express[0].tier = xt.dataset.xt === "vip" ? "vip" : "ga";
       history.replaceState(history.state, "", `cart.html?buy=${linkId}&tier=${express[0].tier}&qty=${express[0].qty}`);
-      draw(); sayLine(express[0]); main.querySelector("[data-xt]")?.focus();
+      draw(); sayLine(express[0]); main.querySelector('[data-xt][aria-pressed="true"]')?.focus();
       return;
     }
     const xq = ev.target.closest("[data-xq]");
@@ -432,10 +437,10 @@ HT.page((main) => {
     { const m = heldMap(); heldDiff = [...new Set([...Object.keys(m), ...Object.keys(heldWas)])].filter((id) => (m[id] || 0) !== (heldWas[id] || 0) && EV[id]).map((id) => [id, m[id] || 0]); heldWas = m; }
     // keep what was typed, the error messages and where the keyboard was
     const errs = [...main.querySelectorAll(".field-err")].map((p) => [p.id, p.textContent]), focusId = document.activeElement && document.activeElement.id;
-    const fa = document.activeElement, fr = fa && fa.closest && fa.closest(".cart-item"), fKey = fr && fr.querySelector("h3 a")?.getAttribute("href") + "|" + fr.querySelector(".tier-tag")?.textContent,
+    const fa = document.activeElement, fr = fa && fa.closest && fa.closest(".cart-item"), fKey = fr && fr.querySelector("h3 a")?.getAttribute("href") + "|" + fr.querySelector(TT)?.textContent,
       fSel = fr && (fa.matches("[data-rm]") ? "[data-rm]" : fa.dataset.q ? `[data-q="${fa.dataset.q}"]` : fa.dataset.fit ? "[data-fit]" : null);
     draw();
-    if (fr && !focusId) { const row = [...main.querySelectorAll(".cart-item")].find((r) => r.querySelector("h3 a")?.getAttribute("href") + "|" + r.querySelector(".tier-tag")?.textContent === fKey);
+    if (fr && !focusId) { const row = [...main.querySelectorAll(".cart-item")].find((r) => r.querySelector("h3 a")?.getAttribute("href") + "|" + r.querySelector(TT)?.textContent === fKey);
       const tgt = row && ((fSel && row.querySelector(`${fSel}:not(:disabled)`)) || [...row.querySelectorAll("button")].find((x) => !x.disabled));
       if (tgt) tgt.focus({ preventScroll: true }); else { const h = main.querySelector("h1"); h.tabIndex = -1; h.focus({ preventScroll: true }); } }
     errs.forEach(([id, t]) => { const p = main.querySelector(`#${id}`); if (p && t) { p.textContent = t; main.querySelector(`[aria-describedby~="${id}"]`)?.setAttribute("aria-invalid", "true"); } });
@@ -462,7 +467,7 @@ HT.page((main) => {
      fades in) and the figures that changed roll to their new value digit by digit, the way a counter turns.
      Feedback only: the cart has already changed and nothing waits on it. Reduced motion just redraws. */
   const still = matchMedia("(prefers-reduced-motion: reduce)");
-  const rowKey = (r) => `${r.dataset.ev}|${r.querySelector(".tier-tag")?.textContent || ""}`;
+  const rowKey = (r) => `${r.dataset.ev}|${r.querySelector(TT)?.textContent || ""}`;
   const FIGS = { total: ".summary .t strong", dock: ".cart-dock > div > strong" };
   const figures = () => { const m = new Map();
     Object.entries(FIGS).forEach(([k, sel]) => { const el = main.querySelector(sel); if (el) m.set(k, el); });

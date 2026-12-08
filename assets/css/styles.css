@@ -2552,7 +2552,18 @@ body.is-tinted.near-coral .ev-backdrop::before { filter: blur(60px) brightness(.
   .cart-items.is-locked .cart-item > .line { grid-column: 3; grid-row: 2; }
 }
 @media (max-width: 359px) { .cart-items.is-locked .cart-item { grid-template-columns: 64px minmax(0, 1fr) auto; } }
-.tier-switch { display: block; text-align: left; min-height: var(--btn-h); padding: 0; }
+/* cart line: the ticket type as a two-way switch, each half its type over its price; the current one filled */
+.tier-seg { display: flex; width: fit-content; max-width: 100%; margin-top: 8px; padding: 2px; gap: 2px; border-radius: calc(var(--r-sm) + 2px); background: rgb(var(--white-rgb) / .05); box-shadow: inset 0 0 0 1px rgb(var(--white-rgb) / .16); }
+.tier-seg button { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-height: 40px; padding: 3px 10px; border-radius: var(--r-sm); text-align: left; color: var(--text-soft); line-height: 1.25; transition: background-color var(--dur-1), color var(--dur-1); }
+.tier-seg button::after { content: ""; position: absolute; inset: -2px; }
+.tsg-k { font-size: var(--fs-xs); font-weight: 500; white-space: nowrap; }
+.tsg-p { font-size: var(--fs-xs); font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+.tier-seg [aria-pressed="true"] { background: rgb(var(--white-rgb) / .14); color: var(--text); }
+.tier-seg [aria-pressed="true"] .tsg-k { font-weight: 700; }
+.tier-seg [aria-pressed="true"] .tsg-p { color: var(--text-soft); }
+@media (hover: hover) { .tier-seg [aria-pressed="false"]:hover { background: rgb(var(--white-rgb) / .07); color: var(--text); } }
+.tier-seg button:focus-visible { outline: 2px solid var(--coral); outline-offset: 1px; }
+@media (max-width: 359px) { .tier-seg button { padding-inline: 8px; } }
 #summary { scroll-margin-top: calc(var(--header-h) + 16px); }
 /* phones: a day heading wraps as a whole, never leaving the date number alone */
 .sc-night-head h3 { text-wrap: balance; }
