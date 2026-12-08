@@ -294,6 +294,8 @@ a.badge-solid { transition: border-color var(--dur-2); }
 .main-nav > a[aria-current="page"]::after, .nav-genres-btn[data-current]::after, .nav-genres.is-open .nav-genres-btn::after { transform: scaleX(1); opacity: 1; }
 @media (hover: hover) { .main-nav > a:not([aria-current]):hover::after, .nav-genres:not(.is-open) .nav-genres-btn:not([data-current]):hover::after { transform: scaleX(1); } }
 .main-nav > a[aria-current="page"], .nav-genres-btn[data-current] { color: var(--text); }
+/* capitals have no descenders, so the font's box centres them a pixel high: the header words drop onto the same middle line as the logo and icons */
+.main-nav > a, .nav-genres-btn, .icon-btn.has-l .ib-l { padding-top: 2px; }
 .header-right { display: flex; align-items: center; gap: 36px; }
 .header-search { position: relative; width: 300px; }
 .header-icons .search-btn { display: none; }
