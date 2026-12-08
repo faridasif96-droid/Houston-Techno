@@ -825,7 +825,7 @@
         <div class="ft-news-slot">${newsBlock(signed)}</div>
       </div>
       <nav class="ft-nav" aria-label="Footer">
-        ${group("Genres", D.genres.map((g) => [`genre.html?g=${g.id}`, g.name]))}
+        ${group("Genres", [...D.genres.map((g) => [`genre.html?g=${g.id}`, g.name]), ["genres.html", "All genres"]])}
         ${group("Venues", [...venues.map((v) => [`venue.html?v=${v}`, D.venues[v].name]), ["venues.html", "All venues"]])}
         ${group("Help", [["help.html#tickets", "Your tickets"], ["help.html#fees", "Fees"], ["help.html#refunds", "Refunds and changes"], ["help.html#contact", "Contact us"], ["help.html#accessibility", "Accessibility"]])}
       </nav>

@@ -3119,7 +3119,7 @@ a.evl-name::after { content: ""; position: absolute; inset: 0; border-radius: in
 .ag-facts > div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--s-3); align-items: baseline; }
 .ag-facts dt { font-family: var(--font-label); font-weight: 700; font-size: var(--fs-xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .ag-facts dd { margin: 0; display: flex; flex-wrap: wrap; gap: 0 var(--s-2); font-size: var(--fs-sm); color: var(--text-soft); min-width: 0; }
-.ag-facts dd a { position: relative; z-index: 1; color: var(--text); font-weight: 600; }
+.ag-facts dd a { position: relative; z-index: 1; color: var(--text); font-weight: 600; padding-block: 11px; margin-block: -11px; } /* a full-size tap target without moving the line */
 @media (hover: hover) { .ag-facts dd a:hover { text-decoration: underline; text-underline-offset: 3px; } }
 .ag-actions { margin-top: auto; padding-top: var(--s-2); display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; }
 .ag-actions > * { position: relative; z-index: 1; }

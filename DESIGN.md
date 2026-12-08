@@ -29,6 +29,8 @@ Rules from the site owner's own corrections. Each has its reason; reasons marked
 - **Top nav: Cart and Account are icon-only, with no text. Only three text items sit in the bar (Events, Explore, Calendar); any other section goes inside Explore.**
   Why: the bar looked cluttered, and "we don't need an account text since there is already an icon". The cap of three is *inferred* from the Explore menu the owner chose.
   <!-- 2026-12-03: "the Cart Icon is too small and we don't need an account text since there is already an icon"; 2026-12-04: "the nav bar looks very cluttered now" → chose the Explore menu -->
+  Exception: My tickets keeps its short visible label beside its icon on desktop. It is the one place a buyer returns to on the night of a show, so it is named, not guessed. Critiques should not flag it.
+  <!-- 2026-12-08: owner chose to keep the My tickets label (home critique F7) -->
 
 - **Back buttons on event, cart and checkout pages always sit at the top left, above the page title.**
   Why (*inferred*): that is where people look first and where phones put Back.

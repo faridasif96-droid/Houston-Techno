@@ -18,6 +18,7 @@
 /* Up next panel */
 .upnext { animation: enterUp var(--dur-enter) .3s var(--ease-out) both; position: relative; isolation: isolate; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .upnext-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.un-note { margin: -8px 0 0; font-size: var(--fs-xs); color: var(--muted); } /* the first prices on the page say they're all-in */
 .upnext-head h2 { display: flex; align-items: center; gap: 10px; font-family: var(--font-label); font-size: var(--fs-sm); font-weight: 700; text-transform: uppercase; letter-spacing: var(--track-label); }
 /* Sections below the hero */
 .home-body { padding-top: var(--section-gap); gap: var(--section-gap); }
