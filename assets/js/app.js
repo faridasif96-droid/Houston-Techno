@@ -358,7 +358,10 @@
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   // entering Pay: Undo toasts from the cart go, so nothing changes the order once you're paying
   function clearToasts() { const wrap = $(".toast-wrap"); if (wrap) [...wrap.children].forEach((x) => { if (x.querySelector("button")) leave(x); }); liveUndo = null; }
-  const leave = (x) => { if (x.classList.contains("out")) return; x.classList.add("out"); setTimeout(() => x.remove(), 400); };
+  // F6 reaches the newest message's action: only that one names it
+  const markF6 = () => { const btn = $$(".toast:not(.out) :is(a, button)").pop(); $$(".toast [aria-keyshortcuts]").forEach((x) => { if (x === btn) return; const v = x.getAttribute("aria-keyshortcuts").replace(/\s*F6$/, ""); if (v) x.setAttribute("aria-keyshortcuts", v); else x.removeAttribute("aria-keyshortcuts"); });
+    if (btn && !/F6$/.test(btn.getAttribute("aria-keyshortcuts") || "")) btn.setAttribute("aria-keyshortcuts", `${btn.getAttribute("aria-keyshortcuts") || ""} F6`.trim()); };
+  const leave = (x) => { if (x.classList.contains("out")) return; x.classList.add("out"); markF6(); setTimeout(() => x.remove(), 400); };
   let wishGone = { ids: [], before: [] };
   function toast(msg, link, key) {
     const wrap = toastWrap();
@@ -370,11 +373,9 @@
     t.innerHTML = `<span class="dot"></span><span>${esc(msg)}</span>${link ? (link.onClick ? `<button type="button"${undo ? ` aria-keyshortcuts="${isMac ? "Meta+Z" : "Control+Z"}"` : ""}>${esc(link.label)}${undo ? ` <kbd class="toast-kbd" aria-hidden="true">${isMac ? "⌘Z" : "Ctrl+Z"}</kbd>` : ""}</button>` : `<a href="${link.href}">${esc(link.label)}</a>`) : ""}`;
     if (undo) wrap.querySelectorAll(".toast-kbd").forEach((k) => { k.closest("button")?.removeAttribute("aria-keyshortcuts"); k.remove(); });
     wrap.appendChild(t);
-    // F6 reaches the newest message's action: only that one carries it
-    if (link) { wrap.querySelectorAll("[aria-keyshortcuts]").forEach((x) => { if (t.contains(x)) return; const v = x.getAttribute("aria-keyshortcuts").replace(/\s*F6$/, ""); if (v) x.setAttribute("aria-keyshortcuts", v); else x.removeAttribute("aria-keyshortcuts"); });
-      const act = t.querySelector("a, button"); if (act) act.setAttribute("aria-keyshortcuts", `${act.getAttribute("aria-keyshortcuts") || ""} F6`.trim()); }
+    markF6();
     for (let kids = [...wrap.children].filter((x) => !x.classList.contains("out")); kids.length > 3; kids = [...wrap.children].filter((x) => !x.classList.contains("out"))) { const old = kids.find((x) => x !== t && !x.querySelector("button")) || kids[0]; if (liveUndo && liveUndo.toast === old) liveUndo = null; leave(old); }
-    const out = () => { if (t.classList.contains("out")) return; if (t.contains(document.activeElement) || !$$(".toast:not(.out)").some((x) => x !== t)) f6from = null; t.classList.add("out"); t.addEventListener("transitionend", (ev) => { if (ev.propertyName === "opacity") t.remove(); }); setTimeout(() => t.remove(), 600); };
+    const out = () => { if (t.classList.contains("out")) return; if (t.contains(document.activeElement) || !$$(".toast:not(.out)").some((x) => x !== t)) f6from = null; t.classList.add("out"); markF6(); t.addEventListener("transitionend", (ev) => { if (ev.propertyName === "opacity") t.remove(); }); setTimeout(() => t.remove(), 600); };
     const act = () => {
       if (liveUndo === act) liveUndo = null;
       f6from = null;

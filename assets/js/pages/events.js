@@ -17,7 +17,6 @@ const evPage = (main) => {
   const hero = pool.find((e) => !HT.orders.heldFor(e.id)) || pool[0];
   const heroTitle = hero.artist ? `${hero.title}: ${hero.subtitle}` : hero.title;
   const heroActions = () => { const heroHeld = HT.orders.heldFor(hero.id); return `${heroHeld ? `<a class="btn btn-ghost btn-lg" href="orders.html#t-${hero.id}">You're going · ${heroHeld} ${hero.price === 0 ? "spot" : "ticket"}${heroHeld === 1 ? "" : "s"}</a>` : `<a class="btn btn-primary btn-lg" href="event.html?id=${hero.id}">${hero.price === 0 ? "Reserve a free spot" : `<span><span class="ev-cta-long">Get tickets</span><span class="ev-cta-short">Tickets</span> · ${HT.money(HT.allIn(hero))}</span>`}</a>`}${HT.heartBtn(hero.id, heroTitle)}`; };
-  const heroHeld = HT.orders.heldFor(hero.id);
   const heroWhen = fmt(hero.date, { weekday: "short", month: "short", day: "numeric" });
   // the badge says how far off the big show is, not just "soon"
   const heroDays = Math.round((HT.parseDate(hero.date) - HT.parseDate(HT.localISO())) / dayMs);
@@ -261,7 +260,7 @@ const evPage = (main) => {
     sel("saved").setAttribute("aria-pressed", st.saved);
     sel("genre").value = st.genre; sel("sort").value = st.sort;
     sel("genre").classList.toggle("is-set", !!st.genre);
-    const n2 = [st.genre, st.collection, st.free, st.saved].filter(Boolean).length, badge = main.querySelector(".ev-filter-n");
+    const n2 = [st.genre, st.free, st.saved].filter(Boolean).length, badge = main.querySelector(".ev-filter-n");
     badge.hidden = !n2; badge.textContent = n2;
     main.querySelector(".ev-filter-toggle").setAttribute("aria-label", n2 ? `Filters, ${n2} on` : "Filters");
     // phones: the genre, Free only and Wishlist sit in the folded panel, so the pinned row names the ones that are on
@@ -322,7 +321,7 @@ const evPage = (main) => {
       const k = drop.dataset.drop;
       if (k === "range") clearRange(); else if (k === "collection") clearColl(); else if (k === "when") st.when = "all"; else if (k === "free" || k === "saved" || k === "follow") { st[k] = false; if (k === "follow") main.querySelector("[data-follow-clear]")?.remove(); } else st[k] = "";
       const inRow = !!drop.closest("[data-dates]");
-      changed(); if (inRow) { (main.querySelector("[data-dates] [data-drop]") || ftg).focus(); return; }
+      changed(); if (inRow) { (main.querySelector("[data-dates] button") || ftg).focus(); return; }
       (main.querySelector("[data-drop]") || main.querySelector(".event-card .card-link") || main.querySelector("[data-when]"))?.focus(); return;
     }
     const tg = e.target.closest(".ev-filter-toggle");
@@ -345,18 +344,24 @@ const evPage = (main) => {
     draw();
     const nc = id && grid.querySelector(`[data-wish="${id}"]`)?.closest(".event-card");
     if (nc) (heart ? nc.querySelector("[data-wish]") : nc.querySelector(".card-link"))?.focus({ preventScroll: true });
-    else if (document.activeElement === document.body && grid.contains(f) === false && f !== document.body && !f.isConnected) (grid.querySelector("[data-drop], .ev-empty h3") || sel("when")).focus({ preventScroll: true });
+    else if (f && f !== document.body && !f.isConnected && document.activeElement === document.body) (grid.querySelector(".event-card .card-link, [data-drop], .ev-empty h3") || sel("when")).focus({ preventScroll: true });
   };
   // a change in columns redraws the list (a frame later, so the redraw's own size change isn't measured in the same pass)
   new ResizeObserver(() => requestAnimationFrame(() => { if (!grid.querySelector(".event-grid")) return; const n = cols(); if (n !== lastCols) { lastCols = n; st.shown = Math.max(st.shown, grew ? batch() : first()); redrawKeep(); } })).observe(grid);
   // the wishlist or tickets changed in another tab: the list and its hearts follow
-  const remoteKey = () => JSON.stringify([HT.state().wishlist, all.map((e) => HT.orders.heldFor(e.id))]);
+  const remoteKey = () => JSON.stringify([HT.state().wishlist, st.follow ? HT.state().follows : 0, all.map((e) => HT.orders.heldFor(e.id))]);
   let lastRemote = remoteKey();
   document.addEventListener("ht:change", (e) => {
     const k = remoteKey(); if (k === lastRemote) return; lastRemote = k; if (!e.detail || !e.detail.remote) return;
-    const ha = main.querySelector(".ev-hero-actions"); if (ha && !ha.contains(document.activeElement)) ha.innerHTML = heroActions();
+    heroSync();
     redrawKeep();
   });
+  // the big show's buttons follow another tab; if focus is on them, they wait until it leaves
+  let heroKey = HT.orders.heldFor(hero.id);
+  function heroSync() { const ha = main.querySelector(".ev-hero-actions"), k = HT.orders.heldFor(hero.id); if (!ha || k === heroKey || ha.contains(document.activeElement)) return; heroKey = k; ha.innerHTML = heroActions(); }
+  main.querySelector(".ev-hero-actions")?.addEventListener("focusout", (e) => { if (!e.currentTarget.contains(e.relatedTarget)) requestAnimationFrame(heroSync); });
+  // the pinned filter chips are for phones only: crossing 599px redraws them, even while the empty state shows
+  phone.addEventListener("change", () => draw());
 
   // with Saved on, un-saving a show takes it off the list; focus moves to the show that takes its place (or the one before it, or the empty note)
   document.addEventListener("ht:wish", (ev) => {
