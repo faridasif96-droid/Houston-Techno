@@ -230,6 +230,9 @@ input, textarea, select { font: inherit; color: inherit; }
 h1, h2, h3, h4, p { margin: 0; }
 ul { list-style: none; margin: 0; padding: 0; }
 :focus-visible { outline: 2px solid var(--coral); outline-offset: var(--focus-offset); }
+/* a heading that's focused by script (after a step, a tab or a removal) only tells screen readers where they are: it
+   isn't a control, so it gets no ring (a coral box round a page title reads as an error) */
+:is(h1, h2, h3)[tabindex="-1"]:focus-visible { outline: none; }
 ::selection { background: var(--coral); color: var(--bg); }
 [hidden] { display: none !important; }
 .skip-link { position: fixed; left: 16px; top: -60px; z-index: var(--z-popover); background: var(--coral); color: var(--bg); min-height: var(--btn-h); display: inline-flex; align-items: center; padding: 0 var(--s-4); border-radius: var(--r); font-family: var(--font-label); font-weight: 700; text-transform: uppercase; font-size: var(--fs-sm); transition: top var(--dur-2); }
