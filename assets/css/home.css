@@ -364,3 +364,7 @@
   from { transform: scale(1.16) translateX(6%); }
   to { transform: scale(1.16) translateX(-6%); }
 }
+
+/* Up next with nothing announced: a plain note and the ways to explore that still work */
+.un-empty { margin: 0; color: var(--text-soft); max-width: 40ch; text-wrap: pretty; }
+.un-empty-links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-5); }
