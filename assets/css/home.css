@@ -332,3 +332,6 @@
   .un-queue .is-done .unq-bar i { opacity: 0; }
   .un-queue button:focus-visible { outline-offset: 2px; }
 }
+
+/* the Up next date line breaks between its parts, never inside one */
+.unf-meta .nw { white-space: nowrap; }
