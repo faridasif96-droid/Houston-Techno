@@ -50,6 +50,53 @@ HT.page((main) => {
           ? (rest.length ? rest.map(showRow).join("") : `<p class="tk-none">${next ? "No other upcoming shows." : "No upcoming tickets."}</p>`)
           : (receipts[tab].length ? receipts[tab].map(receipt).join("") : `<p class="tk-none">No ${tab === "past" ? "past " : ""}orders.</p>`)}</div>
       </section>`;
+    // every live ticket (not a spent one) can open full screen for the door
+    main.querySelectorAll(".ticket:not(.is-torn) .barcode:not(.is-preview)").forEach((bc) => { bc.dataset.door = ""; bc.insertAdjacentHTML("afterend", `<button type="button" class="link-btn door-btn" data-door>Show at the door</button>`); });
+  }
+
+  /* Door mode: the ticket grows from its place to fill the screen, its barcode on a bright panel the scanner can read.
+     The screen stays awake while it's open (where the browser allows), and a live clock and a slow shine show door
+     staff it's the real ticket, not a screenshot. Done, Escape or a tap outside puts it back where it came from. */
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let door = null, lock = null, clock = 0;
+  const awake = async () => { try { if (door && navigator.wakeLock && !document.hidden) lock = await navigator.wakeLock.request("screen"); } catch (err) { /* not allowed here: the screen sleeps as usual */ } };
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) awake(); }); // the lock lapses when the tab is hidden
+  const swap = (run) => { if (calm || !document.startViewTransition) { run(); return Promise.resolve(); } const vt = document.startViewTransition(run); return vt.finished.catch(() => {}); };
+  function openDoor(tk, from) {
+    if (door) return;
+    const txt = (q) => (tk.querySelector(q)?.textContent || "").trim(), strongs = [...tk.querySelectorAll(".grid strong")].map((x) => x.textContent.trim());
+    const id = txt(".ticket-id").split(" · ")[0];
+    const d = document.createElement("dialog");
+    d.className = "door"; d.setAttribute("aria-labelledby", "door-h");
+    d.innerHTML = `<div class="door-card">
+        <p class="door-k">${esc(txt(".k"))}</p>
+        <h2 class="door-nm" id="door-h">${esc(txt(".nm"))}</h2>
+        <p class="door-sub">${strongs.map(esc).join(" · ")}</p>
+        <div class="door-code">${tk.querySelector(".barcode").outerHTML.replace(" data-door=\"\"", "")}</div>
+        <p class="door-id">${esc(id)}</p>
+        ${txt(".ticket-entry") ? `<p class="door-entry">${esc(txt(".ticket-entry"))}</p>` : ""}
+        <p class="door-live"><span class="door-dot" aria-hidden="true"></span>Live <time class="door-clock"></time></p>
+        <button type="button" class="btn btn-primary btn-block" data-door-done>Done</button>
+      </div>`;
+    const card = d.querySelector(".door-card"), clk = d.querySelector(".door-clock");
+    const tickClock = () => { const n = new Date(); clk.textContent = n.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit", hourCycle: HT.state().prefs.clock === "24" ? "h23" : "h12" }); /* follows the clock setting */ clk.dateTime = n.toISOString(); };
+    tickClock(); clock = setInterval(tickClock, 1000);
+    door = { d, tk, from };
+    d.addEventListener("cancel", (ev) => { ev.preventDefault(); closeDoor(); }); // Escape plays the same way back
+    d.addEventListener("click", (ev) => { if (ev.target === d || ev.target.closest("[data-door-done]")) closeDoor(); });
+    tk.style.viewTransitionName = "door-tk";
+    swap(() => { tk.style.viewTransitionName = ""; document.body.append(d); d.showModal(); card.style.viewTransitionName = "door-tk"; document.documentElement.classList.add("door-open"); })
+      .then(() => { card.style.viewTransitionName = ""; });
+    awake();
+  }
+  function closeDoor() {
+    if (!door) return;
+    const { d, tk, from } = door; door = null;
+    clearInterval(clock); if (lock) { lock.release().catch(() => {}); lock = null; }
+    d.querySelector(".door-card").style.viewTransitionName = "door-tk";
+    swap(() => { d.close(); d.remove(); document.documentElement.classList.remove("door-open"); if (tk.isConnected) tk.style.viewTransitionName = "door-tk"; })
+      .then(() => { tk.style.viewTransitionName = ""; });
+    if (from && from.isConnected) from.focus({ preventScroll: true });
   }
   // how far off the show is, in plain words
   function until(e) {
@@ -95,6 +142,8 @@ HT.page((main) => {
   }
 
   main.addEventListener("click", (e) => {
+    const dr = e.target.closest("[data-door]");
+    if (dr) { const tk = dr.closest(".ticket"); openDoor(tk, dr.matches("button") ? dr : tk.querySelector("button[data-door]")); return; }
     if (e.target.closest("[data-sample]")) { HT.loadSample(); HT.toast("Sample tickets and saved shows loaded"); location.reload(); return; }
     const head = e.target.closest(".order-main");
     if (head && !e.target.closest("a, button")) { head.querySelector("[data-toggle]")?.click(); return; }
