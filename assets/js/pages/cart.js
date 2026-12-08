@@ -40,7 +40,11 @@ HT.page((main) => {
   const say = (t) => { live.textContent = ""; setTimeout(() => (live.textContent = t), 30); };
   const sayLine = (it) => { if (!it) return; const e = EV[it.eventId]; say(`${it.qty} ${e.price === 0 ? `spot${it.qty === 1 ? "" : "s"}` : `${HT.tierShort(e, it.tier)} ticket${it.qty === 1 ? "" : "s"}`} for ${e.title}${e.price ? `, ${money(tierPrice(e, it.tier) * it.qty + HT.lineFee(e, it.qty))} with fees` : ""}`); };
   const setURL = (push) => { if (express) return; const url = step === "pay" ? "?step=pay" : location.pathname; if (push && step === "pay") history.pushState({ step }, "", url); else history.replaceState({ step }, "", url); };
-  window.addEventListener("popstate", () => { if (express) return; const want = new URLSearchParams(location.search).get("step") === "pay" ? "pay" : "cart"; if (want === step) return; step = want; if (step === "pay") HT.clearToasts(); fold(() => { draw(); (main.querySelector(step === "pay" ? "#pay" : "#go-pay") || main.querySelector("h1"))?.focus(); }); });
+  // leaving Pay: Back lands on Continue to payment; Edit lands on the first ticket, ready to change
+  let toLines = false;
+  const backToCart = () => { const t = toLines && main.querySelector(".cart-item [data-xt][aria-pressed=\"true\"], .cart-item .qty button:not(:disabled)"); toLines = false;
+    if (t) { main.querySelector(".cart-items").scrollIntoView({ block: "start", behavior: "auto" }); t.focus({ preventScroll: true }); } else (main.querySelector("#go-pay") || main.querySelector("h1"))?.focus(); };
+  window.addEventListener("popstate", () => { if (express) return; const want = new URLSearchParams(location.search).get("step") === "pay" ? "pay" : "cart"; if (want === step) return; step = want; if (step === "pay") HT.clearToasts(); fold(() => { draw(); if (step === "pay") main.querySelector("#pay")?.focus(); else backToCart(); }); });
   const still = matchMedia("(prefers-reduced-motion: reduce)"); // read live, so a change in the setting applies at once
   /* Cart folds into Pay: moving between Cart and Pay runs as one view transition. The cart lines fold into the short
      list at the top of Pay, the step mark travels from Cart to Pay, the summary reshapes, and the payment form fades
@@ -114,7 +118,7 @@ HT.page((main) => {
             ${editable ? `<button type="button" class="trash" data-rm aria-label="Remove ${e.price === 0 ? "spots" : HT.tierShort(e, i.tier)}, ${esc(e.title)}">${I.trash}</button>` : ""}
           </div>`;
         }).join("")}</div>`}
-        ${paying && !express ? `<div class="co-top"><ul>${lines.map((i) => { const e = EV[i.eventId]; return `<li><b>${esc(e.title)}</b> <span class="nowrap co-d">${day(e.date)} · ${e.price === 0 ? "Free" : HT.tierShort(e, i.tier)} × ${i.qty}</span></li>`; }).join("")}</ul><strong>${free ? "Free" : money(t.total)}</strong><a href="cart.html" data-local data-cart-back>Edit<span class="sr-only"> your cart</span></a></div>` : ""}
+        ${paying && !express ? `<div class="co-top"><ul>${lines.map((i) => { const e = EV[i.eventId]; return `<li><b>${esc(e.title)}</b> <span class="nowrap co-d">${day(e.date)} · ${e.price === 0 ? "Free" : HT.tierShort(e, i.tier)} × ${i.qty}</span></li>`; }).join("")}</ul><strong>${free ? "Free" : money(t.total)}</strong><a href="cart.html" data-local data-cart-back data-edit>Edit<span class="sr-only"> your cart</span></a></div>` : ""}
         ${paying ? payForm(free) : ""}
       </div>
       <div class="cart-dock"><div><strong>${free ? "Free" : money(t.total)}</strong><span>${mixLabel(lines, count, unit)}</span></div>${paying ? `<button type="button" class="btn btn-primary" data-dock-pay>${free ? "Review and reserve" : "Review and pay"}</button>` : `<button type="button" class="btn btn-primary" data-go-pay>${free ? "Continue to reserve" : "Continue to payment"}</button>`}</div>
@@ -124,7 +128,7 @@ HT.page((main) => {
         ${summaryRows(t)}
         <button type="button" class="btn btn-primary btn-lg btn-block" id="go-pay" data-go-pay>${free ? "Continue to reserve" : "Continue to payment"}</button>
         ${free ? "" : `<p class="sum-note">Refunds only if a show is cancelled or moved. <a href="help.html#refunds">How refunds work</a></p>`}` : `
-        <div class="sum-head"><h2 id="sum-h">${free ? (count === 1 ? "Your spot" : "Your spots") : "Order summary"}</h2>${express ? `<a class="sum-edit" href="event.html?id=${buyId}&tier=${express[0].tier}&qty=${express[0].qty}">Edit<span class="sr-only"> on the show page</span></a>` : `<a class="sum-edit" href="cart.html" data-local data-cart-back>Edit<span class="sr-only"> your cart</span></a>`}</div>
+        <div class="sum-head"><h2 id="sum-h">${free ? (count === 1 ? "Your spot" : "Your spots") : "Order summary"}</h2>${express ? `<a class="sum-edit" href="event.html?id=${buyId}&tier=${express[0].tier}&qty=${express[0].qty}">Edit<span class="sr-only"> on the show page</span></a>` : `<a class="sum-edit" href="cart.html" data-local data-cart-back data-edit>Edit<span class="sr-only"> your cart</span></a>`}</div>
         ${`<ul class="co-lines">${lines.map((i) => { const e = EV[i.eventId]; return `<li><span><b>${esc(e.title)}</b><small>${day(e.date)} · ${e.price === 0 ? "Free" : HT.tierShort(e, i.tier)} × ${i.qty}</small></span><strong>${e.price === 0 ? "Free" : money(HT.allIn(e, i.tier) * i.qty)}</strong></li>`; }).join("")}</ul>`}
         <div class="co-sum">${summaryRows(t)}</div>
         <button class="btn btn-primary btn-lg btn-block" id="pay" type="submit" form="co">${free ? `Reserve ${count} spot${count === 1 ? "" : "s"}` : `Place order · ${money(t.total)}`}</button>
@@ -359,7 +363,7 @@ HT.page((main) => {
       HT.toast(`${e.title} added: 1 general admission ticket`, { label: "Undo", onClick: () => { const c = HT.state().cart, x = c.find((y) => y.eventId === id && y.tier === "ga"); if (x) { x.qty -= 1; if (x.qty <= 0) c.splice(c.indexOf(x), 1); } HT.save(); draw(); HT.updateBadges(); return main.querySelector(`[data-add-saved="${id}"]`) || main.querySelector("h1"); } });
       return;
     }
-    if (ev.target.closest("[data-cart-back]")) { ev.preventDefault(); if (history.state && history.state.step === "pay") { history.back(); return; } step = "cart"; setURL(); fold(() => { draw(); main.querySelector("#go-pay")?.focus(); }); return; }
+    if (ev.target.closest("[data-cart-back]")) { ev.preventDefault(); toLines = !!ev.target.closest("[data-edit]"); if (history.state && history.state.step === "pay") { history.back(); return; } step = "cart"; setURL(); fold(() => { draw(); backToCart(); }); return; }
     const xt = ev.target.closest("[data-xt]");
     if (xt && xt.getAttribute("aria-pressed") === "true") return; // already this type
     if (xt && !express && xt.dataset.xi !== undefined) {

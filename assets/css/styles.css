@@ -1583,8 +1583,6 @@ b, strong { font-weight: 700; }
   :root { --gutter: 24px; }
 }
 @media (max-width: 820px) {
-  /* phones: room under the summary for the cart bar only while the bar is showing (--dock is its height, or 0) */
-  body:has(.cart-dock) main { padding-bottom: calc(56px + var(--dock, 0px)); }
   /* event page: the photo doesn't take the whole first screen */
   .detail .photo { aspect-ratio: 16 / 10; max-height: 46vh; }
   /* search results use the compact phone card, like Events */
@@ -2410,7 +2408,8 @@ body.is-tinted.near-coral .ev-backdrop::before { filter: blur(60px) brightness(.
   .cart-dock strong { font-size: var(--fs-xl); }
   .cart-dock span { font-size: var(--fs-sm); color: var(--muted); }
 }
-@media (min-width: 821px) and (max-width: 900px) { body:has(.cart-dock) main { padding-bottom: calc(56px + var(--dock, 0px)); } }
+/* phones and tablets: room under the summary for the cart bar only while the bar is showing (--dock is its height, or 0) */
+@media (max-width: 900px) { body:has(.cart-dock) main { padding-bottom: calc(56px + var(--dock, 0px)); } }
 /* the narrowest phones: the thumbnail fits its column */
 @media (max-width: 359px) { .cart-item .thumb, .cart-item .thumb img { width: 64px; height: 56px; } }
 /* short tab labels are still full-size targets */
@@ -3532,4 +3531,9 @@ body[data-page="event"] :is(.ev-where a, .ev-facts a)::after { content: ""; posi
 /* tablets and phones: the Pay form runs the full column, in line with the recap above and the summary below */
 @media (max-width: 900px) { .co-main { max-width: none; } }
 /* phones: every row of the Pay recap reads the same, the name, then the date and type under it */
-@media (max-width: 600px) { .co-top li { flex-direction: column; } }
+@media (max-width: 600px) { .co-top li { flex-direction: column; } .co-top li .co-d::before { content: none; } }
+/* phones: a cart line's show name presses like a 44px button; the look doesn't change */
+@media (max-width: 820px) {
+  .cart-item h3 a { position: relative; }
+  .cart-item h3 a::after { content: ""; position: absolute; left: -4px; right: -4px; top: calc(50% - 22px); bottom: calc(50% - 22px); }
+}
