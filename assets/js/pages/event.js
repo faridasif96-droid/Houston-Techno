@@ -116,10 +116,12 @@ HT.page((main) => {
   }
   // a past show: it says so, then the next nights like it, each one tap away, and the genre's page
   function pastNext() {
-    const next = related.slice(0, 3).sort(HT.sortByDate); // the three closest, soonest first
+    // the next three nights of the same sound by date; if the genre has fewer, the closest-sounding nights fill in
+    const sameSoon = upcomingEvents().filter((x) => x.genre === e.genre && x.id !== e.id).sort(HT.sortByDate);
+    const next = [...sameSoon, ...related.filter((x) => !sameSoon.includes(x)).sort(HT.sortByDate)].slice(0, 3);
     return `<div class="row ev-ended"><p class="muted">This show has ended.</p>
       ${next.length ? `<h2 class="label ev-nx-h">Next nights like this</h2><ul class="ev-nx">${next.map((x) => { const b = x.artist ? AR[x.artist] : null;
-        return `<li><a href="event.html?id=${b && b.slug ? b.slug : x.id}"><img src="${x.img}" alt="" loading="lazy"${b && b.focus ? ` style="object-position:${b.focus}"` : ""}><span><strong>${esc(x.title)}</strong><span>${fmt(x.date, { weekday: "short", month: "short", day: "numeric" })} · ${esc(venueName(x.venue))}</span></span></a></li>`; }).join("")}</ul>` : ""}
+        return `<li><a href="event.html?id=${b && b.slug ? b.slug : x.id}"><img src="${/-sm\.jpg$/.test(x.img) ? x.img.replace(/-sm\.jpg$/, "-xs.jpg") : x.img}" alt="" loading="lazy"${b && b.focus ? ` style="object-position:${b.focus}"` : ""}><span><strong>${esc(x.title)}</strong><span>${fmt(x.date, { weekday: "short", month: "short", day: "numeric" })} · ${esc(venueName(x.venue))}</span></span></a></li>`; }).join("")}</ul>` : ""}
       <a class="link-arrow" href="genre.html?g=${g.id}">More ${g.name} nights ${I.arrowR}</a></div>`;
   }
   // a rising artist: the reasons they're breaking through
@@ -322,18 +324,17 @@ HT.page((main) => {
   // and comes back once it has scrolled up out of sight under the header; checked on every scroll, so a fling lands the same way
   const buyRow = main.querySelector(".buy-row"), tabbar = document.querySelector(".tabbar");
   const covered = () => (tabbar && getComputedStyle(tabbar).display !== "none" ? tabbar.offsetHeight : 0);
-  const head = document.querySelector(".site-header, .m-header"), headH = () => (head ? Math.max(0, head.getBoundingClientRect().bottom) : 0);
+  // whichever header is showing (the desktop one is display:none on phones, so measure both)
+  const heads = [...document.querySelectorAll(".site-header, .m-header")], headH = () => Math.max(0, ...heads.map((h) => h.getBoundingClientRect().bottom));
   let last = null;
   const wide = matchMedia("(min-width: 821px)"), buyBtn = () => main.querySelector("#buy:not([hidden]), #ev-checkout:not([hidden]), #reserve") || buyRow;
   // wide screens: only while the Buy button is wholly below the fold, so the bar never sits on top of it
   // a free show keys off the Reserve button itself, so the page never shows two Reserve buttons at once
   const target = () => (free ? main.querySelector("#reserve") : buyRow);
-  // phones: the bar stays until the buttons are on screen, so every first screen has a way to buy; it steps aside only while
-  // the ticket types (or the free-spots stepper) sit wholly above it, where it would just cover the next rows of the choice
-  // (measured against where the tab bar really is: on short phones it slides away while you scroll)
-  const picks = main.querySelector(".tiers") || box, picking = () => { const p = picks.getBoundingClientRect(), tb = tabbar && getComputedStyle(tabbar).display !== "none" ? Math.min(innerHeight, tabbar.getBoundingClientRect().top) : innerHeight;
-    return p.bottom <= tb - sticky.offsetHeight && p.top >= headH(); };
-  const check = () => { const r = target().getBoundingClientRect(), on = !atLimit() && (wide.matches && !covered() ? buyBtn().getBoundingClientRect().top >= innerHeight : ((r.bottom > innerHeight - covered() && !picking()) || r.bottom < headH())); if (on !== last) { last = on; show(on); } };
+  // phones: the bar takes the tab bar's place while it shows, so it covers nothing the tab bar wouldn't; it stays until the
+  // buttons (or Reserve) are on screen, and comes back as soon as the Buy button itself scrolls up out of sight,
+  // so there is always a way to buy in view
+  const check = () => { const r = target().getBoundingClientRect(), on = !atLimit() && (wide.matches && !covered() ? buyBtn().getBoundingClientRect().top >= innerHeight : (r.bottom > innerHeight - covered() || buyBtn().getBoundingClientRect().bottom < headH())); if (on !== last) { last = on; show(on); } };
   addEventListener("scroll", check, { passive: true }); addEventListener("resize", () => { check(); if (last !== null) show(last); }); check();
   sticky.querySelector("[data-jump]").addEventListener("click", () => {
     if (atLimit()) { location.href = HT.cart.held(e.id) ? "cart.html" : `orders.html#t-${e.id}`; return; }

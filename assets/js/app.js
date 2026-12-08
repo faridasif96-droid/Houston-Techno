@@ -74,14 +74,14 @@
   /* ---------------- Lookups + formatting ---------------- */
   const byId = (list) => Object.fromEntries(list.map((x) => [x.id, x]));
   const EV = byId(D.events), AR = byId(D.artists), GE = byId(D.genres);
-  // photos come in 480, 800 and 1100px wide
+  // photos come in 160 (small rows and avatars), 480, 800 and 1100px wide
   // one photo only exists at 690px: it says so, so the browser doesn't expect more detail than there is
   // event photos: their real widths, and which have an 800px copy (the rest were already small enough)
   const E_W = { afterglow: [1400, 1], ascend: [1400, 1], "bass-pressure": [1000], "deep-sea": [900], "echo-chamber": [1400, 1], "harmony-haven": [1000], "magic-trance": [1000], "melodies-sky": [1400, 1], "minimal-hero": [1600, 1] };
   // event photos with a large copy (-xl) for big frames on sharp screens: its width
   const E_XL = { afterglow: 2200, ascend: 2200, "bass-pressure": 1600, "deep-sea": 1400, "echo-chamber": 2200, "harmony-haven": 1600, "magic-trance": 1600, "melodies-sky": 2200 };
-  const eSet = (src) => { const k = (src.match(/e-([a-z-]+)\.jpg/) || [])[1], w = E_W[k]; return w && `${src.replace(/\.jpg/, "-sm.jpg")} 480w, ${w[1] ? `${src.replace(/\.jpg/, "-md.jpg")} 800w, ` : ""}${src} ${w[0]}w${E_XL[k] ? `, ${src.replace(/\.jpg/, "-xl.jpg")} ${E_XL[k]}w` : ""}`; };
-  const HT_srcset = (src) => eSet(src) || (/a-hwoev/.test(src) ? `${src.replace(/\.jpg/, "-sm.jpg")} 480w, ${src} 690w` : `${src.replace(/\.jpg/, "-sm.jpg")} 480w, ${src.replace(/\.jpg/, "-md.jpg")} 800w, ${src} 1100w`);
+  const eSet = (src) => { const k = (src.match(/e-([a-z-]+)\.jpg/) || [])[1], w = E_W[k]; return w && `${src.replace(/\.jpg/, "-xs.jpg")} 160w, ${src.replace(/\.jpg/, "-sm.jpg")} 480w, ${w[1] ? `${src.replace(/\.jpg/, "-md.jpg")} 800w, ` : ""}${src} ${w[0]}w${E_XL[k] ? `, ${src.replace(/\.jpg/, "-xl.jpg")} ${E_XL[k]}w` : ""}`; };
+  const HT_srcset = (src) => eSet(src) || (/a-hwoev/.test(src) ? `${src.replace(/\.jpg/, "-xs.jpg")} 160w, ${src.replace(/\.jpg/, "-sm.jpg")} 480w, ${src} 690w` : `${src.replace(/\.jpg/, "-xs.jpg")} 160w, ${src.replace(/\.jpg/, "-sm.jpg")} 480w, ${src.replace(/\.jpg/, "-md.jpg")} 800w, ${src} 1100w`);
   // each artist photo's crop focus, by photo file
   const FOCUS = {}; D.artists.forEach((a) => { const k = (a.img.match(/a-([a-z0-9]+)/) || [])[1]; if (k && a.focus) FOCUS[k] = a.focus; });
   const findEvent = (id) => { if (!id) return null; const k = String(id).toLowerCase(); if (EV[k]) return EV[k]; const a = D.artists.find((x) => x.slug === k || (x.aka || []).some((n) => n.toLowerCase() === k)); return a ? EV[a.id] : null; };
@@ -1304,7 +1304,7 @@
       // photos: frames under ~500px get the 480px version
       const thumbs = (root) => $$('img[src*="assets/img/a-"], img[src*="assets/img/e-"]', root).forEach((img) => {
         const s0 = img.getAttribute("src");
-        if (img.srcset || !/\.jpg/.test(s0) || /-(sm|md)\.jpg/.test(s0)) return;
+        if (img.srcset || !/\.jpg/.test(s0) || /-(xs|sm|md|xl)\.jpg/.test(s0)) return;
         if (/assets\/img\/e-/.test(s0) && !/e-reduction/.test(s0) && !eSet(s0)) return; // event photos with no smaller copies keep their one file
         const src = img.getAttribute("src");
         img.srcset = HT_srcset(src);

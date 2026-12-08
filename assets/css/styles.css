@@ -3556,5 +3556,8 @@ html.vt-arrive body[data-page="event"] .detail > [data-reveal] > .ev-where { ani
 /* a past show: "Ended" leads the line under its name */
 .ev-sub .ev-over { color: var(--text); font-weight: 700; }
 /* the event page's small links press like a 44px button; the hit area grows, the look doesn't */
-body[data-page="event"] :is(.ev-where a, .ev-facts a, .detail a.badge) { position: relative; }
-body[data-page="event"] :is(.ev-where a, .ev-facts a, .detail a.badge)::after { content: ""; position: absolute; left: -4px; right: -4px; top: calc(50% - 22px); bottom: calc(50% - 22px); }
+/* (the genre tag already has its 44px area from a.badge-solid::after; it sits above the title so the title doesn't cut it) */
+body[data-page="event"] .detail a.badge { z-index: 1; }
+body[data-page="event"] :is(.ev-where a, .ev-facts a) { position: relative; }
+body[data-page="event"] .ev-facts a { white-space: nowrap; }
+body[data-page="event"] :is(.ev-where a, .ev-facts a)::after { content: ""; position: absolute; left: -4px; right: -4px; top: calc(50% - 22px); bottom: calc(50% - 22px); }
