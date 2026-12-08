@@ -281,12 +281,24 @@ HT.page((main) => {
     Object.keys(CHOICES).forEach((k) => pane.querySelectorAll(`input[name="${k}"]`).forEach((x) => { x.checked = x.value === CHOICES[k].now(); }));
     pane.querySelectorAll('[name="waveMode"]').forEach((x) => x.closest(".swatch").style.setProperty("--sw", `rgb(${HT.waveColor()[2]})`)); // the movement samples wear the chosen colour
   };
+  /* Colour from the swatch: a new colour spreads over the whole page in a widening circle from the swatch it came
+     from, old colour outside the circle, new inside (a view transition; reduced motion just switches) */
+  const spread = (run, swatch) => {
+    if (!swatch || !document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) { run(); return Promise.resolve(); }
+    const r = swatch.querySelector(".swatch-wave")?.getBoundingClientRect() || swatch.getBoundingClientRect();
+    const x = Math.round(r.left + r.width / 2), y = Math.round(r.top + r.height / 2), R = Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)));
+    const html = document.documentElement; html.classList.add("hue-swap");
+    const vt = document.startViewTransition(run);
+    vt.ready.then(() => html.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${R}px at ${x}px ${y}px)`] }, { duration: 620, easing: "cubic-bezier(.16, 1, .3, 1)", pseudoElement: "::view-transition-new(root)" })).catch(() => {});
+    vt.finished.finally(() => html.classList.remove("hue-swap"));
+    return vt.updateCallbackDone.catch(() => {}); // the colour is saved once this settles, so what's said after it is right
+  };
   main.addEventListener("change", (e) => {
     const r = e.target.closest("input[type=radio]"), c = r && CHOICES[r.name]; if (!c) return;
     const k = r.name, was = c.now();
-    const pick = (id) => { const st = HT.state(); if (id === c.def) delete st.prefs[k]; else st.prefs[k] = id; HT.save(); syncChoices(); };
-    pick(r.value);
-    HT.toast(c.said(), { label: "Undo", onClick: () => { pick(was); setTimeout(() => HT.toast(c.back()), 50); const on = pane.querySelector(`input[name="${k}"]:checked`); if (on) on.focus(); return on; } }, `choice:${k}`);
+    const set = (id) => { const st = HT.state(); if (id === c.def) delete st.prefs[k]; else st.prefs[k] = id; HT.save(); syncChoices(); };
+    const pick = (id) => (k === "wave" ? spread(() => set(id), pane.querySelector(`input[name="wave"][value="${id}"]`)?.closest(".swatch")) : (set(id), Promise.resolve()));
+    pick(r.value).then(() => HT.toast(c.said(), { label: "Undo", onClick: () => { pick(was).then(() => setTimeout(() => HT.toast(c.back()), 50)); const on = pane.querySelector(`input[name="${k}"][value="${was}"]`); if (on) on.focus(); return on; } }, `choice:${k}`));
   });
   main.addEventListener("click", (e) => {
     // the panel slides in with the mark; under reduced motion it keeps its brief fade

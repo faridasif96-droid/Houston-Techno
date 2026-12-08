@@ -3652,3 +3652,8 @@ body[data-page="orders"] .ticket:not(.is-torn) .tb::before, body[data-page="orde
   .door-card::after { content: ""; position: absolute; z-index: 1; top: 0; bottom: 0; left: 0; width: 40%; background: linear-gradient(100deg, transparent 0%, rgb(var(--white-rgb) / .07) 50%, transparent 100%); transform: translateX(-100%); animation: doorShine 4.2s linear infinite; pointer-events: none; }
 }
 @keyframes doorShine { to { transform: translateX(260%); } }
+
+/* Colour from the swatch (account.js): the new page is revealed in a circle from the swatch, over the old one, with
+   no crossfade; nothing else on the page is named, so the whole page changes colour as one */
+html.hue-swap::view-transition-old(root), html.hue-swap::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html.hue-swap::view-transition-new(root) { z-index: 1; }
