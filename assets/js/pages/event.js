@@ -236,7 +236,17 @@ HT.page((main) => {
     if (barPrice && !barPrice.dataset.orig) barPrice.dataset.orig = barPrice.innerHTML;
     if (barPrice && !touched) { const mine = free ? [] : HT.cart.items().filter((i) => i.eventId === e.id), n = mine.reduce((t, i) => t + i.qty, 0);
       if (n && !atLimit()) barPrice.textContent = `${n} in cart · ${money(mine.reduce((t, i) => t + HT.allIn(e, i.tier) * i.qty, 0))}`; else barPrice.innerHTML = barPrice.dataset.orig; }
-    if (barPrice && touched) barPrice.textContent = free ? `${qty} spot${qty === 1 ? "" : "s"}` : `${tier === "vip" ? "VIP" : "General"} × ${qty} · ${money(tierPrice(e, tier) * qty + HT.lineFee(e, qty))}`;
+    if (barPrice && !touched) { delete barPrice.dataset.p; delete barPrice.dataset.q; }
+    if (barPrice && touched) {
+      // the phone bar's count and price turn their changed digits in step with the total above
+      const sum = free ? "" : money(tierPrice(e, tier) * qty + HT.lineFee(e, qty)), pq = barPrice.dataset.q, pp = barPrice.dataset.p;
+      if (free) barPrice.textContent = `${qty} spot${qty === 1 ? "" : "s"}`;
+      else {
+        barPrice.innerHTML = `${tier === "vip" ? "VIP" : "General"} × <span class="bp-q">${qty}</span> · <span class="bp-p">${sum}</span>`;
+        if (!still.matches) { if (pq) HT.roll(barPrice.querySelector(".bp-q"), pq, String(qty)); if (pp) HT.roll(barPrice.querySelector(".bp-p"), pp, sum); }
+        barPrice.dataset.q = qty; barPrice.dataset.p = sum;
+      }
+    }
     { const ts = main.querySelector(".tiers"); if (ts) { ts.dataset.qty = Math.min(qty, 3); ts.querySelectorAll(".tstub").forEach((b) => { b.querySelector(".ts-n").textContent = b.dataset.tier === tier ? qty : 1; }); } }
     out.textContent = qty; drawPile(qty); minus.disabled = qty <= 1; plus.disabled = qty >= max;
     { const co = main.querySelector("#ev-checkout"), pl = main.querySelector(".ev-co-plain"), toPay = co && co.getAttribute("href").includes("step=pay"); if (co && !co.hidden && touched) co.textContent = toPay ? `Add ${qty} & check out` : `Add ${qty} & review cart`;
