@@ -48,7 +48,7 @@
 @media (hover: hover) { .unf-body h3 a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 4px; } }
 .unf-sub { font-size: var(--fs-sm); color: var(--text-soft); }
 .unf-actions { display: flex; align-items: center; gap: var(--s-3); margin-top: var(--s-3); }
-.unf-actions .heart { background: transparent; }
+.unf-actions .heart { background: transparent; backdrop-filter: none; }
 /* a soft pool of darkness behind the column so text reads over the wave, with no visible edge */
 .upnext::before { content: ""; position: absolute; border-radius: 48px; filter: blur(36px); pointer-events: none; }
 .un-feature { border: 0; border-radius: 0; overflow: visible; min-height: 300px; }
@@ -335,3 +335,23 @@
 
 /* the Up next date line breaks between its parts, never inside one */
 .unf-meta .nw { white-space: nowrap; }
+
+/* Deck depth (phones): cards away from the resting spot sink back and dim, and each photo drifts inside its frame as you swipe.
+   Driven by the deck's own scroll, off the main thread. A resting card sits at about 50-55% of its view timeline (it rests at the
+   start edge, not the middle). Browsers without scroll-driven animations, and reduced motion, keep plain flat cards. */
+@supports (animation-timeline: view()) {
+  @media (max-width: 820px) and (prefers-reduced-motion: no-preference) {
+    .und-card { animation: undDepth linear both; animation-timeline: view(inline); }
+    .und-media img { animation: undDrift linear both; animation-timeline: view(inline); }
+    .und-media:active img { transform: none; }
+  }
+}
+@keyframes undDepth {
+  0% { transform: scale(.92); opacity: .45; }
+  50%, 55% { transform: none; opacity: 1; }
+  100% { transform: scale(.92); opacity: .45; }
+}
+@keyframes undDrift {
+  from { transform: scale(1.16) translateX(6%); }
+  to { transform: scale(1.16) translateX(-6%); }
+}
