@@ -179,14 +179,18 @@ HT.page((main) => {
   const deckPos = () => { posT = 0; const card = deck.querySelector(".und-card"); if (!card) return;
     const step = card.getBoundingClientRect().width + 12, max = deck.scrollWidth - deck.clientWidth;
     const at = Math.max(0, Math.min(queue.length - 1, Math.round(deck.scrollLeft / step)));
-    dots.forEach((d, i) => d.classList.toggle("on", i === at));
-    deck.querySelectorAll(".und-card").forEach((c, i) => c.classList.toggle("is-lead", i === at));
+    // in front: the card resting at the start edge, and any other card the screen shows whole (two fit from about 700px)
+    const box = deck.getBoundingClientRect(), whole = (c) => { const r = c.getBoundingClientRect(); return r.left >= box.left - 1 && r.right <= box.right + 1; };
+    const cards = [...deck.querySelectorAll(".und-card")], front = cards.map((c, i) => i === at || whole(c));
+    cards.forEach((c, i) => c.classList.toggle("is-lead", front[i]));
+    dots.forEach((d, i) => d.classList.toggle("on", front[i]));
     navBtns[0].disabled = deck.scrollLeft <= 2; navBtns[1].disabled = deck.scrollLeft >= max - 2; };
   deck.addEventListener("scroll", () => { if (!posT) posT = requestAnimationFrame(deckPos); }, { passive: true });
   // room after the last card, so it too can rest at the start edge (where the screen shows two cards, the last one used to stop short)
   // (a spacer after the cards, sized from the card's own width; the deck's padding stays put, so the cards keep their size)
   const deckEnd = () => { const card = deck.querySelector(".und-card"); if (!card) return; const cs = getComputedStyle(deck), padL = parseFloat(cs.paddingLeft) || 0, padR = parseFloat(cs.paddingRight) || 0;
-    deck.style.setProperty("--deck-end", `${Math.max(0, deck.clientWidth - padL - padR - card.offsetWidth - 12)}px`); };
+    const room = deck.clientWidth - padL - padR, cw = card.offsetWidth;
+    deck.style.setProperty("--deck-end", `${room >= cw * 2 + 12 ? 0 : Math.max(0, room - cw - 12)}px`); }; // where two fit, the deck stops at the last pair
   new ResizeObserver(() => { deckEnd(); deckPos(); }).observe(deck);
   // with a mouse (no swipe), the arrows step one card at a time
   upnextEl.querySelector(".und-nav").addEventListener("click", (e) => {
@@ -198,7 +202,8 @@ HT.page((main) => {
   deck.addEventListener("click", (e) => { const c = e.target.closest(".und-card"); if (!c || c.classList.contains("is-lead")) return;
     e.preventDefault(); deck.scrollTo({ left: c.offsetLeft - (parseFloat(getComputedStyle(deck).paddingLeft) || 0), behavior: calm ? "auto" : "smooth" }); });
   // a card reached with Tab slides fully into view
-  deck.addEventListener("focusin", (e) => { const c = e.target.closest(".und-card"); if (c) c.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "nearest", inline: "start" }); });
+  deck.addEventListener("focusin", (e) => { const c = e.target.closest(".und-card"); if (!c || c.classList.contains("is-lead")) return;
+    deck.scrollTo({ left: c.offsetLeft - (parseFloat(getComputedStyle(deck).paddingLeft) || 0), behavior: calm ? "auto" : "smooth" }); });
   } // end Up next
 
 
