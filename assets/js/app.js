@@ -615,6 +615,7 @@
       // paused: after five seconds near Up next the round button steps aside (play brings it back)
       if (on) pausedAt = 0; else if (!pausedAt) { pausedAt = Date.now(); setTimeout(queueGuard, 5050); }
       if (pill) {
+        if (on) pill.wasOn = true; else if (pill.wasOn) pill.querySelector(".np-hint")?.remove();
         pill.classList.toggle("is-paused", !on);
         pill.querySelector(".np-k").textContent = on ? "Now playing" : "Paused";
         pill.querySelector(".np-name").textContent = cur ? GE[cur].name : "";
@@ -670,7 +671,7 @@
     const seen = (b) => { let q = b.getBoundingClientRect(), l = q.left, t = q.top, rr = q.right, bb = q.bottom; for (let el = b.parentElement; el && el !== document.body; el = el.parentElement) { if (getComputedStyle(el).overflow === "visible") continue; const c = el.getBoundingClientRect(); l = Math.max(l, c.left); t = Math.max(t, c.top); rr = Math.min(rr, c.right); bb = Math.min(bb, c.bottom); } return { left: l, top: t, right: rr, bottom: bb }; };
     const wide = matchMedia("(min-width: 821px)");
     const keepClear = ".btn-primary, input[type=email], .gx-play, a.gx-next, .section-head .link-arrow";
-    const overlaps = (r, heads) => $$(heads && wide.matches ? `${keepClear}, .section-title` : keepClear).some((b) => { if (b.closest(".np") || !b.offsetParent) return false; const q = seen(b); if (q.right - q.left < b.offsetWidth / 2) return false; /* a card only peeking in from the edge doesn't count */ return Math.min(q.bottom + 12, r.bottom) - Math.max(q.top - 12, r.top) > 6 && Math.min(q.right, r.right) - Math.max(q.left, r.left) > 6; }); // 12px of air above and below a button // a few pixels of a card's edge don't count
+    const overlaps = (r, heads) => $$(heads && wide.matches ? `${keepClear}, .section-title, .gx-meta, .site-footer a` : keepClear).some((b) => { if (b.closest(".np") || !b.offsetParent) return false; const q = seen(b); if (q.right - q.left < b.offsetWidth / 2) return false; /* a card only peeking in from the edge doesn't count */ return Math.min(q.bottom + 12, r.bottom) - Math.max(q.top - 12, r.top) > 6 && Math.min(q.right, r.right) - Math.max(q.left, r.left) > 6; }); // 12px of air above and below a button // a few pixels of a card's edge don't count
     // a free spot near the cards, clear of the bars and of any button: the end of the fees line under the deck,
     // or else the strip where the next card peeks in, over its photo (the parked button is 4px slimmer all round)
     const bar = (sel) => [...document.querySelectorAll(sel)].find((x) => x.offsetHeight && getComputedStyle(x).position !== "static");
@@ -694,13 +695,17 @@
       if (!pill.classList.contains("is-mini") && !pill.classList.contains("is-open")) full = pill.getBoundingClientRect();
       const dk = $(".un-deck"), up = dk && dk.offsetParent && dk.closest(".upnext").getBoundingClientRect();
       const near = !!up && up.bottom > 0 && up.top < innerHeight;
-      const mini = !!full && (near || overlaps(full, true));
+      const foot = wide.matches && $(".site-footer"), atFoot = !!foot && foot.getBoundingClientRect().top < innerHeight;
+      const mini = !!full && (near || atFoot || overlaps(full, true));
       pill.classList.toggle("is-mini", mini);
       pill.classList.remove("is-parked", "is-right"); // measure the round button at its home corner
-      if (mini && wide.matches && overlaps(pill.getBoundingClientRect(), true)) pill.classList.add("is-right");
+      // in the footer it keeps the right corner, so it doesn't swap sides as the link columns pass
+      // (a link passing under it there makes it step aside for a moment rather than jump across the screen)
+      if (mini && wide.matches && atFoot) pill.classList.add("is-right");
+      else if (mini && wide.matches && overlaps(pill.getBoundingClientRect(), true)) pill.classList.add("is-right");
       const pr = pill.getBoundingClientRect(), deck = $(".un-deck"), d = deck && deck.offsetParent && deck.getBoundingClientRect();
       const overDeck = !!d && d.bottom > pr.top && d.top < pr.bottom && d.right > pr.left && d.left < pr.right;
-      let aside = mini && (overlaps(pr) || overDeck || (near && pausedAt && Date.now() - pausedAt >= 5000)), park = null;
+      let aside = mini && (overlaps(pr) || (atFoot && overlaps(pr, true)) || overDeck || (near && pausedAt && Date.now() - pausedAt >= 5000)), park = null;
       // while music plays, its control stays on screen: over the Up next cards it parks in a free spot beside them
       if (aside && d && !(near && pausedAt && Date.now() - pausedAt >= 5000)) park = parkSpot(pr, d);
       if (park) { pill.style.setProperty("--np-park-x", `${park.x}px`); pill.style.setProperty("--np-park", `${park.y}px`); aside = false; }
