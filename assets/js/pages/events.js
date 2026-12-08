@@ -89,6 +89,7 @@ const evPage = (main) => {
           ${st.from ? `<button class="chip is-active" type="button" data-range-clear aria-label="Showing ${esc(st.label || "selected dates")}. Remove this filter">${esc(st.label || "Selected dates")} ${I.close || "×"}</button>` : ""}
           ${st.follow ? `<button class="chip is-active" type="button" data-follow-clear aria-label="Showing genres you follow. Remove this filter">Genres you follow ${I.close || "×"}</button>` : ""}
           ${st.collection ? `<button class="chip is-active" type="button" data-coll-clear aria-label="Showing ${esc(D.collections.find((c) => c.id === st.collection).name)}. Remove this filter">${esc(D.collections.find((c) => c.id === st.collection).name)} ${I.close || "×"}</button>` : ""}
+          <span class="ev-phone-chips"></span>
         </div>
         </div>
         <div class="ev-filter-row" id="ev-more-filters">
@@ -105,8 +106,9 @@ const evPage = (main) => {
   const grid = main.querySelector("#grid"), more = main.querySelector("#more"), meta = main.querySelector(".results-meta"), count = main.querySelector("#count");
   const sel = (k) => main.querySelector(`[data-${k}]`);
   // a batch is two full rows, whatever the column count (one column: ten cards)
-  const phone = matchMedia("(max-width: 599px)");
-  const cols = () => { const g = grid.querySelector(".event-grid"); const n = g ? getComputedStyle(g).gridTemplateColumns.split(" ").filter(Boolean).length : 0; return n || (phone.matches ? 1 : Math.max(1, Math.floor((grid.clientWidth + 24) / (280 + 24)))); };
+  const phone = matchMedia("(max-width: 599px)"), wide = matchMedia("(min-width: 1121px)");
+  let lastCols = 0;
+  const cols = () => { const g = grid.querySelector(".event-grid"); const n = g ? getComputedStyle(g).gridTemplateColumns.split(" ").filter(Boolean).length : 0; return n || lastCols || (phone.matches ? 1 : wide.matches ? 4 : 2); };
   const batch = () => (cols() > 1 ? cols() * 2 : 10);
   let grew = st.shown > 0; // only "Show more" (or a shared link that had it) puts n in the address
   // the first view is four rows (about two months); each Show more adds two
@@ -242,7 +244,8 @@ const evPage = (main) => {
     const n1 = `${list.length} event${list.length === 1 ? "" : "s"}`, range = st.from && st.label ? ` · ${st.label}` : "";
     const sortNote = sortSaid || st.sort !== "date" ? SORTS[st.sort] : "";
     if (filteredView() || st.sort !== "date") touched = true;
-    meta.textContent = !list.length ? (st.saved && !st.genre && !st.collection && !st.free && !st.follow && !st.from && st.when === "all" ? "Your wishlist is empty" : "No shows match these filters") : filteredView() ? [`${n1}${range}`, sortNote].filter(Boolean).join(" · ") : sortNote ? `${n1} · ${sortNote}` : touched ? `All ${n1}` : "";
+    const said = !list.length ? (st.saved && !st.genre && !st.collection && !st.free && !st.follow && !st.from && st.when === "all" ? "Your wishlist is empty" : "No shows match these filters") : filteredView() ? [`${n1}${range}`, sortNote].filter(Boolean).join(" · ") : sortNote ? `${n1} · ${sortNote}` : touched ? `All ${n1}` : "";
+    if (meta.textContent !== said) meta.textContent = said; // the same words again would be read out again
     grid.classList.toggle("is-saved", st.saved);
     sortSaid = false;
     grid.innerHTML = list.length ? render(list.slice(0, shown)) : emptyState();
@@ -257,6 +260,9 @@ const evPage = (main) => {
     const n2 = [st.genre, st.collection, st.free, st.saved].filter(Boolean).length, badge = main.querySelector(".ev-filter-n");
     badge.hidden = !n2; badge.textContent = n2;
     main.querySelector(".ev-filter-toggle").setAttribute("aria-label", n2 ? `Filters, ${n2} on` : "Filters");
+    // phones: the genre, Free only and Wishlist sit in the folded panel, so the pinned row names the ones that are on
+    const on = phone.matches ? [st.genre && ["genre", HT.GE[st.genre].name], st.free && ["free", "Free only"], st.saved && ["saved", "Wishlist"]].filter(Boolean) : [];
+    main.querySelector(".ev-phone-chips").innerHTML = on.map(([k, l]) => `<button class="chip is-active" type="button" data-drop="${k}" aria-label="Showing ${esc(l)}. Remove this filter">${esc(l)} ${I.close || "×"}</button>`).join("");
     // the chip row is only a group when it holds a chip
     const dd = sel("dates"); dd.hidden = !dd.querySelector("button");
     syncUrl();
@@ -311,7 +317,9 @@ const evPage = (main) => {
     if (drop) {
       const k = drop.dataset.drop;
       if (k === "range") clearRange(); else if (k === "collection") clearColl(); else if (k === "when") st.when = "all"; else if (k === "free" || k === "saved" || k === "follow") { st[k] = false; if (k === "follow") main.querySelector("[data-follow-clear]")?.remove(); } else st[k] = "";
-      changed(); (main.querySelector("[data-drop]") || main.querySelector(".event-card .card-link") || main.querySelector("[data-when]"))?.focus(); return;
+      const inRow = !!drop.closest("[data-dates]");
+      changed(); if (inRow) { (main.querySelector("[data-dates] [data-drop]") || ftg).focus(); return; }
+      (main.querySelector("[data-drop]") || main.querySelector(".event-card .card-link") || main.querySelector("[data-when]"))?.focus(); return;
     }
     const tg = e.target.closest(".ev-filter-toggle");
     if (tg) { setOpen(tg.getAttribute("aria-expanded") !== "true"); return; }
@@ -327,9 +335,6 @@ const evPage = (main) => {
     draw();
     grid.querySelectorAll(".event-card")[from]?.querySelector(".card-link")?.focus();
   });
-  // the batch follows the column count when the window is resized
-  let lastCols = 0;
-  // (an empty list has no columns to fit, so a resize leaves it, and the focus on it, alone)
   // redraw, keeping focus on the same show (its heart or its link)
   const redrawKeep = () => {
     const f = document.activeElement, c = grid.contains(f) && f.closest(".event-card"), id = c && c.querySelector("[data-wish]")?.dataset.wish, heart = !!(f && f.matches && f.matches("[data-wish]"));
@@ -347,8 +352,10 @@ const evPage = (main) => {
     if (!st.saved) return;
     // Undo puts focus on the first show it brings back itself
     if (ev.detail && ev.detail.on) { draw(true); return; }
-    const i = [...grid.querySelectorAll(".event-card")].findIndex((c) => c.contains(document.activeElement));
+    const cards = [...grid.querySelectorAll(".event-card")], i = cards.findIndex((c) => c.querySelector(`[data-wish="${ev.detail.id}"]`));
+    const had = i >= 0 && (cards[i].contains(document.activeElement) || document.activeElement === document.body);
     draw(true);
+    if (!had && document.activeElement !== document.body) return;
     if (i < 0) return;
     // (shows fading out on the ghost layer can't take focus)
     const now = [...grid.querySelectorAll(".event-card")].filter((el) => !el.closest(".ev-ghosts")), c = now[i] || now[i - 1];
