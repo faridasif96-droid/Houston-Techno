@@ -231,7 +231,7 @@ const evPage = (main) => {
     const n1 = `${list.length} event${list.length === 1 ? "" : "s"}`, range = st.from && st.label ? ` · ${st.label}` : "";
     const sortNote = sortSaid || st.sort !== "date" ? SORTS[st.sort] : "";
     if (filteredView() || st.sort !== "date") touched = true;
-    meta.textContent = !list.length ? "No shows match these filters" : filteredView() ? [`${n1}${range}`, sortNote].filter(Boolean).join(" · ") : sortNote ? `${sortNote} · ${n1}` : touched ? `All ${n1}` : "";
+    meta.textContent = !list.length ? (st.saved && !st.genre && !st.collection && !st.free && !st.follow && !st.from && st.when === "all" ? "Your wishlist is empty" : "No shows match these filters") : filteredView() ? [`${n1}${range}`, sortNote].filter(Boolean).join(" · ") : sortNote ? `${sortNote} · ${n1}` : touched ? `All ${n1}` : "";
     meta.classList.toggle("sr-only", !list.length);
     sortSaid = false;
     grid.innerHTML = list.length ? render(list.slice(0, shown)) : emptyState();
@@ -284,7 +284,7 @@ const evPage = (main) => {
   // after a filter change, bring the top of the results back into view if the list was scrolled past
   // (under the sticky header counts as scrolled past, so the results line is never hidden behind it)
   const toTop = () => { const up = main.querySelector("#upcoming"), head = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-h")) || 0;
-    if (up.getBoundingClientRect().top < head) up.scrollIntoView({ block: "start" }); mark(); };
+    if (up.getBoundingClientRect().top < head) up.scrollIntoView({ block: "start", behavior: "instant" }); mark(); };
   const changed = () => { grew = false; st.shown = first(); draw(toTop); };
 
   main.addEventListener("click", (e) => {
@@ -323,7 +323,8 @@ const evPage = (main) => {
     const i = [...grid.querySelectorAll(".event-card")].findIndex((c) => c.contains(document.activeElement));
     draw(true);
     if (i < 0) return;
-    const now = grid.querySelectorAll(".event-card"), c = now[i] || now[i - 1];
+    // (shows fading out on the ghost layer can't take focus)
+    const now = [...grid.querySelectorAll(".event-card")].filter((el) => !el.closest(".ev-ghosts")), c = now[i] || now[i - 1];
     (c?.querySelector(".card-link") || grid.querySelector(".ev-empty h3") || sel("when")).focus({ preventScroll: !!c });
   });
 

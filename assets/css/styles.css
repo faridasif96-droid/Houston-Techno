@@ -896,7 +896,7 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 .ev-filters .chip.chip.is-active:focus-visible, .ev-filters .chip.chip[aria-pressed="true"]:focus-visible { outline-color: var(--coral); }
 .ev-filters .sort { height: var(--btn-h); margin-left: auto; padding: 0 0 0 18px; align-self: center; }
 /* Sort's menu takes the same arrow, in the same place, as the menus beside it */
-.ev-filters .sort select { height: var(--btn-h); text-transform: uppercase; appearance: none; padding-right: 40px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='white' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 16px center; cursor: pointer; }
+.ev-filters .sort select { height: 100%; text-transform: uppercase; appearance: none; padding-right: 40px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='white' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 16px center; cursor: pointer; }
 /* results grouped by when they are */
 .ev-results { position: relative; z-index: 1; display: flex; flex-direction: column; gap: var(--s-7); }
 .ev-ghosts { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; } /* shows leaving the list fade here, under the ones arriving (events.js) */
