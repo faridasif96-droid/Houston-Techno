@@ -315,21 +315,21 @@ HT.page((main) => {
     document.documentElement.style.setProperty("--dock", on ? `${sticky.offsetHeight}px` : "0px");
   };
   show(false);
-  // checked on every scroll, so a fling lands the same way
   const buyRow = main.querySelector(".buy-row"), tabbar = document.querySelector(".tabbar");
   const covered = () => (tabbar && getComputedStyle(tabbar).display !== "none" ? tabbar.offsetHeight : 0);
   // whichever header is showing (the desktop one is display:none on phones, so measure both)
   const heads = [...document.querySelectorAll(".site-header, .m-header")], headH = () => Math.max(0, ...heads.map((h) => h.getBoundingClientRect().bottom));
   let last = null;
   const wide = matchMedia("(min-width: 821px)"), buyBtn = () => main.querySelector("#buy:not([hidden]), #ev-checkout:not([hidden]), #reserve") || buyRow;
-  // wide screens: only while the Buy button is wholly below the fold, so the bar never sits on top of it
   // a free show keys off the Reserve button itself, so the page never shows two Reserve buttons at once
   const target = () => (free ? main.querySelector("#reserve") : buyRow);
+  // wide screens: only while the Buy button is wholly below the fold, so the bar never sits on top of it
   // phones: the bar takes the tab bar's place while it shows, so it covers nothing the tab bar wouldn't; it stays until the
   // buttons (or Reserve) are on screen, and comes back as soon as the Buy button itself scrolls up out of sight,
   // so there is always a way to buy in view
   // (the line it must clear is the bar's own top while it shows, the tab bar's while it doesn't)
   const check = () => { const r = target().getBoundingClientRect(), edge = innerHeight - (last ? sticky.offsetHeight : covered()), on = !atLimit() && (wide.matches && !covered() ? buyBtn().getBoundingClientRect().top >= innerHeight : (r.bottom > edge || buyBtn().getBoundingClientRect().bottom < headH())); if (on !== last) { last = on; show(on); } };
+  // checked on every scroll, so a fling lands the same way
   addEventListener("scroll", check, { passive: true }); addEventListener("resize", () => { check(); if (last !== null) show(last); }); check();
   sticky.querySelector("[data-jump]").addEventListener("click", () => {
     if (!free && HT.cart.held(e.id) && !touched) { location.href = main.querySelector("#ev-checkout").href; return; }

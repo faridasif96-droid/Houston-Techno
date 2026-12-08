@@ -18,7 +18,7 @@ HT.page((main) => {
       return buyable ? ` Did you mean <a href="cart.html?buy=${guess.id}&tier=${t}&qty=${q}">${esc(guess.title)}</a>? Buy ${q} there, or <a href="event.html?id=${guess.id}">see the show first</a>.` : ` Did you mean <a href="event.html?id=${guess.id}${q > 1 ? `&qty=${q}` : ""}">${esc(guess.title)}</a>?`; })() : ""}</p><div class="nf-actions"><a class="btn btn-primary" href="events.html">See what's on</a>${HT.cart.count() ? `<a class="btn btn-ghost" href="cart.html">Go to your cart</a>` : ""}</div></div>`;
     return;
   }
-  if (buyId && EV[buyId].price === 0) { const n = Math.max(1, Math.min(10, Math.floor(+params.get("qty")) || 1)); try { sessionStorage.setItem("ht:ev-note", `${EV[buyId].title} is free: reserve your spots here`); sessionStorage.setItem("ht:ev-focus", "reserve"); } catch (err) { /* storage blocked */ } location.replace(`event.html?id=${buyId}${n > 1 ? `&qty=${n}` : ""}`); return; }
+  if (buyId && EV[buyId].price === 0) { const n = Math.max(1, Math.min(10, Math.floor(+params.get("qty")) || 1)); try { sessionStorage.setItem("ht:ev-note", `${EV[buyId].title} is free: reserve your spots here`); sessionStorage.setItem("ht:ev-focus", "#reserve"); } catch (err) { /* storage blocked */ } location.replace(`event.html?id=${buyId}${n > 1 ? `&qty=${n}` : ""}`); return; }
   // BF303: a buy-now link never goes past 10 per show (tickets you hold and tickets in your cart count)
   const room = buyId ? Math.max(0, 10 - HT.orders.heldFor(buyId) - HT.cart.held(buyId)) : 10;
   // a message for after the reload (a failed or changed Buy now)
