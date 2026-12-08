@@ -38,7 +38,7 @@ HT.page((main) => {
           <div class="hh-actions"><a class="hh-alt hh-cta" href="events.html"><span>Plan <span class="hh-long">your next</span><span class="hh-short">a</span> night out</span>${I.arrowR}</a><a class="hh-alt" href="artists.html">or meet the artists ${I.arrowR}</a></div>
         </div>
         <aside class="upnext" aria-labelledby="un-title" aria-roledescription="carousel">
-          <div class="upnext-head"><h2 id="un-title"><span class="live-dot"></span>Up next in Houston</h2><button type="button" class="un-pause" aria-label="Pause the show rotation" title="Pause the show rotation"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect class="p1" x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect class="p2" x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><path class="pl" d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg><span class="un-pause-k" aria-hidden="true">Paused</span></button><a class="link-arrow" href="schedule.html">Calendar ${I.arrowR}</a></div>
+          <div class="upnext-head"><h2 id="un-title"><span class="live-dot"></span>Up next in Houston</h2><button type="button" class="un-pause" aria-label="Pause the show rotation" title="Pause the show rotation"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect class="p1" x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect class="p2" x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><path class="pl" d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg><span class="un-pause-k" aria-hidden="true">Paused</span></button><a class="link-arrow un-cal" href="schedule.html">Calendar ${I.arrowR}</a></div>
           <article class="un-feature">
             <a class="unf-media" href="event.html?id=${queue[0].id}" tabindex="-1" aria-hidden="true">${queue.map((e, i) => `<img ${i === 0 ? `src="${e.img}"` : `data-src="${e.img}"`} alt="" data-qimg="${i}"${i === 0 ? ' class="is-on"' : ""}${HT.AR[e.id] && HT.AR[e.id].focus ? ` style="object-position:${HT.AR[e.id].focus}"` : ""}>`).join("")}</a>
             <div class="unf-body" id="un-panel" role="tabpanel"></div>
@@ -46,7 +46,7 @@ HT.page((main) => {
           <ol class="un-queue" role="tablist" aria-label="Next four shows">
             ${queue.map((e, i) => `<li><button type="button" role="tab" aria-controls="un-panel" data-q="${i}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" aria-label="${esc(e.title)}, ${fmtShort(e.date)}"><span class="unq-bar"><i></i></span>${soonTag(e) ? `<span class="unq-date is-soon${soonTag(e) === "Tonight" ? " is-tonight" : ""}">${soonTag(e)}</span>` : `<span class="unq-date">${fmt(e.date, { weekday: "short" })} ${fmt(e.date, { day: "numeric" })}</span>`}<span class="unq-name" title="${esc(e.title)}">${esc(e.title)}</span><span class="unq-price">${HT.orders.heldFor(e.id) ? "Going" : e.price === 0 ? "Free" : money(HT.allIn(e))}</span></button></li>`).join("")}
           </ol>
-          <p class="un-note">All prices include fees.</p><div class="un-deck-wrap"><ul class="un-deck" aria-label="Next four shows"></ul><div class="un-dots" aria-hidden="true">${queue.map((e, i) => `<i${i === 0 ? ' class="on"' : ""}></i>`).join("")}</div></div>
+          <p class="un-note"><a href="help.html#fees">All prices include fees</a></p><div class="un-deck-wrap"><ul class="un-deck" aria-label="Next four shows"></ul><div class="un-dots" aria-hidden="true">${queue.map((e, i) => `<i${i === 0 ? ' class="on"' : ""}></i>`).join("")}</div></div>
         </aside>
       </div>
     </section>
@@ -54,7 +54,7 @@ HT.page((main) => {
     <div class="page home-body">
 
       <section class="section" aria-labelledby="genres-title">
-        <div class="section-head"><div><h2 class="section-title" id="genres-title">Browse by genre</h2><p class="section-sub">${favs.length ? `The ${favs.length === 1 ? "genre" : "genres"} you follow first, then the rest.` : "Pick a sound and see who's playing."}</p></div><a class="link-arrow" href="events.html#upcoming">Every show ${I.arrowR}</a></div>
+        <div class="section-head"><div><h2 class="section-title" id="genres-title">Browse by genre</h2><p class="section-sub">${favs.length ? `The ${favs.length === 1 ? "genre" : "genres"} you follow first, then the rest.` : "Pick a sound and see who's playing."}</p></div><a class="link-arrow" href="genres.html">All genres ${I.arrowR}</a></div>
         <div class="gx-row-wrap"><div class="gx-row">
           ${HT.byFavourite(D.genres.slice().sort((x, y) => countFor(y.id) - countFor(x.id))).map((g) => {
             const names = D.artists.filter((a) => a.genre === g.id).sort((a, b) => b.followers - a.followers).slice(0, 2).map((a) => a.name);
@@ -71,7 +71,7 @@ HT.page((main) => {
       </section>
 
       <section class="section" aria-labelledby="soon-title">
-        <div class="section-head"><div><h2 class="section-title" id="soon-title">Coming up</h2><p class="section-sub">Beyond the next four nights, season by season. Prices include fees.</p></div><a class="link-arrow ag-all" href="events.html#upcoming">Every show this season ${I.arrowR}</a></div>
+        <div class="section-head"><div><h2 class="section-title" id="soon-title">Coming up</h2><p class="section-sub">Beyond the next four nights, season by season.</p></div><a class="link-arrow ag-all" href="events.html#upcoming">Every show this season ${I.arrowR}</a></div>
         <div class="ag-tabs-wrap"><div class="ag-tabs" role="tablist" aria-label="Season">
           ${months.map((m, i) => `<button type="button" role="tab" id="ag-tab-${m.key}" aria-controls="ag-panel" data-m="${m.key}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" aria-label="${m.range}, ${m.name}"><span>${m.range} <small>${m.name}</small></span></button>`).join("")}
         </div></div>
