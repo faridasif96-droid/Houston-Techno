@@ -2126,7 +2126,7 @@ img[src*="e-reduction-card"] { object-position: 60% 78%; }
 .detail .info-card > .row:first-child { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: nowrap; gap: var(--s-3); padding: var(--s-5) 0 var(--s-4); }
 .detail .info-card > .row:first-child > div { min-width: 0; }
 .detail .info-card > .row:first-child > .link-arrow { flex-shrink: 0; white-space: nowrap; }
-.detail .ev-qty-row > .label { display: block; margin-bottom: var(--s-1); }
+.detail .ev-qty-row > .label { display: block; }
 .detail .qty-tier, .detail .buy-row { padding: var(--s-5) 0; }
 .detail .qty-tier { display: flex; flex-direction: column; gap: var(--s-4); }
 .detail .qty-tier > .label { margin: 0; }
@@ -2844,7 +2844,7 @@ img[src*="e-echo-chamber"] { object-position: 62% center; }
 .evv-rules .evv-age b { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-md); color: var(--text); }
 .evv-door { align-self: flex-start; font-size: var(--fs-sm); padding-block: 12px; margin-block: -12px; } /* a 44px tap target that keeps the line */
 /* Sounds like: each night as its own wave strip */
-.evl-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: var(--s-4); margin: 0; padding: 0; list-style: none; }
+.evl-list { display: grid; gap: var(--s-4); margin: 0; padding: 0; list-style: none; }
 .evl-item { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; gap: var(--s-3) var(--s-3); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r); background: var(--bg-2); transition: border-color var(--dur-2); }
 .evl-item.is-live { border-color: var(--line-strong); } @media (hover: hover) { .evl-item:hover { border-color: var(--line-strong); } }
 .evl-item.is-self { border-color: var(--wc, var(--coral)); }
@@ -2864,7 +2864,6 @@ a.evl-name::after { content: ""; position: absolute; inset: 0; border-radius: in
 .detail .info-card > .ev-going { margin: 0 0 var(--s-2); }
 .detail .info-card > .qty-tier { border-top: 0; padding-top: var(--s-2); }
 @media (max-width: 820px) { .detail .info-card { padding-top: var(--s-4); } }
-/* the night: a compact line, not the whole width */
 /* Sounds like: three artists in one row */
 .evl-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 900px) { .evl-list { grid-template-columns: minmax(0, 1fr); } }

@@ -1311,9 +1311,8 @@
         if (img.srcset || /-(xs|sm|md|xl)\.jpg/.test(s0)) return;
         if (/\.webp/.test(s0) ? !wSet(s0) : !/\.jpg/.test(s0)) return;
         if (/assets\/img\/e-/.test(s0) && !/e-reduction/.test(s0) && !eSet(s0)) return; // event photos with no smaller copies keep their one file
-        const src = s0;
-        img.srcset = HT_srcset(src);
-        const f = FOCUS[(src.match(/a-([a-z0-9]+)/) || [])[1]]; if (f && !img.style.objectPosition) img.style.objectPosition = f;
+        img.srcset = HT_srcset(s0);
+        const f = FOCUS[(s0.match(/a-([a-z0-9]+)/) || [])[1]]; if (f && !img.style.objectPosition) img.style.objectPosition = f;
         fit(img);
         if (!img.complete) img.addEventListener("load", () => fit(img), { once: true });
       });

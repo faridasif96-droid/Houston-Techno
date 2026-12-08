@@ -138,7 +138,7 @@ HT.page((main) => {
   }
   nightNow(); setInterval(nightNow, 30000);
   // the artist's colour, for the night strip and the Sounds like list
-  if (HT.night) { const cv0 = HT.night.waveVoices([e], 1)[0]; main.style.setProperty("--wc", HT.night.waveCol(cv0)); main.style.setProperty("--wc2", HT.night.waveCol(cv0, 0.22)); }
+  if (HT.night) { const cv0 = HT.night.waveVoices([e], 1)[0]; main.style.setProperty("--wc", HT.night.waveCol(cv0)); }
 
   // the venue as a place: a stylised street tile (not a real map) with a pin in your colour, the neighbourhood,
   // the countdown to doors and the entry rules as chips
@@ -180,10 +180,10 @@ HT.page((main) => {
   { const key = () => `${HT.orders.heldFor(e.id)}/${HT.cart.held(e.id)}`; let was = key();
     document.addEventListener("ht:change", (ev) => { if (!ev.detail || !ev.detail.remote || key() === was || document.querySelector(".dialog-backdrop")) { was = key(); return; }
       const fit = Math.max(0, 10 - HT.orders.heldFor(e.id) - HT.cart.held(e.id)), was2 = qty; if (fit && qty > fit) qty = fit; if (!fit) qty = 1;
-      const a = document.activeElement, fsel = !a || !main.contains(a) ? "" : a.matches("[data-q]") ? `[data-q="${a.dataset.q}"]` : a.matches("[data-tier]") ? `[data-tier="${a.dataset.tier}"]` : a.id ? `#${a.id}` : "";
+      const fe = document.activeElement, fsel = !fe || !main.contains(fe) ? "" : fe.matches("[data-q]") ? `[data-q="${fe.dataset.q}"]` : fe.matches("[data-tier]") ? `[data-tier="${fe.dataset.tier}"]` : fe.id ? `#${fe.id}` : "";
       try { sessionStorage.setItem("ht:ev-note", `Your tickets or cart for ${e.title} changed in another tab${!fit ? ": 10 is the most per show, so no more fit" : qty < was2 ? `: ${fit} more fit${fit === 1 ? "s" : ""}, so this is set to ${fit}` : ""}`); if (fsel) sessionStorage.setItem("ht:ev-focus", fsel); } catch (err) { /* storage blocked */ }
       const u = new URL(location.href); if (qty > 1) u.searchParams.set("qty", qty); else u.searchParams.delete("qty"); if (tier === "vip") u.searchParams.set("tier", "vip"); else u.searchParams.delete("tier"); location.replace(u); });
-    try { const m = sessionStorage.getItem("ht:ev-note"); if (m) { evNoted = true; sessionStorage.removeItem("ht:ev-note"); setTimeout(() => HT.toast(m), 300); } { const fv = sessionStorage.getItem("ht:ev-focus"); if (fv) { sessionStorage.removeItem("ht:ev-focus"); setTimeout(() => { const t = main.querySelector(fv === "reserve" ? "#reserve" : fv); (t && !t.disabled && t.offsetParent ? t : (/^\[data-q/.test(fv) && [...main.querySelectorAll("[data-q]")].find((b) => !b.disabled && b.offsetParent)) || main.querySelector(".ev-limit[tabindex]") || main.querySelector('[data-tier][aria-checked="true"]') || main.querySelector("#reserve"))?.focus({ preventScroll: true }); }, 50); } } } catch (err) { /* storage blocked */ } }
+    try { const m = sessionStorage.getItem("ht:ev-note"); if (m) { evNoted = true; sessionStorage.removeItem("ht:ev-note"); setTimeout(() => HT.toast(m), 300); } { const fv = sessionStorage.getItem("ht:ev-focus"); if (fv) { sessionStorage.removeItem("ht:ev-focus"); setTimeout(() => { const t = main.querySelector(fv); (t && !t.disabled && t.offsetParent ? t : (/^\[data-q/.test(fv) && [...main.querySelectorAll("[data-q]")].find((b) => !b.disabled && b.offsetParent)) || main.querySelector(".ev-limit[tabindex]") || main.querySelector('[data-tier][aria-checked="true"]') || main.querySelector("#reserve"))?.focus({ preventScroll: true }); }, 50); } } } catch (err) { /* storage blocked */ } }
   main.querySelector("#release")?.addEventListener("click", () => HT.releaseSpots(e.id, () => location.reload(), { handoff: true }));
   if (past || (free && held >= 10)) return;
   const out = main.querySelector(".qty output"), minus = main.querySelector('[data-q="-1"]'), plus = main.querySelector('[data-q="1"]'), total = main.querySelector("#total");
@@ -256,7 +256,7 @@ HT.page((main) => {
     { const ts = main.querySelector(".tiers"); if (ts) { ts.dataset.qty = Math.min(qty, 3); ts.querySelectorAll(".tstub").forEach((b) => { b.querySelector(".ts-n").textContent = b.dataset.tier === tier ? qty : 1; }); } }
     out.textContent = qty; drawPile(qty); minus.disabled = qty <= 1; plus.disabled = qty >= max;
     { const co = main.querySelector("#ev-checkout"), pl = main.querySelector(".ev-co-plain"), toPay = co && co.getAttribute("href").includes("step=pay"); if (co && !co.hidden && touched) co.textContent = toPay ? `Add ${qty} & check out` : `Add ${qty} & review cart`;
-      // F7: while the button adds more, a plain way to check out what's already in the cart stays
+      // while the button adds more, a plain way to check out what's already in the cart stays
       if (pl) { pl.hidden = !(co && !co.hidden && touched); const n = HT.cart.count(); pl.firstChild.href = co.href; pl.firstChild.textContent = toPay ? `Or check out the ${n} already in your cart` : `Or review the ${n} in your cart`; } }
     if (qty === 10 && !held && !HT.cart.held(e.id) && !box.querySelector(".ev-limit")) box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status">10 is the most per show</p>`);
     if (free) { main.querySelector("#reserve").textContent = `Reserve ${qty}${held ? " more" : ""} spot${qty === 1 ? "" : "s"}`; return; }
@@ -300,7 +300,7 @@ HT.page((main) => {
       { const u = new URL(location.href); u.searchParams.delete("qty"); u.searchParams.delete("tier"); history.replaceState(history.state, "", u.pathname + u.search + u.hash); }
       if (atLimit()) main.querySelector(".ev-limit")?.focus();
     });
-    // F4: a stepper changed since the last add is added on the way to checkout, so nothing picked is dropped
+    // a stepper changed since the last add is added on the way to checkout, so nothing picked is dropped
     main.querySelector("#ev-checkout").addEventListener("click", (ce) => { if (!touched) return; ce.preventDefault();
       const n = HT.cart.add(e.id, qty, tier); if (!n) { HT.toast(`You already have 10 tickets for ${e.title} in your cart, the most per show`); return; }
       location.href = ce.currentTarget.href; });
@@ -315,8 +315,7 @@ HT.page((main) => {
     document.documentElement.style.setProperty("--dock", on ? `${sticky.offsetHeight}px` : "0px");
   };
   show(false);
-  // the bar shows while the Buy / Reserve row is below the fold (or under the tab bar), hides while it is on screen,
-  // and comes back once it has scrolled up out of sight under the header; checked on every scroll, so a fling lands the same way
+  // checked on every scroll, so a fling lands the same way
   const buyRow = main.querySelector(".buy-row"), tabbar = document.querySelector(".tabbar");
   const covered = () => (tabbar && getComputedStyle(tabbar).display !== "none" ? tabbar.offsetHeight : 0);
   // whichever header is showing (the desktop one is display:none on phones, so measure both)
@@ -337,7 +336,7 @@ HT.page((main) => {
     const r = buyRow.getBoundingClientRect(), top = box.getBoundingClientRect().top, room2 = innerHeight - covered() - 16;
     // the box's top if it all fits; otherwise far enough that the Buy row clears the tab bar
     const dy = r.bottom - top <= room2 - 72 ? top - 72 : r.bottom - room2;
-    scrollBy({ top: dy, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    scrollBy({ top: dy, behavior: still.matches ? "auto" : "smooth" });
     (main.querySelector('[data-tier][aria-checked="true"]') || main.querySelector("#reserve")).focus({ preventScroll: true });
   });
   if (tier === "vip") main.querySelectorAll("[data-tier]").forEach((b) => { b.setAttribute("aria-checked", b.dataset.tier === "vip"); b.tabIndex = b.dataset.tier === "vip" ? 0 : -1; });
