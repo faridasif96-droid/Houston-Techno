@@ -278,7 +278,7 @@
 }
 /* phones: the hero links step aside so the next show's Get tickets stays on the first screen;
    "rising artists" in the line above becomes the way to the artists instead, at no extra height */
-.hh-ra-a { display: none; color: var(--text); text-decoration: underline; text-decoration-color: rgb(var(--white-rgb) / .35); text-underline-offset: 3px; padding-block: 10px; margin-block: -10px; }
+.hh-ra-a { display: none; color: var(--text); text-decoration: underline; text-decoration-color: rgb(var(--white-rgb) / .35); text-underline-offset: 3px; padding-block: 12px; margin-block: -12px; }
 @media (max-width: 480px) { .home-hero .hh-actions { display: none; } .hh-ra { display: none; } .hh-ra-a { display: inline; } }
 
 /* F8 (round 7): a show with no artist name needs its whole title: up to three lines in the narrow Up next tabs */
@@ -368,3 +368,7 @@
 /* Up next with nothing announced: a plain note and the ways to explore that still work */
 .un-empty { margin: 0; color: var(--text-soft); max-width: 40ch; text-wrap: pretty; }
 .un-empty-links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-5); }
+
+/* the narrowest phones: the headline steps down a size so "Find your sound" stays on one line (three lines, not four),
+   which keeps the next show's Get tickets clear of the tab bar on short screens */
+@media (max-width: 374px) { .home-hero h1 { font-size: 43px; max-width: none; } }
