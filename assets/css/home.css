@@ -335,6 +335,9 @@
 
 /* the Up next date line breaks between its parts, never inside one */
 .unf-meta .nw { white-space: nowrap; }
+.unf-meta b { font-weight: 700; color: var(--text); }
+.unf-venue { display: block; } /* the venue gets its own line, so the date line never ends on a dangling dot */
+.un-tonight { margin: -10px 0 0; font-size: var(--fs-sm); color: var(--text-soft); }
 /* the four shows' details share one cell (home.js): the current one fades in where the last one was, without moving */
 .unf-body { display: grid; }
 .unf-slot { grid-area: 1 / 1; display: flex; flex-direction: column; gap: var(--s-1); opacity: 0; visibility: hidden; transition: opacity .16s var(--ease-out), visibility 0s .16s; }

@@ -21,7 +21,12 @@ HT.page((main) => {
   // the queue says "Tonight", "Tomorrow" or "This Sat" for the nights that are close, so a same-night buyer sees them first
   const soonTag = (e) => { const r = HT.relDay(e.date); if (r) return r; const d = HT.parseDate(e.date), n = Math.round((d - HT.today) / 864e5), wd = d.getDay();
     return n > 1 && n <= (7 - HT.today.getDay()) % 7 && (wd === 5 || wd === 6 || wd === 0) ? `This ${fmt(e.date, { weekday: "short" })}` : ""; };
-  months.forEach((m) => { const up = upcoming.slice(0, 4).filter((e) => seasonKey(e) === m.key); m.above = up.length; m.aboveIn = [...new Set(up.map((e) => monthName(e.date)))].join(" and "); });
+  // one way of naming a show's day everywhere on the page: "Tonight, Dec 7", "This Fri, Dec 11", otherwise "Fri, Dec 18"
+  const dayFull = (e) => (soonTag(e) ? `${soonTag(e)}, ${fmt(e.date, { month: "short", day: "numeric" })}` : fmt(e.date, { weekday: "short", month: "short", day: "numeric" }));
+  // when nothing is on tonight, Up next says so and names the next night, so a same-night buyer needn't scan
+  const nextNight = (e) => { const t = soonTag(e); return t === "Tomorrow" ? "tomorrow" : t ? `this ${fmt(e.date, { weekday: "long" })}` : fmt(e.date, { weekday: "long", month: "long", day: "numeric" }); };
+  const tonightLine = queue.length && soonTag(queue[0]) !== "Tonight" ? `<p class="un-tonight">Nothing on tonight. The next show is ${nextNight(queue[0])}.</p>` : "";
+  months.forEach((m) => { const up = upcoming.slice(0, 4).filter((e) => seasonKey(e) === m.key); m.above = up.length; const mo = [...new Set(up.map((e) => monthName(e.date)))]; m.aboveIn = mo.join(" and "); m.aboveAll = !m.list.some((e) => mo.includes(monthName(e.date))); m.aboveOne = mo.length === 1; });
   months.forEach((m) => {
     const first = monthName(m.list[0].date, "short"), last = monthName(m.list[m.list.length - 1].date, "short");
     m.range = first === last ? first : `${first} – ${last}`;
@@ -38,7 +43,7 @@ HT.page((main) => {
           <div class="hh-actions"><a class="hh-alt hh-cta" href="events.html"><span>Plan your next night out</span>${I.arrowR}</a><a class="hh-alt" href="artists.html">or meet the artists ${I.arrowR}</a></div>
         </div>
         <aside class="upnext" aria-labelledby="un-title" aria-roledescription="carousel">
-          <div class="upnext-head"><h2 id="un-title"><span class="live-dot"></span>Up next in Houston</h2><button type="button" class="un-pause" aria-label="Pause the show rotation" title="Pause the show rotation"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect class="p1" x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect class="p2" x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><path class="pl" d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg><span class="un-pause-k" aria-hidden="true">Paused</span></button><a class="link-arrow un-cal" href="schedule.html">Calendar ${I.arrowR}</a></div>
+          <div class="upnext-head"><h2 id="un-title"><span class="live-dot"></span>Up next in Houston</h2><button type="button" class="un-pause" aria-label="Pause the show rotation" title="Pause the show rotation"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect class="p1" x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect class="p2" x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><path class="pl" d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg><span class="un-pause-k" aria-hidden="true">Paused</span></button><a class="link-arrow un-cal" href="schedule.html">Calendar ${I.arrowR}</a></div>${tonightLine}
           <article class="un-feature">
             <a class="unf-media" href="event.html?id=${queue[0].id}" tabindex="-1" aria-hidden="true">${queue.map((e, i) => `<img ${i === 0 ? `src="${e.img}"` : `data-src="${e.img}"`} alt="" data-qimg="${i}"${i === 0 ? ' class="is-on"' : ""}${HT.AR[e.id] && HT.AR[e.id].focus ? ` style="object-position:${HT.AR[e.id].focus}"` : ""}>`).join("")}</a>
             <div class="unf-body" id="un-panel" role="tabpanel"></div>
@@ -85,13 +90,12 @@ HT.page((main) => {
   const tagOf = (e) => (e.artist ? AR[e.artist].tag : GE[e.genre].name);
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let qCur = -1;
-  const inDays = (x) => { const n = Math.round((HT.parseDate(x.date) - HT.parseDate(HT.localISO())) / 864e5); return n <= 0 ? "Tonight" : n === 1 ? "Tomorrow" : `In ${n} days`; };
   const buyBtn = (f, size) => HT.orders.heldFor(f.id) ? `<a class="btn btn-ghost ${size}" href="orders.html#t-${f.id}">You're going · ${HT.orders.heldFor(f.id)} ${f.price === 0 ? "spot" : "ticket"}${HT.orders.heldFor(f.id) === 1 ? "" : "s"}</a>` : `<a class="btn btn-primary ${size}" href="event.html?id=${f.id}">${f.price === 0 ? "Reserve free" : "Get tickets · " + money(HT.allIn(f))}</a>`;
 
   // Every show's details sit stacked in one cell, so the cell is as tall as the tallest and each show's text starts on the
   // same line: changing show is a crossfade in place, and nothing moves or re-centres
   const slotHTML = (f) => `
-      <span class="unf-meta">${[inDays(f), fmt(f.date, { weekday: "short", month: "short", day: "numeric" }), HT.time(f.start), esc(venueName(f.venue))].map((x) => `<span class="nw">${x}</span>`).join(" · ")}</span>
+      <span class="unf-meta"><span class="nw"><b>${dayFull(f)}</b> · ${HT.time(f.start)}</span><span class="unf-venue">${esc(venueName(f.venue))}</span></span>
       <h3><a href="event.html?id=${f.id}">${esc(f.title)}</a></h3>
       <span class="unf-sub">${esc(tagOf(f))}${f.subtitle && f.artist ? " · “" + esc(f.subtitle) + "”" : ""}</span>
       <div class="unf-actions">${buyBtn(f, "btn-sm")}${HT.heartBtn(f.id, f.title)}</div>`;
@@ -153,7 +157,7 @@ HT.page((main) => {
     return `<li class="und-card" data-i="${i}">
       <a class="und-media" href="event.html?id=${f.id}" tabindex="-1" aria-hidden="true"><img src="${f.img}"${big ? ` srcset="${HT.srcset(f.img)}" sizes="86vw"` : ""} alt=""${i ? ' loading="lazy"' : ""}${focus ? ` style="object-position:${focus}"` : ""}></a>
       <div class="und-body">
-        <span class="unf-meta"><b>${inDays(f)}</b> · ${fmt(f.date, { weekday: "short", month: "short", day: "numeric" })} · ${HT.time(f.start)}</span>
+        <span class="unf-meta"><b>${dayFull(f)}</b> · ${HT.time(f.start)}</span>
         <h3><a href="event.html?id=${f.id}">${esc(f.title)}</a></h3>
         <span class="unf-sub">${esc(tagOf(f))} · ${esc(venueName(f.venue))}</span>
         <div class="unf-actions">${buyBtn(f, "btn-sm")}${HT.heartBtn(f.id, f.title)}</div>
@@ -199,7 +203,7 @@ HT.page((main) => {
     const all = document.querySelector(".ag-all"); if (all) { all.href = seasonUrl; all.innerHTML = `Every ${m.name.toLowerCase()} show ${I.arrowR}`; }
     let lastMonth = "";
     const head = (e) => { const mn = monthName(e.date); if (mn === lastMonth) return ""; lastMonth = mn; return `<li class="ag-month" aria-hidden="true">${mn}</li>`; };
-    ag.innerHTML = `${m.above ? `<p class="ag-above">The first ${m.aboveIn} shows are in Up next, above.</p>` : ""}<ol class="ag-list">${shown.map((e) => `${head(e)}<li class="ag-row">
+    ag.innerHTML = `${m.above ? `<p class="ag-above">${m.aboveAll ? `${m.aboveIn}${m.aboveOne ? "'s" : ""} shows are` : `The nearest ${m.aboveIn} shows are`} in Up next, above.</p>` : ""}<ol class="ag-list">${shown.map((e) => `${head(e)}<li class="ag-row">
         <a class="ag-link" href="event.html?id=${e.id}" aria-label="${esc(`${fmt(e.date, { weekday: "long", month: "long", day: "numeric" })} at ${HT.time(e.start)}: ${e.title}, ${e.artist ? AR[e.artist].tag : GE[e.genre].name}, ${venueName(e.venue)}${D.venues[e.venue] ? `, ${D.venues[e.venue].area}` : ""}, ${e.price === 0 ? "free" : money(HT.allIn(e))}`)}">
           <span class="ag-date"><b>${fmt(e.date, { day: "2-digit" })}</b>${fmt(e.date, { weekday: "short" })}</span>
           <img src="${thumb(e.img)}" alt="" loading="lazy" decoding="async">
