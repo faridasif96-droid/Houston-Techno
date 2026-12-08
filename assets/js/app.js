@@ -663,18 +663,20 @@
       const note = $(".upnext > .un-note");
       if (note && note.offsetParent) { const n = note.getBoundingClientRect(), a = (note.querySelector("a") || note).getBoundingClientRect(), x = pr.right - 2 - w;
         const at = a.right <= x - 16 && fits(x, Math.max(n.top + n.height / 2 - h / 2, d.bottom + 6)); if (at) return at; }
-      const cards = $$(".un-deck .und-card"), lead = cards.filter((c) => c.classList.contains("is-lead")), peek = cards.find((c) => !c.classList.contains("is-lead") && c.getBoundingClientRect().left < d.right);
-      if (!lead.length || !peek) return null;
-      const from = Math.max(...lead.map((c) => c.getBoundingClientRect().right)) + 6, to = Math.min(d.right, innerWidth) - 4;
-      if (to - from < w) return null;
-      const act = peek.querySelector(".unf-actions"), stop = act ? act.getBoundingClientRect().top - 8 : d.bottom - 8;
-      const top = Math.max(d.top + 12, minY);
-      return top + h <= stop ? fits(from + (to - from - w) / 2, top) : null; };
+      // the right edge of the deck, always on screen; only a card peeking in (or none) may sit under it, and never its buttons
+      const x = Math.min(d.right, innerWidth) - 4 - w, top = Math.max(d.top + 12, minY); let stop = d.bottom - 8;
+      for (const c of $$(".un-deck .und-card")) { const r = c.getBoundingClientRect(); if (r.right <= x - 6 || r.left >= x + w) continue;
+        if (Math.min(r.right, d.right) - Math.max(r.left, d.left) >= r.width / 2) return null; // a card in front: no room
+        const act = c.querySelector(".unf-actions"); if (act) stop = Math.min(stop, act.getBoundingClientRect().top - 8); }
+      return top + h <= stop ? fits(x, top) : null; };
     function guard() {
       guardRaf = 0;
       if (!pill) return;
-      if (!pill.classList.contains("is-mini")) full = pill.getBoundingClientRect();
-      const mini = !!full && overlaps(full);
+      // the slim row is what the guard keeps clear; the next show and volume opened on hover or focus don't count
+      if (!pill.classList.contains("is-mini") && !pill.matches(":hover, :has(:focus-visible)")) full = pill.getBoundingClientRect();
+      const dk = $(".un-deck"), up = dk && dk.offsetParent && dk.closest(".upnext").getBoundingClientRect();
+      const near = !!up && up.bottom > 0 && up.top < innerHeight;
+      const mini = !!full && (near || overlaps(full));
       pill.classList.toggle("is-mini", mini);
       pill.classList.remove("is-parked"); // measure the round button at its home corner
       const pr = pill.getBoundingClientRect(), deck = $(".un-deck"), d = deck && deck.offsetParent && deck.getBoundingClientRect();
@@ -688,6 +690,7 @@
     }
     const queueGuard = () => { if (pill && !guardRaf) guardRaf = requestAnimationFrame(guard); };
     addEventListener("scroll", queueGuard, { passive: true, capture: true }); // the page or the Up next cards
+    addEventListener("scrollend", queueGuard, { capture: true }); document.addEventListener("focusin", queueGuard);
     addEventListener("resize", () => { if (pill) { pill.classList.remove("is-mini"); queueGuard(); } });
     function toggle(id) {
       if (!GE[id]) return;

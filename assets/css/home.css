@@ -370,7 +370,7 @@
 .ag-bar .ag-tabs-wrap { min-width: 0; flex: 1; }
 .ag-bar .ag-tabs { margin-bottom: 0; }
 .ag-filters { display: flex; gap: var(--s-2); flex-shrink: 0; }
-.ag-filters button { display: inline-flex; align-items: center; gap: 8px; height: var(--btn-h); padding: 0 16px; border-radius: var(--r-pill); border: 1px dashed var(--line-strong); font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 500; color: var(--text-soft); transition: border-color var(--dur-2), color var(--dur-2), background-color var(--dur-2), transform var(--dur-2) var(--ease-out); }
+.ag-filters button { display: inline-flex; align-items: center; gap: 8px; height: var(--btn-h); padding: 0 16px; border-radius: var(--r-pill); border: 1px solid var(--line-strong); font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 500; color: var(--text-soft); transition: border-color var(--dur-2), color var(--dur-2), background-color var(--dur-2), transform var(--dur-2) var(--ease-out); }
 .ag-filters button svg { width: 14px; height: 14px; display: none; }
 @media (hover: hover) { .ag-filters button:hover { border-color: var(--coral); color: var(--text); } }
 .ag-filters button[aria-pressed="true"] { border-style: solid; border-color: var(--coral); color: var(--text); background: var(--coral-tint-1); }
