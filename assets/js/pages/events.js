@@ -156,11 +156,13 @@ const evPage = (main) => {
     if (st.when === "weekend" || st.when === "week") { const lab = WHEN.find(([k]) => k === st.when)[1]; list.forEach((e) => gmap.set(e.id, lab)); return; }
     const runs = [];
     list.forEach((e) => { const k = rawGroup(e), r = runs[runs.length - 1]; if (r && r.k === k) r.items.push(e); else runs.push({ k, items: [e] }); });
-    // a thin "This week" joins the rest of the month ("This month")
-    if (runs[0] && runs[0].k === "This week" && runs[0].items.length < 3 && runs[1] && runs[1].k.startsWith("Later in")) {
+    // a thin "Next 7 days" joins the rest of the month ("This month"), as long as those days are all in this month
+    // (the group names match the When menu, so a show is headed the same way in both)
+    const inMonth = (e) => HT.parseDate(e.date).getMonth() === HT.today.getMonth();
+    if (runs[0] && runs[0].k === "Next 7 days" && runs[0].items.length < 3 && runs[0].items.every(inMonth) && runs[1] && runs[1].k.startsWith("Later in")) {
       runs.splice(0, 2, { k: "This month", items: [...runs[0].items, ...runs[1].items] });
     }
-    const fixed = (k) => k === "This week" || k === "This month" || k.startsWith("Later in");
+    const fixed = (k) => k === "Next 7 days" || k === "This month" || k.startsWith("Later in");
     // later shows group by season ("Spring 2027 · March – May")
     const SEASON = ["Winter", "Winter", "Spring", "Spring", "Spring", "Summer", "Summer", "Summer", "Fall", "Fall", "Fall", "Winter"];
     const seasonOf = (e) => { const d = HT.parseDate(e.date), mi = d.getMonth(); return `${SEASON[mi]} ${mi === 11 ? d.getFullYear() + 1 : d.getFullYear()}`; };
@@ -176,7 +178,7 @@ const evPage = (main) => {
   const groupOf = (e) => gmap.get(e.id) || rawGroup(e);
   function rawGroup(e) {
     const dt = HT.parseDate(e.date), d = dt.getTime(), ty = HT.today.getFullYear(), tm = HT.today.getMonth();
-    if (d - t0 < 7 * dayMs) return "This week";
+    if (d - t0 < 7 * dayMs) return "Next 7 days";
     if (dt.getMonth() === tm && dt.getFullYear() === ty) return `Later in ${monthName(dt)}`;
     // a month name only, unless it would repeat this month next year
     return dt.getFullYear() > ty && dt.getMonth() >= tm ? `${monthName(dt)} ${dt.getFullYear()}` : monthName(dt);
