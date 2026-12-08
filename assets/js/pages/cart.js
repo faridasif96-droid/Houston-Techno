@@ -41,10 +41,10 @@ HT.page((main) => {
   const sayLine = (it) => { if (!it) return; const e = EV[it.eventId]; say(`${it.qty} ${e.price === 0 ? `spot${it.qty === 1 ? "" : "s"}` : `${HT.tierShort(e, it.tier)} ticket${it.qty === 1 ? "" : "s"}`} for ${e.title}${e.price ? `, ${money(tierPrice(e, it.tier) * it.qty + HT.lineFee(e, it.qty))} with fees` : ""}`); };
   const setURL = (push) => { if (express) return; const url = step === "pay" ? "?step=pay" : location.pathname; if (push && step === "pay") history.pushState({ step }, "", url); else history.replaceState({ step }, "", url); };
   // leaving Pay: Back lands on Continue to payment; Edit lands on the first ticket, ready to change
-  let toLines = false;
-  const backToCart = () => { const t = toLines && main.querySelector(".cart-item [data-xt][aria-pressed=\"true\"], .cart-item .qty button:not(:disabled)"); toLines = false;
+  let toLines = false; // set by Edit just before history.back(); the popstate it causes reads and clears it
+  const backToCart = (edit) => { const t = edit && main.querySelector(".cart-item [data-xt][aria-pressed=\"true\"], .cart-item .qty button:not(:disabled)");
     if (t) { main.querySelector(".cart-items").scrollIntoView({ block: "start", behavior: "auto" }); t.focus({ preventScroll: true }); } else (main.querySelector("#go-pay") || main.querySelector("h1"))?.focus(); };
-  window.addEventListener("popstate", () => { if (express) return; const want = new URLSearchParams(location.search).get("step") === "pay" ? "pay" : "cart"; if (want === step) return; step = want; if (step === "pay") HT.clearToasts(); fold(() => { draw(); if (step === "pay") main.querySelector("#pay")?.focus(); else backToCart(); }); });
+  window.addEventListener("popstate", () => { const edit = toLines; toLines = false; if (express) return; const want = new URLSearchParams(location.search).get("step") === "pay" ? "pay" : "cart"; if (want === step) return; step = want; if (step === "pay") HT.clearToasts(); fold(() => { draw(); if (step === "pay") main.querySelector("#pay")?.focus(); else backToCart(edit); }); });
   const still = matchMedia("(prefers-reduced-motion: reduce)"); // read live, so a change in the setting applies at once
   /* Cart folds into Pay: moving between Cart and Pay runs as one view transition. The cart lines fold into the short
      list at the top of Pay, the step mark travels from Cart to Pay, the summary reshapes, and the payment form fades
@@ -363,7 +363,7 @@ HT.page((main) => {
       HT.toast(`${e.title} added: 1 general admission ticket`, { label: "Undo", onClick: () => { const c = HT.state().cart, x = c.find((y) => y.eventId === id && y.tier === "ga"); if (x) { x.qty -= 1; if (x.qty <= 0) c.splice(c.indexOf(x), 1); } HT.save(); draw(); HT.updateBadges(); return main.querySelector(`[data-add-saved="${id}"]`) || main.querySelector("h1"); } });
       return;
     }
-    if (ev.target.closest("[data-cart-back]")) { ev.preventDefault(); toLines = !!ev.target.closest("[data-edit]"); if (history.state && history.state.step === "pay") { history.back(); return; } step = "cart"; setURL(); fold(() => { draw(); backToCart(); }); return; }
+    if (ev.target.closest("[data-cart-back]")) { ev.preventDefault(); const edit = !!ev.target.closest("[data-edit]"); if (history.state && history.state.step === "pay") { toLines = edit; history.back(); return; } step = "cart"; setURL(); fold(() => { draw(); backToCart(edit); }); return; }
     const xt = ev.target.closest("[data-xt]");
     if (xt && xt.getAttribute("aria-pressed") === "true") return; // already this type
     if (xt && !express && xt.dataset.xi !== undefined) {

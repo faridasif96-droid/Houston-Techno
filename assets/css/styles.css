@@ -1788,7 +1788,7 @@ kbd, .toast-kbd { font-family: var(--font-body); font-size: var(--fs-xs); paddin
 .qty-tier.at-limit .ev-qty-row, .qty-tier.at-limit .tiers { display: none; }
 .ev-limit:focus { outline: 2px solid var(--coral); outline-offset: var(--focus-offset); border-radius: var(--r-sm); }
 /* the cart: tiers of one show read as one group */
-.cart-item.cont { margin-top: -13px; border-top-left-radius: 0; border-top-right-radius: 0; border-top-color: transparent; }
+.cart-item.cont { border-top-left-radius: 0; border-top-right-radius: 0; }
 .cart-item.cont .thumb { visibility: hidden; height: 0; }
 .cart-item.cont h3, .cart-item.cont .sub { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .cart-items:has(.cont) .cart-item:has(+ .cont) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
@@ -1923,10 +1923,8 @@ kbd, .toast-kbd { font-family: var(--font-body); font-size: var(--fs-xs); paddin
 
 /* the event page at the limit: nothing to choose, nothing left over */
 .qty-tier.at-limit > .label { display: none; }
-/* touch: steppers and the bin at 44 */
+/* touch: a little more room between the stepper's buttons (their 44px hit areas are set for every width above) */
 @media (pointer: coarse), (max-width: 820px) {
-  .qty button, .trash { position: relative; }
-  .qty button::after, .trash::after { content: ""; position: absolute; inset: -6px; }
   .qty { gap: var(--s-3); }
 }
 
@@ -3517,7 +3515,7 @@ body[data-page="event"] :is(.ev-where a, .ev-facts a)::after { content: ""; posi
 /* cart: the chosen ticket type is ringed in the accent and its label goes bold, so the choice reads at a glance */
 .tier-seg [aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--coral); }
 .tier-seg [aria-pressed="true"] .tsg-k { font-weight: 700; color: var(--text); }
-/* Pay on phones: the Edit link presses like a 44px button without looking bigger */
+/* Pay recap (shown at 900px and below): the Edit link presses like a 44px button without looking bigger */
 .co-top a { padding-inline: 8px; margin-inline: -8px; }
 /* the lines of one show sit in one card: the second line joins the first, a thin rule between them */
 .cart-item.cont { margin-top: calc(-1 * var(--s-4)); border-top-color: var(--line); }
