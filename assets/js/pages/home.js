@@ -18,6 +18,9 @@ HT.page((main) => {
     m.list.push(e);
   });
   const seasonKey = (e) => { const d = HT.parseDate(e.date), mi = d.getMonth(); return SEASON[mi] + (mi === 11 ? d.getFullYear() + 1 : d.getFullYear()); };
+  // the queue says "Tonight", "Tomorrow" or "This Sat" for the nights that are close, so a same-night buyer sees them first
+  const soonTag = (e) => { const r = HT.relDay(e.date); if (r) return r; const d = HT.parseDate(e.date), n = Math.round((d - HT.today) / 864e5), wd = d.getDay();
+    return n > 1 && n <= (7 - HT.today.getDay()) % 7 && (wd === 5 || wd === 6 || wd === 0) ? `This ${fmt(e.date, { weekday: "short" })}` : ""; };
   months.forEach((m) => { const up = upcoming.slice(0, 4).filter((e) => seasonKey(e) === m.key); m.above = up.length; m.aboveIn = [...new Set(up.map((e) => monthName(e.date)))].join(" and "); });
   months.forEach((m) => {
     const first = monthName(m.list[0].date, "short"), last = monthName(m.list[m.list.length - 1].date, "short");
@@ -35,13 +38,13 @@ HT.page((main) => {
           <div class="hh-actions"><a class="hh-alt hh-cta" href="events.html"><span>Plan <span class="hh-long">your next</span><span class="hh-short">a</span> night out</span>${I.arrowR}</a><a class="hh-alt" href="artists.html">or meet the artists ${I.arrowR}</a></div>
         </div>
         <aside class="upnext" aria-labelledby="un-title" aria-roledescription="carousel">
-          <div class="upnext-head"><h2 id="un-title"><span class="live-dot"></span>Up next in Houston</h2><button type="button" class="un-pause" aria-label="Pause the show rotation"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect class="p1" x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect class="p2" x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><path class="pl" d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg></button><a class="link-arrow" href="schedule.html">Calendar ${I.arrowR}</a></div>
+          <div class="upnext-head"><h2 id="un-title"><span class="live-dot"></span>Up next in Houston</h2><button type="button" class="un-pause" aria-label="Pause the show rotation" title="Pause the show rotation"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect class="p1" x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect class="p2" x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><path class="pl" d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg><span class="un-pause-k" aria-hidden="true">Paused</span></button><a class="link-arrow" href="schedule.html">Calendar ${I.arrowR}</a></div>
           <article class="un-feature">
             <a class="unf-media" href="event.html?id=${queue[0].id}" tabindex="-1" aria-hidden="true">${queue.map((e, i) => `<img ${i === 0 ? `src="${e.img}"` : `data-src="${e.img}"`} alt="" data-qimg="${i}"${i === 0 ? ' class="is-on"' : ""}${HT.AR[e.id] && HT.AR[e.id].focus ? ` style="object-position:${HT.AR[e.id].focus}"` : ""}>`).join("")}</a>
             <div class="unf-body" id="un-panel" role="tabpanel"></div>
           </article>
           <ol class="un-queue" role="tablist" aria-label="Next four shows">
-            ${queue.map((e, i) => `<li><button type="button" role="tab" aria-controls="un-panel" data-q="${i}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" aria-label="${esc(e.title)}, ${fmtShort(e.date)}"><span class="unq-bar"><i></i></span><span class="unq-date">${fmt(e.date, { weekday: "short" })} ${fmt(e.date, { day: "numeric" })}</span><span class="unq-name" title="${esc(e.title)}">${esc(e.title)}</span><span class="unq-price">${HT.orders.heldFor(e.id) ? "Going" : e.price === 0 ? "Free" : money(HT.allIn(e))}</span></button></li>`).join("")}
+            ${queue.map((e, i) => `<li><button type="button" role="tab" aria-controls="un-panel" data-q="${i}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" aria-label="${esc(e.title)}, ${fmtShort(e.date)}"><span class="unq-bar"><i></i></span>${soonTag(e) ? `<span class="unq-date is-soon${soonTag(e) === "Tonight" ? " is-tonight" : ""}">${soonTag(e)}</span>` : `<span class="unq-date">${fmt(e.date, { weekday: "short" })} ${fmt(e.date, { day: "numeric" })}</span>`}<span class="unq-name" title="${esc(e.title)}">${esc(e.title)}</span><span class="unq-price">${HT.orders.heldFor(e.id) ? "Going" : e.price === 0 ? "Free" : money(HT.allIn(e))}</span></button></li>`).join("")}
           </ol>
           <p class="un-note">All prices include fees.</p><div class="un-deck-wrap"><ul class="un-deck" aria-label="Next four shows"></ul><div class="un-dots" aria-hidden="true">${queue.map((e, i) => `<i${i === 0 ? ' class="on"' : ""}></i>`).join("")}</div></div>
         </aside>
@@ -134,7 +137,7 @@ HT.page((main) => {
   });
   if (calm) upnextEl.classList.add("is-manual");
   const pauseBtn = upnextEl.querySelector(".un-pause");
-  const syncPause = () => pauseBtn.setAttribute("aria-label", upnextEl.classList.contains("is-manual") ? "Resume the show rotation" : "Pause the show rotation");
+  const syncPause = () => { const l = upnextEl.classList.contains("is-manual") ? "Resume the show rotation" : "Pause the show rotation"; pauseBtn.setAttribute("aria-label", l); pauseBtn.title = l; };
   // a touch anywhere in the column stops the rotation, so the show under the thumb never changes mid-tap
   upnextEl.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse" && !e.target.closest(".un-pause")) upnextEl.classList.add("is-manual"); });
   pauseBtn.addEventListener("click", () => { upnextEl.classList.toggle("is-manual"); syncPause(); if (!upnextEl.classList.contains("is-manual")) showQueued(qCur); });

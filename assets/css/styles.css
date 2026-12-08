@@ -2137,6 +2137,16 @@ img[src*="e-reduction-card"] { object-position: 60% 78%; }
 .un-pause .pl { display: none; }
 .upnext.is-manual .un-pause .p1, .upnext.is-manual .un-pause .p2 { display: none; }
 .upnext.is-manual .un-pause .pl { display: block; }
+/* paused by hand: the button says so and the bar holds at full, softened; paused by hover or focus: the bar dims while it waits */
+.un-pause-k { display: none; font-family: var(--font-label); font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: var(--track-label); }
+.upnext.is-manual .un-pause { width: auto; padding: 0 14px 0 12px; grid-auto-flow: column; gap: 6px; border-radius: var(--r-pill); }
+.upnext.is-manual .un-pause-k { display: block; }
+.unq-bar i { transition: opacity var(--dur-2) var(--ease-out); }
+.upnext:focus-within .unq-bar i, .upnext.is-manual [aria-selected="true"] .unq-bar i { opacity: .5; }
+@media (hover: hover) { .upnext:hover .unq-bar i { opacity: .5; } }
+/* the nights that are close read as words; tonight in the accent */
+.unq-date.is-soon { color: var(--text); font-weight: 700; }
+.unq-date.is-tonight { color: var(--coral); }
 .upnext-head .link-arrow { margin-left: 0; }
 
 /* Events hero button: short on small phones */
