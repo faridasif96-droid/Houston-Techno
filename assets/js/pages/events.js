@@ -108,7 +108,7 @@ const evPage = (main) => {
   // a batch is two full rows, whatever the column count (one column: ten cards)
   const phone = matchMedia("(max-width: 599px)"), wide = matchMedia("(min-width: 1121px)");
   let lastCols = 0;
-  const cols = () => { const g = grid.querySelector(".event-grid"); const n = g ? getComputedStyle(g).gridTemplateColumns.split(" ").filter(Boolean).length : 0; return n || lastCols || (phone.matches ? 1 : wide.matches ? 4 : 2); };
+  const cols = () => { const g = grid.querySelector(".event-grid"); const n = g ? getComputedStyle(g).gridTemplateColumns.split(" ").filter(Boolean).length : 0; return n || (phone.matches ? 1 : wide.matches ? 4 : 2); };
   const batch = () => (cols() > 1 ? cols() * 2 : 10);
   let onScreen = 0, grew = st.shown > 0; // only "Show more" (or a shared link that had it) puts n in the address
   // the first view is four rows (about two months); each Show more adds two
@@ -236,7 +236,7 @@ const evPage = (main) => {
   function paint() {
     const list = filtered(), n = cols();
     planGroups(list);
-    let shown = Math.min(list.length, Math.ceil(st.shown / n) * n);
+    let shown = Math.min(list.length, st.sort === "date" ? st.shown : Math.ceil(st.shown / n) * n);
     // grouped by date, a batch never stops halfway through a month
     if (st.sort === "date" && shown > 0) { const k = groupOf(list[shown - 1]); while (shown < list.length && groupOf(list[shown]) === k) shown++; }
     onScreen = shown; // the address records what's on screen (st.shown stays what was asked for, so resizing never adds shows)
@@ -247,7 +247,7 @@ const evPage = (main) => {
     const n1 = `${list.length} event${list.length === 1 ? "" : "s"}`, range = st.from && st.label ? ` · ${st.label}` : "";
     const sortNote = sortSaid || st.sort !== "date" ? SORTS[st.sort] : "";
     if (filteredView() || st.sort !== "date") touched = true;
-    const said = !list.length ? (st.saved && !st.genre && !st.collection && !st.free && !st.follow && !st.from && st.when === "all" ? "Your wishlist is empty" : "No shows match these filters") : filteredView() ? [`${n1}${range}`, sortNote].filter(Boolean).join(" · ") : sortNote ? `${n1} · ${sortNote}` : touched ? `All ${n1}` : "";
+    const said = !list.length ? (st.saved && !st.genre && !st.collection && !st.free && !st.follow && !st.from && st.when === "all" ? "Your wishlist is empty" : emptyTitle()) : filteredView() ? [`${n1}${range}`, sortNote].filter(Boolean).join(" · ") : sortNote ? `${n1} · ${sortNote}` : touched ? `All ${n1}` : "";
     if (meta.textContent !== said) meta.textContent = said; // the same words again would be read out again
     const title = main.querySelector("#upcoming-title"), named = st.saved ? "Your wishlist" : "Upcoming events";
     if (title.textContent !== named) title.textContent = named;
@@ -273,7 +273,14 @@ const evPage = (main) => {
     const on = phone.matches && !grid.querySelector(".ev-empty") ? [st.genre && ["genre", HT.GE[st.genre].name], st.free && ["free", "Free only"], st.saved && ["saved", "Wishlist"]].filter(Boolean) : [];
     main.querySelector(".ev-phone-chips").innerHTML = on.map(([k, l]) => `<button class="chip is-active" type="button" data-drop="${k}" aria-label="Showing ${esc(l)}. Remove this filter">${esc(l)} ${I.close || "×"}</button>`).join("");
     // the chip row is only a group when it holds a chip
-    const dd = sel("dates"); dd.hidden = !dd.querySelector("button");
+    const dd = sel("dates"); dd.hidden = !dd.querySelector("button") || !!grid.querySelector(".ev-empty");
+  }
+  // nothing matches: with one filter on, say which in plain words
+  function emptyTitle() {
+    const on = [st.from && "range", !st.from && st.when !== "all" && "when", st.genre && "genre", st.collection && "collection", st.free && "free", st.saved && "saved", st.follow && "follow"].filter(Boolean);
+    if (on.length !== 1) return "No shows match all of these";
+    return { range: "No shows on your dates", when: { weekend: "No shows this weekend", week: "No shows in the next 7 days", month: "No shows this month", quarter: "No shows in the next 3 months" }[st.when] || "No shows then", genre: `No ${HT.GE[st.genre]?.name || ""} shows`,
+      collection: `Nothing in ${D.collections.find((c) => c.id === st.collection)?.name || "this collection"}`, free: "No free shows", saved: "Your wishlist is empty", follow: "No shows in genres you follow" }[on[0]];
   }
   // nothing matches: name each filter that's on, so one tap removes the one in the way
   function emptyState() {
@@ -286,7 +293,7 @@ const evPage = (main) => {
     if (st.saved) on.push(["saved", "Wishlist"]);
     if (st.follow) on.push(["follow", "Genres you follow"]);
     const onlySaved = st.saved && on.length === 1;
-    return `<div class="empty ev-empty"><h3 tabindex="-1">${onlySaved ? "Your wishlist is empty" : on.length === 1 ? `No shows match ${esc(on[0][1])}` : "No shows match all of these"}</h3>
+    return `<div class="empty ev-empty"><h3 tabindex="-1">${onlySaved ? "Your wishlist is empty" : esc(emptyTitle())}</h3>
       <p>${onlySaved ? "Use the heart on any show to keep it here." : "Remove a filter to see more."}</p>
       <div class="ev-empty-chips">${onlySaved ? `<button class="btn btn-ghost" type="button" data-drop="saved">See every show</button>` : on.map(([k, l]) => `<button class="chip" type="button" data-drop="${k}" aria-label="Remove ${esc(l)}">${esc(l)} ${I.close || "×"}</button>`).join("")}${on.length > 1 ? `<button class="btn btn-ghost" type="button" data-reset>Clear all filters</button>` : ""}</div></div>`;
   }
@@ -326,7 +333,7 @@ const evPage = (main) => {
       const k = drop.dataset.drop;
       if (k === "range") clearRange(); else if (k === "collection") clearColl(); else if (k === "when") st.when = "all"; else if (k === "free" || k === "saved" || k === "follow") { st[k] = false; if (k === "follow") main.querySelector("[data-follow-clear]")?.remove(); } else st[k] = "";
       const inRow = !!drop.closest("[data-dates]");
-      changed(); if (inRow) { (main.querySelector("[data-dates] button") || ftg).focus(); return; }
+      changed(); if (inRow) { (main.querySelector("[data-dates]:not([hidden]) button") || grid.querySelector(".ev-empty [data-drop]") || ftg).focus(); return; }
       (main.querySelector("[data-drop]") || main.querySelector(".event-card .card-link") || main.querySelector("[data-when]"))?.focus(); return;
     }
     const tg = e.target.closest(".ev-filter-toggle");
@@ -354,7 +361,7 @@ const evPage = (main) => {
   // a change in columns redraws the list (a frame later, so the redraw's own size change isn't measured in the same pass)
   new ResizeObserver(() => requestAnimationFrame(() => { if (!grid.querySelector(".event-grid")) return; const n = cols(); if (n !== lastCols) { lastCols = n; st.shown = Math.max(st.shown, grew ? batch() : first()); redrawKeep(); } })).observe(grid);
   // the wishlist or tickets changed in another tab: the list and its hearts follow
-  const remoteKey = () => JSON.stringify([HT.state().wishlist, st.follow ? HT.state().follows : 0, all.map((e) => HT.orders.heldFor(e.id))]);
+  const remoteKey = () => JSON.stringify([HT.state().wishlist, HT.state().follows, all.map((e) => HT.orders.heldFor(e.id))]);
   let lastRemote = remoteKey();
   document.addEventListener("ht:change", (e) => {
     const k = remoteKey(); if (k === lastRemote) return; lastRemote = k; if (!e.detail || !e.detail.remote) return;
@@ -366,8 +373,13 @@ const evPage = (main) => {
   function heroSync() { const ha = main.querySelector(".ev-hero-actions"), k = HT.orders.heldFor(hero.id); if (!ha || k === heroKey || ha.contains(document.activeElement)) return; heroKey = k; ha.innerHTML = heroActions(); }
   main.querySelector(".ev-hero-actions")?.addEventListener("focusout", (e) => { if (!e.currentTarget.contains(e.relatedTarget)) requestAnimationFrame(heroSync); });
   // the pinned filter chips are for phones only: crossing 599px redraws just them (a change of columns redraws the list, keeping focus);
-  // a chip that had focus and is gone hands it to Genre
-  phone.addEventListener("change", () => { const f = document.activeElement; pinChips(); if (f && f !== document.body && !f.isConnected) sel("genre").focus({ preventScroll: true }); });
+  // narrowing with focus in the filters opens the panel so it stays in sight; a chip that had focus and is gone hands it to its own control
+  phone.addEventListener("change", () => {
+    const f = document.activeElement, k = f && f.dataset ? f.dataset.drop : "";
+    pinChips();
+    if (phone.matches && f && moreBox.contains(f)) setOpen(true);
+    else if (f && f !== document.body && !f.isConnected) sel(k === "free" || k === "saved" ? k : "genre").focus({ preventScroll: true });
+  });
 
   // with Saved on, un-saving a show takes it off the list; focus moves to the show that takes its place (or the one before it, or the empty note)
   document.addEventListener("ht:wish", (ev) => {
