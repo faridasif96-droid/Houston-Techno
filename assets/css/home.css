@@ -276,11 +276,10 @@
   .unf-media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10, 10, 11, 0) 20%, rgba(10, 10, 11, .78) 62%, rgba(10, 10, 11, .96) 100%); pointer-events: none; }
   .unf-body { text-shadow: 0 1px 2px rgba(10, 10, 11, .95), 0 2px 16px rgba(10, 10, 11, .9); }
 }
-/* the home button keeps its gutters on the narrowest phones */
-.hh-short { display: none; }
-@media (max-width: 359px) { .hh-long { display: none; } .hh-short { display: inline; } }
-/* phones: the headline and one line of copy, then straight to the next show (Events is in the tab bar) */
-@media (max-width: 480px) { .home-hero .hh-actions { display: none; } }
+/* phones: the hero links step aside so the next show's Get tickets stays on the first screen;
+   "rising artists" in the line above becomes the way to the artists instead, at no extra height */
+.hh-ra-a { display: none; color: var(--text); text-decoration: underline; text-decoration-color: rgb(var(--white-rgb) / .35); text-underline-offset: 3px; padding-block: 10px; margin-block: -10px; }
+@media (max-width: 480px) { .home-hero .hh-actions { display: none; } .hh-ra { display: none; } .hh-ra-a { display: inline; } }
 
 /* F8 (round 7): a show with no artist name needs its whole title: up to three lines in the narrow Up next tabs */
 .unq-name { -webkit-line-clamp: 3; line-clamp: 3; overflow-wrap: break-word; hyphens: auto; } /* F12 (round 9): a long word breaks instead of running into the next column */
