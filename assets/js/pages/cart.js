@@ -19,8 +19,8 @@ HT.page((main) => {
     return;
   }
   if (buyId && EV[buyId].price === 0) { const n = Math.max(1, Math.min(10, Math.floor(+params.get("qty")) || 1)); try { sessionStorage.setItem("ht:ev-note", `${EV[buyId].title} is free: reserve your spots here`); sessionStorage.setItem("ht:ev-focus", "#reserve"); } catch (err) { /* storage blocked */ } location.replace(`event.html?id=${buyId}${n > 1 ? `&qty=${n}` : ""}`); return; }
-  // BF303: a buy-now link never goes past 10 per show (tickets you hold and tickets in your cart count)
-  const room = buyId ? Math.max(0, 10 - HT.orders.heldFor(buyId) - HT.cart.held(buyId)) : 10;
+  // a buy-now link never goes past 10 per show (tickets you hold and tickets in your cart count)
+  const room = buyId ? HT.cart.room(buyId) : 10;
   // a message for after the reload (a failed or changed Buy now)
   const note = (m) => { try { sessionStorage.setItem("ht:buy-note", m); } catch (err) { /* storage blocked */ } };
   try { const m = sessionStorage.getItem("ht:buy-note"); if (m) { sessionStorage.removeItem("ht:buy-note"); setTimeout(() => HT.toast(m), 400); } } catch (err) { /* storage blocked */ }
@@ -41,12 +41,12 @@ HT.page((main) => {
   const sayLine = (it) => { if (!it) return; const e = EV[it.eventId]; say(`${it.qty} ${e.price === 0 ? `spot${it.qty === 1 ? "" : "s"}` : `${HT.tierShort(e, it.tier)} ticket${it.qty === 1 ? "" : "s"}`} for ${e.title}${e.price ? `, ${money(tierPrice(e, it.tier) * it.qty + HT.lineFee(e, it.qty))} with fees` : ""}`); };
   const setURL = (push) => { if (express) return; const url = step === "pay" ? "?step=pay" : location.pathname; if (push && step === "pay") history.pushState({ step }, "", url); else history.replaceState({ step }, "", url); };
   window.addEventListener("popstate", () => { if (express) return; const want = new URLSearchParams(location.search).get("step") === "pay" ? "pay" : "cart"; if (want === step) return; step = want; if (step === "pay") HT.clearToasts(); fold(() => { draw(); (main.querySelector(step === "pay" ? "#pay" : "#go-pay") || main.querySelector("h1"))?.focus(); }); });
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const still = matchMedia("(prefers-reduced-motion: reduce)"); // read live, so a change in the setting applies at once
   /* Cart folds into Pay: moving between Cart and Pay runs as one view transition. The cart lines fold into the short
      list at the top of Pay, the step mark travels from Cart to Pay, the summary reshapes, and the payment form fades
      in where the lines were (and the other way going back). Without view transitions, or with reduced motion, it just redraws. */
   const fold = (run) => {
-    if (reduce || !document.startViewTransition) { run(); return; }
+    if (still.matches || !document.startViewTransition) { run(); return; }
     const html = document.documentElement; html.classList.add("co-fold");
     const vt = document.startViewTransition(run);
     vt.finished.finally(() => html.classList.remove("co-fold"));
@@ -59,10 +59,13 @@ HT.page((main) => {
   const TT = '.tier-tag, .tier-seg [aria-pressed="true"]'; // a line's ticket type, as a tag or as the switch's filled half
   const tag = (e, tier) => `${HT.tierShort(e, tier)}${e.price === 0 ? "" : ` · ${money(HT.allIn(e, tier))}`}${tier === "vip" ? '<span class="tt-long"> · fast entry + lounge</span>' : ""}`;
 
-  // card details live only in the fields (and in memory across a redraw): never saved, never sent
-  let cardKeep = null;
+  // card details live only in the fields (and in memory across a redraw): never saved, never sent;
+  // the ticket name is kept the same way, so going back to the cart and returning doesn't lose it
+  let cardKeep = null, nameKeep = null;
+  const nameMsg = (v) => (!v.trim() ? "Enter the name on your photo ID" : v.trim().length < 2 ? "Enter the full name on your photo ID" : "");
   function draw() {
     const cf = main.querySelector(".co-card"); cardKeep = cf ? [...cf.querySelectorAll("input")].map((x) => [x.id, x.value, x.getAttribute("aria-invalid")]) : cardKeep;
+    const nk = main.querySelector("#co-name"); if (nk) nameKeep = nk.value;
     const lines = linesNow(), count = lines.reduce((s, i) => s + i.qty, 0);
     shownLines = lines.map(({ eventId, tier, qty }) => ({ eventId, tier, qty }));
     if (!lines.length) {
@@ -94,7 +97,7 @@ HT.page((main) => {
           return lim || stay ? `<div class="cart-aside"><p>${[lim, stay].filter(Boolean).join(" ")}</p>${alt}</div>` : ""; })() : ""}
         ${tonightNote(lines)}
         <h2 class="sr-only">${free ? "Spots" : "Tickets"} ${paying ? (free ? "you're reserving" : "you're buying") : "in your cart"}</h2>
-        ${paying ? "" : `<div class="cart-items${editable ? "" : " is-locked"}">${lines.map((i, n) => {
+        ${paying && !express ? "" : `<div class="cart-items${editable ? "" : " is-locked"}">${lines.map((i, n) => {
           const e = EV[i.eventId], cont = n > 0 && lines[n - 1].eventId === i.eventId;
           const tn = HT.night && HT.night.tonight(e);
           return `<div class="cart-item${cont ? " cont" : ""}${tn ? " is-tonight" : ""}" data-idx="${i.idx ?? ""}" data-ev="${e.id}">
@@ -106,12 +109,12 @@ HT.page((main) => {
               const inC = HT.cart.held(e.id);
               if (hd + inC > 10) return `<p class="line-err" id="over-${i.idx}" data-live>${!fit ? "You already hold 10 for this show." : hd ? `You hold ${hd}, so ${fit} more ${fit === 1 ? "fits" : "fit"}; this cart has ${inC}${two ? " across both lines" : ""}.` : `10 is the most per show; this cart has ${inC}${two ? " across both lines" : ""}.`} <button type="button" class="link-btn" data-fit="${e.id}">${fit ? (two ? `Lower this show to ${fit}` : `Lower to ${fit}`) : "Remove"}</button></p>`;
               return !HT.cart.room(e.id) ? `<span class="cap-note">${hd ? `You hold ${hd}. ` : ""}10 is the most per show</span>` : ""; })() : ""}</div>
-            ${editable ? `<div class="qty"><button type="button" class="minus" data-q="-1" aria-label="One fewer ${e.price === 0 ? "spot" : `${HT.tierShort(e, i.tier)} ticket`} for ${esc(e.title)}" ${i.qty <= 1 ? "disabled" : ""}>−</button><output>${i.qty}</output><button type="button" class="plus" data-q="1" aria-label="One more ${e.price === 0 ? "spot" : `${HT.tierShort(e, i.tier)} ticket`} for ${esc(e.title)}" ${!HT.cart.room(e.id) ? "disabled" : ""}>+</button></div>` : expressQty ? `<div class="qty"><button type="button" class="minus" data-xq="-1" aria-label="One fewer ${HT.tierShort(e, i.tier)} ticket for ${esc(e.title)}" ${i.qty <= 1 ? "disabled" : ""}>−</button><output>${i.qty}</output><button type="button" class="plus" data-xq="1" aria-label="One more ${HT.tierShort(e, i.tier)} ticket for ${esc(e.title)}" ${i.qty >= room ? "disabled" : ""}>+</button></div>` : `<div class="qty-ro">× ${i.qty}</div>`}
+            ${editable ? `<div class="qty"><button type="button" class="minus" data-q="-1" aria-label="One fewer ${e.price === 0 ? "spot" : `${HT.tierShort(e, i.tier)} ticket`} for ${esc(e.title)}" ${i.qty <= 1 ? "disabled" : ""}>−</button><output>${i.qty}</output><button type="button" class="plus" data-q="1" aria-label="One more ${e.price === 0 ? "spot" : `${HT.tierShort(e, i.tier)} ticket`} for ${esc(e.title)}" ${!HT.cart.room(e.id) ? "disabled" : ""}>+</button></div>` : expressQty ? `<div class="qty"><button type="button" class="minus" data-xq="-1" aria-label="One fewer ${HT.tierShort(e, i.tier)} ticket for ${esc(e.title)}" ${i.qty <= 1 ? "disabled" : ""}>−</button><output>${i.qty}</output><button type="button" class="plus" data-xq="1" aria-label="One more ${HT.tierShort(e, i.tier)} ticket for ${esc(e.title)}" ${i.qty >= room ? "disabled" : ""}>+</button></div>` : ""}
             <div class="line">${e.price === 0 ? "Free" : money(HT.allIn(e, i.tier) * i.qty)}</div>
             ${editable ? `<button type="button" class="trash" data-rm aria-label="Remove ${e.price === 0 ? "spots" : HT.tierShort(e, i.tier)}, ${esc(e.title)}">${I.trash}</button>` : ""}
           </div>`;
         }).join("")}</div>`}
-        ${paying ? `<div class="co-top"><ul>${lines.map((i) => { const e = EV[i.eventId]; return `<li><b>${esc(e.title)}</b> · <span class="nowrap">${day(e.date)} · ${e.price === 0 ? "Free" : HT.tierShort(e, i.tier)} × ${i.qty}</span></li>`; }).join("")}</ul><strong>${free ? "Free" : money(t.total)}</strong>${express ? `<a href="event.html?id=${buyId}&tier=${express[0].tier}&qty=${express[0].qty}">Edit<span class="sr-only"> on the show page</span></a>` : `<a href="cart.html" data-local data-cart-back>Edit<span class="sr-only"> your cart</span></a>`}</div>` : ""}
+        ${paying && !express ? `<div class="co-top"><ul>${lines.map((i) => { const e = EV[i.eventId]; return `<li><b>${esc(e.title)}</b> · <span class="nowrap">${day(e.date)} · ${e.price === 0 ? "Free" : HT.tierShort(e, i.tier)} × ${i.qty}</span></li>`; }).join("")}</ul><strong>${free ? "Free" : money(t.total)}</strong><a href="cart.html" data-local data-cart-back>Edit<span class="sr-only"> your cart</span></a></div>` : ""}
         ${paying ? payForm(free) : ""}
       </div>
       <div class="cart-dock"><div><strong>${free ? "Free" : money(t.total)}</strong><span>${mixLabel(lines, count, unit)}</span></div>${paying ? `<button type="button" class="btn btn-primary" data-dock-pay>${free ? "Review and reserve" : "Review and pay"}</button>` : `<button type="button" class="btn btn-primary" data-go-pay>${free ? "Continue to reserve" : "Continue to payment"}</button>`}</div>
@@ -139,7 +142,7 @@ HT.page((main) => {
   }
   // Pay: where the tickets go and whose name they carry, then the card (the totals and the button stay in the summary)
   function payForm(free) {
-    const unit = free ? "spot" : "ticket", nm = HT.state().profile.name || "";
+    const unit = free ? "spot" : "ticket", nm = nameKeep ?? (HT.state().profile.name || "");
     const group = (express || HT.cart.items()).some((i) => i.qty > 1);
     return `<form class="co-form co-main" id="co" novalidate aria-labelledby="co-tix-h">
       <fieldset class="co-tix">
@@ -179,8 +182,8 @@ HT.page((main) => {
       ${field("name", "Name on card", `autocomplete="cc-name" autocapitalize="words" spellcheck="false" value="${esc(HT.state().profile.name || "")}"`)}
       ${field("num", "Card number", `inputmode="numeric" autocomplete="cc-number" placeholder="1234 1234 1234 1234" maxlength="23" spellcheck="false"`, `<span class="cc-brand" aria-live="polite"></span>`)}
       <div class="cc-row">
-        ${field("exp", "Expiry", `inputmode="numeric" autocomplete="cc-exp" placeholder="MM / YY" maxlength="7"`)}
-        ${field("cvc", "CVC", `inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4"`)}
+        ${field("exp", "Expiry", `inputmode="numeric" autocomplete="cc-exp" placeholder="MM / YY" maxlength="7" spellcheck="false"`)}
+        ${field("cvc", "CVC", `inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4" spellcheck="false"`)}
         ${field("zip", "ZIP code", `inputmode="numeric" autocomplete="postal-code" placeholder="77002" maxlength="10" spellcheck="false"`)}
       </div>
     </fieldset>`;
@@ -213,7 +216,7 @@ HT.page((main) => {
   // the name on the tickets: required, and kept on the profile so the next order has it
   function nameOk() {
     const inp = main.querySelector("#co-name"); if (!inp) return true;
-    const v = inp.value.trim(), msg = v.length < 2 ? "Enter the name on your photo ID" : "";
+    const v = inp.value.trim(), msg = nameMsg(inp.value);
     main.querySelector("#e-co-name").textContent = msg;
     if (msg) { inp.setAttribute("aria-invalid", "true"); inp.focus(); HT.toast("Add the name for the tickets"); return false; }
     inp.removeAttribute("aria-invalid");
@@ -232,6 +235,7 @@ HT.page((main) => {
     exp.addEventListener("input", (e) => { let d = digits(exp.value); if (/^[2-9]/.test(d)) d = "0" + d; d = d.slice(0, 4); /* "4" means April: 04 */ exp.value = d.length > 2 ? `${d.slice(0, 2)} / ${d.slice(2)}` : d.length === 2 && e.inputType !== "deleteContentBackward" ? `${d} / ` : d;
       if (d.length >= 2 && (+d.slice(0, 2) < 1 || +d.slice(0, 2) > 12)) showCardError("exp"); });
     cvc.addEventListener("input", () => { cvc.value = digits(cvc.value).slice(0, cvc.maxLength); });
+    const zip = box.querySelector("#cc-zip"); zip.addEventListener("input", () => { const d = digits(zip.value).slice(0, 9); zip.value = d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d; });
     fmtNum();
     // a field is checked once you leave it, and again as you fix it
     box.querySelectorAll("input").forEach((x) => {
@@ -257,24 +261,24 @@ HT.page((main) => {
     main.querySelector("[data-why]")?.addEventListener("click", (we) => { const b = we.currentTarget, w = main.querySelector(`#${b.getAttribute("aria-controls")}`), on = w.hidden; w.hidden = !on; b.setAttribute("aria-expanded", on); });
     // the phone bar: it only brings the summary (total, terms, Place order) into view; ordering is always that button
     const dock = main.querySelector("[data-dock-pay]");
-    const smooth = () => matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    const smooth = () => (still.matches ? "auto" : "smooth");
     if (dock) dock.addEventListener("click", () => {
       const nm = main.querySelector("#co-name");
-      if (nm && nm.value.trim().length < 2) {
-        main.querySelector("#e-co-name").textContent = "Enter the name on your photo ID"; nm.setAttribute("aria-invalid", "true");
+      if (nm && nameMsg(nm.value)) {
+        main.querySelector("#e-co-name").textContent = nameMsg(nm.value); nm.setAttribute("aria-invalid", "true");
         const nr = nm.getBoundingClientRect(); window.scrollTo({ top: window.scrollY + nr.top - innerHeight / 3, behavior: smooth() }); nm.focus({ preventScroll: true }); return;
       }
       const pay = main.querySelector("#pay"), r = pay.getBoundingClientRect();
-      window.scrollTo({ top: window.scrollY + r.top - (innerHeight - r.height) / 2, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      window.scrollTo({ top: window.scrollY + r.top - (innerHeight - r.height) / 2, behavior: smooth() });
       pay.focus({ preventScroll: true });
     });
-    // F14: the ticket name is checked when you leave it, and fills the card name until you change that yourself
+    // the ticket name is checked when you leave it, and fills the card name until you change that yourself
     const tn = main.querySelector("#co-name"), cn = main.querySelector("#cc-name");
     if (tn) {
       let cardOwn = !!(cn && cn.value && cn.value !== tn.value);
       if (cn) cn.addEventListener("input", () => { cardOwn = true; });
-      tn.addEventListener("input", () => { tn.dataset.touched = "1"; if (cn && !cardOwn) cn.value = tn.value; if (tn.getAttribute("aria-invalid") && tn.value.trim().length >= 2) { tn.removeAttribute("aria-invalid"); main.querySelector("#e-co-name").textContent = ""; } });
-      tn.addEventListener("blur", () => { if (!tn.dataset.touched) return; const bad = tn.value.trim().length < 2; main.querySelector("#e-co-name").textContent = bad ? "Enter the name on your photo ID" : ""; if (bad) tn.setAttribute("aria-invalid", "true"); else tn.removeAttribute("aria-invalid"); });
+      tn.addEventListener("input", () => { tn.dataset.touched = "1"; if (cn && !cardOwn) cn.value = tn.value; if (tn.getAttribute("aria-invalid") && !nameMsg(tn.value)) { tn.removeAttribute("aria-invalid"); main.querySelector("#e-co-name").textContent = ""; } });
+      tn.addEventListener("blur", () => { if (!tn.dataset.touched) return; const bad = !!nameMsg(tn.value); main.querySelector("#e-co-name").textContent = nameMsg(tn.value); if (bad) tn.setAttribute("aria-invalid", "true"); else tn.removeAttribute("aria-invalid"); });
     }
     f.addEventListener("submit", (e) => {
       e.preventDefault();
@@ -288,13 +292,13 @@ HT.page((main) => {
       const lines = JSON.parse(JSON.stringify(express || shownLines));
       main.querySelectorAll(".qty button, [data-rm]").forEach((b) => (b.disabled = true));
       main.querySelectorAll(".cart-dock [data-dock-pay]").forEach((b) => { b.disabled = true; b.textContent = "Placing…"; b.setAttribute("aria-busy", "true"); });
-      // BF5-04: no way back to an editable cart while the order is being placed
+      // no way back to an editable cart while the order is being placed
       main.querySelectorAll(".back-btn").forEach((b) => { b.setAttribute("aria-disabled", "true"); b.setAttribute("tabindex", "-1"); b.style.pointerEvents = "none"; });
       setTimeout(() => {
         const id = HT.orders.place(lines, { fromCart: !express, strict: true });
         if (id) { const o = HT.state().orders.find((x) => x.id === id), nm = (main.querySelector("#co-name")?.value || "").trim(); if (o && (card || nm)) { if (card) o.card = card; if (nm) o.name = nm; HT.save(); } location.href = `confirmation.html?order=${id}`; return; }
-        // BF5-11: a buy-now that no longer fits goes back through the limit check; the cart redraws with what's real
-        if (express) { const hold = HT.orders.heldFor(buyId), left = Math.max(0, 10 - hold - HT.cart.held(buyId)); note(left ? `Nothing was charged. You now hold ${hold} for ${EV[buyId].title}, so ${left} more fit${left === 1 ? "s" : ""}` : `Nothing was charged. You already have 10 for ${EV[buyId].title}`); location.replace(`cart.html?buy=${linkId}&tier=${express[0].tier}&qty=${left || 1}`); return; }
+        // a buy-now that no longer fits goes back through the limit check; the cart redraws with what's real
+        if (express) { const hold = HT.orders.heldFor(buyId), left = HT.cart.room(buyId); note(left ? `Nothing was charged. You now hold ${hold} for ${EV[buyId].title}, so ${left} more fit${left === 1 ? "s" : ""}` : `Nothing was charged. You already have 10 for ${EV[buyId].title}`); location.replace(`cart.html?buy=${linkId}&tier=${express[0].tier}&qty=${left || 1}`); return; }
         const over = [...new Set(lines.map((l) => l.eventId))].filter((id) => HT.orders.heldFor(id) + lines.filter((l) => l.eventId === id).reduce((t, l) => t + l.qty, 0) > 10).map((id) => EV[id].title);
         document.querySelectorAll(".toast").forEach((t) => { if (t.dataset.msg === "Placing your order…") t.remove(); });
         placing = false; step = "cart"; setURL(); draw();
@@ -427,7 +431,7 @@ HT.page((main) => {
   document.addEventListener("ht:change", (e) => {
     const now = snap(), nowCart = JSON.stringify(HT.state().cart);
     if (placing) { seen = now; seenCart = nowCart; heldWas = heldMap(); seenX = nowCart; return; }
-    if (express && e.detail && e.detail.remote) { const left = Math.max(0, 10 - HT.orders.heldFor(buyId) - HT.cart.held(buyId)); if (left !== room) { const want = express[0].qty, q2 = Math.max(1, Math.min(want, left));
+    if (express && e.detail && e.detail.remote) { const left = HT.cart.room(buyId); if (left !== room) { const want = express[0].qty, q2 = Math.max(1, Math.min(want, left));
       note(`Changed in another tab: ${!left ? `you have 10 for ${EV[buyId].title}` : left === 10 ? `you can buy up to 10 for ${EV[buyId].title}` : `you can buy ${left} more for ${EV[buyId].title}`}${left && q2 !== want ? `, so this is now ${q2}` : ""}`); location.replace(`cart.html?buy=${linkId}&tier=${express[0].tier}&qty=${q2}`); } else if (nowCart !== seenX) { seenX = nowCart; const a = document.activeElement, sel = !a || a === document.body || !main.contains(a) ? "" : a.dataset.xq ? `[data-xq="${a.dataset.xq}"]` : a.matches("[data-xt]") ? "[data-xt]" : a.id ? `#${CSS.escape(a.id)}` : a.getAttribute("href") ? `a[href="${CSS.escape(a.getAttribute("href"))}"]` : "";
         draw(); if (sel) (main.querySelector(`${sel}:not(:disabled)`) || main.querySelector("[data-xq]:not(:disabled)") || main.querySelector("#pay"))?.focus({ preventScroll: true });
         say(`Your cart changed in another tab. This order for ${EV[buyId].title} is the same.`); } return; }
@@ -447,7 +451,7 @@ HT.page((main) => {
     if (focusId) main.querySelector(`#${focusId}`)?.focus({ preventScroll: true });
     document.querySelectorAll(".toast[data-kind='cart-remote']").forEach((t) => t.remove());
     const n = HT.cart.count(), tot = HT.cart.totals().total;
-    const markedHere = heldDiff.some(([id]) => main.querySelector(`.line-err[data-live][data-ev="${id}"], [data-ev="${id}"] .line-err[data-live]`));
+    const markedHere = heldDiff.some(([id]) => main.querySelector(`[data-ev="${id}"] .line-err[data-live]`));
     HT.toast(onlyHeld ? (markedHere ? "What you hold changed in another tab: see the marked line" : heldDiff.length === 1 ? `In another tab: you now hold ${heldDiff[0][1]} for ${EV[heldDiff[0][0]].title}` : "What you hold changed in another tab") : n ? `Your cart changed in another tab: now ${mixLabel(HT.cart.items(), n, HT.cart.items().every((i) => EV[i.eventId] && EV[i.eventId].price === 0) ? "spot" : "ticket")}${tot ? `, ${HT.money(tot)}` : ""}` : "Your cart was emptied in another tab").dataset.kind = "cart-remote";
   });
   // phones: the bottom bar hides while the summary's own button is on screen
@@ -466,7 +470,6 @@ HT.page((main) => {
   /* A cart that adds up: when a line changes, the other lines glide to their new places (a line that comes back
      fades in) and the figures that changed roll to their new value digit by digit, the way a counter turns.
      Feedback only: the cart has already changed and nothing waits on it. Reduced motion just redraws. */
-  const still = matchMedia("(prefers-reduced-motion: reduce)");
   const rowKey = (r) => `${r.dataset.ev}|${r.querySelector(TT)?.textContent || ""}`;
   const FIGS = { total: ".summary .t strong", dock: ".cart-dock > div > strong" };
   const figures = () => { const m = new Map();
