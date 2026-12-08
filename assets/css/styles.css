@@ -3711,5 +3711,6 @@ html.hue-swap::view-transition-new(root) { z-index: 1; }
 /* phones: the round button tucks into the right corner, away from the card's button; on wide screens it stays where the pill was */
 @media (max-width: 820px) { .np.is-mini { left: auto; right: 12px; } }
 /* while the player is open, the page ends below it, so the last links can always scroll clear */
-body:has(.np.is-in) { padding-bottom: calc(24px + var(--np-h, 102px) + 16px); }
-@media (max-width: 820px) { body:has(.np.is-in) { padding-bottom: calc(72px + var(--np-h, 78px) + 16px + env(safe-area-inset-bottom)); } }
+/* (the room is inside the footer, on its own background, so no darker band shows under it) */
+body:has(.np.is-in) .site-footer { padding-bottom: calc(24px + var(--np-h, 102px) + 16px); }
+@media (max-width: 820px) { body:has(.np.is-in) .site-footer { padding-bottom: calc(var(--np-h, 78px) + 36px); } }

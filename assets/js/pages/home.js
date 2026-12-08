@@ -64,7 +64,7 @@ HT.page((main) => {
               <div class="unl-panel" id="unl-p-${i}"${i === 0 ? "" : " inert"}><div class="unl-in"><div class="unl-body"></div><a class="unl-media" href="event.html?id=${e.id}" tabindex="-1" aria-hidden="true"><img ${i === 0 ? "src" : "data-src"}="${e.img}" alt=""${HT.AR[e.id] && HT.AR[e.id].focus ? ` style="object-position:${HT.AR[e.id].focus}"` : ""}></a></div></div>
             </li>`).join("")}
           </ol>
-          <p class="un-note"><a href="help.html#fees">All prices include fees</a></p><div class="un-deck-wrap"><ul class="un-deck" aria-label="${qShows}"></ul></div>
+          <div class="un-deck-wrap"><ul class="un-deck" aria-label="${qShows}"></ul></div><p class="un-note"><a href="help.html#fees">All prices include fees</a></p>
         </aside>` : emptyAside}
       </div>
     </section>
@@ -184,7 +184,10 @@ HT.page((main) => {
     const cards = [...deck.querySelectorAll(".und-card")], front = cards.map((c, i) => i === at || whole(c));
     cards.forEach((c, i) => c.classList.toggle("is-lead", front[i]));
     dots.forEach((d, i) => d.classList.toggle("on", front[i]));
-    navBtns[0].disabled = deck.scrollLeft <= 2; navBtns[1].disabled = deck.scrollLeft >= max - 2; };
+    cards.forEach((c, i) => c.classList.toggle("is-first", i === front.indexOf(true))); // only the first card in front keeps the filled button
+    const had = navBtns.indexOf(document.activeElement);
+    navBtns[0].disabled = deck.scrollLeft <= 2 || front[0]; navBtns[1].disabled = deck.scrollLeft >= max - 2 || front[front.length - 1];
+    if (had >= 0 && navBtns[had].disabled && !navBtns[1 - had].disabled) navBtns[1 - had].focus(); };
   deck.addEventListener("scroll", () => { if (!posT) posT = requestAnimationFrame(deckPos); }, { passive: true });
   // room after the last card, so it too can rest at the start edge (where the screen shows two cards, the last one used to stop short)
   // (a spacer after the cards, sized from the card's own width; the deck's padding stays put, so the cards keep their size)
@@ -200,6 +203,8 @@ HT.page((main) => {
   });
   // a card that isn't in front comes to the front on the first tap; the next tap opens or buys
   deck.addEventListener("click", (e) => { const c = e.target.closest(".und-card"); if (!c || c.classList.contains("is-lead")) return;
+    const ctl = e.target.closest("a, button"), bx = deck.getBoundingClientRect();
+    if (ctl) { const r = ctl.getBoundingClientRect(); if (r.left >= bx.left - 1 && r.right <= bx.right + 1) return; }
     e.preventDefault(); deck.scrollTo({ left: c.offsetLeft - (parseFloat(getComputedStyle(deck).paddingLeft) || 0), behavior: calm ? "auto" : "smooth" }); });
   // a card reached with Tab slides fully into view
   deck.addEventListener("focusin", (e) => { const c = e.target.closest(".und-card"); if (!c || c.classList.contains("is-lead")) return;
@@ -223,9 +228,16 @@ HT.page((main) => {
   // the Now playing pill steps aside while the tile that's playing is on screen (its own button pauses it), and comes back
   // once you scroll away from it, so it never sits over the tiles it came from
   const inView = new Set();
-  const tuck = () => { const t = main.querySelector(".gx-tile.is-playing"); document.body.classList.toggle("np-tucked", !!t && inView.has(t)); };
-  const tileSeen = new IntersectionObserver((ens) => { ens.forEach((en) => (en.isIntersecting ? inView.add(en.target) : inView.delete(en.target))); tuck(); }, { threshold: 0 });
-  main.querySelectorAll(".gx-tile").forEach((t) => tileSeen.observe(t));
+  const tuck = () => { const t = main.querySelector(".gx-tile.is-playing"); document.body.classList.toggle("np-tucked", !!t && inView.has(t.querySelector(".gx-play"))); };
+  let tileSeen = null;
+  const watchTiles = () => {
+    if (tileSeen) tileSeen.disconnect(); inView.clear();
+    const bar = (sel) => { const el = [...document.querySelectorAll(sel)].find((x) => x.offsetHeight && getComputedStyle(x).position !== "static"); return el ? Math.round(el.getBoundingClientRect().height) : 0; };
+    tileSeen = new IntersectionObserver((ens) => { ens.forEach((en) => (en.intersectionRatio >= 0.99 ? inView.add(en.target) : inView.delete(en.target))); tuck(); },
+      { threshold: [0, 0.99, 1], rootMargin: `-${bar(".site-header, .m-header")}px 0px -${bar(".tabbar")}px 0px` });
+    main.querySelectorAll(".gx-play").forEach((b) => tileSeen.observe(b));
+  };
+  watchTiles(); let wtT = 0; addEventListener("resize", () => { clearTimeout(wtT); wtT = setTimeout(watchTiles, 200); });
   document.addEventListener("ht:sound", () => requestAnimationFrame(tuck));
 
   /* ---------- Coming up: agenda by month (only when there are shows beyond Up next) ---------- */

@@ -659,7 +659,9 @@
       if (!pill.classList.contains("is-mini")) full = pill.getBoundingClientRect();
       const mini = !!full && overlaps(full);
       pill.classList.toggle("is-mini", mini);
-      pill.classList.toggle("is-aside", mini && overlaps(pill.getBoundingClientRect()));
+      const pr = pill.getBoundingClientRect(), deck = $(".un-deck"), d = deck && deck.offsetParent && deck.getBoundingClientRect();
+      const overDeck = !!d && d.bottom > pr.top && d.top < pr.bottom && d.right > pr.left && d.left < pr.right;
+      pill.classList.toggle("is-aside", mini && (overlaps(pr) || overDeck));
     }
     const queueGuard = () => { if (pill && !guardRaf) guardRaf = requestAnimationFrame(guard); };
     addEventListener("scroll", queueGuard, { passive: true });
