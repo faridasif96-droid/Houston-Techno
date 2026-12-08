@@ -110,13 +110,14 @@ HT.page((main) => {
      tile from its old size, a row-wide tile on phones opens out sideways, and anything else glides and brightens.
      Artists leaving fade underneath, new ones fade in. Only what's on screen moves; reduced motion just redraws. */
   const still = matchMedia("(prefers-reduced-motion: reduce)");
-  const EASE = getComputedStyle(document.documentElement).getPropertyValue("--ease-out").trim() || "cubic-bezier(.16, 1, .3, 1)";
+  const EASE = HT.EASE_OUT;
   const keyOf = (li) => li.querySelector("[data-follow]")?.dataset.follow;
   const near = (r) => r.bottom > -80 && r.top < innerHeight + 80;
   function draw(move) {
     const g0 = roster.getBoundingClientRect(), was = new Map();
     if (move && !still.matches && roster.animate) roster.querySelectorAll(".ax-tile").forEach((li) => { const r = li.getBoundingClientRect(), k = keyOf(li); if (k && near(r)) was.set(k, { li, r }); });
     paint();
+    if (move && still.matches) HT.softSwap(roster);
     if (!was.size) return;
     const g1 = roster.getBoundingClientRect(), seen = new Set(), DUR = 360;
     roster.querySelectorAll(":scope > li").forEach((li) => {

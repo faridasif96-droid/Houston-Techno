@@ -4,6 +4,8 @@
   const D = window.HT_DATA;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  // the --ease-out token, for animations started from script
+  const EASE_OUT = getComputedStyle(document.documentElement).getPropertyValue("--ease-out").trim() || "cubic-bezier(.16, 1, .3, 1)";
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   /* ---------------- Icons (paths from the Paper file) ---------------- */
@@ -226,7 +228,7 @@
      pressed and settles into the Saved icon in the header. No ring. Unsaving doesn't fly. */
   function flyToSaved(from) {
     flight({ from, n: 1, targets: '.header-icons a[href="wishlist.html"], .m-header a[href="wishlist.html"]', badge: ".wish-count", was: () => state.wishlist.filter((id) => EV[id]).length - 1,
-      cls: "save-fly", inner: `<span class="cf-tk">${I.heartSm}</span>`, W: 30, H: 30, D: 560, rise: -16, tilt: 0, end: 0.5, ring: false });
+      cls: "save-fly", inner: `<span class="cf-tk">${I.heartSm}</span>`, W: 30, H: 30, D: 440, rise: -16, tilt: 0, end: 0.5, ring: false });
   }
   // the icon a flight can land in: on screen and not covered by anything (a bar sliding over the tab bar, say)
   function seenIcon(targets) {
@@ -239,11 +241,11 @@
      happened. Under reduced motion, or with no icon to land in, the badge just updates and bumps. */
   function flight(o) {
     const to = seenIcon(o.targets), c = o.col || "var(--coral)", still = !document.body.animate || matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const land = () => { updateBadges(); bump(o.badge); if (!to) return; const a = to.closest("a"); a.classList.remove("is-taking"); void a.offsetWidth; a.classList.add("is-taking");
+    const land = () => { updateBadges(); bump(o.badge); if (!to) return; const a = to.closest("a"); const svg = a.querySelector("svg"); if (svg && !still) svg.animate([{ transform: "scale(.94) translateY(1px)" }, { transform: "none" }], { duration: 220, easing: EASE_OUT });
       if (!o.ring || still) return;
       const t = to.getBoundingClientRect(), ring = document.createElement("div"); ring.className = "cart-ring"; ring.setAttribute("aria-hidden", "true");
       ring.style.cssText = `--c:${c};left:${t.left + t.width / 2 - 22}px;top:${t.top + t.height / 2 - 22}px`; document.body.append(ring);
-      ring.animate([{ transform: "scale(.5)", opacity: 0.9 }, { transform: "scale(1.7)", opacity: 0 }], { duration: 460, easing: "cubic-bezier(.16, 1, .3, 1)", fill: "forwards" }).finished.then(() => ring.remove(), () => ring.remove()); };
+      ring.animate([{ transform: "scale(.5)", opacity: 0.9 }, { transform: "scale(1.7)", opacity: 0 }], { duration: 460, easing: EASE_OUT, fill: "forwards" }).finished.then(() => ring.remove(), () => ring.remove()); };
     if (!to || !o.from || still) { land(); return; }
     // the badge keeps the old count (on screen only; the link's label is already right) until the flight lands
     const was = Math.max(0, o.was()); $$(o.badge).forEach((b) => showCount(b, was));
@@ -253,11 +255,11 @@
     // an icon above (the header) is reached on a curve; one below (the tab bar) is reached up and over
     const up = dy < rise - 40, peak = Math.max(8 - y0, rise - Math.min(150, Math.max(70, Math.abs(dx) * 0.25)));
     const Y = up ? [
-      { transform: "translateY(0)", easing: "cubic-bezier(.16, 1, .3, 1)" },
+      { transform: "translateY(0)", easing: EASE_OUT },
       { transform: `translateY(${rise}px)`, offset: 0.2, easing: "cubic-bezier(.45, 0, .3, 1)" },
       { transform: `translateY(${dy}px)` },
     ] : [
-      { transform: "translateY(0)", easing: "cubic-bezier(.16, 1, .3, 1)" },
+      { transform: "translateY(0)", easing: EASE_OUT },
       { transform: `translateY(${rise}px)`, offset: 0.2, easing: "cubic-bezier(.25, .6, .4, 1)" },
       { transform: `translateY(${peak}px)`, offset: 0.5, easing: "cubic-bezier(.45, 0, .4, 1)" },
       { transform: `translateY(${dy}px)` },
@@ -272,7 +274,7 @@
       tk.firstChild.animate(Y, ot);
       const r0 = k ? side * -4 * k : 0; // a second or third ticket sits a little askew, like a fanned hand
       tk.firstChild.firstChild.animate([
-        { transform: `scale(.5) rotate(${r0}deg)`, opacity: 0, easing: "cubic-bezier(.16, 1, .3, 1)" },
+        { transform: `scale(.5) rotate(${r0}deg)`, opacity: 0, easing: EASE_OUT },
         { transform: `scale(1) rotate(${r0}deg)`, opacity: 1, offset: 0.18 },
         { transform: `scale(.94) rotate(${side * 7 + r0}deg)`, opacity: 1, offset: 0.62, easing: "cubic-bezier(.45, 0, .6, 1)" },
         { transform: `scale(${o.end}) rotate(${side * 14}deg)`, opacity: 0.4 },
@@ -312,6 +314,10 @@
   const WAVE_MODES = [["full", "Full", "Moving, as designed"], ["calm", "Calm", "Slower and fainter"], ["off", "Off", "No waves"]];
   const waveMode = () => WAVE_MODES.find((m) => m[0] === state.prefs.waveMode) || WAVE_MODES[0];
   window.HTWaveMode = () => waveMode()[0];
+  // Movement Off also stills the page's endless CSS motion (the genre photo's drift, the door ticket's shine)
+  const markStill = () => document.documentElement.classList.toggle("is-still", waveMode()[0] === "off");
+  markStill();
+  document.addEventListener("ht:change", markStill);
   // the header's wave: line (the default), tide or bars
   const NAV_WAVES = [["line", "Line", "The header's edge breathes"], ["tide", "Tide", "Waves drift through it"], ["bars", "Bars", "A slow level meter"]];
   const navWave = () => NAV_WAVES.find((m) => m[0] === state.prefs.navWave) || NAV_WAVES[0];
@@ -345,19 +351,20 @@
   });
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   // entering Pay: Undo toasts from the cart go, so nothing changes the order once you're paying
-  function clearToasts() { const wrap = $(".toast-wrap"); if (wrap) [...wrap.children].forEach((x) => { if (x.querySelector("button")) x.remove(); }); liveUndo = null; }
+  function clearToasts() { const wrap = $(".toast-wrap"); if (wrap) [...wrap.children].forEach((x) => { if (x.querySelector("button")) leave(x); }); liveUndo = null; }
+  const leave = (x) => { if (x.classList.contains("out")) return; x.classList.add("out"); setTimeout(() => x.remove(), 400); };
   function toast(msg, link, key) {
     const wrap = toastWrap();
     const t = document.createElement("div");
     t.className = "toast"; t.dataset.msg = msg;
-    if (key) { t.dataset.key = key; [...wrap.children].forEach((x) => { if (x.dataset.key === key && !x.classList.contains("out")) { if (liveUndo && liveUndo.toast === x) liveUndo = null; x.remove(); } }); }
-    [...wrap.children].forEach((x) => { if ((x.dataset.msg === msg || x.dataset.msg === msg.replace(/ again$/, "")) && !x.classList.contains("out")) { if (liveUndo && liveUndo.toast === x) liveUndo = null; x.remove(); } });
+    if (key) { t.dataset.key = key; [...wrap.children].forEach((x) => { if (x.dataset.key === key && !x.classList.contains("out")) { if (liveUndo && liveUndo.toast === x) liveUndo = null; leave(x); } }); }
+    [...wrap.children].forEach((x) => { if ((x.dataset.msg === msg || x.dataset.msg === msg.replace(/ again$/, "")) && !x.classList.contains("out")) { if (liveUndo && liveUndo.toast === x) liveUndo = null; leave(x); } });
     const undo = link && link.onClick && link.label === "Undo";
     t.innerHTML = `<span class="dot"></span><span>${esc(msg)}</span>${link ? (link.onClick ? `<button type="button"${undo ? ` aria-keyshortcuts="${isMac ? "Meta+Z" : "Control+Z"}"` : ""}>${esc(link.label)}${undo ? ` <kbd class="toast-kbd" aria-hidden="true">${isMac ? "⌘Z" : "Ctrl+Z"}</kbd>` : ""}</button>` : `<a href="${link.href}">${esc(link.label)}</a>`) : ""}`;
     if (undo) wrap.querySelectorAll(".toast-kbd").forEach((k) => { k.closest("button")?.removeAttribute("aria-keyshortcuts"); k.remove(); });
     wrap.appendChild(t);
-    while (wrap.children.length > 3) { const kids = [...wrap.children], old = kids.find((x) => x !== t && !x.querySelector("button")) || kids[0]; if (liveUndo && liveUndo.toast === old) liveUndo = null; old.remove(); }
-    const out = () => { if (t.classList.contains("out")) return; if (t.contains(document.activeElement) || !$$(".toast:not(.out)").some((x) => x !== t)) f6from = null; t.classList.add("out"); t.addEventListener("animationend", () => t.remove(), { once: true }); setTimeout(() => t.remove(), 600); };
+    for (let kids = [...wrap.children].filter((x) => !x.classList.contains("out")); kids.length > 3; kids = [...wrap.children].filter((x) => !x.classList.contains("out"))) { const old = kids.find((x) => x !== t && !x.querySelector("button")) || kids[0]; if (liveUndo && liveUndo.toast === old) liveUndo = null; leave(old); }
+    const out = () => { if (t.classList.contains("out")) return; if (t.contains(document.activeElement) || !$$(".toast:not(.out)").some((x) => x !== t)) f6from = null; t.classList.add("out"); t.addEventListener("transitionend", (ev) => { if (ev.propertyName === "opacity") t.remove(); }); setTimeout(() => t.remove(), 600); };
     const act = () => {
       if (liveUndo === act) liveUndo = null;
       f6from = null;
@@ -366,7 +373,7 @@
     };
     act.toast = t;
     if (link && link.onClick) t.querySelector("button").addEventListener("click", act);
-    if (undo) { liveUndo = act; act.field = document.activeElement; act.fieldVal = document.activeElement && document.activeElement.value; t.addEventListener("animationend", () => { if (t.classList.contains("out") && liveUndo === act) liveUndo = null; }); }
+    if (undo) { liveUndo = act; act.field = document.activeElement; act.fieldVal = document.activeElement && document.activeElement.value; t.addEventListener("transitionend", () => { if (t.classList.contains("out") && liveUndo === act) liveUndo = null; }); }
     // an action (Undo) stays 10 seconds, and waits while it's hovered or focused
     const life = link ? 10000 : 3200;
     let timer = setTimeout(out, life);
@@ -737,8 +744,7 @@
         clearTimeout(t);
         t = setTimeout(() => logo.classList.remove("is-waving"), 1500);
       };
-      logo.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") wave(); });
-      logo.addEventListener("focus", wave);
+      logo.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") wave(); }); // not on focus: tabbing past the logo is a keyboard move, and those don't animate
     });
   }
   // Explore: genres, artists and venues side by side, each column ending on its full list
@@ -763,7 +769,7 @@
           <a href="events.html"${navCur("events")}>Events</a>
           <div class="nav-genres nav-explore">
             <button type="button" class="nav-genres-btn" aria-expanded="false" aria-controls="nav-genres-menu"${["genre", "genres", "artists", "venue", "venues"].includes(page) ? ' data-current="true"' : ""}>Explore<svg class="nav-chev" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-            <div class="nav-genres-menu nx-menu" id="nav-genres-menu" hidden>${exploreMenu()}</div>
+            <div class="nav-genres-menu nx-menu" id="nav-genres-menu" inert>${exploreMenu()}</div>
           </div>
           <a href="schedule.html"${navCur("schedule")}>Calendar</a>
         </nav>
@@ -1326,15 +1332,16 @@
     const btn = wrap.querySelector(".nav-genres-btn"), menu = wrap.querySelector(".nav-genres-menu");
     let t = 0, openT = 0;
     const set = (open) => {
-      clearTimeout(t); clearTimeout(openT); menu.hidden = !open; btn.setAttribute("aria-expanded", open); wrap.classList.toggle("is-open", open);
+      clearTimeout(t); clearTimeout(openT); menu.inert = !open; btn.setAttribute("aria-expanded", open); wrap.classList.toggle("is-open", open);
       // a wide menu never runs off the right edge of the screen
       if (open) { menu.style.left = ""; const over = menu.getBoundingClientRect().right - (document.documentElement.clientWidth - 16); if (over > 0) menu.style.left = `${parseFloat(getComputedStyle(menu).left) - over}px`; }
     };
-    btn.addEventListener("click", () => set(menu.hidden));
+    const isOpen = () => wrap.classList.contains("is-open");
+    btn.addEventListener("click", () => set(!isOpen()));
     wrap.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { clearTimeout(t); openT = setTimeout(() => set(true), 140); } });
     wrap.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") { clearTimeout(openT); t = setTimeout(() => set(false), 160); } });
     wrap.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !menu.hidden) { set(false); btn.focus(); }
+      if (e.key === "Escape" && isOpen()) { set(false); btn.focus(); }
       if (e.key === "ArrowDown" && document.activeElement === btn) { e.preventDefault(); set(true); menu.querySelector("a").focus(); return; }
       // Explore: Left and Right move to the same row of the next column
       const cols = [...menu.querySelectorAll(".nx-col")];
@@ -1448,7 +1455,8 @@
      Reduced motion: the switch just happens. */
   function tabTravel(navOf, run, panelOf) {
     const nav0 = navOf(), s0 = nav0 && nav0.querySelector('[role="tab"][aria-selected="true"]');
-    if (!s0 || !document.body.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) { run(); return; }
+    if (!s0 || !document.body.animate || fromKey()) { run(); return; } // arrow keys switch at once: keyboard moves don't animate
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { run(); softSwap(panelOf && panelOf()); return; } // nothing travels; the panel fades
     // the look of the mark is read off the old tab while it is still fully selected (the new one is mid-transition)
     const r0 = s0.getBoundingClientRect(), id0 = s0.id, c0 = getComputedStyle(s0), look = `background:${c0.backgroundColor};border-radius:${c0.borderRadius};box-shadow:${c0.boxShadow}`;
     run();
@@ -1465,11 +1473,38 @@
     if (!under) mark.style.cssText = look;
     nav.classList.add("is-traveling"); s1.classList.add("is-arriving"); nav.append(mark);
     const end = () => { mark.remove(); nav.classList.remove("is-traveling"); s1.classList.remove("is-arriving"); };
-    mark.animate([box(r0), box(r1)], { duration: 280, easing: "cubic-bezier(.16, 1, .3, 1)", fill: "both" }).finished.then(end, end);
+    mark.animate([box(r0), box(r1)], { duration: 280, easing: EASE_OUT, fill: "both" }).finished.then(end, end);
     const panel = panelOf && panelOf();
-    if (panel) panel.animate([{ opacity: 0, transform: vertical ? `translateY(${dir * 8}px)` : `translateX(${dir * 12}px)` }, { opacity: 1, transform: "none" }], { duration: 240, easing: "cubic-bezier(.16, 1, .3, 1)" });
+    if (panel) panel.animate([{ opacity: 0, transform: vertical ? `translateY(${dir * 8}px)` : `translateX(${dir * 12}px)` }, { opacity: 1, transform: "none" }], { duration: 240, easing: EASE_OUT });
   }
-  window.HT = { tabTravel, loadSample, WAVE_COLORS, waveColor, WAVE_MODES, waveMode, NAV_WAVES, navWave, byFavourite, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, clearToasts, ticketStub, flyToCart, flyToSaved, saveTicketImage, saveWord, onPhone, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, allIn, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, shareBtn, searchAll, reveal, page: pageInit, updateBadges };
+  /* fromKey(): did a key press (not a click or tap) just cause this change? Keyboard moves switch at once.
+     softSwap(el): under reduced motion, content that changes in place fades up briefly instead of snapping. */
+  let keyAt = -1e9;
+  addEventListener("keydown", (e) => { if (!e.repeat || e.key.startsWith("Arrow")) keyAt = performance.now(); }, { capture: true, passive: true });
+  addEventListener("pointerdown", () => { keyAt = -1e9; }, { capture: true, passive: true });
+  function fromKey() { return performance.now() - keyAt < 150; }
+  function softSwap(el) { if (el && el.animate) el.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 160, easing: "ease-out" }); }
+  // a money figure that changed turns each changed digit (the cart's lines and totals, the event page's total):
+  // the old one leaves, the new one arrives, upward when the figure grows
+  // turn each digit that changed: the old one leaves, the new one arrives, upward when the figure grows
+  const numOf = (t) => parseFloat(t.replace(/[^\d.]/g, ""));
+  function roll(el, from, to) {
+    if (from === to || !/^[$\d.,]+$/.test(from) || !/^[$\d.,]+$/.test(to)) return;
+    // the "$" stays put; the digits line up from the right, so a new leading digit rolls in from nothing
+    const cur = /^\$/.test(to) && /^\$/.test(from) ? "$" : "", f = from.slice(cur.length), t = to.slice(cur.length);
+    const up = numOf(to) > numOf(from), n = Math.max(f.length, t.length), a = f.padStart(n), b = t.padStart(n);
+    let html = cur ? `<span>${cur}</span>` : "", k = 0;
+    for (let i = 0; i < n; i++) html += a[i] === b[i] ? `<span>${b[i].trim()}</span>` : `<span class="rd"><span class="rd-o">${a[i].trim()}</span><span class="rd-n">${b[i].trim()}</span></span>`;
+    el.dataset.v = to;
+    el.innerHTML = `<span class="sr-only">${to}</span><span class="rl" aria-hidden="true">${html}</span>`;
+    const ds = [...el.querySelectorAll(".rd")].reverse(), dir = up ? 1 : -1; // the rightmost digit turns first
+    let left = ds.length;
+    ds.forEach((d) => { const o = { duration: 300, easing: EASE_OUT, delay: Math.min(k++, 4) * 30, fill: "backwards" };
+      d.lastChild.animate([{ transform: `translateY(${dir * 100}%)`, opacity: 0, filter: "blur(2px)" }, { transform: "none", opacity: 1, filter: "none" }], o);
+      d.firstChild.animate([{ transform: "none", opacity: 1 }, { transform: `translateY(${-dir * 100}%)`, opacity: 0 }], { ...o, fill: "forwards" })
+        .finished.then(() => { if (--left === 0 && el.isConnected && el.dataset.v === to) { el.textContent = to; delete el.dataset.v; } }, () => {}); });
+  }
+  window.HT = { EASE_OUT, roll, tabTravel, fromKey, softSwap, loadSample, WAVE_COLORS, waveColor, WAVE_MODES, waveMode, NAV_WAVES, navWave, byFavourite, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, clearToasts, ticketStub, flyToCart, flyToSaved, saveTicketImage, saveWord, onPhone, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, allIn, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, shareBtn, searchAll, reveal, page: pageInit, updateBadges };
 })();
 
 /* Card to page: open a show from any card or row and its photo grows into the event page's photo, its title into
@@ -1540,16 +1575,19 @@
   const tint = (t) => { if (t.dataset.fh) return; const e = HT.EV[t.dataset.ev], v = e && HT.night && HT.night.waveVoices([e])[0];
     t.dataset.fh = "1"; if (v) { t.style.setProperty("--fh", v.hue); t.style.setProperty("--fs", v.sat < 12 ? "12%" : "88%"); } };
   const put = (t, x, y) => { tint(t); t.style.setProperty("--fx", x.toFixed(3)); t.style.setProperty("--fy", y.toFixed(3)); };
-  let raf = 0, tilt = null, hovered = null;
+  let raf = 0, tilt = null, hovered = null, at = null, moveRaf = 0;
+  // the pointer's light moves once per frame, however many pointer events arrive in it
+  const follow = () => { moveRaf = 0; if (!at || at.t !== hovered) return; const r = at.t.getBoundingClientRect(); put(at.t, clamp((at.x - r.left) / r.width), clamp((at.y - r.top) / r.height)); };
   const fromView = () => { raf = 0; if (matchMedia("(hover: hover) and (pointer: fine)").matches && !tilt) return;
-    live().forEach((t) => { const r = t.getBoundingClientRect(), sy = clamp((r.top + r.height / 2) / innerHeight);
+    const at = live().map((t) => [t, t.getBoundingClientRect()]); // all the reads first, then all the writes: no layout per ticket
+    at.forEach(([t, r]) => { const sy = clamp((r.top + r.height / 2) / innerHeight);
       if (tilt) put(t, clamp(0.5 + tilt.g / 50), clamp(0.5 + (tilt.b - 40) / 50)); else put(t, clamp(0.25 + sy * 0.5), clamp(1 - sy)); }); };
   const soon = () => { if (!raf) raf = requestAnimationFrame(fromView); };
   // laptop: the light sits where the pointer is, and drifts back when it leaves
   addEventListener("pointermove", (e) => { if (e.pointerType === "touch") return;
     const t = e.target.closest && e.target.closest(".ticket:not(.is-torn)");
     if (hovered && hovered !== t) { put(hovered, 0.3, 0.2); hovered = null; }
-    if (!t) return; hovered = t; const r = t.getBoundingClientRect(); put(t, clamp((e.clientX - r.left) / r.width), clamp((e.clientY - r.top) / r.height)); }, { passive: true });
+    if (!t) return; hovered = t; at = { t, x: e.clientX, y: e.clientY }; if (!moveRaf) moveRaf = requestAnimationFrame(follow); }, { passive: true });
   // phone: tilt where it needs no permission prompt (we never ask), otherwise scroll
   addEventListener("deviceorientation", (e) => { if (e.gamma == null || e.beta == null) return; tilt = { g: e.gamma, b: e.beta }; soon(); }, { passive: true });
   addEventListener("scroll", soon, { passive: true });

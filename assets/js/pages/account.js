@@ -289,7 +289,7 @@ HT.page((main) => {
     const x = Math.round(r.left + r.width / 2), y = Math.round(r.top + r.height / 2), R = Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)));
     const html = document.documentElement; html.classList.add("hue-swap");
     const vt = document.startViewTransition(run);
-    vt.ready.then(() => html.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${R}px at ${x}px ${y}px)`] }, { duration: 620, easing: "cubic-bezier(.16, 1, .3, 1)", pseudoElement: "::view-transition-new(root)" })).catch(() => {});
+    vt.ready.then(() => html.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${R}px at ${x}px ${y}px)`] }, { duration: 620, easing: HT.EASE_OUT, pseudoElement: "::view-transition-new(root)" })).catch(() => {});
     vt.finished.finally(() => html.classList.remove("hue-swap"));
     return vt.updateCallbackDone.catch(() => {}); // the colour is saved once this settles, so what's said after it is right
   };

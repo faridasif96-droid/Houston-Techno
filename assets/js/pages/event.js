@@ -186,7 +186,7 @@ HT.page((main) => {
   const out = main.querySelector(".qty output"), minus = main.querySelector('[data-q="-1"]'), plus = main.querySelector('[data-q="1"]'), total = main.querySelector("#total");
   const atLimit = () => room() === 0;
   // the ticket stack beside the count: one small ticket per person, the newest sliding onto the pile (the count says it for screen readers)
-  const pile = main.querySelector(".qty-stack"), still = matchMedia("(prefers-reduced-motion: reduce)"), EASE = "cubic-bezier(.16, 1, .3, 1)";
+  const pile = main.querySelector(".qty-stack"), still = matchMedia("(prefers-reduced-motion: reduce)"), EASE = HT.EASE_OUT;
   const TILT = [-4, 3, -2, 4, -3, 2, -4, 3, -1, 4], rest = (i) => `rotate(${TILT[i % 10]}deg)`;
   let piled = 0;
   const drawPile = (n) => {
@@ -247,7 +247,8 @@ HT.page((main) => {
     const fee = HT.lineFee(e, qty);
     const inC = HT.cart.held(e.id) && !atLimit();
     main.querySelector("#total-l").textContent = "Total";
-    total.textContent = money(tierPrice(e, tier) * qty + fee);
+    const was = total.dataset.v || total.textContent.trim(); total.textContent = money(tierPrice(e, tier) * qty + fee);
+    if (was && !still.matches) HT.roll(total, was, total.textContent); // the total turns its changed digits, as the cart's does
     const tf = main.querySelector("#total-fee");
     main.querySelector("#total-l").parentElement.hidden = inC;
     if (inC) main.querySelector("#add").textContent = `Add ${qty} more · ${money(tierPrice(e, tier) * qty + fee)}`;

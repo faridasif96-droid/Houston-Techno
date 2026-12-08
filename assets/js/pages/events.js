@@ -174,7 +174,7 @@ HT.page((main) => {
      others settle. Only what's on screen moves, and a show that would travel too far fades in at its new place
      instead. Feedback only: the list has already changed. Reduced motion just redraws. */
   const still = matchMedia("(prefers-reduced-motion: reduce)");
-  const EASE = getComputedStyle(document.documentElement).getPropertyValue("--ease-out").trim() || "cubic-bezier(.16, 1, .3, 1)";
+  const EASE = HT.EASE_OUT;
   const keyOf = (el) => (el.matches(".event-card") ? `e:${el.querySelector(".card-link")?.getAttribute("href")}` : `h:${el.textContent.trim()}`);
   const near = (r) => r.bottom > -80 && r.top < innerHeight + 80;
   function draw(move) {
@@ -182,6 +182,7 @@ HT.page((main) => {
     const els = move && !still.matches && grid.animate ? [...grid.querySelectorAll(".event-card, .ev-group-head")] : [];
     const was = new Map(); els.forEach((el) => { const r = el.getBoundingClientRect(); if (near(r)) was.set(keyOf(el), { el, r }); });
     paint();
+    if (move && still.matches) HT.softSwap(grid); // reduced motion: the list fades up instead of gliding
     if (typeof move === "function") move(); // a scroll back to the results happens before anything is measured
     if (!was.size) return;
     const g1 = grid.getBoundingClientRect(), far = innerHeight * 0.6, seen = new Set();
@@ -191,7 +192,7 @@ HT.page((main) => {
       // the grid itself may have moved (the big show above it comes and goes): measure against where it stood
       const dx = o ? (o.r.left - g0.left) - (now.left - g1.left) : 0, dy = o ? (o.r.top - g0.top) - (now.top - g1.top) : 0;
       if (!o || Math.hypot(dx, dy) > far) { el.animate([{ opacity: 0, transform: "scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: EASE, delay: 60, fill: "backwards" }); return; }
-      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 340, easing: EASE });
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 280, easing: EASE });
     });
     // what dropped out fades where it stood, on a layer that takes no room and no clicks
     const gone = [...was].filter(([k]) => !seen.has(k));

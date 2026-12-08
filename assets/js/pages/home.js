@@ -4,6 +4,8 @@ HT.page((main) => {
   const { D, AR, GE, EV, esc, upcomingEvents, fmtShort, fmt, venueName, money, I } = HT;
   const favs = (HT.state().follows || []).filter((id) => D.genres.some((g) => g.id === id)); // followed genres lead Browse by genre
   const upcoming = upcomingEvents();
+  // the hero's entrance plays on the first visit to Home in a session; coming back, it's already there
+  let back = false; try { back = sessionStorage.getItem("ht:home-seen") === "1"; sessionStorage.setItem("ht:home-seen", "1"); } catch (e) { /* storage blocked */ }
   const queue = upcoming.slice(0, 4);
   // labels say how many shows Up next really holds (near the end of the listings it can be fewer than four)
   const qWord = ["", "one", "two", "three", "four"][queue.length], qShows = queue.length === 1 ? "Next show" : `Next ${qWord} shows`;
@@ -37,7 +39,7 @@ HT.page((main) => {
 
 
   main.innerHTML = `
-    <section class="home-hero" aria-labelledby="hh-title">
+    <section class="home-hero${back ? " is-back" : ""}" aria-labelledby="hh-title">
       <div class="hh-bg" aria-hidden="true"><canvas class="hh-wave"></canvas></div>
       <div class="hh-inner">
         <div class="hh-copy">
@@ -106,7 +108,7 @@ HT.page((main) => {
   stageBody.innerHTML = queue.map((f, n) => `<div class="unf-slot" data-slot="${n}" aria-hidden="true" inert>${slotHTML(f)}</div>`).join("");
   function showQueued(i) {
     if (i === qCur) return;
-    const wipe = qCur >= 0 && !calm && stage.offsetWidth;
+    const wipe = qCur >= 0 && !calm && stage.offsetWidth && !HT.fromKey();
     qCur = i;
     const f = queue[i];
     queueEl.querySelectorAll("[data-q]").forEach((b) => { const q = +b.dataset.q, on = q === i; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; b.classList.toggle("is-done", q < i); });
@@ -120,7 +122,7 @@ HT.page((main) => {
     if (wipe) {
       // the new photo wipes down inside its frame over the old one
       const im = stage.querySelector("img.is-on");
-      if (im) im.animate([{ clipPath: "inset(0 0 100% 0)", opacity: 1 }, { clipPath: "inset(0 0 0% 0)", opacity: 1 }], { duration: 460, easing: "cubic-bezier(.16, 1, .3, 1)" });
+      if (im) im.animate([{ clipPath: "inset(0 0 100% 0)", opacity: 1 }, { clipPath: "inset(0 0 0% 0)", opacity: 1 }], { duration: 460, easing: HT.EASE_OUT });
     }
   }
 

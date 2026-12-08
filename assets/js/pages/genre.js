@@ -49,7 +49,7 @@ HT.page((main) => {
   const held = spot && HT.orders.heldFor(spot.id);
 
   main.innerHTML = `
-    <section class="gn-hero" data-genre="${g.id}">
+    <section class="gn-hero${/genre\.html/.test(document.referrer) ? " is-switch" : ""}" data-genre="${g.id}">
       <img src="${g.hero}" alt="" fetchpriority="high">
       <div class="gn-copy">
         <nav class="breadcrumb gn-crumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><a href="genres.html">Genres</a><span>›</span><span aria-current="page">${g.name}</span></nav>

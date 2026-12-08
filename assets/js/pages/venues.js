@@ -46,10 +46,10 @@ HT.page((main) => {
      leaving fade where they stood (underneath), and venues joining fade in. Only what's on screen moves;
      reduced motion just switches. */
   const grid = main.querySelector(".ag-grid"), still = matchMedia("(prefers-reduced-motion: reduce)");
-  const EASE = getComputedStyle(document.documentElement).getPropertyValue("--ease-out").trim() || "cubic-bezier(.16, 1, .3, 1)";
+  const EASE = HT.EASE_OUT;
   const near = (r) => r.bottom > -80 && r.top < innerHeight + 80;
   const regroup = (change) => {
-    if (still.matches || !grid.animate) { change(); return; }
+    if (still.matches || !grid.animate) { change(); if (still.matches) HT.softSwap(grid); return; }
     const g0 = grid.getBoundingClientRect(), was = new Map();
     grid.querySelectorAll(".vn-card:not([hidden])").forEach((li) => { const r = li.getBoundingClientRect(); if (near(r)) was.set(li.dataset.v, r); });
     change();
@@ -59,7 +59,7 @@ HT.page((main) => {
       if (!near(n)) return;
       const dx = o && (o.left - g0.left) - (n.left - g1.left), dy = o && (o.top - g0.top) - (n.top - g1.top);
       if (!o || Math.hypot(dx, dy) > far) { li.animate([{ opacity: 0, transform: "scale(.97)" }, { opacity: 1, transform: "none" }], fadeIn); return; }
-      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) li.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 360, easing: EASE });
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) li.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 280, easing: EASE });
     });
     // who left fades where they stood, under the venues arriving, on a layer that takes no room and no clicks
     if (!was.size) return;

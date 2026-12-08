@@ -107,7 +107,7 @@ HT.page((main) => {
     stage.append(tk); // in the stage, so it is styled exactly like the ticket it lands on
     from.style.visibility = "hidden";
     const run = tk.animate([{ transform: `translate(${f.left}px, ${f.top}px) scale(${f.width / w})` }, { transform: `translate(${t.left}px, ${t.top}px) scale(${t.width / w})` }],
-      { duration: 720, easing: "cubic-bezier(.16, 1, .3, 1)", fill: "forwards" });
+      { duration: 720, easing: HT.EASE_OUT, fill: "forwards" });
     const land = () => { to.classList.remove("is-landing"); to.classList.add("is-landed"); tk.remove(); };
     run.onfinish = land; run.oncancel = land;
     return true;

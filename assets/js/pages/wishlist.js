@@ -13,19 +13,20 @@ HT.page((main) => {
      or up from the row below) instead of jumping; Undo opens the gap again and the show fades back in. Feedback only:
      the list has already changed. Reduced motion just redraws. */
   const still = matchMedia("(prefers-reduced-motion: reduce)");
-  const EASE = getComputedStyle(document.documentElement).getPropertyValue("--ease-out").trim() || "cubic-bezier(.16, 1, .3, 1)";
+  const EASE = HT.EASE_OUT;
   const idOf = (c) => c.querySelector("[data-wish]")?.dataset.wish;
   function draw() {
     const cards = still.matches || !grid.animate ? [] : [...grid.querySelectorAll(".event-card")].filter((c) => idOf(c) && !c.classList.contains("removing"));
     const was = new Map(cards.map((c) => [idOf(c), c.getBoundingClientRect()]));
     paint();
+    if (still.matches) HT.softSwap(grid);
     if (!was.size) return;
     grid.querySelectorAll(".event-card").forEach((c) => { const id = idOf(c), o = id && was.get(id), now = c.getBoundingClientRect();
       if (!o) { if (id && HT.state().wishlist.includes(id)) c.animate([{ opacity: 0, transform: "scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 280, easing: EASE, delay: 120, fill: "backwards" }); return; }
       const dx = o.left - now.left, dy = o.top - now.top;
       // a card that wraps to another row doesn't cross the grid: it arrives from just beside its new place
       if (Math.abs(dx) > now.width * 1.5) { c.animate([{ opacity: 0, transform: `translateX(${Math.sign(dx) * 48}px)` }, { opacity: 1, transform: "none" }], { duration: 360, easing: EASE }); return; }
-      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) c.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 360, easing: EASE }); });
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) c.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 280, easing: EASE }); });
   }
   function paint() {
     const saved = HT.state().wishlist.map((id) => EV[id]).filter(Boolean);

@@ -193,7 +193,7 @@ HT.page((main) => {
      copy laid over the calendar (never clickable), so a quick run of taps simply starts the next turn.
      Reduced motion keeps only the fades. */
   const cellSig = (c) => `${c.className}|${c.querySelector(".sc-day-img")?.getAttribute("src") || ""}|${c.querySelector(".sc-evs")?.textContent || ""}|${c.querySelector(".sc-dots")?.innerHTML || ""}`;
-  const EASE = getComputedStyle(document.documentElement).getPropertyValue("--ease-out").trim() || "cubic-bezier(.16, 1, .3, 1)";
+  const EASE = HT.EASE_OUT;
   function turnFrom() {
     cal.querySelector(".sc-ghost")?.remove();
     if (!cal.querySelector(".sc-day") || !cal.animate) return null;
@@ -212,10 +212,10 @@ HT.page((main) => {
       let changed = 0;
       ghost.querySelectorAll(".sc-day").forEach((g) => { const c = now.get(g.dataset.iso);
         if (c && cellSig(c) === was.sig.get(g.dataset.iso)) { g.style.visibility = "hidden"; return; }
-        changed++; if (c) c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: EASE }); });
+        changed++; if (c) c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 90, easing: EASE, fill: "backwards" }); }); // the old night is mostly gone before the new one shows
       if (!changed) return;
       cal.append(ghost);
-      ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: "linear", fill: "forwards" }).finished.then(() => ghost.remove(), () => {});
+      ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 130, easing: EASE, fill: "forwards" }).finished.then(() => ghost.remove(), () => {});
       return;
     }
     cal.append(ghost);

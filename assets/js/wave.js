@@ -56,7 +56,7 @@ window.HTWave = function (canvas, opts = {}) {
     const mode = (window.HTWaveMode && window.HTWaveMode()) || "full";
     if (mode === "off") { ctx.clearRect(0, 0, w, h); return; } // off in Settings: nothing drawn, and no frames until it's turned back on
     const calm = mode === "calm"; // calm: slower, fainter, no pointer swell
-    if (quiet && now - lastDraw < 50) { if (!still && visible) raf = requestAnimationFrame(frame); return; } // about 20 fps is plenty for a faint band
+    if (now - lastDraw < (quiet ? 50 : 33)) { if (!still && visible) raf = requestAnimationFrame(frame); return; } // about 20 fps is plenty for a faint band, 30 for the hero terrain
     lastDraw = now;
     if (now - energyAt > 60000) { energy = mode === "full" ? night() : 1; energyAt = now; }
     const dt = (now - dropAt) / 1000, kick = dt < 0 ? 0 : dt < 0.12 ? dt / 0.12 : Math.exp(-(dt - 0.12) * 2.2) * (1 + 0.25 * Math.sin(dt * 18) * Math.exp(-dt * 3)); // fast rise, a wobble, a long settle
@@ -214,11 +214,16 @@ window.HTNavWave = function (canvas, look) {
     (l === "tide" ? drawTide : l === "bars" ? drawBars : drawLine)(t, rgb, fade);
   }
   // stops for a header that isn't showing (the phone one on a laptop) or a preview that's gone, and in hidden tabs
-  function frame(now) { if (!visible || w < 2 || !canvas.isConnected) { raf = 0; return; } if (now - last >= 41) { last = now; draw(now); } raf = requestAnimationFrame(frame); }
+  function frame(now) {
+    if (!visible || w < 2 || !canvas.isConnected) { raf = 0; return; }
+    if (((window.HTWaveMode && window.HTWaveMode()) || "full") === "off") { ctx.clearRect(0, 0, w, h); raf = 0; return; } // Off: nothing drawn and no frames
+    if (now - last >= 41) { last = now; draw(now); } raf = requestAnimationFrame(frame);
+  }
   const start = () => { if (still) { draw(t0 + 6000); return; } if (!raf && visible) raf = requestAnimationFrame(frame); };
   const resize = () => { build(); zone = gap(); start(); };
   resize();
   if ("ResizeObserver" in window) new ResizeObserver(resize).observe(canvas); else addEventListener("resize", resize);
   document.addEventListener("visibilitychange", () => { visible = !document.hidden; if (visible) start(); });
   if (still) document.addEventListener("ht:change", () => draw(t0 + 6000)); // a still frame redraws when Settings change
+  else document.addEventListener("ht:change", start); // Movement turned back on: the frames start again
 };
