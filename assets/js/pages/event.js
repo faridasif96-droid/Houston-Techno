@@ -273,7 +273,9 @@ HT.page((main) => {
   } else {
     main.querySelector("#add").addEventListener("click", (ae) => {
       const n = HT.cart.add(e.id, qty, tier), label = tier === "vip" ? "VIP" : "General";
-      if (n) { const v = HT.night.waveVoices([e])[0]; HT.flyToCart(ae.currentTarget, e, v && HT.night.waveCol(v), n); }
+      // the tickets leave from the pile beside the count when it's on screen (it empties back to one as they go), else from the button
+      const pr = pile && pile.getBoundingClientRect(), fromPile = pr && pr.width > 0 && pr.top > 0 && pr.bottom < innerHeight;
+      if (n) { const v = HT.night.waveVoices([e])[0]; HT.flyToCart(fromPile ? pile : ae.currentTarget, e, v && HT.night.waveCol(v), n); }
       if (!n) HT.toast(`You already have 10 tickets for ${e.title} in your cart, the most per show`, { href: "cart.html", label: "View cart" });
       else if (n < qty) HT.toast(`${n} × ${label} added. 10 is the most per show`, { href: "cart.html", label: "View cart" });
       if (n) setTimeout(() => { evLive.textContent = ""; setTimeout(() => (evLive.textContent = `${n} × ${label} for ${e.title} added to your cart`), 30); }, 0);
