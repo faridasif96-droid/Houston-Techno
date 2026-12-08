@@ -56,7 +56,8 @@ const evPage = (main) => {
         return a.getMonth() === b.getMonth() ? `${mo(a)} ${a.getDate()}–${b.getDate()}${yr}` : `${mo(a)} ${a.getDate()} – ${mo(b)} ${b.getDate()}${yr}`; })();
       // a month name from Home ("August", "January to June") keeps its words and gains the year, so the link and the page agree
       const MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December";
-      const monthLabel = new RegExp(`^(${MONTHS})( to (${MONTHS}))?$`).test(qs("label") || "") ? `${qs("label")} ${HT.parseDate(t || f || HT.localISO()).getFullYear()}` : "";
+      const ml = (qs("label") || "").match(new RegExp(`^((?:${MONTHS})(?: to (?:${MONTHS}))?)(?: (\\d{4}))?$`));
+      const monthLabel = ml ? `${ml[1]} ${ml[2] || HT.parseDate(t || f || HT.localISO()).getFullYear()}` : "";
       return { openTo: qs("to") === null, openFrom: qs("from") === null, from: good ? f : "", to: good ? t : "", label: good ? (season ? `${season}: ${span}` : monthLabel || span) : "" };
     })(),
     sort: ["date", "price-asc", "price-desc", "az"].includes(qs("sort")) ? qs("sort") : "date",
@@ -74,7 +75,7 @@ const evPage = (main) => {
         <h2 class="ev-hero-h">${esc(hero.title)}</h2>${hero.artist && hero.subtitle ? `<p class="ev-hero-subt">“${esc(hero.subtitle)}”</p>` : ""}
         <p class="ev-hero-why"><span class="ev-hero-dot" aria-hidden="true"></span>${esc(hero.artist && AR[hero.artist].tag ? AR[hero.artist].tag : HT.GE[hero.genre].name)}</p>
         <p>${esc(heroWhen)} · ${HT.time(hero.start)} at ${esc(HT.venueName(hero.venue))}${D.venues[hero.venue] ? `, ${esc(D.venues[hero.venue].area)}` : ""}${heroBlurb ? `.${esc(heroBlurb)}` : ""}</p>
-        <div class="ev-hero-actions">${heroHeld ? `<a class="btn btn-ghost btn-lg" href="orders.html#t-${hero.id}">You're going · ${heroHeld} ${hero.price === 0 ? "spot" : "ticket"}${heroHeld === 1 ? "" : "s"}</a>` : `<a class="btn btn-primary btn-lg" href="event.html?id=${hero.id}">${hero.price === 0 ? "Reserve a free spot" : `<span class="ev-cta-long">Get tickets · </span>${HT.money(HT.allIn(hero))}<span class="ev-cta-short"> · Tickets</span>`}</a>`}${HT.heartBtn(hero.id, heroTitle)}</div>
+        <div class="ev-hero-actions">${heroHeld ? `<a class="btn btn-ghost btn-lg" href="orders.html#t-${hero.id}">You're going · ${heroHeld} ${hero.price === 0 ? "spot" : "ticket"}${heroHeld === 1 ? "" : "s"}</a>` : `<a class="btn btn-primary btn-lg" href="event.html?id=${hero.id}">${hero.price === 0 ? "Reserve a free spot" : `<span><span class="ev-cta-long">Get tickets</span><span class="ev-cta-short">Tickets</span> · ${HT.money(HT.allIn(hero))}</span>`}</a>`}${HT.heartBtn(hero.id, heroTitle)}</div>
       </div>
     </section>
 
@@ -116,11 +117,11 @@ const evPage = (main) => {
     const list = all.filter((e) => {
       const dt = HT.parseDate(e.date), d = dt.getTime();
       if (st.when === "weekend" && (d < wkStart.getTime() || d > wkEnd.getTime())) return false;
-      if (st.when === "week" && d - t0 >= 7 * dayMs) return false;
+      if (st.when === "week" && Math.round((d - t0) / dayMs) >= 7) return false;
       if (st.saved && !HT.wish.has(e.id)) return false;
       if (st.follow && !(HT.state().follows || []).includes(e.genre)) return false;
       if (st.when === "month" && (dt.getMonth() !== HT.today.getMonth() || dt.getFullYear() !== HT.today.getFullYear())) return false;
-      if (st.when === "quarter" && d - t0 > 92 * dayMs) return false;
+      if (st.when === "quarter" && Math.round((d - t0) / dayMs) > 92) return false;
       if (st.free && e.price !== 0) return false;
       if (st.from && e.date < st.from) return false;
       if (st.to && e.date > st.to) return false;
@@ -178,7 +179,7 @@ const evPage = (main) => {
   const groupOf = (e) => gmap.get(e.id) || rawGroup(e);
   function rawGroup(e) {
     const dt = HT.parseDate(e.date), d = dt.getTime(), ty = HT.today.getFullYear(), tm = HT.today.getMonth();
-    if (d - t0 < 7 * dayMs) return "Next 7 days";
+    if (Math.round((d - t0) / dayMs) < 7) return "Next 7 days";
     if (dt.getMonth() === tm && dt.getFullYear() === ty) return `Later in ${monthName(dt)}`;
     // a month name only, unless it would repeat this month next year
     return dt.getFullYear() > ty && dt.getMonth() >= tm ? `${monthName(dt)} ${dt.getFullYear()}` : monthName(dt);
@@ -187,7 +188,7 @@ const evPage = (main) => {
     if (st.sort !== "date") return `<div class="event-grid">${items.map(card).join("")}</div>`;
     const groups = [];
     items.forEach((e) => { const k = groupOf(e), g = groups[groups.length - 1]; if (g && g.k === k) g.items.push(e); else groups.push({ k, items: [e] }); });
-    return groups.map((g) => `<section class="ev-group" aria-label="${esc(g.k)}"><div class="ev-group-head"><h3>${esc(g.k)}</h3></div><div class="event-grid">${g.items.map(card).join("")}</div></section>`).join("");
+    return groups.map((g) => `<div class="ev-group"><div class="ev-group-head"><h3>${esc(g.k)}</h3></div><div class="event-grid">${g.items.map(card).join("")}</div></div>`).join("");
   }
   /* Shows that stay put: when a filter or the sort changes, a show still in the list glides from where it was to
      where it is now, with its month heading; a show that drops out fades where it stood, and new ones fade in as the
@@ -276,6 +277,7 @@ const evPage = (main) => {
   // before, so the panel's own growth never counts; the keyboard working in the panel keeps it open, and a closing panel hands focus to Filters
   let openAt = 0;
   const moreBox = main.querySelector("#ev-more-filters");
+  fbox.addEventListener("keydown", (e) => { if (e.key !== "Escape" || !phone.matches || fbox.dataset.open !== "true" || !moreBox.contains(e.target)) return; e.preventDefault(); setOpen(false); ftg.focus(); });
   // (a frame later the page may have moved by the panel's own height; anything past that is the visitor scrolling)
   const mark = () => { const y = scrollY; openAt = y; requestAnimationFrame(() => { openAt = Math.min(scrollY, y + moreBox.offsetHeight + 8); }); };
   const setOpen = (open) => { ftg.setAttribute("aria-expanded", open); fbox.dataset.open = open; mark(); };
@@ -323,7 +325,11 @@ const evPage = (main) => {
   // the batch follows the column count when the window is resized
   let lastCols = 0;
   // (an empty list has no columns to fit, so a resize leaves it, and the focus on it, alone)
-  new ResizeObserver(() => { if (!grid.querySelector(".event-grid")) return; const n = cols(); if (n !== lastCols) { lastCols = n; st.shown = Math.max(st.shown, grew ? batch() : first()); draw(); } }).observe(grid);
+  new ResizeObserver(() => { if (!grid.querySelector(".event-grid")) return; const n = cols(); if (n !== lastCols) { lastCols = n; st.shown = Math.max(st.shown, grew ? batch() : first());
+    const a = document.activeElement, c = grid.contains(a) && a.closest(".event-card"), id = c && c.querySelector("[data-wish]")?.dataset.wish, heart = !!(a && a.matches && a.matches("[data-wish]"));
+    draw();
+    const nc = id && grid.querySelector(`[data-wish="${id}"]`)?.closest(".event-card");
+    if (nc) (heart ? nc.querySelector("[data-wish]") : nc.querySelector(".card-link"))?.focus({ preventScroll: true }); } }).observe(grid);
 
   // with Saved on, un-saving a show takes it off the list; focus moves to the show that takes its place (or the one before it, or the empty note)
   document.addEventListener("ht:wish", (ev) => {
