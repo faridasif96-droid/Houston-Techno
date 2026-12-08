@@ -85,7 +85,7 @@
 /* on wide screens the season list keeps a reading width, so a show's time and price stay near its name */
 @media (min-width: 1200px) { .soon { max-width: 1080px; } } /* its head link ends where the rows end */
 /* the end link that repeats the head's season link only shows on phones, where that link is far above */
-@media (min-width: 821px) { .ag-more-end { display: none; } }
+@media (min-width: 821px) { .ag .ag-more-end { display: none; } } /* .ag raises it over the .ag-more display rule below */
 .ag-month { padding: 26px 0 var(--s-2); font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 700; color: var(--muted); border-bottom: 1px solid var(--line); }
 .ag-month:first-child { padding-top: 14px; }
 .ag-row { display: flex; align-items: center; gap: var(--s-3); border-bottom: 1px solid var(--line); }
