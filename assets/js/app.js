@@ -653,18 +653,41 @@
     // the part of a button you can actually see: a card scrolled out of a carousel doesn't count
     const seen = (b) => { let q = b.getBoundingClientRect(), l = q.left, t = q.top, rr = q.right, bb = q.bottom; for (let el = b.parentElement; el && el !== document.body; el = el.parentElement) { if (getComputedStyle(el).overflow === "visible") continue; const c = el.getBoundingClientRect(); l = Math.max(l, c.left); t = Math.max(t, c.top); rr = Math.min(rr, c.right); bb = Math.min(bb, c.bottom); } return { left: l, top: t, right: rr, bottom: bb }; };
     const overlaps = (r) => $$(".btn-primary, input[type=email]").some((b) => { if (b.closest(".np") || !b.offsetParent) return false; const q = seen(b); if (q.right - q.left < b.offsetWidth / 2) return false; /* a card only peeking in from the edge doesn't count */ return Math.min(q.bottom + 12, r.bottom) - Math.max(q.top - 12, r.top) > 6 && Math.min(q.right, r.right) - Math.max(q.left, r.left) > 6; }); // 12px of air above and below a button // a few pixels of a card's edge don't count
+    // a free spot near the cards, clear of the bars and of any button: the end of the fees line under the deck,
+    // or else the strip where the next card peeks in, over its photo (the parked button is 4px slimmer all round)
+    const bar = (sel) => [...document.querySelectorAll(sel)].find((x) => x.offsetHeight && getComputedStyle(x).position !== "static");
+    const parkSpot = (pr, d) => {
+      const hd = bar(".site-header, .m-header"), tb = bar(".tabbar"), w = pr.width - 4, h = pr.height - 4;
+      const minY = (hd ? hd.getBoundingClientRect().bottom : 0) + 8, maxY = (tb ? tb.getBoundingClientRect().top : innerHeight) - 8;
+      const fits = (x, top) => { const s = { left: x, right: x + w, top, bottom: top + h }; return top >= minY && s.bottom <= maxY && !overlaps(s) ? { x, y: innerHeight - s.bottom } : null; };
+      const note = $(".upnext > .un-note");
+      if (note && note.offsetParent) { const n = note.getBoundingClientRect(), a = (note.querySelector("a") || note).getBoundingClientRect(), x = pr.right - 2 - w;
+        const at = a.right <= x - 16 && fits(x, Math.max(n.top + n.height / 2 - h / 2, d.bottom + 6)); if (at) return at; }
+      const cards = $$(".un-deck .und-card"), lead = cards.filter((c) => c.classList.contains("is-lead")), peek = cards.find((c) => !c.classList.contains("is-lead") && c.getBoundingClientRect().left < d.right);
+      if (!lead.length || !peek) return null;
+      const from = Math.max(...lead.map((c) => c.getBoundingClientRect().right)) + 6, to = Math.min(d.right, innerWidth) - 4;
+      if (to - from < w) return null;
+      const act = peek.querySelector(".unf-actions"), stop = act ? act.getBoundingClientRect().top - 8 : d.bottom - 8;
+      const top = Math.max(d.top + 12, minY);
+      return top + h <= stop ? fits(from + (to - from - w) / 2, top) : null; };
     function guard() {
       guardRaf = 0;
       if (!pill) return;
       if (!pill.classList.contains("is-mini")) full = pill.getBoundingClientRect();
       const mini = !!full && overlaps(full);
       pill.classList.toggle("is-mini", mini);
+      pill.classList.remove("is-parked"); // measure the round button at its home corner
       const pr = pill.getBoundingClientRect(), deck = $(".un-deck"), d = deck && deck.offsetParent && deck.getBoundingClientRect();
       const overDeck = !!d && d.bottom > pr.top && d.top < pr.bottom && d.right > pr.left && d.left < pr.right;
-      pill.classList.toggle("is-aside", mini && (overlaps(pr) || overDeck));
+      let aside = mini && (overlaps(pr) || overDeck), park = null;
+      // while music plays, its control stays on screen: over the Up next cards it parks in a free spot beside them
+      if (aside && d) park = parkSpot(pr, d);
+      if (park) { pill.style.setProperty("--np-park-x", `${park.x}px`); pill.style.setProperty("--np-park", `${park.y}px`); aside = false; }
+      pill.classList.toggle("is-parked", !!park);
+      pill.classList.toggle("is-aside", aside);
     }
     const queueGuard = () => { if (pill && !guardRaf) guardRaf = requestAnimationFrame(guard); };
-    addEventListener("scroll", queueGuard, { passive: true });
+    addEventListener("scroll", queueGuard, { passive: true, capture: true }); // the page or the Up next cards
     addEventListener("resize", () => { if (pill) { pill.classList.remove("is-mini"); queueGuard(); } });
     function toggle(id) {
       if (!GE[id]) return;

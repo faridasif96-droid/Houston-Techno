@@ -57,10 +57,10 @@ HT.page((main) => {
           <p class="hh-lede">Discover <span class="hh-ra">rising artists</span><a class="hh-ra-a" href="artists.html">rising artists</a> and genres you haven't heard yet, and see who's playing next<span class="hh-where">, from EaDo to Montrose</span>.</p>
         </div>
         ${queue.length ? `<aside class="upnext" aria-labelledby="un-title">
-          <div class="upnext-head"><h2 id="un-title">${soonTag(queue[0]) === "Tonight" ? '<span class="live-dot" title="On tonight"></span>' : ""}Up next in Houston</h2><div class="un-dots" aria-hidden="true">${queue.map((e, i) => `<i${i === 0 ? ' class="on"' : ""}></i>`).join("")}</div><div class="und-nav"><button type="button" data-dir="-1" aria-label="Previous show" disabled>${I.arrowR}</button><button type="button" data-dir="1" aria-label="Next show">${I.arrowR}</button></div><a class="link-arrow un-cal" href="schedule.html">Calendar ${I.arrowR}</a></div>${tonightLine}
+          <div class="upnext-head"><h2 id="un-title">${soonTag(queue[0]) === "Tonight" ? '<span class="live-dot" title="On tonight"></span>' : ""}Up next in Houston</h2><div class="un-dots" aria-hidden="true">${queue.map((e, i) => `<i${i === 0 ? ' class="on"' : ""}></i>`).join("")}</div><div class="und-nav"><button type="button" data-dir="-1" aria-label="Previous show" aria-disabled="true">${I.arrowR}</button><button type="button" data-dir="1" aria-label="Next show">${I.arrowR}</button></div><a class="link-arrow un-cal" href="schedule.html">Calendar ${I.arrowR}</a></div>${tonightLine}
           <ol class="un-list" aria-label="${qShows}">
             ${queue.map((e, i) => `<li class="unl${i === 0 ? " is-open" : ""}" data-i="${i}">
-              <div class="unl-row-wrap"><button type="button" class="unl-row" data-q="${i}" aria-expanded="${i === 0}" aria-controls="unl-p-${i}" aria-label="${esc(`${e.title}, ${dayFull(e)}, ${HT.orders.heldFor(e.id) ? "you're going" : e.price === 0 ? "free" : money(HT.allIn(e))}`)}"${i === 0 ? " inert" : ""}>${soonTag(e) ? `<span class="unq-date is-soon">${soonTag(e)}</span>` : `<span class="unq-date">${dayFull(e)}</span>`}<span class="unq-name">${esc(e.title)}</span><span class="unq-price">${HT.orders.heldFor(e.id) ? "Going" : e.price === 0 ? "Free" : money(HT.allIn(e))}</span></button></div>
+              <div class="unl-row-wrap"><button type="button" class="unl-row" data-q="${i}" aria-expanded="${i === 0}" aria-controls="unl-p-${i}" aria-label="${esc(`${e.title}, ${dayFull(e)}, ${HT.orders.heldFor(e.id) ? "you're going" : e.price === 0 ? "free" : money(HT.allIn(e))}`)}"${i === 0 ? " inert" : ""}><span class="unq-date${soonTag(e) ? " is-soon" : ""}">${dayFull(e)}</span><span class="unq-name">${esc(e.title)}</span><span class="unq-price">${HT.orders.heldFor(e.id) ? "Going" : e.price === 0 ? "Free" : money(HT.allIn(e))}</span></button></div>
               <div class="unl-panel" id="unl-p-${i}"${i === 0 ? "" : " inert"}><div class="unl-in"><div class="unl-body"></div><a class="unl-media" href="event.html?id=${e.id}" tabindex="-1" aria-hidden="true"><img ${i === 0 ? "src" : "data-src"}="${e.img}" alt=""${HT.AR[e.id] && HT.AR[e.id].focus ? ` style="object-position:${HT.AR[e.id].focus}"` : ""}></a></div></div>
             </li>`).join("")}
           </ol>
@@ -185,19 +185,17 @@ HT.page((main) => {
     cards.forEach((c, i) => c.classList.toggle("is-lead", front[i]));
     dots.forEach((d, i) => d.classList.toggle("on", front[i]));
     cards.forEach((c, i) => c.classList.toggle("is-first", i === front.indexOf(true))); // only the first card in front keeps the filled button
-    const had = navBtns.indexOf(document.activeElement);
-    navBtns[0].disabled = deck.scrollLeft <= 2 || front[0]; navBtns[1].disabled = deck.scrollLeft >= max - 2 || front[front.length - 1];
-    if (had >= 0 && navBtns[had].disabled && !navBtns[1 - had].disabled) navBtns[1 - had].focus(); };
+    navBtns[0].setAttribute("aria-disabled", deck.scrollLeft <= 2 || front[0]); navBtns[1].setAttribute("aria-disabled", deck.scrollLeft >= max - 2 || front[front.length - 1]); };
   deck.addEventListener("scroll", () => { if (!posT) posT = requestAnimationFrame(deckPos); }, { passive: true });
   // room after the last card, so it too can rest at the start edge (where the screen shows two cards, the last one used to stop short)
   // (a spacer after the cards, sized from the card's own width; the deck's padding stays put, so the cards keep their size)
   const deckEnd = () => { const card = deck.querySelector(".und-card"); if (!card) return; const cs = getComputedStyle(deck), padL = parseFloat(cs.paddingLeft) || 0, padR = parseFloat(cs.paddingRight) || 0;
     const room = deck.clientWidth - padL - padR, cw = card.offsetWidth;
-    deck.style.setProperty("--deck-end", `${room >= cw * 2 + 12 ? 0 : Math.max(0, room - cw - 12)}px`); }; // where two fit, the deck stops at the last pair
+    deck.style.setProperty("--deck-end", `${room >= cw * 2 + 11 ? 0 : Math.max(0, room - cw - 12)}px`); }; // where two fit, the deck stops at the last pair
   new ResizeObserver(() => { deckEnd(); deckPos(); }).observe(deck);
   // with a mouse (no swipe), the arrows step one card at a time
   upnextEl.querySelector(".und-nav").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-dir]"); if (!b || b.disabled) return;
+    const b = e.target.closest("[data-dir]"); if (!b || b.getAttribute("aria-disabled") === "true") return;
     const card = deck.querySelector(".und-card"); if (!card) return;
     deck.scrollBy({ left: +b.dataset.dir * (card.getBoundingClientRect().width + 12), behavior: calm ? "auto" : "smooth" });
   });
@@ -276,7 +274,7 @@ HT.page((main) => {
     const from = picked || was;
     const at = Math.max(0, allMonths.findIndex((m) => m.key === from));
     const next = allMonths.findIndex((m, k) => k >= at && counts[k]), key = allMonths[next >= 0 ? next : counts.findIndex(Boolean)].key;
-    mCur = key; drawTabs(); mCur = ""; drawMonth(key); agEdge();
+    mCur = key; drawTabs(); mCur = ""; drawMonth(key); agEdge(); showTab("auto");
     // when a filter moves the list to another month, say so: nothing moves without a word
     const m = months.find((x) => x.key === key), any = filt.free || filt.follow;
     if (any && from && key !== from) {
@@ -287,6 +285,7 @@ HT.page((main) => {
   }
   main.querySelector(".ag-filters").addEventListener("click", (e) => {
     const b = e.target.closest("[data-f]"); if (!b) return;
+    if (!picked && mCur) picked = mCur; // the month you were reading, even if you never tapped a tab
     filt[b.dataset.f] = !filt[b.dataset.f]; b.setAttribute("aria-pressed", filt[b.dataset.f]);
     applyFilters();
   });
@@ -321,9 +320,10 @@ HT.page((main) => {
   // Home months travel: the filled pill slides from the old month to the new one and the rows come in from that side
   // on phones the row scrolls, so the chosen month is brought fully into view
   let picked = ""; // the month you chose yourself
+  function showTab(how) { const t = agTabs.querySelector('[aria-selected="true"]'); if (!t) return; const r = t.getBoundingClientRect(), n = agTabs.getBoundingClientRect();
+    if (r.left < n.left || r.right > n.right) agTabs.scrollBy({ left: r.left < n.left ? r.left - n.left - 16 : r.right - n.right + 16, behavior: how || (calm ? "auto" : "smooth") }); }
   const travel = (key) => { picked = key; live.textContent = ""; const note = ag.querySelector(".ag-moved"); if (note) note.remove(); if (key === mCur) return; HT.tabTravel(() => agTabs, () => drawMonth(key), () => ag);
-    const t = agTabs.querySelector('[aria-selected="true"]'), r = t.getBoundingClientRect(), n = agTabs.getBoundingClientRect();
-    if (r.left < n.left || r.right > n.right) agTabs.scrollBy({ left: r.left < n.left ? r.left - n.left - 16 : r.right - n.right + 16, behavior: calm ? "auto" : "smooth" }); };
+    showTab(); };
   agTabs.addEventListener("click", (e) => { const b = e.target.closest("[data-m]"); if (b && b.getAttribute("aria-disabled") !== "true") travel(b.dataset.m); });
   agTabs.addEventListener("keydown", (e) => {
     const tabs = [...agTabs.querySelectorAll('[data-m]:not([aria-disabled="true"])')], i = tabs.findIndex((t) => t.dataset.m === mCur);
