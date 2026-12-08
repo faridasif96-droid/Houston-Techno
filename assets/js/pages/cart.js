@@ -40,8 +40,17 @@ HT.page((main) => {
   const say = (t) => { live.textContent = ""; setTimeout(() => (live.textContent = t), 30); };
   const sayLine = (it) => { if (!it) return; const e = EV[it.eventId]; say(`${it.qty} ${e.price === 0 ? `spot${it.qty === 1 ? "" : "s"}` : `${HT.tierShort(e, it.tier)} ticket${it.qty === 1 ? "" : "s"}`} for ${e.title}${e.price ? `, ${money(tierPrice(e, it.tier) * it.qty + HT.lineFee(e, it.qty))} with fees` : ""}`); };
   const setURL = (push) => { if (express) return; const url = step === "pay" ? "?step=pay" : location.pathname; if (push && step === "pay") history.pushState({ step }, "", url); else history.replaceState({ step }, "", url); };
-  window.addEventListener("popstate", () => { if (express) return; const want = new URLSearchParams(location.search).get("step") === "pay" ? "pay" : "cart"; if (want === step) return; step = want; if (step === "pay") HT.clearToasts(); draw(); (main.querySelector(step === "pay" ? "#pay" : "#go-pay") || main.querySelector("h1"))?.focus(); });
+  window.addEventListener("popstate", () => { if (express) return; const want = new URLSearchParams(location.search).get("step") === "pay" ? "pay" : "cart"; if (want === step) return; step = want; if (step === "pay") HT.clearToasts(); fold(() => { draw(); (main.querySelector(step === "pay" ? "#pay" : "#go-pay") || main.querySelector("h1"))?.focus(); }); });
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /* Cart folds into Pay: moving between Cart and Pay runs as one view transition. The cart lines fold into the short
+     list at the top of Pay, the step mark travels from Cart to Pay, the summary reshapes, and the payment form fades
+     in where the lines were (and the other way going back). Without view transitions, or with reduced motion, it just redraws. */
+  const fold = (run) => {
+    if (reduce || !document.startViewTransition) { run(); return; }
+    const html = document.documentElement; html.classList.add("co-fold");
+    const vt = document.startViewTransition(run);
+    vt.finished.finally(() => html.classList.remove("co-fold"));
+  };
 
   // shows that have ended leave the cart quietly, with a note
   { const st = HT.state(), before = st.cart.length; const gone = st.cart.filter((i) => !EV[i.eventId]).length; st.cart = st.cart.filter((i) => EV[i.eventId] && HT.isUpcoming(EV[i.eventId])); const ended = before - st.cart.length - gone; if (st.cart.length < before) { HT.save(); setTimeout(() => HT.toast([ended && `${ended === 1 ? "A show" : "Some shows"} in your cart ended`, gone && `${gone === 1 ? "a show is" : "some shows are"} no longer listed`].filter(Boolean).join(" and ").replace(/^./, (c) => c.toUpperCase()) + `, so ${before - st.cart.length === 1 ? "it was" : "they were"} taken out`), 300); } }
@@ -324,10 +333,13 @@ HT.page((main) => {
       return;
     }
     if (ev.target.closest("[data-go-pay]")) {
-      step = "pay"; setURL(true); HT.clearToasts(); draw();
-      if (matchMedia("(min-width: 901px)").matches) { const sm = main.querySelector("#summary"), r = sm.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight * 0.6) sm.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" }); }
-      else window.scrollTo({ top: 0, behavior: "auto" });
-      { const h = main.querySelector("h1"); h.tabIndex = -1; h.focus({ preventScroll: true }); }
+      step = "pay"; setURL(true); HT.clearToasts();
+      fold(() => {
+        draw();
+        if (matchMedia("(min-width: 901px)").matches) { const sm = main.querySelector("#summary"), r = sm.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight * 0.6) sm.scrollIntoView({ block: "start", behavior: "auto" }); }
+        else window.scrollTo({ top: 0, behavior: "auto" });
+        { const h = main.querySelector("h1"); h.tabIndex = -1; h.focus({ preventScroll: true }); }
+      });
       return;
     }
     const addS = ev.target.closest("[data-add-saved]");
@@ -339,7 +351,7 @@ HT.page((main) => {
       HT.toast(`${e.title} added: 1 general admission ticket`, { label: "Undo", onClick: () => { const c = HT.state().cart, x = c.find((y) => y.eventId === id && y.tier === "ga"); if (x) { x.qty -= 1; if (x.qty <= 0) c.splice(c.indexOf(x), 1); } HT.save(); draw(); HT.updateBadges(); return main.querySelector(`[data-add-saved="${id}"]`) || main.querySelector("h1"); } });
       return;
     }
-    if (ev.target.closest("[data-cart-back]")) { ev.preventDefault(); if (history.state && history.state.step === "pay") { history.back(); return; } step = "cart"; setURL(); draw(); main.querySelector("#go-pay")?.focus(); return; }
+    if (ev.target.closest("[data-cart-back]")) { ev.preventDefault(); if (history.state && history.state.step === "pay") { history.back(); return; } step = "cart"; setURL(); fold(() => { draw(); main.querySelector("#go-pay")?.focus(); }); return; }
     const xt = ev.target.closest("[data-xt]");
     if (xt && !express && xt.dataset.xi !== undefined) {
       const st = HT.state(), it = st.cart[+xt.dataset.xi]; if (!it) return;

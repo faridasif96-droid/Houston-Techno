@@ -3530,6 +3530,20 @@ body.is-checkout .ft-nav > :not(:nth-last-child(-n + 2)) { display: none; }
 /* the two sizes of title hand over quickly, so the words are never seen twice */
 ::view-transition-old(ev-title) { animation: vtOut .14s var(--ease) both; }
 ::view-transition-new(ev-title) { animation: vtIn .2s var(--ease) .04s both; }
+/* Cart folds into Pay (cart.js): named only while the step changes */
+.co-fold .cart-items, .co-fold .co-top { view-transition-name: co-lines; }
+.co-fold .co-steps [aria-current="step"] > span { view-transition-name: co-step; }
+.co-fold .cart-layout .page-title { view-transition-name: co-title; }
+.co-fold .summary { view-transition-name: co-sum; }
+.co-fold .cart-dock { view-transition-name: co-dock; }
+.co-fold .site-header { view-transition-name: ht-head; } .co-fold .m-header { view-transition-name: ht-mhead; } .co-fold .tabbar { view-transition-name: ht-tabs; } /* the header and tab bar hold still */
+::view-transition-group(co-lines), ::view-transition-group(co-sum), ::view-transition-group(co-step), ::view-transition-group(co-title), ::view-transition-group(co-dock) { animation-duration: .42s; animation-timing-function: var(--ease-out); }
+::view-transition-image-pair(co-lines), ::view-transition-image-pair(co-sum) { overflow: clip; border-radius: var(--r); } /* the taller side is cut by the box as it folds */
+::view-transition-old(co-lines), ::view-transition-old(co-sum) { animation: vtOut .16s var(--ease) both; height: auto; }
+::view-transition-new(co-lines), ::view-transition-new(co-sum) { animation: vtIn .26s var(--ease) .1s both; height: auto; }
+::view-transition-old(co-title), ::view-transition-new(co-title), ::view-transition-old(co-step), ::view-transition-new(co-step) { width: auto; height: 100%; object-fit: contain; object-position: left top; }
+::view-transition-old(co-title), ::view-transition-old(co-step), ::view-transition-old(co-dock) { animation: vtOut .14s var(--ease) both; }
+::view-transition-new(co-title), ::view-transition-new(co-step), ::view-transition-new(co-dock) { animation: vtIn .2s var(--ease) .06s both; }
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
 
 /* Desktop header: the links keep their width and the search box gives up room first, so "Calendar" never runs under it */
