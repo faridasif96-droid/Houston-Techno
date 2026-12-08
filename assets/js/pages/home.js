@@ -321,7 +321,8 @@ HT.page((main) => {
   // on phones the row scrolls, so the chosen month is brought fully into view
   let picked = ""; // the month you chose yourself
   function showTab(how) { const t = agTabs.querySelector('[aria-selected="true"]'); if (!t) return; const r = t.getBoundingClientRect(), n = agTabs.getBoundingClientRect();
-    if (r.left < n.left || r.right > n.right) agTabs.scrollBy({ left: r.left < n.left ? r.left - n.left - 16 : r.right - n.right + 16, behavior: how || (calm ? "auto" : "smooth") }); }
+    const f = 48; // clear of the 40px fade at the row's edges
+    if (r.left < n.left + f || r.right > n.right - f) agTabs.scrollBy({ left: r.left < n.left + f ? r.left - n.left - f : r.right - n.right + f, behavior: how || (calm ? "auto" : "smooth") }); }
   const travel = (key) => { picked = key; live.textContent = ""; const note = ag.querySelector(".ag-moved"); if (note) note.remove(); if (key === mCur) return; HT.tabTravel(() => agTabs, () => drawMonth(key), () => ag);
     showTab(); };
   agTabs.addEventListener("click", (e) => { const b = e.target.closest("[data-m]"); if (b && b.getAttribute("aria-disabled") !== "true") travel(b.dataset.m); });

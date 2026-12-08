@@ -3716,18 +3716,21 @@ body:has(.np.is-in) .site-footer { padding-bottom: calc(24px + var(--np-h, 102px
 @media (max-width: 820px) { body:has(.np.is-in) .site-footer { padding-bottom: calc(var(--np-h, 78px) + 36px); } }
 /* phones: over the Up next cards the round player parks in a free spot beside them instead of hiding while music plays */
 .np.is-mini.is-parked { left: var(--np-park-x, auto); right: auto; bottom: var(--np-park, 24px); padding: 4px; }
-/* desktop: the player is one slim row (genre, mute, pause, close); the next show and the volume slider
-   open above it on hover or keyboard focus, so it covers less of the list behind it */
+/* desktop: the player is one slim row (genre, mute, pause, close) at a fixed width. The next show and the volume
+   slider open as rows above it on hover or when focus is inside it; the slim row's controls never move.
+   Closed, those two stay in the Tab order (hidden only to the eye), so Tab reaches them and opens the rows */
 @media (min-width: 821px) {
-  .np:not(.is-mini) { row-gap: 0; padding: 6px 6px 6px var(--s-4); }
-  .np:not(.is-mini) .np-vol { flex-basis: auto; padding-right: 0; order: 1; }
-  .np:not(.is-mini) .np-mute { margin-left: 0; }
+  .np:not(.is-mini) { width: 360px; row-gap: 0; padding: 6px 6px 6px var(--s-4); }
+  .np:not(.is-mini) .np-vol { display: contents; }
+  .np:not(.is-mini) .np-next { order: -2; flex-basis: 100%; }
+  .np:not(.is-mini) .np-range { order: -1; flex: 1 1 calc(100% - 5ch - var(--s-3)); height: 32px; }
+  .np:not(.is-mini) .np-vol-val { order: -1; }
+  .np:not(.is-mini) .np-mute { order: 1; margin-left: 0; }
   .np:not(.is-mini) .np-btn { order: 2; }
   .np:not(.is-mini) .np-x { order: 3; }
-  .np:not(.is-mini):not(:hover):not(:has(:focus-visible)) :is(.np-next, .np-range, .np-vol-val) { display: none; }
-  .np:not(.is-mini):is(:hover, :has(:focus-visible)) { row-gap: 6px; padding: var(--s-2) var(--s-2) 6px var(--s-4); }
-  .np:not(.is-mini):is(:hover, :has(:focus-visible)) .np-vol { flex-basis: 100%; order: 6; padding-right: 6px; }
-  .np:not(.is-mini):is(:hover, :has(:focus-visible)) .np-mute { margin-left: -10px; }
+  .np:not(.is-mini):not(.is-open) :is(.np-next, .np-range, .np-vol-val) { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .np.is-open:not(.is-mini) { row-gap: 4px; padding-top: var(--s-2); }
+  .np.is-open:not(.is-mini) .np-range { padding-right: 6px; }
 }
 /* the round button: a coral ring sets it apart from any photo under it */
 .np.is-mini { box-shadow: 0 0 0 2px var(--coral), var(--shadow-2); }

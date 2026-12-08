@@ -600,7 +600,7 @@
     };
   })();
   const sound = (() => {
-    let audio = null, cur = "", pill = null, opener = null;
+    let audio = null, cur = "", pill = null, opener = null, pausedAt = 0;
     const playing = () => !!(audio && !audio.paused);
     function sync() {
       const on = playing();
@@ -609,6 +609,8 @@
         b.setAttribute("aria-pressed", mine);
         b.classList.toggle("is-playing", mine);
       });
+      // paused: after five seconds near Up next the round button steps aside (play brings it back)
+      if (on) pausedAt = 0; else if (!pausedAt) { pausedAt = Date.now(); setTimeout(queueGuard, 5050); }
       if (pill) {
         pill.classList.toggle("is-paused", !on);
         pill.querySelector(".np-k").textContent = on ? "Now playing" : "Paused";
@@ -630,10 +632,11 @@
       pill.setAttribute("aria-label", "Now playing");
       pill.innerHTML = `<span class="np-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><canvas class="np-scope" width="112" height="40" aria-hidden="true"></canvas>
         <span class="np-txt"><span aria-live="polite"><span class="np-k">Now playing</span><span class="np-name"></span></span></span>
+        <a class="np-next" hidden></a>
+        <div class="np-vol"><input type="range" class="np-range" min="0" max="100" step="1" aria-label="Volume"><span class="np-vol-val" aria-hidden="true"></span><button type="button" class="np-mute" data-np-mute aria-pressed="false" aria-label="Mute"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="np-w1" d="M16 9.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="np-w2" d="M18.5 7a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="np-mx" d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
         <button type="button" class="np-btn" data-np-toggle><svg class="np-i-pause" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg><svg class="np-i-play" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg></button>
         <button type="button" class="np-btn np-x" data-np-stop aria-label="Stop and close">${I.closeSm}</button>
-        <a class="np-next" hidden></a>
-        <div class="np-vol"><button type="button" class="np-mute" data-np-mute aria-pressed="false" aria-label="Mute"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="np-w1" d="M16 9.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="np-w2" d="M18.5 7a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="np-mx" d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><input type="range" class="np-range" min="0" max="100" step="1" aria-label="Volume"><span class="np-vol-val" aria-hidden="true"></span></div>`;
+`;
       document.body.appendChild(pill);
       pill.querySelector("[data-np-toggle]").addEventListener("click", () => toggle(cur));
       pill.querySelector("[data-np-stop]").addEventListener("click", stop);
@@ -643,7 +646,13 @@
       showVolume();
       scope();
       void pill.offsetWidth; pill.classList.add("is-in");
-      const setH = () => pill && document.body.style.setProperty("--np-h", `${pill.offsetHeight}px`);
+      const open = (on) => pill && pill.classList.toggle("is-open", on), hov = matchMedia("(hover: hover)");
+      pill.addEventListener("mouseenter", () => { if (hov.matches) open(true); });
+      pill.addEventListener("mouseleave", () => { if (!pill.matches(":has(:focus-visible)")) open(false); });
+      pill.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) open(true); });
+      pill.addEventListener("focusout", (e) => { if (!pill.contains(e.relatedTarget) && !pill.matches(":hover")) open(false); });
+      // the room kept for the player is the slim row's, not the row that opens above it
+      const setH = () => pill && !pill.classList.contains("is-open") && document.body.style.setProperty("--np-h", `${pill.offsetHeight}px`);
       setH(); if ("ResizeObserver" in window) { pill.ro = new ResizeObserver(setH); pill.ro.observe(pill); }
       guard();
     }
@@ -673,7 +682,7 @@
       guardRaf = 0;
       if (!pill) return;
       // the slim row is what the guard keeps clear; the next show and volume opened on hover or focus don't count
-      if (!pill.classList.contains("is-mini") && !pill.matches(":hover, :has(:focus-visible)")) full = pill.getBoundingClientRect();
+      if (!pill.classList.contains("is-mini") && !pill.classList.contains("is-open")) full = pill.getBoundingClientRect();
       const dk = $(".un-deck"), up = dk && dk.offsetParent && dk.closest(".upnext").getBoundingClientRect();
       const near = !!up && up.bottom > 0 && up.top < innerHeight;
       const mini = !!full && (near || overlaps(full));
@@ -681,9 +690,9 @@
       pill.classList.remove("is-parked"); // measure the round button at its home corner
       const pr = pill.getBoundingClientRect(), deck = $(".un-deck"), d = deck && deck.offsetParent && deck.getBoundingClientRect();
       const overDeck = !!d && d.bottom > pr.top && d.top < pr.bottom && d.right > pr.left && d.left < pr.right;
-      let aside = mini && (overlaps(pr) || overDeck), park = null;
+      let aside = mini && (overlaps(pr) || overDeck || (near && pausedAt && Date.now() - pausedAt >= 5000)), park = null;
       // while music plays, its control stays on screen: over the Up next cards it parks in a free spot beside them
-      if (aside && d) park = parkSpot(pr, d);
+      if (aside && d && !(near && pausedAt && Date.now() - pausedAt >= 5000)) park = parkSpot(pr, d);
       if (park) { pill.style.setProperty("--np-park-x", `${park.x}px`); pill.style.setProperty("--np-park", `${park.y}px`); aside = false; }
       pill.classList.toggle("is-parked", !!park);
       pill.classList.toggle("is-aside", aside);
