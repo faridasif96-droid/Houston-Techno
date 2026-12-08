@@ -19,7 +19,3 @@ These are deliberate choices by the site owner. A critique that finds them shoul
 - On event pages, `div.photo` carries a solid, unblurred 12px strip in the artist's colour under the photo (`box-shadow: 0 12px 0 …`).
 - This is intentional. Drop `hard-offset-shadow` findings on it, from a reviewer or the detector.
 
-## The soft glow on the "smooth" photo frame
-- Event and artist photos with the "smooth" sound texture (`.detail[data-frame="smooth"] .photo`) carry a wide, soft glow in the artist's colour (`box-shadow: 0 0 120px 16px …`).
-- This is intentional: each texture has its own frame (jagged offset, smooth glow, sparse mat), and the glow is the smooth one's signature.
-- Drop `dark-glow` / glowing-shadow findings on it, from a reviewer or the detector.
