@@ -9,7 +9,7 @@ window.HTWave = function (canvas, opts = {}) {
   if (!ctx) return;
   const hero = canvas.closest(".home-hero, .hero") || canvas.parentElement;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let w = 0, h = 0, dpr = 1, lines = [], raf = 0, visible = true;
+  let w = 0, h = 0, dpr = 1, lines = [], raf = 0, visible = true, step = 3, pts = 0;
   const t0 = performance.now();
   const ptr = { x: -9999, y: -9999, k: 0 };
 
@@ -39,6 +39,18 @@ window.HTWave = function (canvas, opts = {}) {
         ph: rnd() * Math.PI * 2,
       })),
     }));
+    // The bumps' shapes never change, only how high each one stands, so each line's shapes and its grit's angles are
+    // worked out once here; a frame then does a few multiply-adds per point instead of six exp() and seven sin() calls
+    step = Math.max(3, Math.round(w / 320));
+    pts = Math.floor((w + step) / step) + 1;
+    lines.forEach((L) => {
+      L.g = new Float32Array(pts * 6); L.sa = new Float32Array(pts); L.ca = new Float32Array(pts);
+      for (let i = 0; i < pts; i++) {
+        const u = (i * step) / w;
+        L.bumps.forEach((b, k) => { const d = (u - b.c) / b.s; L.g[i * 6 + k] = Math.exp(-d * d); });
+        L.sa[i] = Math.sin(u * 140 + L.jit); L.ca[i] = Math.cos(u * 140 + L.jit);
+      }
+    });
   }
 
   // the visitor's wave colour (coral unless they picked another in Settings), back to front; the home terrain's front lines run a little lighter
@@ -65,43 +77,41 @@ window.HTWave = function (canvas, opts = {}) {
     ptr.k += ((ptr.x > -999 && !calm ? 1 : 0) - ptr.k) * 0.06; // ease the pointer swell in and out
     ctx.clearRect(0, 0, w, h);
     const COLORS = colors();
-    const top = h * 0.16, bottom = h * 1.04, step = Math.max(3, Math.round(w / 320));
+    const top = h * 0.16, bottom = h * 1.04;
+    const gs = Math.sin(t * 3.1), gc = Math.cos(t * 3.1), grit = 0.06 * (opts.grit || 1), m = new Float32Array(6);
     const amp = (quiet ? Math.min(h * 0.32, 70) : Math.min(h * 0.3, 240)) * (0.8 + 0.2 * energy) * (1 + 1.1 * boost);
     for (const L of lines) {
       const p = L.depth;
       const y0 = top + (bottom - top) * Math.pow(p, 0.92);
       const A = amp * (0.3 + 0.85 * p);
-      ctx.beginPath();
-      ctx.moveTo(0, y0);
-      for (let x = 0; x <= w + step; x += step) {
-        const u = x / w;
-        let y = 0;
-        for (const b of L.bumps) {
-          const d = (u - b.c) / b.s;
-          y += b.a * Math.exp(-d * d) * (0.55 + 0.45 * Math.sin(t * b.sp + b.ph));
-        }
-        y += 0.06 * (opts.grit || 1) * Math.sin(u * 140 + L.jit + t * 3.1) * Math.min(1, y * 2); // fine signal texture on the peaks
-        if (ptr.k > 0.01) {
-          const dx = (x - ptr.x) / 160, dy = (y0 - ptr.y) / 220;
-          y += 0.9 * ptr.k * Math.exp(-dx * dx - dy * dy);
-        }
-        ctx.lineTo(x, y0 - y * A);
+      const curve = new Path2D();
+      curve.moveTo(0, y0);
+      L.bumps.forEach((b, k) => { m[k] = b.a * (0.55 + 0.45 * Math.sin(t * b.sp + b.ph)); }); // how high each bump stands now
+      const dy = (y0 - ptr.y) / 220, swell = ptr.k > 0.01 ? 0.9 * ptr.k * Math.exp(-dy * dy) : 0;
+      const g = L.g;
+      for (let i = 0; i < pts; i++) {
+        const x = i * step, j = i * 6;
+        let y = g[j] * m[0] + g[j + 1] * m[1] + g[j + 2] * m[2] + g[j + 3] * m[3] + g[j + 4] * m[4] + g[j + 5] * m[5];
+        y += grit * (L.sa[i] * gc + L.ca[i] * gs) * Math.min(1, y * 2); // fine signal texture on the peaks: sin(a + t) from a's sin and cos
+        if (swell > 0.001) { const dx = (x - ptr.x) / 160; if (dx > -3 && dx < 3) y += swell * Math.exp(-dx * dx); } // the pointer's swell, only near it
+        curve.lineTo(x, y0 - y * A);
       }
-      // Occlude the lines behind, then stroke (with a soft glow on the front half)
-      ctx.lineTo(w, h);
-      ctx.lineTo(0, h);
-      ctx.closePath();
+      // Occlude the lines behind, then stroke (with a soft glow on the front half). The lines behind all sit above this
+      // line's baseline, so the fill only needs to reach a little past it, not the bottom of the canvas: one band per
+      // line instead of 46 full-height fills a frame
+      const band = new Path2D(curve), base = Math.min(h, y0 + Math.max(16, A * 0.1));
+      band.lineTo(w + step, base); band.lineTo(0, base); band.closePath();
       ctx.fillStyle = opts.fill || "#0A0A0B";
-      ctx.fill();
+      ctx.fill(band);
       const rgb = COLORS[p > 0.66 ? 2 : p > 0.33 ? 1 : 0];
       if (!quiet && p > 0.45) {
         ctx.strokeStyle = "rgba(" + rgb + "," + (0.14 * p * (calm ? 0.5 : 1)).toFixed(3) + ")";
         ctx.lineWidth = 5;
-        ctx.stroke();
+        ctx.stroke(curve);
       }
       ctx.strokeStyle = "rgba(" + rgb + "," + ((quiet ? 0.06 + 0.3 * p : 0.22 + 0.78 * p) * (calm ? 0.5 : 1)).toFixed(3) + ")";
       ctx.lineWidth = quiet ? 1 : p > 0.8 ? 1.7 : 1.25;
-      ctx.stroke();
+      ctx.stroke(curve);
     }
     if (!still && visible) raf = requestAnimationFrame(frame);
   }
