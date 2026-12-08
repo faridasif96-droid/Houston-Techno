@@ -294,8 +294,12 @@ a.badge-solid { transition: border-color var(--dur-2); }
 .main-nav > a[aria-current="page"]::after, .nav-genres-btn[data-current]::after, .nav-genres.is-open .nav-genres-btn::after { transform: scaleX(1); opacity: 1; }
 @media (hover: hover) { .main-nav > a:not([aria-current]):hover::after, .nav-genres:not(.is-open) .nav-genres-btn:not([data-current]):hover::after { transform: scaleX(1); } }
 .main-nav > a[aria-current="page"], .nav-genres-btn[data-current] { color: var(--text); }
-/* capitals have no descenders, so the font's box centres them a pixel high: the header words drop onto the same middle line as the logo and icons */
-.main-nav > a, .nav-genres-btn, .icon-btn.has-l .ib-l { padding-top: 2px; }
+/* the nav words stand on the wordmark's baseline, so their capitals line up with the lowercase of "Underground";
+   the My tickets label, beside the icons, sits on their middle line instead (capitals have no descenders, so it drops a pixel) */
+.main-nav > a, .nav-genres-btn { padding-top: 8px; }
+.main-nav > a::after, .nav-genres-btn::after { bottom: 5px; }
+.icon-btn.has-l .ib-l { padding-top: 2px; }
+@media (max-width: 1120px) { .main-nav > a, .nav-genres-btn { padding-top: 10px; } }
 .header-right { display: flex; align-items: center; gap: 36px; }
 .header-search { position: relative; width: 300px; }
 .header-icons .search-btn { display: none; }
