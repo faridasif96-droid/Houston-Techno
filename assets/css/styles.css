@@ -3298,8 +3298,8 @@ body[data-page="event"] .tonight-bar, body[data-page="cart"] .tonight-bar, body[
 /* phone tab bar: Cart takes Search's place while the cart has something in it */
 .tabbar a[hidden] { display: none !important; }
 .tabbar .tab-cart-n { position: absolute; top: 6px; left: calc(50% + 6px); right: auto; }
-/* a TBA genre night: the genre's moods and tempo */
-.evf-sound { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-top: var(--s-3); }
+/* a TBA genre night: the genre's moods, one line of words */
+.evf-sound { margin-top: var(--s-3); }
 .evf-sound span { font-family: var(--font-label); font-size: var(--fs-xs); letter-spacing: .12em; text-transform: uppercase; color: var(--text-soft); }
 
 /* ---------- Checkout, confirmation and ticket details ---------- */
@@ -3546,3 +3546,8 @@ html.vt-arrive body[data-page="event"] .detail > [data-reveal] > .ev-where { ani
 }
 /* a past show: the note and where to go next, on one line where they fit */
 .info-card .ev-ended { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4); }
+/* a past show: "Ended" leads the line under its name */
+.ev-sub .ev-over { color: var(--text); font-weight: 700; }
+/* the event page's small links press like a 44px button; the hit area grows, the look doesn't */
+body[data-page="event"] :is(.ev-where a, .ev-facts a, .detail a.badge) { position: relative; }
+body[data-page="event"] :is(.ev-where a, .ev-facts a, .detail a.badge)::after { content: ""; position: absolute; left: -4px; right: -4px; top: calc(50% - 22px); bottom: calc(50% - 22px); }

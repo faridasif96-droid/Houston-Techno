@@ -47,7 +47,7 @@ HT.page((main) => {
       <div data-reveal>
         <a class="badge badge-solid" href="genre.html?g=${g.id}">${a ? (a.tag === g.name ? g.name : `${esc(a.tag)} · ${g.name}`) : `${g.name} night`}<span class="sr-only">, more shows like this</span></a>
         <div class="ev-head"><h1${e.title.length > 14 ? ' class="is-long"' : ""}>${esc(e.title)}</h1></div>
-        <p class="ev-sub">${a && e.subtitle ? `Presents ${esc(e.subtitle)} · ` : ""}${when} · ${HT.time(e.start)}–${HT.time(e.end)}${a ? "" : " · Lineup TBA"}</p>
+        <p class="ev-sub">${past ? `<strong class="ev-over">Ended</strong> · ` : ""}${a && e.subtitle ? `Presents ${esc(e.subtitle)} · ` : ""}${when} · ${HT.time(e.start)}–${HT.time(e.end)}${a ? "" : " · Lineup TBA"}</p>
         <p class="ev-where"><a href="venue.html?v=${e.venue}">${esc(venueName(e.venue))}</a>${HT.D.venues[e.venue] ? `, ${esc(HT.D.venues[e.venue].area)}` : ""}</p>
         <div class="info-card">
           ${held ? `<a class="ev-going" href="orders.html#t-${e.id}"><span>You're going · ${held} ${free ? "spot" : "ticket"}${held === 1 ? "" : "s"}</span><span class="link-arrow">${free ? `See your spot${held === 1 ? "" : "s"}` : `Your ticket${held === 1 ? "" : "s"}`} ${I.arrowR}</span></a>` : ""}
@@ -320,7 +320,11 @@ HT.page((main) => {
   // wide screens: only while the Buy button is wholly below the fold, so the bar never sits on top of it
   // a free show keys off the Reserve button itself, so the page never shows two Reserve buttons at once
   const target = () => (free ? main.querySelector("#reserve") : buyRow);
-  const check = () => { const r = target().getBoundingClientRect(), on = !atLimit() && (wide.matches && !covered() ? buyBtn().getBoundingClientRect().top >= innerHeight : (r.bottom > innerHeight - covered() || r.bottom < headH())); if (on !== last) { last = on; show(on); } };
+  // phones: once the ticket types (or the free-spots stepper) rise above where the bar sits, it would only cover them, so it steps aside
+  // (where the tab bar really is: on short phones it slides away while you scroll)
+  const picks = main.querySelector(".tiers") || box, picking = () => { const p = picks.getBoundingClientRect(), tb = tabbar && getComputedStyle(tabbar).display !== "none" ? Math.min(innerHeight, tabbar.getBoundingClientRect().top) : innerHeight;
+    return p.top < tb - sticky.offsetHeight && p.bottom > headH(); };
+  const check = () => { const r = target().getBoundingClientRect(), on = !atLimit() && (wide.matches && !covered() ? buyBtn().getBoundingClientRect().top >= innerHeight : ((r.bottom > innerHeight - covered() && !picking()) || r.bottom < headH())); if (on !== last) { last = on; show(on); } };
   addEventListener("scroll", check, { passive: true }); addEventListener("resize", () => { check(); if (last !== null) show(last); }); check();
   sticky.querySelector("[data-jump]").addEventListener("click", () => {
     if (atLimit()) { location.href = HT.cart.held(e.id) ? "cart.html" : `orders.html#t-${e.id}`; return; }
