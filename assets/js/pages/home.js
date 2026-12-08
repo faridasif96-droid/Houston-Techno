@@ -85,31 +85,31 @@ HT.page((main) => {
   const inDays = (x) => { const n = Math.round((HT.parseDate(x.date) - HT.parseDate(HT.localISO())) / 864e5); return n <= 0 ? "Tonight" : n === 1 ? "Tomorrow" : `In ${n} days`; };
   const buyBtn = (f, size) => HT.orders.heldFor(f.id) ? `<a class="btn btn-ghost ${size}" href="orders.html#t-${f.id}">You're going · ${HT.orders.heldFor(f.id)} ${f.price === 0 ? "spot" : "ticket"}${HT.orders.heldFor(f.id) === 1 ? "" : "s"}</a>` : `<a class="btn btn-primary ${size}" href="event.html?id=${f.id}">${f.price === 0 ? "Reserve free" : "Get tickets · " + money(HT.allIn(f))}</a>`;
 
+  // Every show's details sit stacked in one cell, so the cell is as tall as the tallest and each show's text starts on the
+  // same line: changing show is a crossfade in place, and nothing moves or re-centres
+  const slotHTML = (f) => `
+      <span class="unf-meta">${[inDays(f), fmt(f.date, { weekday: "short", month: "short", day: "numeric" }), HT.time(f.start), esc(venueName(f.venue))].map((x) => `<span class="nw">${x}</span>`).join(" · ")}</span>
+      <h3><a href="event.html?id=${f.id}">${esc(f.title)}</a></h3>
+      <span class="unf-sub">${esc(tagOf(f))}${f.subtitle && f.artist ? " · “" + esc(f.subtitle) + "”" : ""}</span>
+      <div class="unf-actions">${buyBtn(f, "btn-sm")}${HT.heartBtn(f.id, f.title)}</div>`;
+  stageBody.innerHTML = queue.map((f, n) => `<div class="unf-slot" data-slot="${n}" aria-hidden="true" inert>${slotHTML(f)}</div>`).join("");
   function showQueued(i) {
     if (i === qCur) return;
-    // Setlist hands over (laptops): measure the picked row's name before the spotlight changes, so the title can grow out of it
-    const rowName = queueEl.querySelector(`[data-q="${i}"] .unq-name`);
-    const from = qCur >= 0 && !calm && stage.offsetWidth && rowName && rowName.offsetWidth ? rowName.getBoundingClientRect() : null;
-    const fromSize = from ? parseFloat(getComputedStyle(rowName).fontSize) : 0;
+    const wipe = qCur >= 0 && !calm && stage.offsetWidth;
     qCur = i;
     const f = queue[i];
     queueEl.querySelectorAll("[data-q]").forEach((b) => { const q = +b.dataset.q, on = q === i; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; b.classList.toggle("is-done", q < i); });
     stage.querySelectorAll("[data-qimg]").forEach((im) => { const on = +im.dataset.qimg === i; if ((on || +im.dataset.qimg === i + 1) && im.dataset.src) { if (/assets\/img\/(a-|e-reduction)/.test(im.dataset.src)) { im.sizes = `${Math.ceil(stage.getBoundingClientRect().width || 400)}px`; im.srcset = HT.srcset(im.dataset.src); } im.src = im.dataset.src; delete im.dataset.src; } im.classList.toggle("is-on", on); });
     stage.querySelector(".unf-media").href = `event.html?id=${f.id}`;
-    stageBody.innerHTML = `
-      <span class="unf-meta">${[inDays(f), fmt(f.date, { weekday: "short", month: "short", day: "numeric" }), HT.time(f.start), esc(venueName(f.venue))].map((x) => `<span class="nw">${x}</span>`).join(" · ")}</span>
-      <h3><a href="event.html?id=${f.id}">${esc(f.title)}</a></h3>
-      <span class="unf-sub">${esc(tagOf(f))}${f.subtitle && f.artist ? " · “" + esc(f.subtitle) + "”" : ""}</span>
-      <div class="unf-actions">${buyBtn(f, "btn-sm")}${HT.heartBtn(f.id, f.title)}</div>`;
-    stageBody.classList.remove("swap"); void stageBody.offsetWidth; stageBody.classList.add("swap");
-    if (from) {
-      const h = stageBody.querySelector("h3"), ease = "cubic-bezier(.16, 1, .3, 1)";
-      h.style.animation = "none"; h.style.transformOrigin = "0 0";
-      const to = h.getBoundingClientRect(), k = fromSize / parseFloat(getComputedStyle(h).fontSize);
-      h.animate([{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${k})`, opacity: 0.7 }, { transform: "none", opacity: 1 }], { duration: 380, easing: ease });
+    stageBody.querySelectorAll(".unf-slot").forEach((s) => {
+      const on = +s.dataset.slot === i;
+      if (on) s.innerHTML = slotHTML(f); // fresh, so "You're going" and the heart are current
+      s.classList.toggle("is-on", on); s.inert = !on; if (on) s.removeAttribute("aria-hidden"); else s.setAttribute("aria-hidden", "true");
+    });
+    if (wipe) {
       // the new photo wipes down inside its frame over the old one
       const im = stage.querySelector("img.is-on");
-      if (im) im.animate([{ clipPath: "inset(0 0 100% 0)", opacity: 1 }, { clipPath: "inset(0 0 0% 0)", opacity: 1 }], { duration: 460, easing: ease });
+      if (im) im.animate([{ clipPath: "inset(0 0 100% 0)", opacity: 1 }, { clipPath: "inset(0 0 0% 0)", opacity: 1 }], { duration: 460, easing: "cubic-bezier(.16, 1, .3, 1)" });
     }
   }
 

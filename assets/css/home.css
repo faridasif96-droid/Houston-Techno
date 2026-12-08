@@ -111,12 +111,6 @@
 }
 /* ---------- Up next: one show at a time + a quiet queue ---------- */
 .unf-media img { position: absolute; inset: 0; opacity: 0; transition: opacity var(--dur-xfade) var(--ease), transform var(--dur-zoom) var(--ease-out); }
-.unf-body.swap > * { animation: enterUp var(--dur-3) var(--ease-out) both; }
-.unf-body.swap > :nth-child(2) { animation-delay: 40ms; }
-.unf-body.swap > :nth-child(3) { animation-delay: 80ms; }
-.unf-body.swap > :nth-child(4) { animation-delay: 120ms; }
-.unf-body.swap > :nth-child(5) { animation-delay: 160ms; }
-.unf-body.swap > :nth-child(6) { animation-delay: 200ms; }
 .un-feature { isolation: isolate; margin-bottom: 0; }
 .un-queue { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .un-queue button { width: 100%; display: flex; flex-direction: column; gap: 6px; padding: 0 0 var(--s-1); text-align: left; transition: color var(--dur-2); }
@@ -145,7 +139,6 @@
 @media (prefers-reduced-motion: reduce) {
   .unf-media img.is-on { animation: none; }
   .unf-media img { transition: opacity var(--dur-2); }
-  .unf-body.swap > * { animation: none; }
 }
 
 /* ---------- Layout and type ---------- */
@@ -335,6 +328,12 @@
 
 /* the Up next date line breaks between its parts, never inside one */
 .unf-meta .nw { white-space: nowrap; }
+/* the four shows' details share one cell (home.js): the current one fades in where the last one was, without moving */
+.unf-body { display: grid; }
+.unf-slot { grid-area: 1 / 1; display: flex; flex-direction: column; gap: var(--s-1); opacity: 0; visibility: hidden; transition: opacity .16s var(--ease-out), visibility 0s .16s; }
+.unf-slot.is-on { opacity: 1; visibility: visible; transition: opacity .24s var(--ease-out) .08s, visibility 0s; }
+@media (min-width: 821px) { .unf-slot { gap: 6px; } }
+@media (prefers-reduced-motion: reduce) { .unf-slot, .unf-slot.is-on { transition: none; } }
 
 /* Deck depth (phones): cards away from the resting spot sink back and dim, and each photo drifts inside its frame as you swipe.
    Driven by the deck's own scroll, off the main thread. A resting card sits at about 50-55% of its view timeline (it rests at the
