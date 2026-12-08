@@ -3550,7 +3550,8 @@ body.is-checkout .ft-nav > :not(:nth-last-child(-n + 2)) { display: none; }
 ::view-transition-group(ht-head), ::view-transition-group(ht-mhead), ::view-transition-group(ht-tabs) { animation-duration: .25s; z-index: 2; }
 ::view-transition-old(ht-head), ::view-transition-old(ht-mhead), ::view-transition-old(ht-tabs) { animation: none; opacity: 0; }
 ::view-transition-new(ht-head), ::view-transition-new(ht-mhead), ::view-transition-new(ht-tabs) { animation: none; }
-::view-transition-image-pair(ev-photo) { overflow: clip; border-radius: inherit; }
+::view-transition-image-pair(ev-photo) { overflow: clip; animation: vtRadius .45s var(--ease-out) both; }
+@keyframes vtRadius { from { border-radius: var(--vt-r0, 0px); } to { border-radius: var(--vt-r1, 0px); } }
 ::view-transition-old(ev-photo), ::view-transition-new(ev-photo) { width: 100%; height: 100%; object-fit: cover; animation-duration: .3s; }
 /* the title keeps its shape and fades across sizes instead of stretching */
 ::view-transition-old(ev-title), ::view-transition-new(ev-title) { width: auto; height: 100%; object-fit: contain; object-position: left top; }
@@ -3756,3 +3757,10 @@ body:has(.np.is-in) .site-footer { padding-bottom: calc(24px + var(--np-h, 102px
   .np.is-mini.is-open::after { opacity: 1; }
 }
 @media (min-width: 821px) and (prefers-reduced-motion: reduce) { .np.is-mini::after { transition: none; } }
+/* Card to show: as the photo lands, the show's details rise in under it, one after another (the title is already
+   carried over, so it holds still). Only on the way in, and never under reduced motion (app.js skips the transition). */
+@keyframes vtRise { from { opacity: 0; transform: translateY(12px); filter: blur(4px); } }
+html.vt-arrive .detail > [data-reveal] > :not(.ev-head) { animation: vtRise .36s var(--ease-out) both; animation-delay: .2s; }
+html.vt-arrive .detail > [data-reveal] > :nth-child(3) { animation-delay: .24s; }
+html.vt-arrive .detail > [data-reveal] > :nth-child(4) { animation-delay: .28s; }
+html.vt-arrive .detail > [data-reveal] > :nth-child(n+5) { animation-delay: .34s; }

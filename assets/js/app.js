@@ -1593,22 +1593,24 @@
   const shown = (el, min = 40) => { const r = el.getBoundingClientRect(); return r.width >= min && r.height >= min && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
   // from a link, climb to the smallest box that holds a photo, stopping before it takes in other shows or genres
   const pieces = (link, id, back) => {
-    let box = link;
+    let box = link, words = null;
+    const t0 = link.querySelector(".ag-info strong"); if (t0 && shown(t0, 8)) words = { img: null, title: t0 };
     for (let i = 0; i < 6 && box && box !== document.body; i++, box = box.parentElement) {
-      if ([...box.querySelectorAll(LINKS)].some((a) => { const k = idOf(a.href); return k !== id && k.split(":")[0] === id.split(":")[0]; })) return null; // another show (or genre) means it's a list, not a card
-      const lead = box.querySelector(LINKS); if (lead && idOf(lead.href) !== id) return null; // a card's photo belongs to its first link (a genre card's "Next show" doesn't carry the genre photo)
+      if ([...box.querySelectorAll(LINKS)].some((a) => { const k = idOf(a.href); return k !== id && k.split(":")[0] === id.split(":")[0]; })) return words; // another show (or genre) means it's a list, not a card
+      const lead = box.querySelector(LINKS); if (lead && idOf(lead.href) !== id) return words; // a card's photo belongs to its first link (a genre card's "Next show" doesn't carry the genre photo)
       const img = [...box.querySelectorAll("img")].find(shown);
       // coming back, a venue or genre card's photo lands in its frame, chip and shade already on it, so nothing pops on
-      if (img) { const h = box.querySelector("h2, h3, h4, .v"), frame = back && img.parentElement.closest(".ag-media"); return { img: frame || img, title: h && shown(h, 8) ? h : null }; }
+      if (img) { const h = box.querySelector("h2, h3, h4, .v, .ag-info strong"), frame = back && img.parentElement.closest(".ag-media"); return { img: frame || img, title: h && shown(h, 8) ? h : null }; }
     }
-    return null;
+    return words;
   };
   const HERO = { event: [".detail .photo img", ".ev-head h1"], genre: [".gn-hero > img", ".gn-hero h1"], venue: [".vn-hero .ev-hero-media img", ".vn-hero h1"] };
   const onPage = () => { const [is, hs] = HERO[document.body.dataset.page] || HERO.event, img = document.querySelector(is), h = document.querySelector(hs); return img && shown(img) ? { img, title: h && shown(h, 8) ? h : null } : null; };
   // the header and tab bar hold still while the page underneath changes
   const chrome = () => [[".site-header", "ht-head"], [".m-header", "ht-mhead"], [".tabbar", "ht-tabs"]].map(([sel, n]) => [document.querySelector(sel), n]).filter(([el]) => el);
-  const name = (p) => { p.img.style.viewTransitionName = "ev-photo"; if (p.title) p.title.style.viewTransitionName = "ev-title"; chrome().forEach(([el, n]) => { el.style.viewTransitionName = n; }); };
-  const unname = (p, vt) => vt.finished.finally(() => { p.img.style.viewTransitionName = ""; if (p.title) p.title.style.viewTransitionName = ""; chrome().forEach(([el]) => { el.style.viewTransitionName = ""; }); });
+  const name = (p) => { if (p.img) p.img.style.viewTransitionName = "ev-photo"; if (p.title) p.title.style.viewTransitionName = "ev-title"; chrome().forEach(([el, n]) => { el.style.viewTransitionName = n; }); };
+  const unname = (p, vt) => vt.finished.finally(() => { if (p.img) p.img.style.viewTransitionName = ""; setTimeout(() => document.documentElement.classList.remove("vt-arrive"), 500); if (p.title) p.title.style.viewTransitionName = ""; chrome().forEach(([el]) => { el.style.viewTransitionName = ""; }); });
+  const rad = (el) => { for (let i = 0; el && i < 4; i++, el = el.parentElement) { const r = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0; if (r) return r; } return 0; };
   let last = null; // the link that was just followed
   addEventListener("click", (e) => { last = e.target.closest && e.target.closest("a[href]"); }, true);
   addEventListener("pageswap", (e) => {
@@ -1619,7 +1621,7 @@
     if (!calm() && toId && toId !== here && last && idOf(last.href) === toId) { p = pieces(last, toId); msg = { id: toId, to: "event" }; } // a card, opening its show
     else if (!calm() && here && to && !toId && e.activation.navigationType === "traverse") { p = onPage(); msg = { id: here, to: "list" }; } // Back to the list
     if (!p) { e.viewTransition.skipTransition(); return; }
-    name(p); unname(p, e.viewTransition);
+    name(p); unname(p, e.viewTransition); msg.r = p.img ? rad(p.img) : 0;
     try { sessionStorage.setItem(KEY, JSON.stringify(msg)); } catch (err) { e.viewTransition.skipTransition(); }
   });
   addEventListener("pagereveal", (e) => {
@@ -1631,6 +1633,9 @@
       else if (msg.to === "list") p = [...document.querySelectorAll(LINKS)].filter((a) => idOf(a.href) === msg.id).map((a) => pieces(a, msg.id, true)).find(Boolean);
     }
     if (!p) { e.viewTransition.skipTransition(); return; }
+    const root = document.documentElement;
+    root.style.setProperty("--vt-r0", `${msg.r || 0}px`); root.style.setProperty("--vt-r1", `${p.img ? rad(p.img) : 0}px`);
+    if (msg.to === "event") root.classList.add("vt-arrive"); // the show's details rise in under the photo as it lands
     name(p); unname(p, e.viewTransition);
   });
 })();
