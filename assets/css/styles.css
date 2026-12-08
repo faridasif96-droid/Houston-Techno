@@ -3587,3 +3587,6 @@ body[data-page="orders"] .ticket:not(.is-torn) .tb::before, body[data-page="orde
 .save-fly .cf-arc { display: block; width: 100%; height: 100%; filter: drop-shadow(0 6px 12px rgb(var(--black-rgb) / .7)); will-change: transform; }
 .save-fly .cf-tk, .save-fly svg { display: block; width: 100%; height: 100%; }
 .save-fly svg path { fill: var(--coral); stroke: var(--coral); stroke-width: 2.2; }
+
+/* Search: results move as you type (search.js); the list sits above the fading ones that dropped out */
+#results { position: relative; z-index: 1; }

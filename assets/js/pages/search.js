@@ -157,7 +157,39 @@ HT.page((main) => {
 
   let t;
   const sync = () => { const p = new URLSearchParams(); if (venue) p.set("venue", venue); else { if (q.trim()) p.set("q", q.trim()); if (tab !== "all") p.set("type", tab); } history.replaceState(null, "", p.toString() ? `?${p}` : location.pathname); };
-  input.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { q = HT.typing(input.value) || input.value; venue = ""; tab = "all"; draw(); sync(); }, 160); });
+  /* Results that move: as you type, a result that still matches glides from where it was to its new place, a new one
+     fades in where it lands, and one that drops out fades where it stood, on a layer that takes no room and no clicks.
+     Only what's on screen moves, and nothing moves while you're typing quickly (two redraws close together) or with
+     reduced motion: then the list simply redraws. */
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const EASE = getComputedStyle(document.documentElement).getPropertyValue("--ease-out").trim() || "cubic-bezier(.16, 1, .3, 1)";
+  const ITEMS = ".event-card, .artist-card, .genre-tiles > *, .result-row, .sx-h, .sx-more";
+  const keyOf = (el) => { const a = el.matches("a[href]") ? el : el.querySelector("a[href]"); return a ? `${el.className.split(" ")[0]}:${a.getAttribute("href")}` : `t:${el.textContent.trim()}`; };
+  const near = (r) => r.bottom > -80 && r.top < innerHeight + 80;
+  let lastDraw = 0;
+  function drawMoving() {
+    const now0 = performance.now(), quick = now0 - lastDraw < 320; lastDraw = now0;
+    if (still.matches || quick || !results.animate) { draw(); return; }
+    const g0 = results.getBoundingClientRect(), was = new Map();
+    results.querySelectorAll(ITEMS).forEach((el) => { const r = el.getBoundingClientRect(); if (near(r)) was.set(keyOf(el), { el, r }); });
+    draw();
+    if (!was.size) return;
+    const g1 = results.getBoundingClientRect(), far = innerHeight * 0.6, seen = new Set();
+    results.querySelectorAll(ITEMS).forEach((el) => {
+      const k = keyOf(el), o = was.get(k), r = el.getBoundingClientRect(); seen.add(k);
+      if (!near(r)) return;
+      const dx = o ? (o.r.left - g0.left) - (r.left - g1.left) : 0, dy = o ? (o.r.top - g0.top) - (r.top - g1.top) : 0;
+      if (!o || Math.hypot(dx, dy) > far) { el.animate([{ opacity: 0, transform: "scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 240, easing: EASE, delay: 60, fill: "backwards" }); return; }
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 320, easing: EASE });
+    });
+    const gone = [...was].filter(([k]) => !seen.has(k));
+    if (!gone.length) return;
+    const layer = document.createElement("div"); layer.className = "ev-ghosts"; layer.setAttribute("aria-hidden", "true"); layer.inert = true;
+    gone.forEach(([, { el, r }]) => { el.style.cssText = `position:absolute;left:${r.left - g1.left}px;top:${r.top - g1.top}px;width:${r.width}px;height:${r.height}px;margin:0`; layer.append(el);
+      el.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.97)" }], { duration: 160, easing: EASE, fill: "forwards" }); });
+    results.append(layer); setTimeout(() => layer.remove(), 180);
+  }
+  input.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { q = HT.typing(input.value) || input.value; venue = ""; tab = "all"; drawMoving(); sync(); }, 160); });
   main.querySelector("#sform").addEventListener("submit", (e) => { e.preventDefault(); q = HT.typing(input.value) || input.value.trim(); input.value = q; venue = ""; remember(q); draw(); sync(); input.blur(); });
   clear.addEventListener("click", () => { input.value = q = ""; venue = ""; draw(); sync(); input.focus(); });
   main.addEventListener("click", (e) => {
