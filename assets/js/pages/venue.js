@@ -4,8 +4,7 @@ HT.page((main) => {
   const id = HT.qs("v") || HT.qs("venue") || "";
   const v = D.venues[id];
   const all = upcomingEvents();
-  const count = (vid) => all.filter((e) => e.venue === vid).length;
-  const chipsFor = (ids) => ids.map((x) => `<a class="chip vn-other" href="venue.html?v=${x}">${esc(D.venues[x].name)}<span>${count(x)}</span></a>`).join("");
+  const chipsFor = (ids) => ids.map((x) => `<a class="chip vn-other" href="venue.html?v=${x}">${esc(D.venues[x].name)}</a>`).join("");
 
   if (!v) {
     document.title = "Venue not found — HTX Underground";
