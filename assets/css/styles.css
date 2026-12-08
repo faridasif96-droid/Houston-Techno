@@ -1795,7 +1795,7 @@ kbd, .toast-kbd { font-family: var(--font-body); font-size: var(--fs-xs); paddin
   .detail .photo { max-height: 40vh; aspect-ratio: auto; height: 40vh; width: 100%; }
 }
 /* at the most per show there's nothing to choose */
-.qty-tier.at-limit .ev-qty-row, .qty-tier.at-limit .tiers, .buy-row.at-limit > div:first-child { display: none; }
+.qty-tier.at-limit .ev-qty-row, .qty-tier.at-limit .tiers { display: none; }
 .ev-limit:focus { outline: 2px solid var(--coral); outline-offset: var(--focus-offset); border-radius: var(--r-sm); }
 /* the cart: tiers of one show read as one group */
 .cart-item.cont { margin-top: -13px; border-top-left-radius: 0; border-top-right-radius: 0; border-top-color: transparent; }
@@ -1934,7 +1934,6 @@ kbd, .toast-kbd { font-family: var(--font-body); font-size: var(--fs-xs); paddin
 
 /* the event page at the limit: nothing to choose, nothing left over */
 .qty-tier.at-limit > .label { display: none; }
-.buy-row.at-limit .buy-btns { display: none; }
 /* touch: steppers and the bin at 44 */
 @media (pointer: coarse), (max-width: 820px) {
   .qty button, .trash { position: relative; }
@@ -3541,10 +3540,9 @@ html.vt-arrive body[data-page="event"] .detail > [data-reveal] > .ev-where { ani
   body[data-page="event"] .detail .ev-mini .evn-ends { grid-column: 1; grid-row: 3; white-space: normal; flex-wrap: wrap; }
   body[data-page="event"] .detail .ev-mini .evn-ends span { overflow: visible; }
 }
-/* a past show: the note and where to go next, on one line where they fit */
+/* a past show: the next nights like it, then the genre's page */
 .detail .info-card > .row.ev-ended { display: flex; flex-direction: column; align-items: stretch; gap: var(--s-3); padding: var(--s-4) 0 var(--s-2); }
-.ev-ended > p { margin: 0; }
-.ev-ended .ev-nx-h { margin: var(--s-2) 0 0; }
+.ev-ended .ev-nx-h { margin: 0; }
 .ev-ended > .link-arrow { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; }
 /* the next nights: a small photo, the name, then the date and venue; the whole row opens the show */
 .ev-nx { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-1); }

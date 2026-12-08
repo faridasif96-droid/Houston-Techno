@@ -26,13 +26,11 @@ HT.page((main) => {
   const bpmOf = (x) => (x.artist && AR[x.artist].sig ? AR[x.artist].sig.bpm : HT.GE[x.genre].sig ? parseInt(HT.GE[x.genre].sig.bpm) : 128), myBpm = s ? s.bpm : bpmOf(e);
   const nearTempo = upcomingEvents().filter((x) => x.genre !== e.genre && !close.includes(x) && Math.abs(bpmOf(x) - myBpm) <= 10).sort((x, y) => Math.abs(bpmOf(x) - myBpm) - Math.abs(bpmOf(y) - myBpm) || HT.sortByDate(x, y));
   const related = [...sameG.slice(0, 2), ...close, ...sameG.slice(2), ...nearTempo].slice(0, 4);
-  // the section always links to the show's own genre
-  const relG = g;
-  // the faint wave behind the page top moves at this artist's tempo, with their texture
   // the artist's hue tints the page and every surface on it (set once on the body; the stylesheet does the rest)
   // near coral (HT.nearCoral) the tint stays quiet, so coral buttons keep standing out
   const nearCoral = s && HT.nearCoral(s.hue);
   if (s) { document.body.style.setProperty("--hue", s.hue); document.body.style.setProperty("--sat", `${nearCoral ? Math.min(s.sat, 15) : s.sat}%`); document.body.classList.add("is-tinted"); document.body.classList.toggle("near-coral", nearCoral); }
+  // the faint wave behind the page top moves at this artist's tempo, with their texture
   if (s) window.HT_WAVE_SIG = { fill: `hsl(${s.hue} ${nearCoral ? Math.min(s.sat, 15) : s.sat}% 6%)`, seed: [...a.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 2147483646, 7) + 1, speed: s.bpm / 128, grit: { jagged: 2.4, dense: 1.8, sparse: 0.3, smooth: 0.5, round: 0.8 }[s.tex] };
   const when = HT.relDay(e.date) ? `${HT.relDay(e.date)}, ${fmt(e.date, { month: "short", day: "numeric" })}` : fmt(e.date, { weekday: "short", month: "short", day: "numeric" });
   const held = past ? 0 : HT.orders.heldFor(e.id);
@@ -86,9 +84,8 @@ HT.page((main) => {
       ${venueBlock()}
     </div>
     ${past || (free && held >= 10) ? "" : `<div class="ev-sticky"><div><strong>${free ? "Free" : `From ${money(HT.allIn(e))} <small>all-in</small>`}</strong><span>${when} · ${HT.time(e.start)}</span></div><button type="button" class="btn btn-primary" data-jump>${free ? (held ? "Add spots" : "Reserve") : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></button></div>`}
-    ${past ? "" : related.length && s && HT.night ? soundsLike() : related.length ? `<section class="section"><div class="section-head" data-reveal><h2 class="section-title">${s ? `If you like ${esc(a.name)}` : related.every((x) => x.genre === e.genre) ? `More ${g.name}` : "Nights like this"}</h2><a class="link-arrow" href="genre.html?g=${relG.id}">${relG.name} page ${I.arrowR}</a></div><div class="event-grid ev-related" data-stagger>${related.map((x) => eventCard(x, { buy: true, venue: true })).join("")}</div></section>` : ""}`;
+    ${past ? "" : related.length && s && HT.night ? soundsLike() : related.length ? `<section class="section"><div class="section-head" data-reveal><h2 class="section-title">${s ? `If you like ${esc(a.name)}` : related.every((x) => x.genre === e.genre) ? `More ${g.name}` : "Nights like this"}</h2><a class="link-arrow" href="genre.html?g=${g.id}">${g.name} page ${I.arrowR}</a></div><div class="event-grid ev-related" data-stagger>${related.map((x) => eventCard(x, { buy: true, venue: true })).join("")}</div></section>` : ""}`;
 
-  // the night as a line: doors, the show, close; a marker shows where tonight's show is right now
   // a ticket type as a stub: the ticket on the left, the tear-off on the right with how many it admits
   // and a small barcode; more than one ticket stacks ghost stubs behind the chosen one
   function stubBtn(id, name, price, perk, on) {
@@ -114,14 +111,14 @@ HT.page((main) => {
       <p class="evn-ends"><span><b>${hm(r.start)}</b> ${a ? esc(a.name) : `${esc(g.name)} night`}</span><span><b>${hm(r.end)}</b> Close</span></p>
     </section>`;
   }
-  // a past show: it says so, then the next nights like it, each one tap away, and the genre's page
+  // a past show (the line under its name already says Ended): the next nights like it, each one tap away, and the genre's page
   function pastNext() {
     // the next three nights of the same sound by date; if the genre has fewer, the closest-sounding nights fill in
     const sameSoon = upcomingEvents().filter((x) => x.genre === e.genre && x.id !== e.id).sort(HT.sortByDate);
     const next = [...sameSoon, ...related.filter((x) => !sameSoon.includes(x)).sort(HT.sortByDate)].slice(0, 3);
-    return `<div class="row ev-ended"><p class="muted">This show has ended.</p>
+    return `<div class="row ev-ended">
       ${next.length ? `<h2 class="label ev-nx-h">Next nights like this</h2><ul class="ev-nx">${next.map((x) => { const b = x.artist ? AR[x.artist] : null;
-        return `<li><a href="event.html?id=${b && b.slug ? b.slug : x.id}"><img src="${/-sm\.jpg$/.test(x.img) ? x.img.replace(/-sm\.jpg$/, "-xs.jpg") : x.img}" alt="" loading="lazy"${b && b.focus ? ` style="object-position:${b.focus}"` : ""}><span><strong>${esc(x.title)}</strong><span>${fmt(x.date, { weekday: "short", month: "short", day: "numeric" })} · ${esc(venueName(x.venue))}</span></span></a></li>`; }).join("")}</ul>` : ""}
+        return `<li><a href="event.html?id=${b && b.slug ? b.slug : x.id}"><img src="${x.img}" alt="" loading="lazy"${b && b.focus ? ` style="object-position:${b.focus}"` : ""}><span><strong>${esc(x.title)}</strong><span>${fmt(x.date, { weekday: "short", month: "short", day: "numeric" })} · ${esc(venueName(x.venue))}</span></span></a></li>`; }).join("")}</ul>` : ""}
       <a class="link-arrow" href="genre.html?g=${g.id}">More ${g.name} nights ${I.arrowR}</a></div>`;
   }
   // a rising artist: the reasons they're breaking through
@@ -173,13 +170,11 @@ HT.page((main) => {
         <img class="evl-img" src="${x.img}" alt="" loading="lazy"${b && b.focus ? ` style="object-position:${b.focus}"` : ""}>
         <div class="evl-meta"><span class="evl-k">${why(b, x)}</span><a class="evl-name" href="event.html?id=${b && b.slug ? b.slug : x.id}">${esc(x.title)}</a><span class="evl-sub">${sig ? `${tex(sig.tex)} · ` : ""}${fmt(x.date, { weekday: "short", month: "short", day: "numeric" })} · ${esc(venueName(x.venue))}</span></div>
       </li>`; };
-    return `<section class="section ev-like" aria-labelledby="evl-h"><div class="section-head" data-reveal><h2 class="section-title" id="evl-h">${alike ? `Sounds like ${esc(a.name)}` : shown.every((x) => x.genre === e.genre) ? `More ${g.name}` : "More nights"}</h2><a class="link-arrow" href="genre.html?g=${relG.id}">${relG.name} page ${I.arrowR}</a></div>
+    return `<section class="section ev-like" aria-labelledby="evl-h"><div class="section-head" data-reveal><h2 class="section-title" id="evl-h">${alike ? `Sounds like ${esc(a.name)}` : shown.every((x) => x.genre === e.genre) ? `More ${g.name}` : "More nights"}</h2><a class="link-arrow" href="genre.html?g=${g.id}">${g.name} page ${I.arrowR}</a></div>
       <ul class="evl-list">
         ${shown.map(item).join("")}
       </ul></section>`;
   }
-
-  function D_area(ev) { const v = HT.D.venues[ev.venue]; return v && v.area ? `, ${esc(v.area)}` : ", Houston"; }
 
   let evNoted = false; // a cross-tab note is about to be shown: the limit line shouldn't say it again
   { const key = () => `${HT.orders.heldFor(e.id)}/${HT.cart.held(e.id)}`; let was = key();
@@ -217,14 +212,14 @@ HT.page((main) => {
     const box = main.querySelector(".qty-tier"), inCart = HT.cart.held(e.id);
     box.querySelector(".ev-limit")?.remove();
     main.querySelectorAll("#add, #buy").forEach((b) => (b.disabled = atLimit()));
-    // at the limit there's nothing to choose: the stepper and total step aside, the phone bar points to the cart
+    // at the limit there's nothing to choose: the stepper and total step aside (and the phone bar stays off)
     box.classList.toggle("at-limit", atLimit()); main.querySelector(".buy-row").classList.toggle("at-limit", atLimit());
     { const n = HT.cart.held(e.id), add = main.querySelector("#add"), buy = main.querySelector("#buy"), co = main.querySelector("#ev-checkout");
       if (add && co) { const on = n > 0 && !atLimit(), all = HT.cart.count(), others = HT.cart.items().some((i) => i.eventId !== e.id);
         co.hidden = !on; buy.hidden = on; add.textContent = on ? "Add more" : "Add to cart";
         co.href = others ? "cart.html" : "cart.html?step=pay"; co.textContent = others ? `Review cart · ${all} in all` : `Check out · ${n} in cart`; } }
     const jump = main.querySelector("[data-jump]");
-    if (jump) jump.firstChild.textContent = atLimit() ? (HT.cart.held(e.id) ? "View cart" : "Your tickets") : free ? (held ? "Add spots" : "Reserve") : HT.cart.held(e.id) && !touched ? (HT.cart.items().some((i) => i.eventId !== e.id) ? "Review cart" : "Check out") : "Get tickets";
+    if (jump) jump.firstChild.textContent = free ? (held ? "Add spots" : "Reserve") : HT.cart.held(e.id) && !touched ? (HT.cart.items().some((i) => i.eventId !== e.id) ? "Review cart" : "Check out") : "Get tickets";
     if (!atLimit()) {
       const mine = HT.cart.items().filter((i) => i.eventId === e.id);
       if (mine.length) box.insertAdjacentHTML("beforeend", `<p class="ev-limit ev-incart" role="status">${I.check}<span>In your cart: ${mine.map((i) => `${i.qty} × ${HT.tierShort(e, i.tier)}`).join(" + ")}${free ? "" : ` · ${money(mine.reduce((t, i) => t + HT.allIn(e, i.tier) * i.qty, 0))}`}${room() < 5 ? ` · ${room()} more allowed (limit 10 per show)` : ""}</span><span class="ev-incart-a"><a href="cart.html">View cart</a></span></p>`);
@@ -334,10 +329,10 @@ HT.page((main) => {
   // phones: the bar takes the tab bar's place while it shows, so it covers nothing the tab bar wouldn't; it stays until the
   // buttons (or Reserve) are on screen, and comes back as soon as the Buy button itself scrolls up out of sight,
   // so there is always a way to buy in view
-  const check = () => { const r = target().getBoundingClientRect(), on = !atLimit() && (wide.matches && !covered() ? buyBtn().getBoundingClientRect().top >= innerHeight : (r.bottom > innerHeight - covered() || buyBtn().getBoundingClientRect().bottom < headH())); if (on !== last) { last = on; show(on); } };
+  // (the line it must clear is the bar's own top while it shows, the tab bar's while it doesn't)
+  const check = () => { const r = target().getBoundingClientRect(), edge = innerHeight - (last ? sticky.offsetHeight : covered()), on = !atLimit() && (wide.matches && !covered() ? buyBtn().getBoundingClientRect().top >= innerHeight : (r.bottom > edge || buyBtn().getBoundingClientRect().bottom < headH())); if (on !== last) { last = on; show(on); } };
   addEventListener("scroll", check, { passive: true }); addEventListener("resize", () => { check(); if (last !== null) show(last); }); check();
   sticky.querySelector("[data-jump]").addEventListener("click", () => {
-    if (atLimit()) { location.href = HT.cart.held(e.id) ? "cart.html" : `orders.html#t-${e.id}`; return; }
     if (!free && HT.cart.held(e.id) && !touched) { location.href = main.querySelector("#ev-checkout").href; return; }
     const r = buyRow.getBoundingClientRect(), top = box.getBoundingClientRect().top, room2 = innerHeight - covered() - 16;
     // the box's top if it all fits; otherwise far enough that the Buy row clears the tab bar
