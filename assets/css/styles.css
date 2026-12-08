@@ -340,6 +340,15 @@ a.badge-solid { transition: border-color var(--dur-2); }
 .tabbar a[aria-current="page"] .bag svg { transform: none; }
 .tabbar a[aria-current="page"] .bag { transform: translateY(-2px) scale(1.08); transition: transform var(--dur-2) var(--ease-out); }
 .tabbar .count-badge.in-bag.is-wide { font-size: 10px; }
+/* Wishlist: the same idea in the heart. With shows saved it fills with the accent and the count sits in its wide upper half. */
+.wish { position: relative; display: inline-flex; }
+.wish svg path { transition: fill var(--dur-2) var(--ease-out); }
+.wish svg .hh-fill { fill: transparent; }
+.wish:has(.in-heart.show) svg path { fill: var(--coral); }
+.wish .count-badge.in-heart { top: 44%; left: 50%; right: auto; translate: -50% -50%; min-width: 0; height: auto; padding: 0; background: none; color: var(--bg); font-size: 13px; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; pointer-events: none; }
+.wish .count-badge.in-heart.is-wide { font-size: 11px; letter-spacing: -.04em; }
+.m-header .wish .count-badge.in-heart { font-size: 11px; }
+.m-header .wish .count-badge.in-heart.is-wide { font-size: 9.5px; }
 /* ---------- Mobile header + tab bar ---------- */
 .m-header { display: none; }
 .tabbar { display: none; }

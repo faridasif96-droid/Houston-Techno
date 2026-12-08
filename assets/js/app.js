@@ -12,6 +12,8 @@
     logo: '<svg viewBox="0 0 30 30" aria-hidden="true"><path fill="currentColor" d="M14.998 0C11.02 0 7.205 1.581 4.392 4.395 1.579 7.208 0 11.023 0 15.002c0 3.978 1.581 7.793 4.395 10.606C7.208 28.421 11.023 30 15.002 30c1.97 0 3.92-.388 5.74-1.142a14.998 14.998 0 0 0 8.117-8.119A15 15 0 0 0 30 14.998a14.997 14.997 0 0 0-9.261-13.857A15 15 0 0 0 14.998 0Zm6.03 15.576a40 40 0 0 0-2.551-3.305 30 30 0 0 0-2.751-2.803c-.985-.859-2.059-1.674-3.238-2.243a14 14 0 0 0-2.453-.914c-.095-.025-.354-.143-.429-.025-.048.073-.01.209-.004.289l.067.525c.252 2.093.347 4.304-.304 6.339a7 7 0 0 1-1.832 2.873c-.704.646-1.708 1.296-2.705 1.248a2 2 0 0 1-.552-.101c-1.067-.359-1.13-1.51-1.137-2.459a12 12 0 0 1 .369-3.025 11.94 11.94 0 0 1 7.531-8.239 12 12 0 0 1 3.959-.677 11.94 11.94 0 0 1 9.915 5.347c.545.832.983 1.731 1.305 2.669.106.296.198.596.278.898.249.989.375 2.008.368 3.025-.014 1.918-.631 4.034-3.039 3.019-1.137-.481-2.086-1.452-2.792-2.441Z"/></svg>',
     search: '<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M26 13a12.9 12.9 0 0 1-2.5 7.669l7.912 7.918a2.003 2.003 0 0 1-2.831 2.832L20.669 23.5A12.9 12.9 0 0 1 13 26C5.819 26 0 20.181 0 13S5.819 0 13 0s13 5.819 13 13Zm-13 9a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z"/></svg>',
     heart: `<svg viewBox="-1 -1 34 29.37" aria-hidden="true">${heartPath}</svg>`,
+    // the header heart: the same outline over a solid heart (the outline's outer edge) that fills once shows are saved
+    heartHold: `<svg viewBox="-1 -1 34 29.37" aria-hidden="true"><path class="hh-fill" d="${heartPath.match(/d="([^Z]*Z)/)[1]}"/>${heartPath}</svg>`,
     heartSm: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.5-9.3C1 7.6 3.4 4 7 4c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.6 0 6 3.6 4.5 7.2-2 4.7-9.5 9.3-9.5 9.3Z" stroke-linejoin="round"/></svg>',
     ticket: '<svg viewBox="0 0 36 24" aria-hidden="true"><path d="M5 2h26a3 3 0 0 1 3 3v3.6a3.4 3.4 0 0 0 0 6.8V19a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3v-3.6a3.4 3.4 0 0 0 0-6.8V5a3 3 0 0 1 3-3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M23 6.5v11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="1.5 3"/></svg>',
     user: '<svg viewBox="0 0 28 32" aria-hidden="true"><path fill="currentColor" d="M19 8a5 5 0 1 0-10 0 5 5 0 0 0 10 0ZM6 8a8 8 0 1 1 16 0A8 8 0 0 1 6 8Zm-2.919 21h21.838c-.556-3.956-3.956-7-8.063-7h-5.712c-4.106 0-7.507 3.044-8.063 7ZM0 30.144C0 23.987 4.988 19 11.144 19h5.712C23.013 19 28 23.987 28 30.144A1.856 1.856 0 0 1 26.144 32H1.856A1.856 1.856 0 0 1 0 30.144Z"/></svg>',
@@ -768,7 +770,7 @@
         </div>`}
         <div class="header-icons">
           <a class="icon-btn search-btn" href="search.html" aria-label="Search" title="Search"${page === "search" ? ' aria-current="page"' : ""}>${I.search}</a>
-          <a class="icon-btn" href="wishlist.html" aria-label="Wishlist" title="Wishlist"${navCur("wishlist")}>${I.heart}<span class="count-badge wish-count"></span></a>
+          <a class="icon-btn" href="wishlist.html" aria-label="Wishlist" title="Wishlist"${navCur("wishlist")}><span class="wish">${I.heartHold}<span class="count-badge wish-count in-heart"></span></span></a>
           <a class="icon-btn has-l" href="orders.html" aria-label="My tickets" title="My tickets"${["orders", "confirmation"].includes(page) ? ' aria-current="page"' : ""}>${I.ticket}<span class="ib-l" aria-hidden="true"><span class="ib-my">My </span>tickets</span></a>
           <a class="icon-btn" href="cart.html" aria-label="Cart" title="Cart"${page === "cart" ? ' aria-current="page"' : ""}><span class="bag">${I.bag}<span class="count-badge cart-count in-bag"></span></span></a>
           <a class="icon-btn" href="account.html" aria-label="Account" title="Account"${navCur("account")}>${I.user}</a>
@@ -778,7 +780,7 @@
     <header class="m-header">
       <button class="m-btn m-menu" type="button" data-drawer aria-label="Open menu" aria-expanded="false" aria-controls="site-drawer">${I.menu}</button>
       <a class="logo" href="index.html" aria-label="HTX Underground home">${logoInner()}</a>
-      <span class="m-right"><a class="m-btn m-wish" href="wishlist.html" aria-label="Wishlist"${navCur("wishlist")}>${I.heart}<span class="count-badge wish-count"></span></a><a class="m-btn m-search" href="search.html" aria-label="Search"${navCur("search")}>${I.search}</a><a class="m-btn m-cart" href="cart.html" aria-label="Cart"${navCur("cart")}>${I.bag}<span class="count-badge cart-count"></span></a></span>
+      <span class="m-right"><a class="m-btn m-wish" href="wishlist.html" aria-label="Wishlist"${navCur("wishlist")}><span class="wish">${I.heartHold}<span class="count-badge wish-count in-heart"></span></span></a><a class="m-btn m-search" href="search.html" aria-label="Search"${navCur("search")}>${I.search}</a><a class="m-btn m-cart" href="cart.html" aria-label="Cart"${navCur("cart")}>${I.bag}<span class="count-badge cart-count"></span></a></span>
     </header>`;
   }
   const newsBlock = (signed) => (signed ? `<p class="ft-news-done">You're on the list for new shows every Friday${(state.prefs || {}).newsletterEmail || (state.profile || {}).email ? `, at ${esc((state.prefs || {}).newsletterEmail || state.profile.email)}` : ""}. This preview sends no email. <a href="account.html#settings">Change in Settings</a></p>` : `<form class="ft-news" data-news novalidate>
@@ -890,7 +892,7 @@
     { const ct = $(".tabbar [data-tab-cart]"), sr = $(".tabbar [data-tab-search]"), on = true;
       if (ct && sr) { ct.hidden = false; sr.hidden = true; ct.setAttribute("aria-label", c ? `Cart, ${c} ticket${c === 1 ? "" : "s"}` : "Cart"); showCount(ct.querySelector(".tab-cart-n"), c);
         $$('.drawer-nav a[href="search.html"]').forEach((a) => a.classList.toggle("in-tabbar", !on)); } }
-    $$(".wish-count").forEach((b) => { b.textContent = w; b.classList.toggle("show", w > 0); b.setAttribute("aria-hidden", "true"); b.closest("a")?.setAttribute("aria-label", w ? `Wishlist, ${w} saved` : "Wishlist"); });
+    $$(".wish-count").forEach((b) => { showCount(b, w); b.setAttribute("aria-hidden", "true"); b.closest("a")?.setAttribute("aria-label", w ? `Wishlist, ${w} saved` : "Wishlist"); });
   }
 
   function mountChrome() {
