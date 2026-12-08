@@ -28,6 +28,8 @@ HT.page((main) => {
     when: WHEN.some(([k]) => k === qs("when")) ? qs("when") : "all",
     free: qs("free") === "1" || qs("when") === "free",
     saved: qs("saved") === "1",
+    // from Home's "Genres you follow": only the genres this visitor follows (ignored if they follow none)
+    follow: qs("follow") === "1" && (HT.state().follows || []).some((id) => D.genres.some((g) => g.id === id)),
     genre: HT.genreFromLink(qs("genre")),
     collection: D.collections.some((c) => c.id === qs("collection")) ? qs("collection") : (qs("collection") ? ((bad) => (setTimeout(() => HT.toast(`There's no collection “${bad}”, so every show is showing`), 400), ""))(String(qs("collection")).slice(0, 24)) : ""),
     ...(() => {
@@ -73,6 +75,7 @@ HT.page((main) => {
         <select class="select ev-select" data-when aria-label="When"><option value="range" hidden>Your dates</option>${WHEN.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select>
         <div class="chip-row scroll" role="group" aria-label="Dates" data-dates>
           ${st.from ? `<button class="chip is-active" type="button" data-range-clear aria-label="Showing ${esc(st.label || "selected dates")}. Remove this filter">${esc(st.label || "Selected dates")} ${I.close || "×"}</button>` : ""}
+          ${st.follow ? `<button class="chip is-active" type="button" data-follow-clear aria-label="Showing genres you follow. Remove this filter">Genres you follow ${I.close || "×"}</button>` : ""}
           ${st.collection ? `<button class="chip is-active" type="button" data-coll-clear aria-label="Showing ${esc(D.collections.find((c) => c.id === st.collection).name)}. Remove this filter">${esc(D.collections.find((c) => c.id === st.collection).name)} ${I.close || "×"}</button>` : ""}
         </div>
         </div>
@@ -104,6 +107,7 @@ HT.page((main) => {
       if (st.when === "weekend" && (d < wkStart.getTime() || d > wkEnd.getTime())) return false;
       if (st.when === "week" && d - t0 >= 7 * dayMs) return false;
       if (st.saved && !HT.wish.has(e.id)) return false;
+      if (st.follow && !(HT.state().follows || []).includes(e.genre)) return false;
       if (st.when === "month" && (dt.getMonth() !== HT.today.getMonth() || dt.getFullYear() !== HT.today.getFullYear())) return false;
       if (st.when === "quarter" && d - t0 > 92 * dayMs) return false;
       if (st.free && e.price !== 0) return false;
@@ -121,6 +125,7 @@ HT.page((main) => {
     if (st.when !== "all") p.set("when", st.when);
     if (st.free) p.set("free", "1");
     if (st.saved) p.set("saved", "1");
+    if (st.follow) p.set("follow", "1");
     if (st.genre) p.set("genre", st.genre);
     if (st.collection) p.set("collection", st.collection);
     if (st.from) { if (!st.openFrom) p.set("from", st.from); if (!st.openTo) p.set("to", st.to); if (st.label) p.set("label", st.label); }
@@ -238,6 +243,7 @@ HT.page((main) => {
     if (st.collection) on.push(["collection", D.collections.find((c) => c.id === st.collection).name]);
     if (st.free) on.push(["free", "Free only"]);
     if (st.saved) on.push(["saved", "Wishlist"]);
+    if (st.follow) on.push(["follow", "Genres you follow"]);
     const onlySaved = st.saved && on.length === 1;
     return `<div class="empty ev-empty"><h3>${onlySaved ? "Your wishlist is empty" : "No shows match all of these"}</h3>
       <p>${onlySaved ? "Tap the heart on any show to keep it here." : "Remove a filter to see more."}</p>
@@ -249,6 +255,7 @@ HT.page((main) => {
   const changed = () => { grew = false; st.shown = first(); draw(toTop); };
 
   main.addEventListener("click", (e) => {
+    if (e.target.closest("[data-follow-clear]")) { st.follow = false; main.querySelector("[data-follow-clear]")?.remove(); changed(); main.querySelector("[data-when]").focus(); return; }
     if (e.target.closest("[data-coll-clear]")) { st.collection = ""; main.querySelector("[data-coll-clear]")?.remove(); changed(); main.querySelector("[data-when]").focus(); return; }
     if (e.target.closest("[data-range-clear]")) { clearRange(); changed(); main.querySelector("[data-when]").focus(); return; }
     if (e.target.closest("[data-free]")) { st.free = !st.free; changed(); return; }
@@ -256,12 +263,12 @@ HT.page((main) => {
     const drop = e.target.closest("[data-drop]");
     if (drop) {
       const k = drop.dataset.drop;
-      if (k === "range") clearRange(); else if (k === "when") st.when = "all"; else if (k === "free" || k === "saved") st[k] = false; else st[k] = "";
+      if (k === "range") clearRange(); else if (k === "when") st.when = "all"; else if (k === "free" || k === "saved" || k === "follow") { st[k] = false; if (k === "follow") main.querySelector("[data-follow-clear]")?.remove(); } else st[k] = "";
       changed(); (main.querySelector("[data-drop]") || main.querySelector(".event-card .card-link") || main.querySelector("[data-when]"))?.focus(); return;
     }
     const tg = e.target.closest(".ev-filter-toggle");
     if (tg) { const open = tg.getAttribute("aria-expanded") !== "true"; tg.setAttribute("aria-expanded", open); main.querySelector(".ev-filters").dataset.open = open; return; }
-    if (e.target.closest("[data-reset]")) { Object.assign(st, { when: "all", free: false, saved: false, genre: "", collection: "" }); clearRange(); changed(); main.querySelector("[data-when]").focus(); }
+    if (e.target.closest("[data-reset]")) { Object.assign(st, { when: "all", free: false, saved: false, follow: false, genre: "", collection: "" }); main.querySelector("[data-follow-clear]")?.remove(); clearRange(); changed(); main.querySelector("[data-when]").focus(); }
   });
   sel("when").addEventListener("change", (e) => { if (e.target.value === "range") return; st.when = e.target.value; clearRange(); changed(); });
   sel("genre").addEventListener("change", (e) => { st.genre = e.target.value; changed(); });
@@ -285,6 +292,6 @@ HT.page((main) => {
   lastCols = cols();
   if (!grew && st.shown !== first()) { st.shown = first(); draw(); }
   const nav = performance.getEntriesByType("navigation")[0];
-  function filteredView() { return !!(st.collection || st.genre || st.from || st.free || st.saved || st.when !== "all"); }
+  function filteredView() { return !!(st.collection || st.genre || st.from || st.free || st.saved || st.follow || st.when !== "all"); }
   if ((filteredView() || location.hash === "#upcoming") && !(nav && nav.type === "back_forward")) setTimeout(() => main.querySelector("#upcoming").scrollIntoView(), 60);
 });
