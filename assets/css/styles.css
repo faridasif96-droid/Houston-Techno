@@ -322,6 +322,18 @@ a.badge-solid { transition: border-color var(--dur-2); }
 .count-badge.show { transform: scale(1); opacity: 1; }
 .count-badge.bump { animation: bump 160ms var(--ease-out); }
 @keyframes bump { 50% { transform: scale(1.12); } }
+/* Cart: the count lives inside the bag. With tickets in it the bag fills with the accent and the number is cut out
+   of it in the page colour; an empty cart is the plain outline. */
+.bag { position: relative; display: inline-flex; }
+.bag svg path:first-child { transition: fill var(--dur-2) var(--ease-out), stroke var(--dur-2) var(--ease-out); }
+.bag:has(.in-bag.show) svg path:first-child { fill: var(--coral); stroke: var(--coral); }
+.bag:has(.in-bag.show) svg path:last-child { d: path("M9 8V7a3 3 0 0 1 6 0v1"); } /* the handles stop at the rim so they never touch the number */
+.count-badge.in-bag { top: 64%; left: 50%; right: auto; translate: -50% -50%; min-width: 0; height: auto; padding: 0; background: none; color: var(--bg); font-size: 13px; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; pointer-events: none; }
+.count-badge.in-bag.is-wide { font-size: 11px; letter-spacing: -.04em; }
+.tabbar .count-badge.in-bag { top: 64%; left: 50%; right: auto; font-size: 11px; }
+.tabbar a[aria-current="page"] .bag svg { transform: none; }
+.tabbar a[aria-current="page"] .bag { transform: translateY(-2px) scale(1.08); transition: transform var(--dur-2) var(--ease-out); }
+.tabbar .count-badge.in-bag.is-wide { font-size: 10px; }
 /* ---------- Mobile header + tab bar ---------- */
 .m-header { display: none; }
 .tabbar { display: none; }
@@ -2083,8 +2095,6 @@ img[src*="e-reduction-card"] { object-position: 60% 78%; }
 .icon-btn[aria-current="page"], .m-btn[aria-current="page"] { color: var(--text); background: var(--surface-2); border-radius: var(--r-pill); }
 /* header labels never wrap; narrower screens drop "My" */
 .icon-btn.has-l .ib-l { white-space: nowrap; }
-/* narrower screens keep "My tickets" and let the bag icon and count say Cart */
-@media (max-width: 1100px) { .icon-btn.has-l[href="cart.html"] .ib-l { display: none; } }
 .drawer .chip[aria-current="page"] { border-color: var(--text); color: var(--text); }
 
 /* Account: the list links keep the page edge when they move under the panel; no second page top */
@@ -3262,7 +3272,7 @@ a.evl-name::after { content: ""; position: absolute; inset: 0; border-radius: in
 .evf-lineup { color: var(--text-soft); }
 .evf-lineup strong { color: var(--text); margin-right: var(--s-1); }
 .evf-about p { text-wrap: pretty; }
-/* the two look-alike header icons, Tickets and Cart, say their names on wide screens */
+/* the ticket icon could read as "buy tickets", so My tickets says its name on wide screens; the bag and its count say Cart */
 .ib-l { display: none; }
 @media (min-width: 900px) {
   .icon-btn.has-l { gap: 6px; padding-inline: 8px; }

@@ -244,7 +244,7 @@
       ring.animate([{ transform: "scale(.5)", opacity: 0.9 }, { transform: "scale(1.7)", opacity: 0 }], { duration: 460, easing: "cubic-bezier(.16, 1, .3, 1)", fill: "forwards" }).finished.then(() => ring.remove(), () => ring.remove()); };
     if (!to || !o.from || still) { land(); return; }
     // the badge keeps the old count (on screen only; the link's label is already right) until the flight lands
-    const was = Math.max(0, o.was()); $$(o.badge).forEach((b) => { b.textContent = was; b.classList.toggle("show", was > 0); });
+    const was = Math.max(0, o.was()); $$(o.badge).forEach((b) => showCount(b, was));
     const { W, H, D, rise } = o, f = o.from.getBoundingClientRect(), t = to.getBoundingClientRect();
     const x0 = f.left + f.width / 2 - W / 2, y0 = f.top + f.height / 2 - H / 2, x1 = t.left + t.width / 2 - W / 2, y1 = t.top + t.height / 2 - H / 2;
     const dx = x1 - x0, dy = y1 - y0, side = (dx > 0 ? 1 : -1) * o.tilt;
@@ -770,7 +770,7 @@
           <a class="icon-btn search-btn" href="search.html" aria-label="Search" title="Search"${page === "search" ? ' aria-current="page"' : ""}>${I.search}</a>
           <a class="icon-btn" href="wishlist.html" aria-label="Wishlist" title="Wishlist"${navCur("wishlist")}>${I.heart}<span class="count-badge wish-count"></span></a>
           <a class="icon-btn has-l" href="orders.html" aria-label="My tickets" title="My tickets"${["orders", "confirmation"].includes(page) ? ' aria-current="page"' : ""}>${I.ticket}<span class="ib-l" aria-hidden="true"><span class="ib-my">My </span>tickets</span></a>
-          <a class="icon-btn has-l" href="cart.html" aria-label="Cart" title="Cart"${page === "cart" ? ' aria-current="page"' : ""}>${I.bag}<span class="ib-l" aria-hidden="true">Cart</span><span class="count-badge cart-count"></span></a>
+          <a class="icon-btn" href="cart.html" aria-label="Cart" title="Cart"${page === "cart" ? ' aria-current="page"' : ""}><span class="bag">${I.bag}<span class="count-badge cart-count in-bag"></span></span></a>
           <a class="icon-btn" href="account.html" aria-label="Account" title="Account"${navCur("account")}>${I.user}</a>
         </div>
       </div>
@@ -862,7 +862,7 @@
   function tabbar() {
     const t = (href, p, icon, label, extra = "") => `<a href="${href}"${page === p ? ' aria-current="page"' : ""}>${icon}<span>${label}</span>${extra}</a>`;
     const tk = ["orders", "confirmation"].includes(page);
-    return `<nav class="tabbar" aria-label="Primary">${t("index.html", "home", I.home, "Home")}${t("events.html", "events", I.calendar, "Events")}<a href="search.html" data-tab-search hidden${page === "search" ? ' aria-current="page"' : ""}>${I.search}<span>Search</span></a><a href="cart.html" data-tab-cart${page === "cart" ? ' aria-current="page"' : ""}>${I.bag || I.cart || I.ticket}<span>Cart</span><span class="count-badge tab-cart-n" aria-hidden="true"></span></a><a href="orders.html"${tk ? ' aria-current="page"' : ""}>${I.ticket}<span>My tickets</span></a>${t("account.html", "account", I.user, "Account")}</nav>`;
+    return `<nav class="tabbar" aria-label="Primary">${t("index.html", "home", I.home, "Home")}${t("events.html", "events", I.calendar, "Events")}<a href="search.html" data-tab-search hidden${page === "search" ? ' aria-current="page"' : ""}>${I.search}<span>Search</span></a><a href="cart.html" data-tab-cart${page === "cart" ? ' aria-current="page"' : ""}><span class="bag">${I.bag}<span class="count-badge tab-cart-n in-bag" aria-hidden="true"></span></span><span>Cart</span></a><a href="orders.html"${tk ? ' aria-current="page"' : ""}>${I.ticket}<span>My tickets</span></a>${t("account.html", "account", I.user, "Account")}</nav>`;
   }
   function drawer() {
     return `<div class="drawer-backdrop" data-drawer-close></div>
@@ -877,16 +877,18 @@
     upcomingEvents().forEach((e) => { by[e.venue] = (by[e.venue] || 0) + 1; });
     return Object.keys(by).filter((v) => D.venues[v]).sort((x, y) => by[y] - by[x]).slice(0, n);
   }
+  // a count on an icon: 100 and up reads 99+, and two or more digits get a little smaller to fit inside the bag
+  function showCount(b, n) { b.textContent = n > 99 ? "99+" : n; b.classList.toggle("show", n > 0); b.classList.toggle("is-wide", n > 9); }
   function updateBadges() {
     const c = cart.count(), w = state.wishlist.filter((id) => EV[id]).length;
     $$(".cart-count").forEach((b) => {
-      b.textContent = c; b.classList.toggle("show", c > 0); b.setAttribute("aria-hidden", "true");
+      showCount(b, c); b.setAttribute("aria-hidden", "true");
       const a = b.closest("a"); if (!a) return;
       if (a.getAttribute("href") === "cart.html") a.setAttribute("aria-label", c ? `Cart, ${c} ticket${c === 1 ? "" : "s"}` : "Cart");
       else a.setAttribute("aria-label", c ? `My tickets, ${c} in your cart` : "My tickets");
     });
     { const ct = $(".tabbar [data-tab-cart]"), sr = $(".tabbar [data-tab-search]"), on = true;
-      if (ct && sr) { ct.hidden = false; sr.hidden = true; ct.setAttribute("aria-label", c ? `Cart, ${c} ticket${c === 1 ? "" : "s"}` : "Cart"); const n = ct.querySelector(".tab-cart-n"); n.textContent = c; n.classList.toggle("show", c > 0);
+      if (ct && sr) { ct.hidden = false; sr.hidden = true; ct.setAttribute("aria-label", c ? `Cart, ${c} ticket${c === 1 ? "" : "s"}` : "Cart"); showCount(ct.querySelector(".tab-cart-n"), c);
         $$('.drawer-nav a[href="search.html"]').forEach((a) => a.classList.toggle("in-tabbar", !on)); } }
     $$(".wish-count").forEach((b) => { b.textContent = w; b.classList.toggle("show", w > 0); b.setAttribute("aria-hidden", "true"); b.closest("a")?.setAttribute("aria-label", w ? `Wishlist, ${w} saved` : "Wishlist"); });
   }
