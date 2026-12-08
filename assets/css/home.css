@@ -70,6 +70,12 @@
 .ag-tabs button[aria-selected="true"] small { color: rgba(10, 10, 11, .82); }
 .ag-tabs button[aria-selected="true"] b { background: rgba(10, 10, 11, .18); color: var(--bg); }
 .ag.swap .ag-list, .ag.swap .ag-above, .ag.swap .ag-more { animation: fadeIn var(--dur-1) var(--ease-out) both; }
+/* Home months travel (HT.tabTravel): while the coral pill slides, the old month lets go at once and the new one waits for it */
+.ag-tabs { position: relative; }
+.ag-tabs button { z-index: 1; }
+.ag-tabs.is-traveling button { transition: none; }
+.ag-tabs .is-arriving[aria-selected="true"] { background: none; border-color: var(--line-strong); color: var(--text); }
+.ag-tabs .is-arriving[aria-selected="true"] small { color: var(--muted); }
 .ag-list { list-style: none; margin: 0; padding: 0; }
 .ag-month { padding: 26px 0 var(--s-2); font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 700; color: var(--muted); border-bottom: 1px solid var(--line); }
 .ag-month:first-child { padding-top: 14px; }

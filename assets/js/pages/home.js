@@ -165,16 +165,22 @@ HT.page((main) => {
           ${HT.orders.heldFor(e.id) ? `<span class="ag-price going">${HT.going(e, HT.orders.heldFor(e.id), true)}</span>` : `<span class="ag-price">${e.price === 0 ? "Free" : money(HT.allIn(e))}</span>`}
         </a>${HT.heartBtn(e.id, e.title)}${HT.orders.heldFor(e.id) ? "" : `<a class="btn btn-ghost btn-sm ag-buy" href="event.html?id=${e.id}" tabindex="-1" aria-hidden="true">Tickets</a>`}</li>`).join("")}</ol>
       ${more > 0 ? `<a class="ag-more" href="events.html?from=${m.list[0].date}&to=${m.list[m.list.length - 1].date}&label=${encodeURIComponent(`${m.name}: ${m.range}`)}&n=${m.list.length}#upcoming">See all ${m.name.toLowerCase()} shows ${I.arrowR}</a>` : ""}`;
-    ag.classList.remove("swap"); void ag.offsetWidth; ag.classList.add("swap");
+    // under reduced motion the rows keep their brief fade; otherwise they come in with the travelling pill
+    if (calm) { ag.classList.remove("swap"); void ag.offsetWidth; ag.classList.add("swap"); }
   }
-  agTabs.addEventListener("click", (e) => { const b = e.target.closest("[data-m]"); if (b) drawMonth(b.dataset.m); });
+  // Home months travel: the filled pill slides from the old month to the new one and the rows come in from that side
+  // on phones the row scrolls, so the chosen month is brought fully into view
+  const travel = (key) => { if (key === mCur) return; HT.tabTravel(() => agTabs, () => drawMonth(key), () => ag);
+    const t = agTabs.querySelector('[aria-selected="true"]'), r = t.getBoundingClientRect(), n = agTabs.getBoundingClientRect();
+    if (r.left < n.left || r.right > n.right) agTabs.scrollBy({ left: r.left < n.left ? r.left - n.left - 16 : r.right - n.right + 16, behavior: calm ? "auto" : "smooth" }); };
+  agTabs.addEventListener("click", (e) => { const b = e.target.closest("[data-m]"); if (b) travel(b.dataset.m); });
   agTabs.addEventListener("keydown", (e) => {
     const tabs = [...agTabs.querySelectorAll("[data-m]")], i = tabs.findIndex((t) => t.dataset.m === mCur);
     const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
     if (to === undefined) return;
     e.preventDefault();
     const n = tabs[(to + tabs.length) % tabs.length];
-    drawMonth(n.dataset.m); n.focus();
+    travel(n.dataset.m); n.focus();
   });
   // the phone tab row fades at its edge until you reach the end
   const agEdge = () => agTabs.parentElement.classList.toggle("at-end", agTabs.scrollLeft + agTabs.clientWidth >= agTabs.scrollWidth - 4);
