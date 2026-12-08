@@ -33,7 +33,7 @@ HT.page((main) => {
   // near coral (HT.nearCoral) the tint stays quiet, so coral buttons keep standing out
   const nearCoral = s && HT.nearCoral(s.hue);
   if (s) { document.body.style.setProperty("--hue", s.hue); document.body.style.setProperty("--sat", `${nearCoral ? Math.min(s.sat, 15) : s.sat}%`); document.body.classList.add("is-tinted"); document.body.classList.toggle("near-coral", nearCoral); }
-  if (s) window.HT_WAVE_SIG = { fill: s ? `hsl(${s.hue} ${HT.nearCoral(s.hue) ? Math.min(s.sat, 15) : s.sat}% 6%)` : "", seed: [...a.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 2147483646, 7) + 1, speed: s.bpm / 128, grit: { jagged: 2.4, dense: 1.8, sparse: 0.3, smooth: 0.5, round: 0.8 }[s.tex] };
+  if (s) window.HT_WAVE_SIG = { fill: `hsl(${s.hue} ${nearCoral ? Math.min(s.sat, 15) : s.sat}% 6%)`, seed: [...a.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 2147483646, 7) + 1, speed: s.bpm / 128, grit: { jagged: 2.4, dense: 1.8, sparse: 0.3, smooth: 0.5, round: 0.8 }[s.tex] };
   const when = HT.relDay(e.date) ? `${HT.relDay(e.date)}, ${fmt(e.date, { month: "short", day: "numeric" })}` : fmt(e.date, { weekday: "short", month: "short", day: "numeric" });
   const held = past ? 0 : HT.orders.heldFor(e.id);
   // one limit everywhere: 10 per show, counting tickets you hold and tickets in your cart
