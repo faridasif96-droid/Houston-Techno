@@ -43,6 +43,7 @@ HT.page((main) => {
           <ol class="un-queue" role="tablist" aria-label="Next four shows">
             ${queue.map((e, i) => `<li><button type="button" role="tab" aria-controls="un-panel" data-q="${i}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" aria-label="${esc(e.title)}, ${fmtShort(e.date)}"><span class="unq-bar"><i></i></span><span class="unq-date">${fmt(e.date, { weekday: "short" })} ${fmt(e.date, { day: "numeric" })}</span><span class="unq-name" title="${esc(e.title)}">${esc(e.title)}</span></button></li>`).join("")}
           </ol>
+          <div class="un-deck-wrap"><ul class="un-deck" aria-label="Next four shows"></ul><div class="un-dots" aria-hidden="true">${queue.map((e, i) => `<i${i === 0 ? ' class="on"' : ""}></i>`).join("")}</div></div>
         </aside>
       </div>
     </section>
@@ -81,6 +82,8 @@ HT.page((main) => {
   const tagOf = (e) => (e.artist ? AR[e.artist].tag : GE[e.genre].name);
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let qCur = -1;
+  const inDays = (x) => { const n = Math.round((HT.parseDate(x.date) - HT.parseDate(HT.localISO())) / 864e5); return n <= 0 ? "Tonight" : n === 1 ? "Tomorrow" : `In ${n} days`; };
+  const buyBtn = (f, size) => HT.orders.heldFor(f.id) ? `<a class="btn btn-ghost ${size}" href="orders.html#t-${f.id}">You're going · ${HT.orders.heldFor(f.id)} ${f.price === 0 ? "spot" : "ticket"}${HT.orders.heldFor(f.id) === 1 ? "" : "s"}</a>` : `<a class="btn btn-primary ${size}" href="event.html?id=${f.id}">${f.price === 0 ? "Reserve free" : "Get tickets · " + money(HT.allIn(f))}</a>`;
 
   function showQueued(i) {
     if (i === qCur) return;
@@ -88,13 +91,12 @@ HT.page((main) => {
     const f = queue[i];
     queueEl.querySelectorAll("[data-q]").forEach((b) => { const q = +b.dataset.q, on = q === i; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; b.classList.toggle("is-done", q < i); });
     stage.querySelectorAll("[data-qimg]").forEach((im) => { const on = +im.dataset.qimg === i; if ((on || +im.dataset.qimg === i + 1) && im.dataset.src) { if (/assets\/img\/(a-|e-reduction)/.test(im.dataset.src)) { im.sizes = `${Math.ceil(stage.getBoundingClientRect().width || 400)}px`; im.srcset = HT.srcset(im.dataset.src); } im.src = im.dataset.src; delete im.dataset.src; } im.classList.toggle("is-on", on); });
-    const inDays = (x) => { const n = Math.round((HT.parseDate(x.date) - HT.parseDate(HT.localISO())) / 864e5); return n <= 0 ? "Tonight" : n === 1 ? "Tomorrow" : `In ${n} days`; };
     stage.querySelector(".unf-media").href = `event.html?id=${f.id}`;
     stageBody.innerHTML = `
       <span class="unf-meta">${inDays(f)} · ${fmt(f.date, { weekday: "short", month: "short", day: "numeric" })} · ${HT.time(f.start)} · ${esc(venueName(f.venue))}</span>
       <h3><a href="event.html?id=${f.id}">${esc(f.title)}</a></h3>
       <span class="unf-sub">${esc(tagOf(f))}${f.subtitle && f.artist ? " · “" + esc(f.subtitle) + "”" : ""}</span>
-      <div class="unf-actions">${HT.orders.heldFor(f.id) ? `<a class="btn btn-ghost btn-sm" href="orders.html#t-${f.id}">You're going · ${HT.orders.heldFor(f.id)} ${f.price === 0 ? "spot" : "ticket"}${HT.orders.heldFor(f.id) === 1 ? "" : "s"}</a>` : `<a class="btn btn-primary btn-sm" href="event.html?id=${f.id}">${f.price === 0 ? "Reserve free" : "Get tickets · " + money(HT.allIn(f))}</a>`}${HT.heartBtn(f.id, f.title)}</div>`;
+      <div class="unf-actions">${buyBtn(f, "btn-sm")}${HT.heartBtn(f.id, f.title)}</div>`;
     stageBody.classList.remove("swap"); void stageBody.offsetWidth; stageBody.classList.add("swap");
   }
 
@@ -127,6 +129,26 @@ HT.page((main) => {
   new IntersectionObserver(([en]) => upnextEl.classList.toggle("is-away", !en.isIntersecting), { threshold: 0.25 }).observe(upnextEl);
   document.addEventListener("visibilitychange", () => upnextEl.classList.toggle("is-hidden", document.hidden));
   showQueued(0);
+
+  /* Phones: the next four as cards you swipe through, the next one peeking in from the edge. Nothing moves by itself here. */
+  const deck = upnextEl.querySelector(".un-deck"), dots = [...upnextEl.querySelectorAll(".un-dots i")];
+  deck.innerHTML = queue.map((f, i) => {
+    const big = /assets\/img\/(a-|e-reduction)/.test(f.img), focus = HT.AR[f.id] && HT.AR[f.id].focus;
+    return `<li class="und-card" data-i="${i}">
+      <a class="und-media" href="event.html?id=${f.id}" tabindex="-1" aria-hidden="true"><img src="${f.img}"${big ? ` srcset="${HT.srcset(f.img)}" sizes="86vw"` : ""} alt=""${i ? ' loading="lazy"' : ""}${focus ? ` style="object-position:${focus}"` : ""}></a>
+      <div class="und-body">
+        <span class="unf-meta"><b>${inDays(f)}</b> · ${fmt(f.date, { weekday: "short", month: "short", day: "numeric" })} · ${HT.time(f.start)}</span>
+        <h3><a href="event.html?id=${f.id}">${esc(f.title)}</a></h3>
+        <span class="unf-sub">${esc(tagOf(f))} · ${esc(venueName(f.venue))}</span>
+        <div class="unf-actions">${buyBtn(f, "btn-sm")}${HT.heartBtn(f.id, f.title)}</div>
+      </div>
+    </li>`;
+  }).join("");
+  // the line of marks under the deck follows the card that's most in view
+  const seen = new IntersectionObserver((ens) => ens.forEach((en) => { if (en.isIntersecting) dots.forEach((d, i) => d.classList.toggle("on", i === +en.target.dataset.i)); }), { root: deck, threshold: 0.6 });
+  deck.querySelectorAll(".und-card").forEach((c) => seen.observe(c));
+  // a card reached with Tab slides fully into view
+  deck.addEventListener("focusin", (e) => { const c = e.target.closest(".und-card"); if (c) c.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "nearest", inline: "start" }); });
   upnextEl.classList.add("is-settling");
   setTimeout(() => upnextEl.classList.remove("is-settling"), calm ? 0 : 3500);
   if (window.HTWave) window.HTWave(main.querySelector(".hh-wave"));
