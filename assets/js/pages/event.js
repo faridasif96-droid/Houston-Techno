@@ -55,7 +55,7 @@ HT.page((main) => {
           <h2 class="sr-only">Reserve spots</h2>
           <div class="qty-tier">
             <div class="ev-qty-row"><span class="label" id="qty-l">Free spots</span>
-              <div class="qty" role="group" aria-labelledby="qty-l"><button type="button" class="minus" data-q="-1" aria-label="One fewer spot" disabled>−</button><output>1</output><button type="button" class="plus" data-q="1" aria-label="One more spot">+</button></div></div>
+              <div class="qty-line"><div class="qty" role="group" aria-labelledby="qty-l"><button type="button" class="minus" data-q="-1" aria-label="One fewer spot" disabled>−</button><output>1</output><button type="button" class="plus" data-q="1" aria-label="One more spot">+</button></div><span class="qty-stack" aria-hidden="true"></span></div></div>
           </div>
           <div class="buy-row"><span id="total" hidden></span><button type="button" class="btn btn-primary btn-block" id="reserve">Reserve 1 spot</button></div>
           ${held ? `<button type="button" class="btn btn-ghost btn-sm ev-release" id="release">Can't make it? Release ${held === 1 ? "your spot" : "your spots"}</button>` : `<p class="ev-facts">Spots go straight to Tickets. Reserving means you agree to the <a href="help.html#terms">venue's entry rules</a>.</p>`}` : `
@@ -67,7 +67,7 @@ HT.page((main) => {
               ${stubBtn("vip", "VIP", money(HT.allIn(e, "vip")), "Fast entry + lounge", false)}
             </div>
             <div class="ev-qty-row"><span class="label" id="qty-l">Quantity</span>
-              <div class="qty" role="group" aria-labelledby="qty-l"><button type="button" class="minus" data-q="-1" aria-label="One fewer ticket" disabled>−</button><output>1</output><button type="button" class="plus" data-q="1" aria-label="One more ticket">+</button></div></div>
+              <div class="qty-line"><div class="qty" role="group" aria-labelledby="qty-l"><button type="button" class="minus" data-q="-1" aria-label="One fewer ticket" disabled>−</button><output>1</output><button type="button" class="plus" data-q="1" aria-label="One more ticket">+</button></div><span class="qty-stack" aria-hidden="true"></span></div></div>
             ${(() => { const age = HT.entryOf(e).split(" · ").filter((x) => /\+|ages|ID/.test(x)); return age.length ? `<p class="ev-door"><span class="label">At the door</span> ${esc(age.join(" · "))}${age.some((x) => /ID/.test(x)) ? " for everyone in your group" : ""}</p>` : ""; })()}
           </div>
           <div class="buy-row"><div><span class="label" id="total-l">Total</span><div class="total" id="total" aria-live="polite"></div><div class="total-fee" id="total-fee"></div></div>
@@ -185,6 +185,25 @@ HT.page((main) => {
   if (past || (free && held >= 10)) return;
   const out = main.querySelector(".qty output"), minus = main.querySelector('[data-q="-1"]'), plus = main.querySelector('[data-q="1"]'), total = main.querySelector("#total");
   const atLimit = () => room() === 0;
+  // the ticket stack beside the count: one small ticket per person, the newest sliding onto the pile (the count says it for screen readers)
+  const pile = main.querySelector(".qty-stack"), still = matchMedia("(prefers-reduced-motion: reduce)"), EASE = "cubic-bezier(.16, 1, .3, 1)";
+  const TILT = [-4, 3, -2, 4, -3, 2, -4, 3, -1, 4], rest = (i) => `rotate(${TILT[i % 10]}deg)`;
+  let piled = 0;
+  const drawPile = (n) => {
+    if (!pile) return;
+    const live = [...pile.querySelectorAll(".qs-t:not(.qs-out)")], moving = piled > 0 && !still.matches && pile.offsetWidth > 0;
+    live.slice(n).forEach((t) => { // tickets taken off lift away together
+      t.classList.add("qs-out"); t.classList.remove("is-top");
+      if (!moving) { t.remove(); return; }
+      t.animate([{ transform: rest(+t.dataset.i), opacity: 1 }, { transform: `translateY(-10px) ${rest(+t.dataset.i)}`, opacity: 0 }], { duration: 160, easing: EASE, fill: "forwards" }).finished.then(() => t.remove(), () => t.remove());
+    });
+    for (let i = live.length; i < n; i++) {
+      const t = document.createElement("i"); t.className = "qs-t"; t.dataset.i = i; t.style.left = `${i * 8}px`; t.style.transform = rest(i); pile.append(t);
+      if (moving) t.animate([{ transform: `translateY(-12px) rotate(${TILT[i % 10] - 8}deg)`, opacity: 0 }, { transform: rest(i), opacity: 1 }], { duration: 260, delay: (i - live.length) * 40, easing: EASE, fill: "backwards" });
+    }
+    pile.querySelectorAll(".qs-t:not(.qs-out)").forEach((t, i, all) => t.classList.toggle("is-top", i === all.length - 1));
+    piled = n;
+  };
   let touched = qty > 1 || tier === "vip"; // a choice carried in from a link counts as chosen
   const limitNote = () => {
     const box = main.querySelector(".qty-tier"), inCart = HT.cart.held(e.id);
@@ -219,7 +238,7 @@ HT.page((main) => {
       if (n && !atLimit()) barPrice.textContent = `${n} in cart · ${money(mine.reduce((t, i) => t + HT.allIn(e, i.tier) * i.qty, 0))}`; else barPrice.innerHTML = barPrice.dataset.orig; }
     if (barPrice && touched) barPrice.textContent = free ? `${qty} spot${qty === 1 ? "" : "s"}` : `${tier === "vip" ? "VIP" : "General"} × ${qty} · ${money(tierPrice(e, tier) * qty + HT.lineFee(e, qty))}`;
     { const ts = main.querySelector(".tiers"); if (ts) { ts.dataset.qty = Math.min(qty, 3); ts.querySelectorAll(".tstub").forEach((b) => { b.querySelector(".ts-n").textContent = b.dataset.tier === tier ? qty : 1; }); } }
-    out.textContent = qty; minus.disabled = qty <= 1; plus.disabled = qty >= max;
+    out.textContent = qty; drawPile(qty); minus.disabled = qty <= 1; plus.disabled = qty >= max;
     { const co = main.querySelector("#ev-checkout"), pl = main.querySelector(".ev-co-plain"), toPay = co && co.getAttribute("href").includes("step=pay"); if (co && !co.hidden && touched) co.textContent = toPay ? `Add ${qty} & check out` : `Add ${qty} & review cart`;
       // F7: while the button adds more, a plain way to check out what's already in the cart stays
       if (pl) { pl.hidden = !(co && !co.hidden && touched); const n = HT.cart.count(); pl.firstChild.href = co.href; pl.firstChild.textContent = toPay ? `Or check out the ${n} already in your cart` : `Or review the ${n} in your cart`; } }
