@@ -36,7 +36,7 @@ HT.page((main) => {
       ${next ? `<div class="ev-hero-media" aria-hidden="true"><img src="${next.photo || next.img}" alt="" fetchpriority="high"></div>` : ""}
       <div class="hero-copy">
         <h1 class="ev-hero-h">${esc(v.name)}</h1>
-        <p><span class="vn-area">${esc(v.area)}, Houston.</span> ${shows.length ? `${shows.length} show${shows.length === 1 ? "" : "s"} coming up${genres.length ? `, mostly ${genres.slice(0, 2).map((g) => esc(HT.GE[g].name)).join(" and ")}` : ""}.${next ? `<span class="vn-next"> Next: ${esc(next.title)}, ${fmt(next.date, { weekday: "long", month: "long", day: "numeric" })}.</span>` : ""}` : "No shows announced here right now."}</p>
+        <p><span class="vn-area">${esc(v.area)}, Houston.</span> ${shows.length ? `Shows coming up${genres.length ? `, mostly ${genres.slice(0, 2).map((g) => esc(HT.GE[g].name)).join(" and ")}` : ""}.${next ? `<span class="vn-next"> Next: ${esc(next.title)}, ${fmt(next.date, { weekday: "long", month: "long", day: "numeric" })}.</span>` : ""}` : "No shows announced here right now."}</p>
         <div class="ev-hero-actions vn-actions">
           ${next ? `<a class="btn btn-primary btn-lg" href="event.html?id=${next.id}">${next.price === 0 ? "Reserve the next show" : `See the next show · ${HT.money(HT.allIn(next))}`}</a>` : `<a class="btn btn-primary btn-lg" href="events.html">See every show</a>`}
           <a class="btn btn-ghost btn-lg" href="${directions}" target="_blank" rel="noopener">Directions</a>

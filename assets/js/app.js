@@ -590,8 +590,7 @@
     a.download = file; a.click();
   }
   function genreTile(g) {
-    const n = upcomingEvents().filter((e) => e.genre === g.id).length;
-    return `<a class="genre-tile" href="genre.html?g=${g.id}"><div class="media"><img src="${g.thumb}" alt="" loading="lazy"></div><div class="txt"><span class="k">Genre</span><span class="v">${g.name}</span><span class="n">${n} upcoming</span></div></a>`;
+    return `<a class="genre-tile" href="genre.html?g=${g.id}"><div class="media"><img src="${g.thumb}" alt="" loading="lazy"></div><div class="txt"><span class="k">Genre</span><span class="v">${g.name}</span></div></a>`;
   }
   function eventRow(e, opts = {}) {
     const h = opts.h || "h3";

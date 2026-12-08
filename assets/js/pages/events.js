@@ -4,7 +4,7 @@ const evPage = (main) => {
   const all = upcomingEvents();
   // no upcoming shows at all: say so plainly, with somewhere to go
   if (!all.length) {
-    main.innerHTML = `<h1 class="sr-only">Events</h1><section class="section"><div class="empty ev-empty"><h2>No upcoming shows are listed</h2><p>Every show on the site has already happened.</p><div class="ev-empty-chips"><a class="btn btn-ghost" href="venues.html">See the venues</a></div></div></section>`;
+    main.innerHTML = `<h1 class="sr-only">Events</h1><section class="section"><div class="empty ev-empty"><h2>No upcoming shows are listed</h2><p>Every show on the site has already happened.</p><div class="ev-empty-chips"><a class="btn btn-ghost" href="venues.html">See Houston venues</a></div></div></section>`;
     return;
   }
   const dayMs = 864e5, t0 = HT.today.getTime();
@@ -40,7 +40,7 @@ const evPage = (main) => {
     collection: D.collections.some((c) => c.id === qs("collection")) ? qs("collection") : (qs("collection") ? ((bad) => (setTimeout(() => HT.toast(`There's no collection “${bad}”, so every show is showing`), 400), ""))(String(qs("collection")).slice(0, 24)) : ""),
     ...(() => {
       const ok = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || "") && !isNaN(HT.parseDate(d)) && HT.localISO(HT.parseDate(d)) === d;
-      let f = qs("from") === null && qs("to") !== null ? HT.localISO() : qs("from"); const asked = f !== null || qs("to") !== null, last = all.length ? all[all.length - 1].date : f;
+      let f = qs("from") === null && qs("to") !== null ? HT.localISO() : qs("from"); const asked = f !== null || qs("to") !== null, last = all[all.length - 1].date;
       let t = qs("to") === null && ok(f) ? last : qs("to"), now = HT.localISO();
       if (ok(f) && ok(t) && f > t && qs("from") !== null && qs("to") !== null) { [f, t] = [t, f]; setTimeout(() => HT.toast("Those dates were the wrong way round, so they're swapped"), 400); }
       let good = ok(f) && ok(t) && f <= t, note = "";
@@ -146,7 +146,7 @@ const evPage = (main) => {
   const card = (e) => eventCard(e, { venue: true, quiet: true, h: "h4", rel: true });
   const monthName = (dt) => dt.toLocaleDateString("en-US", { month: "long" });
   let gmap = new Map();
-  const SORTS = { date: "by date", "price-asc": "by price, low to high", "price-desc": "by price, high to low", az: "A to Z" };
+  const SORTS = { date: "Soonest first", "price-asc": "Sorted by price, low to high", "price-desc": "Sorted by price, high to low", az: "Sorted A to Z" };
   let sortSaid = false, touched = false;
   function planGroups(list) {
     gmap = new Map();
@@ -226,10 +226,13 @@ const evPage = (main) => {
     if (grew) st.shown = shown; // the address records what's on screen
     { const h = main.querySelector(".ev-hero"); if (h) h.hidden = filteredView(); }
     // the big show above is also a card in the list, so the counts are the list's own. The line says what changed:
-    // a new sort, the filters on, a sort other than date, or (once anything was changed) that every show is back
-    const n1 = `${list.length} event${list.length === 1 ? "" : "s"}`, sorted = `Sorted ${SORTS[st.sort]} · ${n1}`;
+    // the filters on (with the sort, if it isn't the usual one), a new sort, or (once anything was changed) that every show is back.
+    // With nothing to show, the empty state below says it, so the line is only read out, not shown twice
+    const n1 = `${list.length} event${list.length === 1 ? "" : "s"}`, range = st.from && st.label ? ` · ${st.label}` : "";
+    const sortNote = sortSaid || st.sort !== "date" ? SORTS[st.sort] : "";
     if (filteredView() || st.sort !== "date") touched = true;
-    meta.textContent = sortSaid ? sorted : filteredView() ? `${n1}${st.from && st.label ? ` · ${st.label}` : ""}` : st.sort !== "date" ? sorted : touched ? `All ${n1}` : "";
+    meta.textContent = !list.length ? "No shows match these filters" : filteredView() ? [`${n1}${range}`, sortNote].filter(Boolean).join(" · ") : sortNote ? `${sortNote} · ${n1}` : touched ? `All ${n1}` : "";
+    meta.classList.toggle("sr-only", !list.length);
     sortSaid = false;
     grid.innerHTML = list.length ? render(list.slice(0, shown)) : emptyState();
     grid.dataset.shown = shown;
@@ -243,6 +246,8 @@ const evPage = (main) => {
     const n2 = [st.genre, st.collection, st.free, st.saved].filter(Boolean).length, badge = main.querySelector(".ev-filter-n");
     badge.hidden = !n2; badge.textContent = n2;
     main.querySelector(".ev-filter-toggle").setAttribute("aria-label", n2 ? `Filters, ${n2} on` : "Filters");
+    // the chip row is only a group when it holds a chip
+    const dd = sel("dates"); dd.hidden = !dd.querySelector("button");
     syncUrl();
   }
   // nothing matches: name each filter that's on, so one tap removes the one in the way
@@ -256,18 +261,30 @@ const evPage = (main) => {
     if (st.saved) on.push(["saved", "Wishlist"]);
     if (st.follow) on.push(["follow", "Genres you follow"]);
     const onlySaved = st.saved && on.length === 1;
-    return `<div class="empty ev-empty"><h3>${onlySaved ? "Your wishlist is empty" : "No shows match all of these"}</h3>
+    return `<div class="empty ev-empty"><h3 tabindex="-1">${onlySaved ? "Your wishlist is empty" : "No shows match all of these"}</h3>
       <p>${onlySaved ? "Tap the heart on any show to keep it here." : "Remove a filter to see more."}</p>
       <div class="ev-empty-chips">${on.map(([k, l]) => `<button class="chip" type="button" data-drop="${k}" aria-label="Remove ${esc(l)}">${esc(l)} ${I.close || "×"}</button>`).join("")}${on.length > 1 ? `<button class="btn btn-ghost" type="button" data-reset>Clear all filters</button>` : ""}</div></div>`;
   }
   // phones: Filters opens the rest of the filters; scrolling on down the list closes them again, so only the top row stays pinned
   const fbox = main.querySelector(".ev-filters"), ftg = main.querySelector(".ev-filter-toggle");
+  // the scroll is measured from where the page settles after the panel opens (or after the list jumps back up), not from
+  // before, so the panel's own growth never counts; the keyboard working in the panel keeps it open, and a closing panel hands focus to Filters
   let openAt = 0;
-  const setOpen = (open) => { ftg.setAttribute("aria-expanded", open); fbox.dataset.open = open; openAt = scrollY; };
-  addEventListener("scroll", () => { if (fbox.dataset.open === "true" && getComputedStyle(ftg).display !== "none" && scrollY - openAt > 160 && !(main.querySelector("#ev-more-filters").contains(document.activeElement) && document.activeElement.matches(":focus-visible"))) setOpen(false); }, { passive: true });
+  const mark = () => { openAt = scrollY; requestAnimationFrame(() => { openAt = scrollY; }); };
+  const setOpen = (open) => { ftg.setAttribute("aria-expanded", open); fbox.dataset.open = open; mark(); };
+  const moreBox = main.querySelector("#ev-more-filters");
+  addEventListener("scroll", () => {
+    if (fbox.dataset.open !== "true" || !phone.matches || scrollY - openAt <= 160) return;
+    const inside = moreBox.contains(document.activeElement);
+    if (inside && document.activeElement.matches(":focus-visible")) return;
+    setOpen(false);
+    if (inside) ftg.focus({ preventScroll: true });
+  }, { passive: true });
   const clearRange = () => { st.from = st.to = st.label = ""; st.openTo = st.openFrom = false; main.querySelector("[data-range-clear]")?.remove(); };
   // after a filter change, bring the top of the results back into view if the list was scrolled past
-  const toTop = () => { const up = main.querySelector("#upcoming"); if (up.getBoundingClientRect().top < 0) up.scrollIntoView({ block: "start" }); };
+  // (under the sticky header counts as scrolled past, so the results line is never hidden behind it)
+  const toTop = () => { const up = main.querySelector("#upcoming"), head = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-h")) || 0;
+    if (up.getBoundingClientRect().top < head) up.scrollIntoView({ block: "start" }); mark(); };
   const changed = () => { grew = false; st.shown = first(); draw(toTop); };
 
   main.addEventListener("click", (e) => {
@@ -286,7 +303,7 @@ const evPage = (main) => {
     if (tg) { setOpen(tg.getAttribute("aria-expanded") !== "true"); return; }
     if (e.target.closest("[data-reset]")) { Object.assign(st, { when: "all", free: false, saved: false, follow: false, genre: "", collection: "" }); main.querySelector("[data-follow-clear]")?.remove(); clearRange(); changed(); main.querySelector("[data-when]").focus(); }
   });
-  sel("when").addEventListener("change", (e) => { if (e.target.value === "range") return; st.when = e.target.value; clearRange(); changed(); });
+  sel("when").addEventListener("change", (e) => { if (e.target.value === "range") { e.target.value = st.from ? "range" : st.when; return; } st.when = e.target.value; clearRange(); changed(); });
   sel("genre").addEventListener("change", (e) => { st.genre = e.target.value; changed(); });
   sel("sort").addEventListener("change", (e) => { st.sort = e.target.value; sortSaid = true; draw(toTop); });
   // show more: add the next two rows without redrawing the ones already there, and move focus to the first new card
@@ -300,8 +317,15 @@ const evPage = (main) => {
   let lastCols = 0;
   new ResizeObserver(() => { const n = cols(); if (n !== lastCols) { lastCols = n; st.shown = Math.max(st.shown, grew ? batch() : first()); draw(); } }).observe(grid);
 
-  // with Saved on, un-saving a show takes it off the list
-  document.addEventListener("ht:wish", () => { if (st.saved) draw(true); });
+  // with Saved on, un-saving a show takes it off the list; focus moves to the show that takes its place (or the one before it, or the empty note)
+  document.addEventListener("ht:wish", () => {
+    if (!st.saved) return;
+    const i = [...grid.querySelectorAll(".event-card")].findIndex((c) => c.contains(document.activeElement));
+    draw(true);
+    if (i < 0) return;
+    const now = grid.querySelectorAll(".event-card"), c = now[i] || now[i - 1];
+    (c?.querySelector(".card-link") || grid.querySelector(".ev-empty h3") || sel("when")).focus({ preventScroll: !!c });
+  });
 
   draw();
   // the first batch was a guess before the grid existed: now measure it
@@ -312,4 +336,4 @@ const evPage = (main) => {
   if ((filteredView() || location.hash === "#upcoming") && !(nav && nav.type === "back_forward")) setTimeout(() => main.querySelector("#upcoming").scrollIntoView(), 60);
 };
 if (window.HT) HT.page(evPage);
-else addEventListener("load", () => { const m = document.getElementById("main"); if (m) m.innerHTML = `<p class="noscript">The listings didn't load. Reload the page to try again.</p>`; }, { once: true });
+else addEventListener("load", () => { const m = document.getElementById("main"); if (m) m.innerHTML = `<h1 class="page-title">Events</h1><p class="noscript">The listings didn't load. Reload the page to try again. <a href="index.html">Home</a> · <a href="help.html">Help</a></p>`; }, { once: true });
