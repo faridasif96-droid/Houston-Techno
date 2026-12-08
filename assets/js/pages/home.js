@@ -27,7 +27,7 @@ HT.page((main) => {
       m.list.push(e);
     });
     const out = [];
-    byMonth.forEach((m) => { const g = out[out.length - 1]; if (g && g.list.length < 4) { g.ks.push(m.k); g.list.push(...m.list); } else out.push({ ks: [m.k], list: [...m.list] }); });
+    byMonth.forEach((m) => out.push({ ks: [m.k], list: [...m.list] })); // one tab per month that has shows
     out.forEach((m) => {
       const name = (k, len) => monthName(`${k}-15`, len), a = m.ks[0], z = m.ks[m.ks.length - 1];
       m.key = a; m.range = a === z ? name(a, "short") : `${name(a, "short")} – ${name(z, "short")}`; m.full = a === z ? name(a) : `${name(a)} to ${name(z)}`;
@@ -54,18 +54,18 @@ HT.page((main) => {
       <div class="hh-inner">
         <div class="hh-copy">
           <h1 id="hh-title">Find your <span class="coral">sound</span> in Houston's underground</h1>
-          <p class="hh-lede">Discover <span class="hh-ra">rising artists</span><a class="hh-ra-a" href="artists.html">rising artists ${I.arrowR}</a> and genres you haven't heard yet, and see who's playing next<span class="hh-where">, from EaDo to Montrose</span>.</p>
+          <p class="hh-lede">Discover <span class="hh-ra">rising artists</span><a class="hh-ra-a" href="artists.html">rising artists</a> and genres you haven't heard yet, and see who's playing next<span class="hh-where">, from EaDo to Montrose</span>.</p>
           <div class="hh-actions"><a class="hh-alt hh-cta" href="events.html"><span>Plan your next night out</span>${I.arrowR}</a><a class="hh-alt" href="artists.html">or meet the artists ${I.arrowR}</a></div>
         </div>
         ${queue.length ? `<aside class="upnext" aria-labelledby="un-title">
-          <div class="upnext-head"><h2 id="un-title">${soonTag(queue[0]) === "Tonight" ? '<span class="live-dot" title="On tonight"></span>' : ""}Up next in Houston</h2><div class="und-nav"><button type="button" data-dir="-1" aria-label="Previous show" disabled>${I.arrowR}</button><button type="button" data-dir="1" aria-label="Next show">${I.arrowR}</button></div><a class="link-arrow un-cal" href="schedule.html">Calendar ${I.arrowR}</a></div>${tonightLine}
+          <div class="upnext-head"><h2 id="un-title">${soonTag(queue[0]) === "Tonight" ? '<span class="live-dot" title="On tonight"></span>' : ""}Up next in Houston</h2><div class="un-dots" aria-hidden="true">${queue.map((e, i) => `<i${i === 0 ? ' class="on"' : ""}></i>`).join("")}</div><div class="und-nav"><button type="button" data-dir="-1" aria-label="Previous show" disabled>${I.arrowR}</button><button type="button" data-dir="1" aria-label="Next show">${I.arrowR}</button></div><a class="link-arrow un-cal" href="schedule.html">Calendar ${I.arrowR}</a></div>${tonightLine}
           <ol class="un-list" aria-label="${qShows}">
             ${queue.map((e, i) => `<li class="unl${i === 0 ? " is-open" : ""}" data-i="${i}">
               <div class="unl-row-wrap"><button type="button" class="unl-row" data-q="${i}" aria-expanded="${i === 0}" aria-controls="unl-p-${i}" aria-label="${esc(`${e.title}, ${dayFull(e)}, ${HT.orders.heldFor(e.id) ? "you're going" : e.price === 0 ? "free" : money(HT.allIn(e))}`)}"${i === 0 ? " inert" : ""}>${soonTag(e) ? `<span class="unq-date is-soon">${soonTag(e)}</span>` : `<span class="unq-date">${dayFull(e)}</span>`}<span class="unq-name">${esc(e.title)}</span><span class="unq-price">${HT.orders.heldFor(e.id) ? "Going" : e.price === 0 ? "Free" : money(HT.allIn(e))}</span></button></div>
               <div class="unl-panel" id="unl-p-${i}"${i === 0 ? "" : " inert"}><div class="unl-in"><div class="unl-body"></div><a class="unl-media" href="event.html?id=${e.id}" tabindex="-1" aria-hidden="true"><img ${i === 0 ? "src" : "data-src"}="${e.img}" alt=""${HT.AR[e.id] && HT.AR[e.id].focus ? ` style="object-position:${HT.AR[e.id].focus}"` : ""}></a></div></div>
             </li>`).join("")}
           </ol>
-          <p class="un-note"><a href="help.html#fees">All prices include fees</a></p><div class="un-deck-wrap"><ul class="un-deck" aria-label="${qShows}"></ul><div class="un-dots" aria-hidden="true">${queue.map((e, i) => `<i${i === 0 ? ' class="on"' : ""}></i>`).join("")}</div></div>
+          <p class="un-note"><a href="help.html#fees">All prices include fees</a></p><div class="un-deck-wrap"><ul class="un-deck" aria-label="${qShows}"></ul></div>
         </aside>` : emptyAside}
       </div>
     </section>

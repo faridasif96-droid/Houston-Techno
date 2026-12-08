@@ -616,7 +616,7 @@
         // from the sound to its night: the genre's next show, one tap away
         const nx = cur && upcomingEvents().find((e) => e.genre === cur), nl = pill.querySelector(".np-next");
         nl.hidden = !nx;
-        if (nx) { nl.href = `event.html?id=${nx.id}`; nl.innerHTML = `Next: ${esc(nx.title)} · ${relDay(nx.date) || fmt(nx.date, { month: "short", day: "numeric" })} ${I.arrowR}`; nl.setAttribute("aria-label", `Next ${GE[cur].name} show: ${nx.title}, ${fmt(nx.date, { weekday: "long", month: "long", day: "numeric" })}`); }
+        if (nx) { nl.href = `event.html?id=${nx.id}`; nl.innerHTML = `<span class="np-next-k">Next:</span><span class="np-next-t">${esc(nx.title)}</span><span class="np-next-d">· ${relDay(nx.date) || fmt(nx.date, { month: "short", day: "numeric" })}</span>${I.arrowR}`; nl.setAttribute("aria-label", `Next ${GE[cur].name} show: ${nx.title}, ${fmt(nx.date, { weekday: "long", month: "long", day: "numeric" })}`); }
         const t = pill.querySelector("[data-np-toggle]");
         t.setAttribute("aria-label", on ? `Pause ${cur ? GE[cur].name : ""}` : `Play ${cur ? GE[cur].name : ""}`);
       }
@@ -644,7 +644,25 @@
       void pill.offsetWidth; pill.classList.add("is-in");
       const setH = () => pill && document.body.style.setProperty("--np-h", `${pill.offsetHeight}px`);
       setH(); if ("ResizeObserver" in window) { pill.ro = new ResizeObserver(setH); pill.ro.observe(pill); }
+      guard();
     }
+    // the pill never sits on a buy button: over one it shrinks to its round play/pause button in the corner,
+    // and if even that would cover it, it steps aside until you scroll on
+    let full = null, guardRaf = 0;
+    // the part of a button you can actually see: a card scrolled out of a carousel doesn't count
+    const seen = (b) => { let q = b.getBoundingClientRect(), l = q.left, t = q.top, rr = q.right, bb = q.bottom; for (let el = b.parentElement; el && el !== document.body; el = el.parentElement) { if (getComputedStyle(el).overflow === "visible") continue; const c = el.getBoundingClientRect(); l = Math.max(l, c.left); t = Math.max(t, c.top); rr = Math.min(rr, c.right); bb = Math.min(bb, c.bottom); } return { left: l, top: t, right: rr, bottom: bb }; };
+    const overlaps = (r) => $$(".btn-primary").some((b) => { if (b.closest(".np") || !b.offsetParent) return false; const q = seen(b); if (q.right - q.left < b.offsetWidth / 2) return false; /* a card only peeking in from the edge doesn't count */ return Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top) > 6 && Math.min(q.right, r.right) - Math.max(q.left, r.left) > 6; }); // a few pixels of a card's edge don't count
+    function guard() {
+      guardRaf = 0;
+      if (!pill) return;
+      if (!pill.classList.contains("is-mini")) full = pill.getBoundingClientRect();
+      const mini = !!full && overlaps(full);
+      pill.classList.toggle("is-mini", mini);
+      pill.classList.toggle("is-aside", mini && overlaps(pill.getBoundingClientRect()));
+    }
+    const queueGuard = () => { if (pill && !guardRaf) guardRaf = requestAnimationFrame(guard); };
+    addEventListener("scroll", queueGuard, { passive: true });
+    addEventListener("resize", () => { if (pill) { pill.classList.remove("is-mini"); queueGuard(); } });
     function toggle(id) {
       if (!GE[id]) return;
       if (!audio) {
@@ -1337,9 +1355,10 @@
     let t = 0, openT = 0, byHover = false; // byHover: the pointer opened it, so the click that usually follows must not close it
     const set = (open) => {
       clearTimeout(t); clearTimeout(openT); if (!open) byHover = false; menu.inert = !open; btn.setAttribute("aria-expanded", open); wrap.classList.toggle("is-open", open);
-      // a wide menu never runs off the right edge of the screen
-      if (open) { menu.style.left = ""; const over = menu.getBoundingClientRect().right - (document.documentElement.clientWidth - 16); if (over > 0) menu.style.left = `${parseFloat(getComputedStyle(menu).left) - over}px`; }
     };
+    // a wide menu never runs off the right edge of the screen, open or closed (closed, it would still widen the page)
+    const fit = () => { menu.style.left = ""; const over = menu.getBoundingClientRect().right - (document.documentElement.clientWidth - 16); if (over > 0) menu.style.left = `${parseFloat(getComputedStyle(menu).left) - over}px`; };
+    fit(); addEventListener("resize", fit);
     const isOpen = () => wrap.classList.contains("is-open");
     // a click opens the menu, or keeps it open if hovering just opened it; only a second click closes it
     btn.addEventListener("click", () => { if (byHover) { byHover = false; set(true); return; } set(!isOpen()); });
