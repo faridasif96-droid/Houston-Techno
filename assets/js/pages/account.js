@@ -75,6 +75,8 @@ HT.page((main) => {
         <div class="swatches" role="radiogroup" aria-labelledby="wave-h">${HT.WAVE_COLORS.map(([id, name, rgb]) => `<label class="swatch" style="--sw:rgb(${rgb})"><input type="radio" name="wave" value="${id}"${HT.waveColor()[0] === id ? " checked" : ""}><span class="swatch-wave" aria-hidden="true"></span><span class="swatch-name">${name}${id === "coral" ? `<small>Default</small>` : ""}</span></label>`).join("")}</div>
         <h3 class="set-h" id="wmode-h">Movement</h3>
         <div class="swatches opts-3" role="radiogroup" aria-labelledby="wmode-h">${HT.WAVE_MODES.map(([id, name, note]) => `<label class="swatch" data-mode="${id}" style="--sw:rgb(${HT.waveColor()[2]})"><input type="radio" name="waveMode" value="${id}"${HT.waveMode()[0] === id ? " checked" : ""}><span class="swatch-wave" aria-hidden="true"></span><span class="swatch-name">${name}<small>${note}</small></span></label>`).join("")}</div>
+        <h3 class="set-h" id="navwave-h">Header wave</h3>
+        <div class="swatches opts-3" role="radiogroup" aria-labelledby="navwave-h">${HT.NAV_WAVES.map(([id, name, note]) => `<label class="swatch swatch-look"><input type="radio" name="navWave" value="${id}"${HT.navWave()[0] === id ? " checked" : ""}><span class="look-prev" aria-hidden="true"><canvas data-look="${id}"></canvas></span><span class="swatch-name">${name}${id === "line" ? `<small>Default</small>` : `<small>${note}</small>`}</span></label>`).join("")}</div>
       </div>
       <div class="panel" data-reveal><h2 id="fav-h">Your genres</h2>
         <p class="acc-note" id="fav-d">The genres you follow come first in Browse by genre on the home page, and in search.</p>
@@ -105,7 +107,7 @@ HT.page((main) => {
     if (!quiet) { pane.classList.remove("tab-swap"); void pane.offsetWidth; pane.classList.add("tab-swap"); }
     HT.reveal(pane);
     if (cur === "profile") bindProfile();
-    if (cur === "settings") bindSettings();
+    if (cur === "settings") { bindSettings(); if (window.HTNavWave) pane.querySelectorAll("canvas[data-look]").forEach((c) => window.HTNavWave(c, c.dataset.look)); } // each header wave plays in its own little header
     history.replaceState(null, "", `#${cur}`);
     placeLinks();
     document.title = `${tabs.find(([k]) => k === cur)[1]} — Account — HTX Underground`;
@@ -272,6 +274,7 @@ HT.page((main) => {
   const CHOICES = {
     wave: { def: "coral", now: () => HT.waveColor()[0], said: () => `Your colour is now ${HT.waveColor()[1].toLowerCase()}`, back: () => `Your colour is back to ${HT.waveColor()[1].toLowerCase()}` },
     waveMode: { def: "full", now: () => HT.waveMode()[0], said: () => ({ full: "Sound waves are moving again", calm: "Sound waves are calm now", off: "Sound waves are off" })[HT.waveMode()[0]], back: () => ({ full: "Sound waves are back to full", calm: "Sound waves are back to calm", off: "Sound waves are off again" })[HT.waveMode()[0]] },
+    navWave: { def: "line", now: () => HT.navWave()[0], said: () => `The header wave is now ${HT.navWave()[1].toLowerCase()}`, back: () => `The header wave is back to ${HT.navWave()[1].toLowerCase()}` },
     clock: { def: "12", now: () => (HT.state().prefs.clock === "24" ? "24" : "12"), said: () => (HT.state().prefs.clock === "24" ? "Times now read 22:00" : "Times now read 10 PM"), back: () => (HT.state().prefs.clock === "24" ? "Times are back to 22:00" : "Times are back to 10 PM") },
   };
   const syncChoices = () => {

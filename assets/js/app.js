@@ -312,6 +312,9 @@
   const WAVE_MODES = [["full", "Full", "Moving, as designed"], ["calm", "Calm", "Slower and fainter"], ["off", "Off", "No waves"]];
   const waveMode = () => WAVE_MODES.find((m) => m[0] === state.prefs.waveMode) || WAVE_MODES[0];
   window.HTWaveMode = () => waveMode()[0];
+  // the header's wave: line (the default), tide or bars
+  const NAV_WAVES = [["line", "Line", "The header's edge breathes"], ["tide", "Tide", "Waves drift through it"], ["bars", "Bars", "A slow level meter"]];
+  const navWave = () => NAV_WAVES.find((m) => m[0] === state.prefs.navWave) || NAV_WAVES[0];
   // the genres the visitor follows are their favourites: they lead the genre lists (otherwise the order is kept)
   const byFavourite = (list) => { const f = state.follows || []; return list.slice().sort((a, b) => (f.includes(b.id) ? 1 : 0) - (f.includes(a.id) ? 1 : 0)); };
   let liveUndo = null; // the newest Undo still on screen
@@ -1423,6 +1426,8 @@
         band.innerHTML = "<canvas></canvas>"; document.body.prepend(band);
         window.HTWave(band.firstChild, { quiet: true, ...(window.HT_WAVE_SIG || {}) });
       }
+      // a slow, faint wave in the header and the phone header, in the look picked in Settings
+      if (window.HTNavWave) $$(".site-header, .m-header").forEach((hd) => { const c = document.createElement("canvas"); c.className = "nav-wave"; c.setAttribute("aria-hidden", "true"); hd.prepend(c); window.HTNavWave(c, () => navWave()[0]); });
       try {
         const rel = JSON.parse(sessionStorage.getItem("ht:released") || "null");
         if (rel) { sessionStorage.removeItem("ht:released"); toast(rel.msg, { label: "Undo", onClick: () => { const m = mergeBack(rel.before, rel.after); state.orders = m.orders; save(); try { sessionStorage.setItem("ht:spots-back", m.msg); if (rel.oid) sessionStorage.setItem("ht:after-release", rel.oid); } catch (e) { /* storage blocked */ } location.reload(); } }); }
@@ -1462,7 +1467,7 @@
     const panel = panelOf && panelOf();
     if (panel) panel.animate([{ opacity: 0, transform: vertical ? `translateY(${dir * 8}px)` : `translateX(${dir * 12}px)` }, { opacity: 1, transform: "none" }], { duration: 240, easing: "cubic-bezier(.16, 1, .3, 1)" });
   }
-  window.HT = { tabTravel, loadSample, WAVE_COLORS, waveColor, WAVE_MODES, waveMode, byFavourite, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, clearToasts, ticketStub, flyToCart, flyToSaved, saveTicketImage, saveWord, onPhone, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, allIn, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, shareBtn, searchAll, reveal, page: pageInit, updateBadges };
+  window.HT = { tabTravel, loadSample, WAVE_COLORS, waveColor, WAVE_MODES, waveMode, NAV_WAVES, navWave, byFavourite, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, clearToasts, ticketStub, flyToCart, flyToSaved, saveTicketImage, saveWord, onPhone, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, allIn, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, shareBtn, searchAll, reveal, page: pageInit, updateBadges };
 })();
 
 /* Card to page: open a show from any card or row and its photo grows into the event page's photo, its title into

@@ -143,3 +143,82 @@ window.HTWave = function (canvas, opts = {}) {
     document.addEventListener("visibilitychange", () => { visible = !document.hidden; if (visible) start(); });
   }
 };
+
+/* Header waves: a slow, faint sound wave living in the header, in the visitor's colour. Picked in Settings:
+   "line" (the default) — the header's bottom edge breathes: one thin line with a soft glow, rising a few pixels
+                          in a slow swell that's fullest in the header's empty middle and settles flat at the ends
+   "tide"               — three thin waveforms braid through the empty middle at different depths and speeds,
+                          and thin out to nothing before the words and icons
+   "bars"               — a row of slim, rounded level bars on the bottom edge, rising and falling in a slow travelling wave
+   Settings' Movement applies (Calm is slower and fainter, Off draws nothing); reduced motion draws one still frame.
+   It runs at about 24 frames a second, pauses in hidden tabs, and stops for a header that isn't showing.
+   `look` is a name, or a function that returns the current one (the header follows Settings as it changes). */
+window.HTNavWave = function (canvas, look) {
+  const ctx = canvas && canvas.getContext("2d");
+  if (!ctx) return;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const lookNow = typeof look === "function" ? look : () => look;
+  let w = 0, h = 0, dpr = 1, raf = 0, last = 0, visible = !document.hidden, zone = [0, 0], tight = false;
+  const t0 = performance.now();
+  const build = () => { const r = canvas.getBoundingClientRect(); dpr = Math.min(window.devicePixelRatio || 1, 2); w = Math.max(1, Math.round(r.width)); h = Math.max(1, Math.round(r.height)); canvas.width = w * dpr; canvas.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  // the header's empty stretch: from the end of the logo and nav to the start of the icons (a preview uses its middle)
+  const gap = () => {
+    const hd = canvas.parentElement, r0 = hd.getBoundingClientRect();
+    const l = hd.querySelector(".header-left, .logo"), rr = hd.querySelector(".header-icons, .m-right");
+    const a = l ? l.getBoundingClientRect().right - r0.left + 24 : w * 0.15, b = rr ? rr.getBoundingClientRect().left - r0.left - 24 : w * 0.85;
+    tight = !(b - a > 60) && !!(l && rr); // a header with no empty stretch (the phone): tide keeps under the words
+    return b - a > 60 ? [a, b] : [w * 0.12, w * 0.88];
+  };
+  const smooth = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  // 1 across the empty stretch, easing to `floor` over `soft` pixels outside it
+  const env = (x, floor = 0, soft = 90) => { const [a, b] = zone; const k = x < a ? smooth(1 - (a - x) / soft) : x > b ? smooth(1 - (x - b) / soft) : 1; return floor + (1 - floor) * k; };
+  const rgba = (rgb, a) => `rgba(${rgb},${Math.max(0, a).toFixed(3)})`;
+  // a horizontal gradient that follows env(), so one stroke fades in and out along its length
+  const fadeAcross = (rgb, alpha, floor) => { const g = ctx.createLinearGradient(0, 0, w, 0); for (let i = 0; i <= 24; i++) { const x = (i / 24) * w; g.addColorStop(i / 24, rgba(rgb, alpha * env(x, floor))); } return g; };
+
+  function drawLine(t, rgb, fade) {
+    // rises from the border, never below it: a long slow swell with a quicker ripple riding on it
+    const y = (x) => h - 1 - (0.5 + 0.5 * Math.sin(x * 0.009 - t * 0.5)) * (0.65 + 0.35 * Math.sin(x * 0.027 + t * 0.8)) * 3.2 * env(x, 0.06, 160);
+    const path = () => { ctx.beginPath(); for (let x = 0; x <= w; x += 2) x ? ctx.lineTo(x, y(x)) : ctx.moveTo(0, y(0)); };
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    path(); ctx.lineWidth = 4; ctx.strokeStyle = fadeAcross(rgb, 0.1 * fade, 0.15); ctx.stroke(); // the glow
+    path(); ctx.lineWidth = 1; ctx.strokeStyle = fadeAcross(rgb, 0.75 * fade, 0.18); ctx.stroke();
+  }
+  function drawTide(t, rgb, fade) {
+    // three waveforms at different depths: the back one wider and slower, the front one finer and brighter
+    const mid = tight ? h - 7 : h * 0.52, scale = tight ? 0.4 : 1;
+    [[0.13, 0.006, 0.22, 11, 0.4, 1.3], [0.2, 0.0095, -0.34, 8, 2.1, 1], [0.3, 0.014, 0.48, 5.5, 4.2, 1]].forEach(([op, k, sp, amp, ph, lw]) => {
+      const breath = (x) => 0.6 + 0.4 * Math.sin(x * 0.0035 + t * 0.15 + ph); // the swell drifts along each line, so they never move in step
+      ctx.beginPath();
+      for (let x = 0; x <= w; x += 3) { const yy = mid + Math.sin(x * k + t * sp + ph) * amp * scale * breath(x) * env(x, 0, 120); x ? ctx.lineTo(x, yy) : ctx.moveTo(0, yy); }
+      ctx.lineWidth = lw; ctx.lineJoin = "round"; ctx.strokeStyle = fadeAcross(rgb, op * fade, 0); ctx.stroke();
+    });
+  }
+  function drawBars(t, rgb, fade) {
+    // slim rounded bars, 2px wide and 5px apart, standing on the border; a level that travels slowly left to right
+    const step = 5, bw = 2, base = h - 1;
+    for (let x = step / 2; x < w; x += step) {
+      const e = env(x, 0, 110); if (e < 0.02) continue;
+      const v = 0.5 + 0.5 * (0.6 * Math.sin(x * 0.018 - t * 0.9) + 0.4 * Math.sin(x * 0.047 + t * 0.55));
+      const bh = 1.5 + v * v * 11 * e;
+      ctx.fillStyle = rgba(rgb, (0.12 + 0.42 * v) * e * fade);
+      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - bw / 2, base - bh, bw, bh, [1, 1, 0, 0]); else ctx.rect(x - bw / 2, base - bh, bw, bh); ctx.fill();
+    }
+  }
+  function draw(now) {
+    ctx.clearRect(0, 0, w, h);
+    const mode = (window.HTWaveMode && window.HTWaveMode()) || "full";
+    if (mode === "off") return;
+    const calm = mode === "calm", t = ((now - t0) / 1000) * (calm ? 0.45 : 1), fade = calm ? 0.55 : 1;
+    const rgb = (window.HTWaveRGB && window.HTWaveRGB()) || "255,126,126", l = lookNow(); // accent fallback: before app.js loads
+    (l === "tide" ? drawTide : l === "bars" ? drawBars : drawLine)(t, rgb, fade);
+  }
+  // stops for a header that isn't showing (the phone one on a laptop) or a preview that's gone, and in hidden tabs
+  function frame(now) { if (!visible || w < 2 || !canvas.isConnected) { raf = 0; return; } if (now - last >= 41) { last = now; draw(now); } raf = requestAnimationFrame(frame); }
+  const start = () => { if (still) { draw(t0 + 6000); return; } if (!raf && visible) raf = requestAnimationFrame(frame); };
+  const resize = () => { build(); zone = gap(); start(); };
+  resize();
+  if ("ResizeObserver" in window) new ResizeObserver(resize).observe(canvas); else addEventListener("resize", resize);
+  document.addEventListener("visibilitychange", () => { visible = !document.hidden; if (visible) start(); });
+  if (still) document.addEventListener("ht:change", () => draw(t0 + 6000)); // a still frame redraws when Settings change
+};
