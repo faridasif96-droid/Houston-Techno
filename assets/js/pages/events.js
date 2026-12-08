@@ -249,7 +249,8 @@ const evPage = (main) => {
     if (filteredView() || st.sort !== "date") touched = true;
     const said = !list.length ? (st.saved && !st.genre && !st.collection && !st.free && !st.follow && !st.from && st.when === "all" ? "Your wishlist is empty" : "No shows match these filters") : filteredView() ? [`${n1}${range}`, sortNote].filter(Boolean).join(" · ") : sortNote ? `${n1} · ${sortNote}` : touched ? `All ${n1}` : "";
     if (meta.textContent !== said) meta.textContent = said; // the same words again would be read out again
-    grid.classList.toggle("is-saved", st.saved);
+    const title = main.querySelector("#upcoming-title"), named = st.saved ? "Your wishlist" : "Upcoming events";
+    if (title.textContent !== named) title.textContent = named;
     sortSaid = false;
     grid.innerHTML = list.length ? render(list.slice(0, shown)) : emptyState();
     grid.dataset.shown = shown;
@@ -263,12 +264,16 @@ const evPage = (main) => {
     const n2 = [st.genre, st.free, st.saved].filter(Boolean).length, badge = main.querySelector(".ev-filter-n");
     badge.hidden = !n2; badge.textContent = n2;
     main.querySelector(".ev-filter-toggle").setAttribute("aria-label", n2 ? `Filters, ${n2} on` : "Filters");
-    // phones: the genre, Free only and Wishlist sit in the folded panel, so the pinned row names the ones that are on
-    const on = phone.matches ? [st.genre && ["genre", HT.GE[st.genre].name], st.free && ["free", "Free only"], st.saved && ["saved", "Wishlist"]].filter(Boolean) : [];
+    pinChips();
+    syncUrl();
+  }
+  // phones: the genre, Free only and Wishlist sit in the folded panel, so the pinned row names the ones that are on
+  // (not over the empty state, which names every filter itself)
+  function pinChips() {
+    const on = phone.matches && !grid.querySelector(".ev-empty") ? [st.genre && ["genre", HT.GE[st.genre].name], st.free && ["free", "Free only"], st.saved && ["saved", "Wishlist"]].filter(Boolean) : [];
     main.querySelector(".ev-phone-chips").innerHTML = on.map(([k, l]) => `<button class="chip is-active" type="button" data-drop="${k}" aria-label="Showing ${esc(l)}. Remove this filter">${esc(l)} ${I.close || "×"}</button>`).join("");
     // the chip row is only a group when it holds a chip
     const dd = sel("dates"); dd.hidden = !dd.querySelector("button");
-    syncUrl();
   }
   // nothing matches: name each filter that's on, so one tap removes the one in the way
   function emptyState() {
@@ -281,7 +286,7 @@ const evPage = (main) => {
     if (st.saved) on.push(["saved", "Wishlist"]);
     if (st.follow) on.push(["follow", "Genres you follow"]);
     const onlySaved = st.saved && on.length === 1;
-    return `<div class="empty ev-empty"><h3 tabindex="-1">${onlySaved ? "Your wishlist is empty" : "No shows match all of these"}</h3>
+    return `<div class="empty ev-empty"><h3 tabindex="-1">${onlySaved ? "Your wishlist is empty" : on.length === 1 ? `No shows match ${esc(on[0][1])}` : "No shows match all of these"}</h3>
       <p>${onlySaved ? "Use the heart on any show to keep it here." : "Remove a filter to see more."}</p>
       <div class="ev-empty-chips">${onlySaved ? `<button class="btn btn-ghost" type="button" data-drop="saved">See every show</button>` : on.map(([k, l]) => `<button class="chip" type="button" data-drop="${k}" aria-label="Remove ${esc(l)}">${esc(l)} ${I.close || "×"}</button>`).join("")}${on.length > 1 ? `<button class="btn btn-ghost" type="button" data-reset>Clear all filters</button>` : ""}</div></div>`;
   }
@@ -360,8 +365,9 @@ const evPage = (main) => {
   let heroKey = HT.orders.heldFor(hero.id);
   function heroSync() { const ha = main.querySelector(".ev-hero-actions"), k = HT.orders.heldFor(hero.id); if (!ha || k === heroKey || ha.contains(document.activeElement)) return; heroKey = k; ha.innerHTML = heroActions(); }
   main.querySelector(".ev-hero-actions")?.addEventListener("focusout", (e) => { if (!e.currentTarget.contains(e.relatedTarget)) requestAnimationFrame(heroSync); });
-  // the pinned filter chips are for phones only: crossing 599px redraws them, even while the empty state shows
-  phone.addEventListener("change", () => draw());
+  // the pinned filter chips are for phones only: crossing 599px redraws just them (a change of columns redraws the list, keeping focus);
+  // a chip that had focus and is gone hands it to Genre
+  phone.addEventListener("change", () => { const f = document.activeElement; pinChips(); if (f && f !== document.body && !f.isConnected) sel("genre").focus({ preventScroll: true }); });
 
   // with Saved on, un-saving a show takes it off the list; focus moves to the show that takes its place (or the one before it, or the empty note)
   document.addEventListener("ht:wish", (ev) => {
@@ -381,7 +387,7 @@ const evPage = (main) => {
   draw();
   // the first batch was a guess before the grid existed: now measure it
   lastCols = cols();
-  if (!grew && st.shown !== first()) { st.shown = first(); draw(); }
+  if (grew ? st.shown < first() : st.shown !== first()) { st.shown = first(); draw(); }
   const nav = performance.getEntriesByType("navigation")[0];
   function filteredView() { return !!(st.collection || st.genre || st.from || st.free || st.saved || st.follow || st.when !== "all"); }
   if ((filteredView() || location.hash === "#upcoming") && !(nav && nav.type === "back_forward")) setTimeout(() => main.querySelector("#upcoming").scrollIntoView(), 60);
