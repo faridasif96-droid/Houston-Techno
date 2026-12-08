@@ -194,6 +194,9 @@ HT.page((main) => {
     const card = deck.querySelector(".und-card"); if (!card) return;
     deck.scrollBy({ left: +b.dataset.dir * (card.getBoundingClientRect().width + 12), behavior: calm ? "auto" : "smooth" });
   });
+  // a card that isn't in front comes to the front on the first tap; the next tap opens or buys
+  deck.addEventListener("click", (e) => { const c = e.target.closest(".und-card"); if (!c || c.classList.contains("is-lead")) return;
+    e.preventDefault(); deck.scrollTo({ left: c.offsetLeft - (parseFloat(getComputedStyle(deck).paddingLeft) || 0), behavior: calm ? "auto" : "smooth" }); });
   // a card reached with Tab slides fully into view
   deck.addEventListener("focusin", (e) => { const c = e.target.closest(".und-card"); if (c) c.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "nearest", inline: "start" }); });
   } // end Up next
@@ -216,7 +219,7 @@ HT.page((main) => {
   // once you scroll away from it, so it never sits over the tiles it came from
   const inView = new Set();
   const tuck = () => { const t = main.querySelector(".gx-tile.is-playing"); document.body.classList.toggle("np-tucked", !!t && inView.has(t)); };
-  const tileSeen = new IntersectionObserver((ens) => { ens.forEach((en) => (en.isIntersecting ? inView.add(en.target) : inView.delete(en.target))); tuck(); }, { threshold: 0.5 });
+  const tileSeen = new IntersectionObserver((ens) => { ens.forEach((en) => (en.isIntersecting ? inView.add(en.target) : inView.delete(en.target))); tuck(); }, { threshold: 0 });
   main.querySelectorAll(".gx-tile").forEach((t) => tileSeen.observe(t));
   document.addEventListener("ht:sound", () => requestAnimationFrame(tuck));
 
@@ -301,7 +304,7 @@ HT.page((main) => {
   // Home months travel: the filled pill slides from the old month to the new one and the rows come in from that side
   // on phones the row scrolls, so the chosen month is brought fully into view
   let picked = ""; // the month you chose yourself
-  const travel = (key) => { picked = key; live.textContent = ""; if (key === mCur) return; HT.tabTravel(() => agTabs, () => drawMonth(key), () => ag);
+  const travel = (key) => { picked = key; live.textContent = ""; const note = ag.querySelector(".ag-moved"); if (note) note.remove(); if (key === mCur) return; HT.tabTravel(() => agTabs, () => drawMonth(key), () => ag);
     const t = agTabs.querySelector('[aria-selected="true"]'), r = t.getBoundingClientRect(), n = agTabs.getBoundingClientRect();
     if (r.left < n.left || r.right > n.right) agTabs.scrollBy({ left: r.left < n.left ? r.left - n.left - 16 : r.right - n.right + 16, behavior: calm ? "auto" : "smooth" }); };
   agTabs.addEventListener("click", (e) => { const b = e.target.closest("[data-m]"); if (b && b.getAttribute("aria-disabled") !== "true") travel(b.dataset.m); });

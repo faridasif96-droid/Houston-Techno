@@ -616,7 +616,7 @@
         // from the sound to its night: the genre's next show, one tap away
         const nx = cur && upcomingEvents().find((e) => e.genre === cur), nl = pill.querySelector(".np-next");
         nl.hidden = !nx;
-        if (nx) { nl.href = `event.html?id=${nx.id}`; nl.innerHTML = `<span class="np-next-k">Next:</span><span class="np-next-t">${esc(nx.title)}</span><span class="np-next-d">· ${relDay(nx.date) || fmt(nx.date, { month: "short", day: "numeric" })}</span>${I.arrowR}`; nl.setAttribute("aria-label", `Next ${GE[cur].name} show: ${nx.title}, ${fmt(nx.date, { weekday: "long", month: "long", day: "numeric" })}`); }
+        if (nx) { nl.href = `event.html?id=${nx.id}`; nl.innerHTML = `<span class="np-next-k">Next:</span><span class="np-next-t">${esc(nx.title)}</span><span class="np-next-d">· ${relDay(nx.date) || parseDate(nx.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>${I.arrowR}`; nl.setAttribute("aria-label", `Next ${GE[cur].name} show: ${nx.title}, ${fmt(nx.date, { weekday: "long", month: "long", day: "numeric" })}`); }
         const t = pill.querySelector("[data-np-toggle]");
         t.setAttribute("aria-label", on ? `Pause ${cur ? GE[cur].name : ""}` : `Play ${cur ? GE[cur].name : ""}`);
       }
@@ -652,7 +652,7 @@
     let full = null, guardRaf = 0;
     // the part of a button you can actually see: a card scrolled out of a carousel doesn't count
     const seen = (b) => { let q = b.getBoundingClientRect(), l = q.left, t = q.top, rr = q.right, bb = q.bottom; for (let el = b.parentElement; el && el !== document.body; el = el.parentElement) { if (getComputedStyle(el).overflow === "visible") continue; const c = el.getBoundingClientRect(); l = Math.max(l, c.left); t = Math.max(t, c.top); rr = Math.min(rr, c.right); bb = Math.min(bb, c.bottom); } return { left: l, top: t, right: rr, bottom: bb }; };
-    const overlaps = (r) => $$(".btn-primary").some((b) => { if (b.closest(".np") || !b.offsetParent) return false; const q = seen(b); if (q.right - q.left < b.offsetWidth / 2) return false; /* a card only peeking in from the edge doesn't count */ return Math.min(q.bottom + 12, r.bottom) - Math.max(q.top - 12, r.top) > 6 && Math.min(q.right, r.right) - Math.max(q.left, r.left) > 6; }); // 12px of air above and below a button // a few pixels of a card's edge don't count
+    const overlaps = (r) => $$(".btn-primary, input[type=email]").some((b) => { if (b.closest(".np") || !b.offsetParent) return false; const q = seen(b); if (q.right - q.left < b.offsetWidth / 2) return false; /* a card only peeking in from the edge doesn't count */ return Math.min(q.bottom + 12, r.bottom) - Math.max(q.top - 12, r.top) > 6 && Math.min(q.right, r.right) - Math.max(q.left, r.left) > 6; }); // 12px of air above and below a button // a few pixels of a card's edge don't count
     function guard() {
       guardRaf = 0;
       if (!pill) return;
