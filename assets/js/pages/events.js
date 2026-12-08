@@ -63,6 +63,8 @@ const evPage = (main) => {
     shown: Math.max(0, parseInt(qs("n"), 10) || 0),
   };
 
+  if (st.from) st.when = "all"; // a link with dates and a When choice: the dates win, and the menu says "Your dates"
+
   main.innerHTML = `
     <h1 class="sr-only">Events</h1>
     <section class="ev-hero"${filteredView() ? " hidden" : ""}>
@@ -143,7 +145,8 @@ const evPage = (main) => {
     const q = p.toString();
     history.replaceState(null, "", `${location.pathname}${q ? `?${q}` : ""}${location.hash}`);
   }
-  const card = (e) => eventCard(e, { venue: true, quiet: true, h: "h4", rel: true });
+  // under a month heading (h3) a show is an h4; in a sorted list with no month headings it is an h3
+  const card = (e) => eventCard(e, { venue: true, quiet: true, h: st.sort === "date" ? "h4" : "h3", rel: true });
   const monthName = (dt) => dt.toLocaleDateString("en-US", { month: "long" });
   let gmap = new Map();
   const SORTS = { date: "Soonest first", "price-asc": "Sorted by price, low to high", "price-desc": "Sorted by price, high to low", az: "Sorted A to Z" };
@@ -231,8 +234,9 @@ const evPage = (main) => {
     const n1 = `${list.length} event${list.length === 1 ? "" : "s"}`, range = st.from && st.label ? ` · ${st.label}` : "";
     const sortNote = sortSaid || st.sort !== "date" ? SORTS[st.sort] : "";
     if (filteredView() || st.sort !== "date") touched = true;
-    meta.textContent = !list.length ? (st.saved && !st.genre && !st.collection && !st.free && !st.follow && !st.from && st.when === "all" ? "Your wishlist is empty" : "No shows match these filters") : filteredView() ? [`${n1}${range}`, sortNote].filter(Boolean).join(" · ") : sortNote ? `${sortNote} · ${n1}` : touched ? `All ${n1}` : "";
+    meta.textContent = !list.length ? (st.saved && !st.genre && !st.collection && !st.free && !st.follow && !st.from && st.when === "all" ? "Your wishlist is empty" : "No shows match these filters") : filteredView() ? [`${n1}${range}`, sortNote].filter(Boolean).join(" · ") : sortNote ? `${n1} · ${sortNote}` : touched ? `All ${n1}` : "";
     meta.classList.toggle("sr-only", !list.length);
+    grid.classList.toggle("is-saved", st.saved);
     sortSaid = false;
     grid.innerHTML = list.length ? render(list.slice(0, shown)) : emptyState();
     grid.dataset.shown = shown;
@@ -270,9 +274,10 @@ const evPage = (main) => {
   // the scroll is measured from where the page settles after the panel opens (or after the list jumps back up), not from
   // before, so the panel's own growth never counts; the keyboard working in the panel keeps it open, and a closing panel hands focus to Filters
   let openAt = 0;
-  const mark = () => { openAt = scrollY; requestAnimationFrame(() => { openAt = scrollY; }); };
-  const setOpen = (open) => { ftg.setAttribute("aria-expanded", open); fbox.dataset.open = open; mark(); };
   const moreBox = main.querySelector("#ev-more-filters");
+  // (a frame later the page may have moved by the panel's own height; anything past that is the visitor scrolling)
+  const mark = () => { const y = scrollY; openAt = y; requestAnimationFrame(() => { openAt = Math.min(scrollY, y + moreBox.offsetHeight + 8); }); };
+  const setOpen = (open) => { ftg.setAttribute("aria-expanded", open); fbox.dataset.open = open; mark(); };
   addEventListener("scroll", () => {
     if (fbox.dataset.open !== "true" || !phone.matches || scrollY - openAt <= 160) return;
     const inside = moreBox.contains(document.activeElement);
@@ -337,4 +342,4 @@ const evPage = (main) => {
   if ((filteredView() || location.hash === "#upcoming") && !(nav && nav.type === "back_forward")) setTimeout(() => main.querySelector("#upcoming").scrollIntoView(), 60);
 };
 if (window.HT) HT.page(evPage);
-else addEventListener("load", () => { const m = document.getElementById("main"); if (m) m.innerHTML = `<h1 class="page-title">Events</h1><p class="noscript">The listings didn't load. Reload the page to try again. <a href="index.html">Home</a> · <a href="help.html">Help</a></p>`; }, { once: true });
+else addEventListener("load", () => { const m = document.getElementById("main"); if (m) m.innerHTML = `<h1 class="page-title">Events</h1><p class="ev-fail">The listings didn't load. Reload the page to try again. <a href="index.html">Home</a> · <a href="help.html">Help</a></p>`; }, { once: true });

@@ -359,6 +359,7 @@
   // entering Pay: Undo toasts from the cart go, so nothing changes the order once you're paying
   function clearToasts() { const wrap = $(".toast-wrap"); if (wrap) [...wrap.children].forEach((x) => { if (x.querySelector("button")) leave(x); }); liveUndo = null; }
   const leave = (x) => { if (x.classList.contains("out")) return; x.classList.add("out"); setTimeout(() => x.remove(), 400); };
+  let wishGone = { ids: [], before: [] };
   function toast(msg, link, key) {
     const wrap = toastWrap();
     const t = document.createElement("div");
@@ -1266,8 +1267,13 @@
       const id = w.dataset.wish, on = wish.toggle(id, true), name = EV[id]?.title || id;
       if (on) flyToSaved(w);
       $$(`[data-wish="${id}"]`).forEach((b) => b.setAttribute("aria-pressed", on));
-      const undo = () => { if (!wish.has(id)) { state.wishlist = prevList.includes(id) ? prevList.filter((x) => state.wishlist.includes(x) || x === id) : [...state.wishlist, id]; save(); bump(".wish-count"); } $$(`[data-wish="${id}"]`).forEach((b) => b.setAttribute("aria-pressed", "true")); document.dispatchEvent(new CustomEvent("ht:wish", { detail: { id, on: true } })); setTimeout(() => toast(`${name} saved again`), 50); return document.contains(w) ? w : $(`[data-wish="${id}"]`); };
-      toast(on ? `${name} saved to your wishlist` : `${name} removed from wishlist`, on ? { href: "wishlist.html", label: "View" } : { label: "Undo", onClick: undo }, `wish:${id}`);
+      // removals in a row share one toast ("3 shows removed"), and its Undo brings all of them back where they were
+      if (!on) { if (!$('.toast[data-key="wish:out"]:not(.out)')) wishGone = { ids: [], before: prevList }; wishGone.ids.push(id); }
+      const run = wishGone, n = on ? 0 : run.ids.length;
+      const undo = () => { const back = run.ids.filter((x) => !wish.has(x)); if (back.length) { state.wishlist = [...run.before.filter((x) => state.wishlist.includes(x) || back.includes(x)), ...state.wishlist.filter((x) => !run.before.includes(x))]; save(); bump(".wish-count"); }
+        run.ids.forEach((x) => { $$(`[data-wish="${x}"]`).forEach((b) => b.setAttribute("aria-pressed", "true")); document.dispatchEvent(new CustomEvent("ht:wish", { detail: { id: x, on: true } })); });
+        setTimeout(() => toast(n > 1 ? `${n} shows saved again` : `${name} saved again`), 50); return document.contains(w) ? w : $(`[data-wish="${id}"]`); };
+      toast(on ? `${name} saved to your wishlist` : n > 1 ? `${n} shows removed from wishlist` : `${name} removed from wishlist`, on ? { href: "wishlist.html", label: "View" } : { label: "Undo", onClick: undo }, on ? `wish:${id}` : "wish:out");
       document.dispatchEvent(new CustomEvent("ht:wish", { detail: { id, on } }));
       return;
     }
