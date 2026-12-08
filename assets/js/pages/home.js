@@ -1,5 +1,5 @@
 /* Home: a discovery page. A simple hero beside Up next (tonight through Sunday, picked by hand, never rotating),
-   a genre grid with previews and a month-by-month agenda. Rising artists and the sound map live on the Artists page. */
+   a genre grid and a month-by-month agenda. Rising artists and the sound map live on the Artists page. */
 HT.page((main) => {
   const { D, AR, GE, EV, esc, upcomingEvents, fmtShort, fmt, venueName, money, I } = HT;
   const favs = (HT.state().follows || []).filter((id) => D.genres.some((g) => g.id === id)); // followed genres lead Browse by genre
@@ -108,7 +108,7 @@ HT.page((main) => {
       <span class="unf-meta"><span class="nw"><b>${dayFull(f)}</b> · ${HT.time(f.start)}</span><span class="unf-venue">${esc(where(f))}</span></span>
       <h3><a href="event.html?id=${f.id}">${esc(f.title)}</a></h3>
       <span class="unf-sub">${esc(tagOf(f))}${f.subtitle && f.artist ? " · presents " + esc(f.subtitle) : ""}</span>
-      <div class="unf-actions">${buyBtn(f, "btn-sm")}${HT.heartBtn(f.id, f.title)}</div>`;
+      <div class="unf-actions">${buyBtn(f, "btn-sm")}${HT.orders.heldFor(f.id) ? "" : `<span class="unf-price">${f.price === 0 ? "Free" : money(HT.allIn(f))}</span>`}${HT.heartBtn(f.id, f.title)}</div>`;
   // a photo loads when its show opens, or a moment before (the next one down, or a row the pointer is on)
   const loadImg = (n) => { const im = items[n] && items[n].querySelector(".unl-media img"); if (!im || !im.dataset.src) return;
     if (/assets\/img\/(a-|e-reduction)/.test(im.dataset.src)) { im.sizes = `${Math.ceil(listEl.getBoundingClientRect().width * 0.4) || 260}px`; im.srcset = HT.srcset(im.dataset.src); }
@@ -165,7 +165,7 @@ HT.page((main) => {
         <span class="unf-meta"><b>${dayFull(f)}</b> · ${HT.time(f.start)}</span>
         <h3><a href="event.html?id=${f.id}">${esc(f.title)}</a></h3>
         <span class="unf-sub">${esc(tagOf(f))} · ${esc(where(f))}</span>
-        <div class="unf-actions">${buyBtn(f, "btn-sm")}${HT.heartBtn(f.id, f.title)}</div>
+        <div class="unf-actions">${buyBtn(f, "btn-sm")}${HT.orders.heldFor(f.id) ? "" : `<span class="unf-price">${f.price === 0 ? "Free" : money(HT.allIn(f))}</span>`}${HT.heartBtn(f.id, f.title)}</div>
       </div>
     </li>`;
   }).join("");

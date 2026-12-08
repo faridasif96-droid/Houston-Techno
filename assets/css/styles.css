@@ -1436,7 +1436,7 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
    Refinements: shell, states and accessibility
    ========================================================================== */
 /* one layer order for things that float: header 50, tab bar 60, sticky buy bar 70, menus 80,
-   drawer 100, now-playing 150, dialogs 250, toasts 300 */
+   drawer 100, dialogs 250, toasts 300 */
 .dialog-backdrop { z-index: var(--z-modal); }
 
 .toast-wrap { z-index: var(--z-toast); }
@@ -2219,8 +2219,8 @@ a.chip, .drawer .chip { border-radius: var(--r); }
 .detail[data-frame] .photo .heart { z-index: 2; }
 /* jagged (industrial, EBM, techno): hard corners, a solid offset block, scanlines */
 .detail[data-frame="jagged"] .photo { border-radius: 0; box-shadow: 20px 20px 0 hsl(var(--hue) calc(var(--sat) + 10%) 30%); }
-/* smooth (trance, melodic, progressive): soft corners and a halo in the artist's colour */
-.detail[data-frame="smooth"] .photo { border-radius: 40px; box-shadow: 0 0 120px 16px hsl(var(--hue) calc(var(--sat) + 10%) 28% / .6); }
+/* smooth (trance, melodic, progressive): soft corners and a crisp 2px edge in the artist's colour, lifted by a neutral shadow */
+.detail[data-frame="smooth"] .photo { border-radius: 40px; box-shadow: 0 0 0 2px hsl(var(--hue) calc(var(--sat) + 10%) 44%), 0 24px 48px -24px rgb(0 0 0 / .7); }
 /* sparse (minimal, dark techno): a quiet mat around the photo */
 .detail[data-frame="sparse"] .photo { border-radius: 0; padding: 18px 18px 56px; background: hsl(var(--hue) var(--sat) 22%); box-shadow: inset 0 0 0 1px hsl(var(--hue) var(--sat) 34%); }
 .detail[data-frame="sparse"] .photo img { border-radius: 0; }

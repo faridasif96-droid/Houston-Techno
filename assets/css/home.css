@@ -175,7 +175,7 @@
 @media (prefers-reduced-motion: reduce) {
   .gx-tile img { transition: none; }
 }
-/* ---------- Genre tiles: play a preview, next show ---------- */
+/* ---------- Genre tiles: the genre and its next show ---------- */
 .gx-link { color: inherit; }
 .gx-link::after { content: ""; position: absolute; inset: 0; z-index: 1; }
 .gx-link:focus-visible { outline: none; }
@@ -476,8 +476,12 @@ a.gx-next { display: inline-flex; max-width: 100%; min-width: 0; }
 @media (max-width: 820px) { .un-deck { align-items: stretch; } }
 /* one Get tickets on the first screen: only the card resting at the start of the deck shows its button; the others show
    it once you swipe them into place (the heart is as tall as the button, so the card doesn't change height). Their title
-   and photo still open the show. */
+   and photo still open the show. Every card still says its all-in price, as plain text beside the heart. */
 @media (max-width: 820px) { .und-card:not(.is-first) .unf-actions .btn-primary { display: none; } }
+.unf-price { display: none; }
+@media (max-width: 820px) {
+  .und-card:not(.is-first) .unf-price { display: inline-flex; align-items: center; min-height: 44px; font-family: var(--font-label); font-weight: 700; font-size: var(--fs-md); font-variant-numeric: tabular-nums; color: var(--text); }
+}
 /* tablets: where two cards fit, they fill the deck exactly (no sliver of a third) */
 @media (min-width: 640px) and (max-width: 820px) { .und-card { flex-basis: calc((100% - 12px) / 2); } }
 /* desktop Up next rows: the near day keeps its date ("This Sat, Dec 12") */

@@ -1431,6 +1431,11 @@
     else if (!calm() && here && to && !toId && e.activation.navigationType === "traverse") { p = onPage(); msg = { id: here, to: "list" }; } // Back to the list
     if (!p) { e.viewTransition.skipTransition(); return; }
     name(p); unname(p, e.viewTransition); msg.r = p.img ? rad(p.img) : 0;
+    // opening a show: the rest of the card (date, venue, price) is left out of the old page's picture, so the flying title
+    // never passes over a line of text; put back once the transition ends, in case Back restores this page
+    if (msg.to === "event" && p.title) { let card = p.title; while (card.parentElement && card.parentElement !== document.body && !(p.img && card.contains(p.img)) && !card.matches("li, article, a")) card = card.parentElement;
+      card.style.visibility = "hidden"; p.title.style.visibility = "visible"; if (p.img) p.img.style.visibility = "visible";
+      e.viewTransition.finished.finally(() => { card.style.visibility = ""; p.title.style.visibility = ""; if (p.img) p.img.style.visibility = ""; }); }
     try { sessionStorage.setItem(KEY, JSON.stringify(msg)); } catch (err) { e.viewTransition.skipTransition(); }
   });
   addEventListener("pagereveal", (e) => {

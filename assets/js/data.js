@@ -67,7 +67,7 @@
     },
     {
       id: "dnb", name: "Drum & Bass", thumb: img("g-acid-thumb"), hero: img("g-acid-hero"), mobile: img("m-acid"), pill: img("ac-3"),
-      blurb: "Born from UK jungle and built for big sound systems. Chopped breakbeats at 174 BPM, rolling sub-bass and MCs riding the drop: the fastest, heaviest floor in the city.",
+      blurb: "Born from UK jungle and built for big sound systems. Chopped breakbeats, rolling sub-bass and MCs riding the drop: the fastest, heaviest floor in the city.",
       related: ["industrial", "house", "melodic"],
     },
     {

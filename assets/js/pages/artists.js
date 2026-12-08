@@ -188,6 +188,6 @@ HT.page((main) => {
   ["(max-width: 820px)", "(max-width: 1120px)"].forEach((q) => matchMedia(q).addEventListener("change", () => draw()));
 
   draw();
-  // the page is built after load, so jump to a linked section ourselves ("hear the scene" on home)
+  // the page is built after load, so jump to a linked section ourselves (from a link on another page)
   if (location.hash.length > 1) requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
 });

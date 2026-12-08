@@ -1,8 +1,7 @@
 /* The night: small things that make the site feel live on a show night, and a few playful extras.
    - Tonight: a show on today breathes on its cards and gets a thin strip under the header ("Doors in 3h", "On now").
    - The night's run: doors, show, close as times, for the timeline on a show's page.
-   - Sound check: a short synthesised loop at an artist's tempo and texture (only when pressed).
-   - The drop: press Space on the home page and the waves spike, the logo pulses. */
+   - The drop: press Space at the top of the home page and the waves spike, the logo pulses (the page still scrolls). */
 (function () {
   const HT = window.HT;
   if (!HT) return;
@@ -82,10 +81,12 @@
     document.querySelectorAll(".logo").forEach((l) => { l.classList.remove("is-dropping"); void l.offsetWidth; l.classList.add("is-dropping", "is-waving"); setTimeout(() => l.classList.remove("is-dropping", "is-waving"), 1600); });
   }
   document.addEventListener("keydown", (ev) => {
-    if (ev.code !== "Space" || ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey || document.body.dataset.page !== "home") return;
+    if (ev.code !== "Space" || ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey || document.body.dataset.page !== "home") return;
     const a = document.activeElement;
     if (a && a !== document.body && a.id !== "main" && a.closest("a, button, input, textarea, select, [contenteditable], [tabindex]:not(#main)")) return;
-    ev.preventDefault(); drop();
+    // Space keeps paging down as it does everywhere; the drop only rides along while the hero is still on screen
+    const hero = document.querySelector(".home-hero"); if (!hero || hero.getBoundingClientRect().bottom <= 0) return;
+    drop();
   });
 
   /* ---------- Keep it current ---------- */
