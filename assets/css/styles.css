@@ -909,8 +909,6 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 .ev-group-head { display: flex; align-items: baseline; gap: var(--s-3); margin-bottom: 20px; padding-bottom: var(--s-3); border-bottom: 1px solid var(--line); }
 .ev-group-head h3 { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-2xl); line-height: var(--lh-tight); text-wrap: balance; }
 .ev-more { display: flex; flex-direction: column; align-items: center; gap: 14px; }
-.ev-count { font-size: var(--fs-sm); color: var(--muted); }
-.ev-count:empty { display: none; }
 /* quiet cards: the whole card is the link; price and an arrow instead of a button */
 .event-card .card-go { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: rgb(var(--white-rgb) / .08); color: var(--text); transition: background-color var(--dur-2), color var(--dur-2), transform var(--dur-2) var(--ease-out); }
 .event-card:focus-within .card-go { background: var(--coral); color: var(--bg); transform: translateX(2px); } @media (hover: hover) { .event-card:hover .card-go { background: var(--coral); color: var(--bg); transform: translateX(2px); } }
@@ -969,8 +967,6 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
   /* the picked range or collection gets its own line under Filters and When, so its name and its remove button both show */
   .ev-filter-top { flex-wrap: wrap; }
   .ev-filter-top .chip-row { flex-basis: 100%; }
-  /* the results line always has its own row, so a longer line never moves the filters */
-  /* empty, it stays in the page (a live region must exist before it speaks) but takes no room */
   .ev-hero:not(.vn-hero) .btn { white-space: nowrap; height: var(--btn-h); }
   .vn-hero .ev-hero-media { height: 132px; }
   .vn-hero .hero-copy { gap: 10px; padding-bottom: 18px; }

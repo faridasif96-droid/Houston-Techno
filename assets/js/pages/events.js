@@ -11,7 +11,7 @@ const evPage = (main) => {
 
   // the hero is the biggest show in the next month, skipping the next four (the home page already leads with those)
   // a headliner's show leads when there is one in the next six weeks; a genre night only when there isn't
-  const within = (d) => all.slice(4).filter((e) => HT.parseDate(e.date).getTime() - t0 <= d * dayMs);
+  const within = (d) => all.slice(4).filter((e) => Math.round((HT.parseDate(e.date).getTime() - t0) / dayMs) <= d);
   const soon = within(45).some((e) => e.artist) ? within(45).filter((e) => e.artist) : within(31);
   const pool = (soon.length ? soon : all.slice(4).length ? all.slice(4) : all).slice().sort(HT.sortByDate);
   const hero = pool.find((e) => !HT.orders.heldFor(e.id)) || pool[0];
@@ -147,22 +147,25 @@ const evPage = (main) => {
     history.replaceState(null, "", `${location.pathname}${q ? `?${q}` : ""}${location.hash}`);
   }
   // under a month heading (h3) a show is an h4; in a sorted list with no month headings it is an h3
-  const card = (e) => eventCard(e, { venue: true, quiet: true, h: st.sort === "date" ? "h4" : "h3", rel: true });
+  const card = (e, h) => eventCard(e, { venue: true, quiet: true, h: h || (st.sort === "date" ? "h4" : "h3"), rel: true });
   const monthName = (dt) => dt.toLocaleDateString("en-US", { month: "long" });
   let gmap = new Map();
   const SORTS = { date: "Soonest first", "price-asc": "Sorted by price, low to high", "price-desc": "Sorted by price, high to low", az: "Sorted A to Z" };
   let sortSaid = false, touched = false;
+  let folded = null;
+  const foldWeek = () => {
+    if (folded !== null) return folded;
+    const wk = all.filter((e) => rawGroup(e) === "Next 7 days"), inMonth = (e) => HT.parseDate(e.date).getMonth() === HT.today.getMonth();
+    return (folded = wk.length > 0 && wk.length < 3 && wk.every(inMonth) && all.some((e) => rawGroup(e).startsWith("Later in")));
+  };
   function planGroups(list) {
     gmap = new Map();
     if (st.when === "weekend" || st.when === "week") { const lab = WHEN.find(([k]) => k === st.when)[1]; list.forEach((e) => gmap.set(e.id, lab)); return; }
     const runs = [];
     list.forEach((e) => { const k = rawGroup(e), r = runs[runs.length - 1]; if (r && r.k === k) r.items.push(e); else runs.push({ k, items: [e] }); });
-    // a thin "Next 7 days" joins the rest of the month ("This month"), as long as those days are all in this month
-    // (the group names match the When menu, so a show is headed the same way in both)
-    const inMonth = (e) => HT.parseDate(e.date).getMonth() === HT.today.getMonth();
-    if (runs[0] && runs[0].k === "Next 7 days" && runs[0].items.length < 3 && runs[0].items.every(inMonth) && runs[1] && runs[1].k.startsWith("Later in")) {
-      runs.splice(0, 2, { k: "This month", items: [...runs[0].items, ...runs[1].items] });
-    }
+    // a thin "Next 7 days" joins the rest of the month ("This month"); that's decided from every upcoming show, not
+    // the filtered list, so a show keeps one heading in every view
+    if (foldWeek()) runs.forEach((r) => { if (r.k === "Next 7 days" || r.k === `Later in ${monthName(HT.today)}`) r.k = "This month"; });
     const fixed = (k) => k === "Next 7 days" || k === "This month" || k.startsWith("Later in");
     // later shows group by season ("Spring 2027 · March – May")
     const SEASON = ["Winter", "Winter", "Spring", "Spring", "Spring", "Summer", "Summer", "Summer", "Fall", "Fall", "Fall", "Winter"];
@@ -185,10 +188,12 @@ const evPage = (main) => {
     return dt.getFullYear() > ty && dt.getMonth() >= tm ? `${monthName(dt)} ${dt.getFullYear()}` : monthName(dt);
   }
   function render(items) {
-    if (st.sort !== "date") return `<div class="event-grid">${items.map(card).join("")}</div>`;
+    if (st.sort !== "date") return `<div class="event-grid">${items.map((e) => card(e)).join("")}</div>`;
+    // a filtered list that fits in one row needs no headings over it
+    if (filteredView() && items.length <= cols()) return `<div class="event-grid">${items.map((e) => card(e, "h3")).join("")}</div>`;
     const groups = [];
     items.forEach((e) => { const k = groupOf(e), g = groups[groups.length - 1]; if (g && g.k === k) g.items.push(e); else groups.push({ k, items: [e] }); });
-    return groups.map((g) => `<div class="ev-group"><div class="ev-group-head"><h3>${esc(g.k)}</h3></div><div class="event-grid">${g.items.map(card).join("")}</div></div>`).join("");
+    return groups.map((g) => `<div class="ev-group"><div class="ev-group-head"><h3>${esc(g.k)}</h3></div><div class="event-grid">${g.items.map((e) => card(e)).join("")}</div></div>`).join("");
   }
   /* Shows that stay put: when a filter or the sort changes, a show still in the list glides from where it was to
      where it is now, with its month heading; a show that drops out fades where it stood, and new ones fade in as the
@@ -238,7 +243,7 @@ const evPage = (main) => {
     const sortNote = sortSaid || st.sort !== "date" ? SORTS[st.sort] : "";
     if (filteredView() || st.sort !== "date") touched = true;
     meta.textContent = !list.length ? (st.saved && !st.genre && !st.collection && !st.free && !st.follow && !st.from && st.when === "all" ? "Your wishlist is empty" : "No shows match these filters") : filteredView() ? [`${n1}${range}`, sortNote].filter(Boolean).join(" · ") : sortNote ? `${n1} · ${sortNote}` : touched ? `All ${n1}` : "";
-        grid.classList.toggle("is-saved", st.saved);
+    grid.classList.toggle("is-saved", st.saved);
     sortSaid = false;
     grid.innerHTML = list.length ? render(list.slice(0, shown)) : emptyState();
     grid.dataset.shown = shown;
@@ -268,8 +273,8 @@ const evPage = (main) => {
     if (st.follow) on.push(["follow", "Genres you follow"]);
     const onlySaved = st.saved && on.length === 1;
     return `<div class="empty ev-empty"><h3 tabindex="-1">${onlySaved ? "Your wishlist is empty" : "No shows match all of these"}</h3>
-      <p>${onlySaved ? "Tap the heart on any show to keep it here." : "Remove a filter to see more."}</p>
-      <div class="ev-empty-chips">${on.map(([k, l]) => `<button class="chip" type="button" data-drop="${k}" aria-label="Remove ${esc(l)}">${esc(l)} ${I.close || "×"}</button>`).join("")}${on.length > 1 ? `<button class="btn btn-ghost" type="button" data-reset>Clear all filters</button>` : ""}</div></div>`;
+      <p>${onlySaved ? "Use the heart on any show to keep it here." : "Remove a filter to see more."}</p>
+      <div class="ev-empty-chips">${onlySaved ? `<button class="btn btn-ghost" type="button" data-drop="saved">See every show</button>` : on.map(([k, l]) => `<button class="chip" type="button" data-drop="${k}" aria-label="Remove ${esc(l)}">${esc(l)} ${I.close || "×"}</button>`).join("")}${on.length > 1 ? `<button class="btn btn-ghost" type="button" data-reset>Clear all filters</button>` : ""}</div></div>`;
   }
   // phones: Filters opens the rest of the filters; scrolling on down the list closes them again, so only the top row stays pinned
   const fbox = main.querySelector(".ev-filters"), ftg = main.querySelector(".ev-filter-toggle");
@@ -277,7 +282,7 @@ const evPage = (main) => {
   // before, so the panel's own growth never counts; the keyboard working in the panel keeps it open, and a closing panel hands focus to Filters
   let openAt = 0;
   const moreBox = main.querySelector("#ev-more-filters");
-  fbox.addEventListener("keydown", (e) => { if (e.key !== "Escape" || !phone.matches || fbox.dataset.open !== "true" || !moreBox.contains(e.target)) return; e.preventDefault(); setOpen(false); ftg.focus(); });
+  fbox.addEventListener("keydown", (e) => { if (e.key !== "Escape" || !phone.matches || fbox.dataset.open !== "true") return; e.preventDefault(); setOpen(false); ftg.focus(); });
   // (a frame later the page may have moved by the panel's own height; anything past that is the visitor scrolling)
   const mark = () => { const y = scrollY; openAt = y; requestAnimationFrame(() => { openAt = Math.min(scrollY, y + moreBox.offsetHeight + 8); }); };
   const setOpen = (open) => { ftg.setAttribute("aria-expanded", open); fbox.dataset.open = open; mark(); };
@@ -325,11 +330,17 @@ const evPage = (main) => {
   // the batch follows the column count when the window is resized
   let lastCols = 0;
   // (an empty list has no columns to fit, so a resize leaves it, and the focus on it, alone)
-  new ResizeObserver(() => { if (!grid.querySelector(".event-grid")) return; const n = cols(); if (n !== lastCols) { lastCols = n; st.shown = Math.max(st.shown, grew ? batch() : first());
-    const a = document.activeElement, c = grid.contains(a) && a.closest(".event-card"), id = c && c.querySelector("[data-wish]")?.dataset.wish, heart = !!(a && a.matches && a.matches("[data-wish]"));
+  // redraw, keeping focus on the same show (its heart or its link)
+  const redrawKeep = () => {
+    const f = document.activeElement, c = grid.contains(f) && f.closest(".event-card"), id = c && c.querySelector("[data-wish]")?.dataset.wish, heart = !!(f && f.matches && f.matches("[data-wish]"));
     draw();
     const nc = id && grid.querySelector(`[data-wish="${id}"]`)?.closest(".event-card");
-    if (nc) (heart ? nc.querySelector("[data-wish]") : nc.querySelector(".card-link"))?.focus({ preventScroll: true }); } }).observe(grid);
+    if (nc) (heart ? nc.querySelector("[data-wish]") : nc.querySelector(".card-link"))?.focus({ preventScroll: true });
+  };
+  // a change in columns redraws the list (a frame later, so the redraw's own size change isn't measured in the same pass)
+  new ResizeObserver(() => requestAnimationFrame(() => { if (!grid.querySelector(".event-grid")) return; const n = cols(); if (n !== lastCols) { lastCols = n; st.shown = Math.max(st.shown, grew ? batch() : first()); redrawKeep(); } })).observe(grid);
+  // the wishlist or tickets changed in another tab: the list and its hearts follow
+  document.addEventListener("ht:change", (e) => { if (e.detail && e.detail.remote) redrawKeep(); });
 
   // with Saved on, un-saving a show takes it off the list; focus moves to the show that takes its place (or the one before it, or the empty note)
   document.addEventListener("ht:wish", (ev) => {
