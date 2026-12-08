@@ -78,7 +78,7 @@ HT.page((main) => {
         </div></div>
       </section>
 
-      ${months.length ? `<section class="section" aria-labelledby="soon-title">
+      ${months.length ? `<section class="section soon" aria-labelledby="soon-title">
         <div class="section-head"><div><h2 class="section-title" id="soon-title">Coming up</h2><p class="section-sub">Beyond the next ${queue.length === 1 ? "night" : `${qWord} nights`}, season by season.</p></div><a class="link-arrow ag-all" href="events.html#upcoming">Every show this season ${I.arrowR}</a></div>
         <div class="ag-tabs-wrap"><div class="ag-tabs" role="tablist" aria-label="Season">
           ${months.map((m, i) => `<button type="button" role="tab" id="ag-tab-${m.key}" aria-controls="ag-panel" data-m="${m.key}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" aria-label="${m.range}, ${m.name}"><span>${m.range} <small>${m.name}</small></span></button>`).join("")}
@@ -218,7 +218,7 @@ HT.page((main) => {
           <span class="ag-time">${HT.time(e.start)}</span>
           ${HT.orders.heldFor(e.id) ? `<span class="ag-price going">${HT.going(e, HT.orders.heldFor(e.id), true)}</span>` : `<span class="ag-price">${e.price === 0 ? "Free" : money(HT.allIn(e))}</span>`}
         </a>${HT.heartBtn(e.id, e.title)}</li>`).join("")}</ol>
-      ${more > 0 ? `<a class="ag-more" href="${seasonUrl}">See all ${m.name.toLowerCase()} shows ${I.arrowR}</a>` : ""}`;
+      <a class="ag-more${more > 0 ? "" : " ag-more-end"}" href="${seasonUrl}">See all ${m.name.toLowerCase()} shows ${I.arrowR}</a>`;
     // under reduced motion the rows keep their brief fade; otherwise they come in with the travelling pill
     if (calm) { ag.classList.remove("swap"); void ag.offsetWidth; ag.classList.add("swap"); }
   }
