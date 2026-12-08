@@ -613,6 +613,10 @@
         pill.classList.toggle("is-paused", !on);
         pill.querySelector(".np-k").textContent = on ? "Now playing" : "Paused";
         pill.querySelector(".np-name").textContent = cur ? GE[cur].name : "";
+        // from the sound to its night: the genre's next show, one tap away
+        const nx = cur && upcomingEvents().find((e) => e.genre === cur), nl = pill.querySelector(".np-next");
+        nl.hidden = !nx;
+        if (nx) { nl.href = `event.html?id=${nx.id}`; nl.innerHTML = `Next: ${esc(nx.title)} · ${relDay(nx.date) || fmt(nx.date, { month: "short", day: "numeric" })} ${I.arrowR}`; nl.setAttribute("aria-label", `Next ${GE[cur].name} show: ${nx.title}, ${fmt(nx.date, { weekday: "long", month: "long", day: "numeric" })}`); }
         const t = pill.querySelector("[data-np-toggle]");
         t.setAttribute("aria-label", on ? `Pause ${cur ? GE[cur].name : ""}` : `Play ${cur ? GE[cur].name : ""}`);
       }
@@ -625,7 +629,7 @@
       pill.setAttribute("role", "region");
       pill.setAttribute("aria-label", "Now playing");
       pill.innerHTML = `<span class="np-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><canvas class="np-scope" width="112" height="40" aria-hidden="true"></canvas>
-        <span class="np-txt" aria-live="polite"><span class="np-k">Now playing</span><span class="np-name"></span></span>
+        <span class="np-txt"><span aria-live="polite"><span class="np-k">Now playing</span><span class="np-name"></span></span><a class="np-next" hidden></a></span>
         <button type="button" class="np-btn" data-np-toggle><svg class="np-i-pause" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg><svg class="np-i-play" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg></button>
         <button type="button" class="np-btn np-x" data-np-stop aria-label="Stop and close">${I.closeSm}</button>
         <div class="np-vol"><button type="button" class="np-mute" data-np-mute aria-pressed="false" aria-label="Mute"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="np-w1" d="M16 9.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="np-w2" d="M18.5 7a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="np-mx" d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><input type="range" class="np-range" min="0" max="100" step="1" aria-label="Volume"><span class="np-vol-val" aria-hidden="true"></span></div>`;

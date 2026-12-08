@@ -3690,3 +3690,11 @@ html.hue-swap::view-transition-new(root) { z-index: 1; }
 .gn-hero.is-switch .gn-copy > * { animation: none; }
 /* Movement Off in Settings stills the endless CSS motion too (app.js sets is-still on the page) */
 .is-still .gn-hero > img, .is-still .door-card::after { animation: none; }
+
+/* Now playing: a line to the genre's next show, so the sound leads to its night */
+.np-next { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; margin-top: 2px; padding-block: 4px; font-size: var(--fs-xs); font-weight: 500; color: var(--text-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: underline; text-decoration-color: rgb(var(--white-rgb) / .3); text-underline-offset: 3px; }
+.np-next[hidden] { display: none; }
+.np-next svg { width: 12px; height: 12px; flex-shrink: 0; }
+@media (hover: hover) { .np-next:hover { color: var(--text); text-decoration-color: currentColor; } }
+.np-next:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; border-radius: var(--r-sm); }
+.np-txt > span { display: flex; flex-direction: column; min-width: 0; }

@@ -35,6 +35,8 @@ HT.page((main) => {
     return out;
   };
   let months = groupMonths(later);
+  // each genre tile's photo in two widths (the tile thumb and the genre page photo), so tiles are sharp on 2x screens
+  const TILE_W = { house: [480, 1000], dnb: [480, 1344], industrial: [480, 1344], melodic: [900, 1600], trance: [900, 1600], minimal: [900, 1600] };
   const CHECK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   // the queue says "Tonight", "Tomorrow" or "This Sat" for the nights that are close, so a same-night buyer sees them first
   const soonTag = (e) => { const r = HT.relDay(e.date); if (r) return r; const d = HT.parseDate(e.date), n = Math.round((d - HT.today) / 864e5), wd = d.getDay();
@@ -56,14 +58,14 @@ HT.page((main) => {
           <div class="hh-actions"><a class="hh-alt hh-cta" href="events.html"><span>Plan your next night out</span>${I.arrowR}</a><a class="hh-alt" href="artists.html">or meet the artists ${I.arrowR}</a></div>
         </div>
         ${queue.length ? `<aside class="upnext" aria-labelledby="un-title">
-          <div class="upnext-head"><h2 id="un-title">${soonTag(queue[0]) === "Tonight" ? '<span class="live-dot" title="On tonight"></span>' : ""}Up next in Houston</h2><a class="link-arrow un-cal" href="schedule.html">Calendar ${I.arrowR}</a></div>${tonightLine}
+          <div class="upnext-head"><h2 id="un-title">${soonTag(queue[0]) === "Tonight" ? '<span class="live-dot" title="On tonight"></span>' : ""}Up next in Houston</h2><div class="und-nav"><button type="button" data-dir="-1" aria-label="Previous show" disabled>${I.arrowR}</button><button type="button" data-dir="1" aria-label="Next show">${I.arrowR}</button></div><a class="link-arrow un-cal" href="schedule.html">Calendar ${I.arrowR}</a></div>${tonightLine}
           <ol class="un-list" aria-label="${qShows}">
             ${queue.map((e, i) => `<li class="unl${i === 0 ? " is-open" : ""}" data-i="${i}">
               <div class="unl-row-wrap"><button type="button" class="unl-row" data-q="${i}" aria-expanded="${i === 0}" aria-controls="unl-p-${i}" aria-label="${esc(`${e.title}, ${dayFull(e)}, ${HT.orders.heldFor(e.id) ? "you're going" : e.price === 0 ? "free" : money(HT.allIn(e))}`)}"${i === 0 ? " inert" : ""}>${soonTag(e) ? `<span class="unq-date is-soon">${soonTag(e)}</span>` : `<span class="unq-date">${dayFull(e)}</span>`}<span class="unq-name">${esc(e.title)}</span><span class="unq-price">${HT.orders.heldFor(e.id) ? "Going" : e.price === 0 ? "Free" : money(HT.allIn(e))}</span></button></div>
               <div class="unl-panel" id="unl-p-${i}"${i === 0 ? "" : " inert"}><div class="unl-in"><div class="unl-body"></div><a class="unl-media" href="event.html?id=${e.id}" tabindex="-1" aria-hidden="true"><img ${i === 0 ? "src" : "data-src"}="${e.img}" alt=""${HT.AR[e.id] && HT.AR[e.id].focus ? ` style="object-position:${HT.AR[e.id].focus}"` : ""}></a></div></div>
             </li>`).join("")}
           </ol>
-          <p class="un-note"><a href="help.html#fees">All prices include fees</a></p><div class="un-deck-wrap"><ul class="un-deck" aria-label="${qShows}"></ul><div class="un-deck-foot"><div class="un-dots" aria-hidden="true">${queue.map((e, i) => `<i${i === 0 ? ' class="on"' : ""}></i>`).join("")}</div><div class="und-nav"><button type="button" data-dir="-1" aria-label="Previous show">${I.arrowR}</button><button type="button" data-dir="1" aria-label="Next show">${I.arrowR}</button></div></div></div>
+          <p class="un-note"><a href="help.html#fees">All prices include fees</a></p><div class="un-deck-wrap"><ul class="un-deck" aria-label="${qShows}"></ul><div class="un-dots" aria-hidden="true">${queue.map((e, i) => `<i${i === 0 ? ' class="on"' : ""}></i>`).join("")}</div></div>
         </aside>` : emptyAside}
       </div>
     </section>
@@ -78,11 +80,11 @@ HT.page((main) => {
             const names = D.artists.filter((a) => a.genre === g.id).sort((a, b) => b.followers - a.followers).slice(0, 2).map((a) => a.name);
             const nx = upcoming.find((e) => e.genre === g.id);
             return `<div class="gx-tile" data-gid="${g.id}" data-who="${esc(names.join(" and "))}" data-next="${nx ? fmt(nx.date, { weekday: "long", month: "long", day: "numeric" }) : ""}">
-              <img src="${g.thumb || g.hero}" alt="" loading="lazy">
+              <img src="${g.thumb || g.hero}"${TILE_W[g.id] ? ` srcset="${g.thumb} ${TILE_W[g.id][0]}w, ${g.hero} ${TILE_W[g.id][1]}w" sizes="(max-width: 900px) 50vw, 33vw"` : ""} alt="" loading="lazy">
+              <button type="button" class="gx-play" data-sound="${g.id}" aria-pressed="false" aria-label="Hear ${g.name}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path class="gxp-play" d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/><g class="gxp-pause" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></g></svg></button>
               <span class="gx-eq" aria-hidden="true"><i></i><i></i><i></i></span>
               <h3 class="gx-name"><a class="gx-link" href="genre.html?g=${g.id}">${g.name}</a></h3>
-              <span class="gx-meta">${favs.includes(g.id) ? `<span class="gx-fav">Following ·</span>` : ""}${g.sig ? `<span class="gx-mood">${g.sig.moods[0]}${nx ? `<span class="gx-dot" aria-hidden="true"> ·</span>` : ""}</span>` : ""}${nx ? `<a class="gx-next${soonTag(nx) ? " is-soon" : ""}" href="event.html?id=${nx.id}" aria-label="${esc(`Next ${g.name} show: ${nx.title}, ${fmt(nx.date, { weekday: "long", month: "long", day: "numeric" })}`)}"><span class="gx-next-t">${esc(nx.title)}</span> · ${soonTag(nx) || HT.parseDate(nx.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</a>` : ""}</span>
-              <button type="button" class="gx-play" data-sound="${g.id}" aria-pressed="false" aria-label="Hear ${g.name}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path class="gxp-play" d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/><g class="gxp-pause" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></g></svg></button>
+              <span class="gx-meta">${favs.includes(g.id) ? `<span class="gx-fav">Following ·</span>` : ""}${g.sig ? `<span class="gx-mood">${g.sig.moods[0]}${nx ? `<span class="gx-dot" aria-hidden="true"> ·</span>` : ""}</span>` : ""}${nx ? `<a class="gx-next${soonTag(nx) ? " is-soon" : ""}" href="event.html?id=${nx.id}" aria-label="${esc(`Next ${g.name} show: ${nx.title}, ${fmt(nx.date, { weekday: "long", month: "long", day: "numeric" })}`)}"><span class="gx-next-t">${esc(nx.title)}</span><span class="gx-next-d">&nbsp;· ${soonTag(nx) || HT.parseDate(nx.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span></a>` : ""}</span>
             </div>`;
           }).join("")}
         </div></div>
@@ -91,7 +93,8 @@ HT.page((main) => {
       ${months.length ? `<section class="section soon" aria-labelledby="soon-title">
         <div class="section-head"><div><h2 class="section-title" id="soon-title">Coming up</h2>${wholeWeekend ? `<p class="section-sub">After this weekend.</p>` : ""}</div><a class="link-arrow ag-all" href="events.html#upcoming">All upcoming shows ${I.arrowR}</a></div>
         <div class="ag-bar"><div class="ag-tabs-wrap"><div class="ag-tabs" role="tablist" aria-label="Month"></div></div>
-          <div class="ag-filters" role="group" aria-label="Show only"><span class="ag-filters-k" aria-hidden="true">Only</span>${favs.length ? `<button type="button" data-f="follow" aria-pressed="false">${CHECK}Genres you follow</button>` : ""}<button type="button" data-f="free" aria-pressed="false">${CHECK}Free</button></div></div>
+          <div class="ag-filters" role="group" aria-label="Show only"><span class="ag-filters-k" aria-hidden="true">Show only</span>${favs.length ? `<button type="button" data-f="follow" aria-pressed="false">${CHECK}Genres you follow</button>` : ""}<button type="button" data-f="free" aria-pressed="false">${CHECK}Free</button></div></div>
+        <p class="sr-only" aria-live="polite" id="ag-live"></p>
         <div class="ag" id="ag-panel" role="tabpanel" tabindex="-1"></div>
       </section>` : ""}
     </div>`;
@@ -171,11 +174,19 @@ HT.page((main) => {
     </li>`;
   }).join("");
   // the line of marks under the deck follows the card that's most in view
-  const seen = new IntersectionObserver((ens) => ens.forEach((en) => { if (en.isIntersecting) dots.forEach((d, i) => d.classList.toggle("on", i === +en.target.dataset.i)); }), { root: deck, threshold: 0.6 });
-  deck.querySelectorAll(".und-card").forEach((c) => seen.observe(c));
+  // the leading card is the one resting at the deck's start edge (the last one once the deck can't scroll further)
+  const navBtns = [...upnextEl.querySelectorAll(".und-nav [data-dir]")];
+  let posT = 0;
+  const deckPos = () => { posT = 0; const card = deck.querySelector(".und-card"); if (!card) return;
+    const step = card.getBoundingClientRect().width + 12, max = deck.scrollWidth - deck.clientWidth;
+    const at = deck.scrollLeft >= max - 2 ? queue.length - 1 : Math.max(0, Math.min(queue.length - 1, Math.round(deck.scrollLeft / step)));
+    dots.forEach((d, i) => d.classList.toggle("on", i === at));
+    navBtns[0].disabled = deck.scrollLeft <= 2; navBtns[1].disabled = deck.scrollLeft >= max - 2; };
+  deck.addEventListener("scroll", () => { if (!posT) posT = requestAnimationFrame(deckPos); }, { passive: true });
+  new ResizeObserver(deckPos).observe(deck);
   // with a mouse (no swipe), the arrows step one card at a time
   upnextEl.querySelector(".und-nav").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-dir]"); if (!b) return;
+    const b = e.target.closest("[data-dir]"); if (!b || b.disabled) return;
     const card = deck.querySelector(".und-card"); if (!card) return;
     deck.scrollBy({ left: +b.dataset.dir * (card.getBoundingClientRect().width + 12), behavior: calm ? "auto" : "smooth" });
   });
@@ -222,21 +233,31 @@ HT.page((main) => {
   }
   // after Up next: the night of its last show, so the note is right however many weekends Up next covers
   const afterUpNext = `after ${fmt(queue[queue.length - 1].date, { weekday: "short", month: "short", day: "numeric" })}`;
+  const live = main.querySelector("#ag-live");
+  const filterWords = () => (filt.free && filt.follow ? "free shows in your genres" : filt.free ? "free shows" : "shows in your genres");
   function applyFilters() {
     const was = mCur; mCur = "";
     const counts = allMonths.map((m) => m.list.filter(passes).length);
     const all = document.querySelector(".ag-all");
     if (!counts.some(Boolean)) {
       mCur = was; drawTabs(); agEdge();
-      const what = filt.free && filt.follow ? "free shows in the genres you follow" : filt.free ? "free shows" : "shows in the genres you follow";
+      const what = filterWords();
       ag.innerHTML = `<p class="ag-none">No ${what} are announced ${afterUpNext}. <button type="button" data-clear>Show every show</button></p>`;
       if (all) { all.href = "events.html#upcoming"; all.innerHTML = `All upcoming shows ${I.arrowR}`; }
+      live.textContent = `No ${what} are announced ${afterUpNext}`;
       return;
     }
     // stay on the month you were on if it still has shows, otherwise the nearest month after it that does
     const at = Math.max(0, allMonths.findIndex((m) => m.key === was));
     const next = allMonths.findIndex((m, k) => k >= at && counts[k]), key = allMonths[next >= 0 ? next : counts.findIndex(Boolean)].key;
     mCur = key; drawTabs(); mCur = ""; drawMonth(key); agEdge();
+    // when a filter moves the list to another month, say so: nothing moves without a word
+    const m = months.find((x) => x.key === key), any = filt.free || filt.follow;
+    if (any && was && key !== was) {
+      const wasM = allMonths.find((x) => x.key === was);
+      ag.insertAdjacentHTML("afterbegin", `<p class="ag-moved">No ${filterWords()} in ${wasM.full}. The next ${filt.free && !filt.follow ? "free shows are" : "ones are"} in ${m.full}.</p>`);
+    }
+    live.textContent = any ? `Showing ${filterWords()}, ${m.full}` : `Showing every show, ${m.full}`;
   }
   main.querySelector(".ag-filters").addEventListener("click", (e) => {
     const b = e.target.closest("[data-f]"); if (!b) return;
@@ -254,7 +275,7 @@ HT.page((main) => {
     ag.setAttribute("aria-labelledby", `ag-tab-${key}`);
     // the head link and the link under the list say the same thing and go to the events list for the chosen months
     const seasonUrl = `events.html?from=${m.list[0].date}&to=${m.list[m.list.length - 1].date}&label=${encodeURIComponent(m.full)}${filt.free ? "&free=1" : ""}${filt.follow ? "&follow=1" : ""}&n=${m.list.length}#upcoming`;
-    const label = `All ${filt.free ? "free " : ""}${m.full} shows${filt.follow ? " you follow" : ""}`;
+    const label = `All ${filt.free ? "free " : ""}${m.full} shows${filt.follow ? " in your genres" : ""}`;
     const all = document.querySelector(".ag-all"); if (all) { all.href = seasonUrl; all.innerHTML = `${label} ${I.arrowR}`; }
     // a real heading per month, each with its own list, so a screen reader hears "December, list, 3 items"
     const groups = []; shown.forEach((e) => { const mn = monthName(e.date), g = groups[groups.length - 1]; if (g && g.mn === mn) g.list.push(e); else groups.push({ mn, list: [e] }); });

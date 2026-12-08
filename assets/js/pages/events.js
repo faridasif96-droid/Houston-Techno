@@ -48,7 +48,10 @@ HT.page((main) => {
         if (a.getFullYear() !== b.getFullYear()) return `${fmt(f, { month: "short", day: "numeric", year: "numeric" })} – ${fmt(t, { month: "short", day: "numeric", year: "numeric" })}`;
         if (f === t) return `${mo(a)} ${a.getDate()}${yr}`;
         return a.getMonth() === b.getMonth() ? `${mo(a)} ${a.getDate()}–${b.getDate()}${yr}` : `${mo(a)} ${a.getDate()} – ${mo(b)} ${b.getDate()}${yr}`; })();
-      return { openTo: qs("to") === null, openFrom: qs("from") === null, from: good ? f : "", to: good ? t : "", label: good ? (season ? `${season}: ${span}` : span) : "" };
+      // a month name from Home ("August", "January to June") keeps its words and gains the year, so the link and the page agree
+      const MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December";
+      const monthLabel = new RegExp(`^(${MONTHS})( to (${MONTHS}))?$`).test(qs("label") || "") ? `${qs("label")} ${HT.parseDate(t || f || HT.localISO()).getFullYear()}` : "";
+      return { openTo: qs("to") === null, openFrom: qs("from") === null, from: good ? f : "", to: good ? t : "", label: good ? (season ? `${season}: ${span}` : monthLabel || span) : "" };
     })(),
     sort: ["date", "price-asc", "price-desc", "az"].includes(qs("sort")) ? qs("sort") : "date",
     shown: Math.max(0, parseInt(qs("n"), 10) || 0),
@@ -222,7 +225,7 @@ HT.page((main) => {
     grid.dataset.shown = shown;
     more.hidden = list.length <= shown;
     count.textContent = list.length && shown < list.length ? `Showing ${shown + heroOut} of ${list.length + heroOut}` : grew && list.length ? `All ${list.length + heroOut} shown` : "";
-    sel("when").querySelector('[value="range"]').textContent = st.from ? st.label || "Your dates" : "Your dates";
+    sel("when").querySelector('[value="range"]').textContent = "Your dates"; // the dates themselves are named once, on the chip beside it
     sel("when").value = st.from ? "range" : st.when; sel("when").classList.toggle("is-set", !!st.from || st.when !== "all");
     sel("free").setAttribute("aria-pressed", st.free);
     sel("saved").setAttribute("aria-pressed", st.saved);
