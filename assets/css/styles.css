@@ -3417,7 +3417,7 @@ body.is-checkout .ft-nav > :not(:nth-last-child(-n + 2)) { display: none; }
    crossfades quickly underneath, so the photo is what moves. */
 @view-transition { navigation: auto; }
 /* the page you leave goes first, then the new one fades in: never two layouts on top of each other */
-::view-transition-old(root) { animation: vtOut .1s var(--ease) both; }
+::view-transition-old(root) { animation: vtOut 60ms var(--ease) both; } /* the old page is gone before the show's title flies over it */
 ::view-transition-new(root) { animation: vtIn .24s var(--ease) .08s both; }
 @keyframes vtOut { to { opacity: 0; } }
 @keyframes vtIn { from { opacity: 0; } }
