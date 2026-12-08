@@ -43,7 +43,7 @@ HT.page((main) => {
     <div class="top-row">${HT.backBtn(`genre.html?g=${g.id}`)}<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><a href="genre.html?g=${g.id}">${g.name}</a><span>›</span><span aria-current="page">${esc(e.title)}</span></nav></div>
     ${s ? `<div class="ev-backdrop" aria-hidden="true" style="--bd:url('${new URL((e.photo || e.img).replace(".jpg", "-sm.jpg"), location.href).href}')"></div>` : ""}
     <div class="detail"${s ? ` data-look="${s.look}" data-frame="${s.tex}"` : ""}>
-      <div class="ph-col"><div class="photo"><img src="${e.photo || e.img}" alt="${esc(e.title)}"${a && a.focus ? ` style="object-position:${a.focus}"` : ""}>${HT.heartBtn(e.id, e.title)}${HT.shareBtn(`event.html?id=${e.id}`, e.title, `${e.title} · ${fmt(e.date, { weekday: "short", month: "short", day: "numeric" })} at ${venueName(e.venue)}`)}</div></div>
+      <div class="ph-col"><div class="photo"><img src="${e.photo || e.img}" alt="${esc(e.title)}"${a && a.focus ? ` style="object-position:${a.focus}"` : ""}>${HT.shareBtn(`event.html?id=${e.id}`, e.title, `${e.title} · ${fmt(e.date, { weekday: "short", month: "short", day: "numeric" })} at ${venueName(e.venue)}`)}${HT.heartBtn(e.id, e.title)}</div></div>
       <div data-reveal>
         <a class="badge badge-solid" href="genre.html?g=${g.id}">${a ? (a.tag === g.name ? g.name : `${esc(a.tag)} · ${g.name}`) : `${g.name} night`}<span class="sr-only">, more shows like this</span></a>
         <div class="ev-head"><h1${e.title.length > 14 ? ' class="is-long"' : ""}>${esc(e.title)}</h1></div>
@@ -51,7 +51,7 @@ HT.page((main) => {
         <p class="ev-where"><a href="venue.html?v=${e.venue}">${esc(venueName(e.venue))}</a>${HT.D.venues[e.venue] ? `, ${esc(HT.D.venues[e.venue].area)}` : ""}</p>
         <div class="info-card">
           ${held ? `<a class="ev-going" href="orders.html#t-${e.id}"><span>You're going · ${held} ${free ? "spot" : "ticket"}${held === 1 ? "" : "s"}</span><span class="link-arrow">${free ? `See your spot${held === 1 ? "" : "s"}` : `Your ticket${held === 1 ? "" : "s"}`} ${I.arrowR}</span></a>` : ""}
-          ${past ? `<div class="row"><p class="muted">This show has ended.</p></div>` : free && held >= 10 ? `<p class="ev-facts">10 spots is the most per show.</p><button type="button" class="btn btn-ghost btn-sm" id="release">Can't make it? Release your spots</button>` : free ? `
+          ${past ? `<div class="row ev-ended"><p class="muted">This show has ended.</p><a class="link-arrow" href="genre.html?g=${g.id}">More ${g.name} nights ${I.arrowR}</a></div>` : free && held >= 10 ? `<p class="ev-facts">10 spots is the most per show.</p><button type="button" class="btn btn-ghost btn-sm" id="release">Can't make it? Release your spots</button>` : free ? `
           <h2 class="sr-only">Reserve spots</h2>
           <div class="qty-tier">
             <div class="ev-qty-row"><span class="label" id="qty-l">Free spots</span>
@@ -130,44 +130,42 @@ HT.page((main) => {
     txt.textContent = t.long;
   }
   nightNow(); setInterval(nightNow, 30000);
-  posterWaves();
-
-  /* The artist's wave (HT.night.waves), a still frame under the photo: it shows their sound without pulling the eye from the tickets. */
-  function posterWaves() {
-    const cv = main.querySelector(".ph-wave"), mode = HT.waveMode()[0];
-    // the artist's colour, for the poster and the night strip below it
-    if (HT.night) { const cv0 = HT.night.waveVoices([e], 1)[0]; main.style.setProperty("--wc", HT.night.waveCol(cv0)); main.style.setProperty("--wc2", HT.night.waveCol(cv0, 0.22)); }
-    if (!HT.night || mode === "off") { if (cv) cv.remove(); return; }
-    if (cv) HT.night.waves(cv, HT.night.waveVoices([e], 1), { still: 1.2, scale: 0.42 });
-  }
+  // the artist's colour, for the night strip and the Sounds like list
+  if (HT.night) { const cv0 = HT.night.waveVoices([e], 1)[0]; main.style.setProperty("--wc", HT.night.waveCol(cv0)); main.style.setProperty("--wc2", HT.night.waveCol(cv0, 0.22)); }
 
   // the venue as a place: a stylised street tile (not a real map) with a pin in your colour, the neighbourhood,
   // the countdown to doors and the entry rules as chips
   function venueBlock() {
-    const v = HT.D.venues[e.venue] || {}, entry = HT.entryOf(e);
+    // the ticket box already says the age and ID rule ("At the door"), so the chips leave them out there
+    const v = HT.D.venues[e.venue] || {}, entry = HT.entryOf(e), inBox = !past && !free;
+    const rules = entry ? entry.split("·").filter((x) => x.trim() && !(HT.night && !past && /doors/i.test(x)) && !(inBox && /\+|ages|ID/.test(x))) : [];
     const ico = { id: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2"/><circle cx="9" cy="12" r="2.2"/><path d="M14 10.5h4M14 13.5h3"/></svg>', clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>', bag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8.5h12l-1 11H7z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/></svg>', dot: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/></svg>' };
     const chip = (r) => { const t = r.trim(); if (/^\d+\+$/.test(t)) return `<li class="evv-age"><b>${esc(t)}</b><span class="sr-only"> only</span></li>`;
       return `<li>${/photo id/i.test(t) ? ico.id : /doors/i.test(t) ? ico.clock : /bag|backpack/i.test(t) ? ico.bag : ico.dot}<span>${esc(t.charAt(0).toUpperCase() + t.slice(1))}</span></li>`; };
     return `<section class="ev-venue" aria-labelledby="evv-h">
       <div class="evv-tile" aria-hidden="true"><span class="evv-pin"></span><span class="evv-area">${esc(v.area || "Houston")}</span></div>
       <div class="evv-row"><div><span class="label">Venue</span><h2 class="evv-name" id="evv-h"><a href="venue.html?v=${e.venue}">${esc(venueName(e.venue))}</a></h2></div><a class="link-arrow" target="_blank" rel="noopener" href="${HT.mapsUrl(e)}">Directions ${I.arrowR}</a></div>
-      ${entry ? `<ul class="evv-rules" aria-label="Entry rules">${entry.split("·").filter((x) => x.trim() && !(HT.night && !past && /doors/i.test(x))).map(chip).join("")}</ul><a class="evv-door" href="help.html#door">What to expect at the door ${I.arrowR}</a>` : ""}
+      ${entry ? `${rules.length ? `<ul class="evv-rules" aria-label="Entry rules">${rules.map(chip).join("")}</ul>` : ""}<a class="evv-door" href="help.html#door">What to expect at the door ${I.arrowR}</a>` : ""}
     </section>`;
   }
   // nights that sound like this one, each with its photo and what it shares with this one
   function soundsLike() {
-    const tex = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+    // the texture word, said plainly
+    const TEX = { jagged: "Jagged, gritty sound", dense: "Dense, layered sound", sparse: "Sparse, stripped-back sound", smooth: "Smooth, flowing sound", round: "Round, warm sound" };
+    const tex = (x) => TEX[x] || `${x.charAt(0).toUpperCase() + x.slice(1)} sound`;
     const genreWhy = (x) => (x.genre === e.genre ? `Also ${GE[x.genre].name}` : GE[x.genre].name);
-    const why = (b, x) => { if (!b || !b.sig) return genreWhy(x);
-      return [b.sig.tex === s.tex ? "Same texture" : "", Math.abs(b.sig.bpm - s.bpm) <= 1 ? "Same tempo" : ""].filter(Boolean).join(" · ") || genreWhy(x); };
+    const traits = (b, x) => { const d = Math.abs(bpmOf(x) - myBpm);
+      return [b && b.sig && b.sig.tex === s.tex ? "Same texture" : "", d <= 1 ? "Same tempo" : d <= 10 || nearTempo.includes(x) ? "Close tempo" : ""].filter(Boolean).join(" · "); };
+    const why = (b, x) => traits(b, x) || genreWhy(x);
+    const shown = related.slice(0, 3), alike = shown.some((x) => traits(x.artist ? AR[x.artist] : null, x));
     const item = (x) => { const b = x.artist ? AR[x.artist] : null, sig = b && b.sig;
       return `<li class="evl-item" data-voice="${x.id}">
         <img class="evl-img" src="${x.img}" alt="" loading="lazy"${b && b.focus ? ` style="object-position:${b.focus}"` : ""}>
         <div class="evl-meta"><span class="evl-k">${why(b, x)}</span><a class="evl-name" href="event.html?id=${b && b.slug ? b.slug : x.id}">${esc(x.title)}</a><span class="evl-sub">${sig ? `${tex(sig.tex)} · ` : ""}${fmt(x.date, { weekday: "short", month: "short", day: "numeric" })} · ${esc(venueName(x.venue))}</span></div>
       </li>`; };
-    return `<section class="section ev-like" aria-labelledby="evl-h"><div class="section-head" data-reveal><h2 class="section-title" id="evl-h">Sounds like ${esc(a.name)}</h2><a class="link-arrow" href="genre.html?g=${relG.id}">${relG.name} page ${I.arrowR}</a></div>
+    return `<section class="section ev-like" aria-labelledby="evl-h"><div class="section-head" data-reveal><h2 class="section-title" id="evl-h">${alike ? `Sounds like ${esc(a.name)}` : shown.every((x) => x.genre === e.genre) ? `More ${g.name}` : "More nights"}</h2><a class="link-arrow" href="genre.html?g=${relG.id}">${relG.name} page ${I.arrowR}</a></div>
       <ul class="evl-list">
-        ${related.slice(0, 3).map(item).join("")}
+        ${shown.map(item).join("")}
       </ul></section>`;
   }
 
@@ -232,6 +230,9 @@ HT.page((main) => {
     limitNote(); if (sticky) check();
     const max = Math.max(1, room());
     qty = Math.min(qty, max);
+    // the choice lives in the address too, so a reload (or a shared link) keeps it
+    { const u = new URL(location.href), was = u.search; if (qty > 1) u.searchParams.set("qty", qty); else u.searchParams.delete("qty"); if (!free && tier === "vip") u.searchParams.set("tier", "vip"); else u.searchParams.delete("tier");
+      if (u.search !== was) history.replaceState(history.state, "", u.pathname + u.search + u.hash); }
     const barPrice = sticky && sticky.querySelector("strong");
     if (barPrice && !barPrice.dataset.orig) barPrice.dataset.orig = barPrice.innerHTML;
     if (barPrice && !touched) { const mine = free ? [] : HT.cart.items().filter((i) => i.eventId === e.id), n = mine.reduce((t, i) => t + i.qty, 0);
@@ -242,7 +243,7 @@ HT.page((main) => {
       const sum = free ? "" : money(tierPrice(e, tier) * qty + HT.lineFee(e, qty)), pq = barPrice.dataset.q, pp = barPrice.dataset.p;
       if (free) barPrice.textContent = `${qty} spot${qty === 1 ? "" : "s"}`;
       else {
-        barPrice.innerHTML = `${tier === "vip" ? "VIP" : "General"} × <span class="bp-q">${qty}</span> · <span class="bp-p">${sum}</span>`;
+        barPrice.innerHTML = `<span class="bp-p">${sum}</span> <small>${tier === "vip" ? "VIP" : "General"} × <span class="bp-q">${qty}</span></small>`;
         if (!still.matches) { if (pq) HT.roll(barPrice.querySelector(".bp-q"), pq, String(qty)); if (pp) HT.roll(barPrice.querySelector(".bp-p"), pp, sum); }
         barPrice.dataset.q = qty; barPrice.dataset.p = sum;
       }
@@ -317,7 +318,9 @@ HT.page((main) => {
   let last = null;
   const wide = matchMedia("(min-width: 821px)"), buyBtn = () => main.querySelector("#buy:not([hidden]), #ev-checkout:not([hidden]), #reserve") || buyRow;
   // wide screens: only while the Buy button is wholly below the fold, so the bar never sits on top of it
-  const check = () => { const on = !atLimit() && (wide.matches && !covered() ? buyBtn().getBoundingClientRect().top >= innerHeight : (buyRow.getBoundingClientRect().bottom > innerHeight - covered() || buyRow.getBoundingClientRect().bottom < headH())); if (on !== last) { last = on; show(on); } };
+  // a free show keys off the Reserve button itself, so the page never shows two Reserve buttons at once
+  const target = () => (free ? main.querySelector("#reserve") : buyRow);
+  const check = () => { const r = target().getBoundingClientRect(), on = !atLimit() && (wide.matches && !covered() ? buyBtn().getBoundingClientRect().top >= innerHeight : (r.bottom > innerHeight - covered() || r.bottom < headH())); if (on !== last) { last = on; show(on); } };
   addEventListener("scroll", check, { passive: true }); addEventListener("resize", () => { check(); if (last !== null) show(last); }); check();
   sticky.querySelector("[data-jump]").addEventListener("click", () => {
     if (atLimit()) { location.href = HT.cart.held(e.id) ? "cart.html" : `orders.html#t-${e.id}`; return; }
