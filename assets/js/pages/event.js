@@ -51,7 +51,7 @@ HT.page((main) => {
         <p class="ev-where"><a href="venue.html?v=${e.venue}">${esc(venueName(e.venue))}</a>${HT.D.venues[e.venue] ? `, ${esc(HT.D.venues[e.venue].area)}` : ""}</p>
         <div class="info-card">
           ${held ? `<a class="ev-going" href="orders.html#t-${e.id}"><span>You're going · ${held} ${free ? "spot" : "ticket"}${held === 1 ? "" : "s"}</span><span class="link-arrow">${free ? `See your spot${held === 1 ? "" : "s"}` : `Your ticket${held === 1 ? "" : "s"}`} ${I.arrowR}</span></a>` : ""}
-          ${past ? `<div class="row ev-ended"><p class="muted">This show has ended.</p><a class="link-arrow" href="genre.html?g=${g.id}">More ${g.name} nights ${I.arrowR}</a></div>` : free && held >= 10 ? `<p class="ev-facts">10 spots is the most per show.</p><button type="button" class="btn btn-ghost btn-sm" id="release">Can't make it? Release your spots</button>` : free ? `
+          ${past ? pastNext() : free && held >= 10 ? `<p class="ev-facts">10 spots is the most per show.</p><button type="button" class="btn btn-ghost btn-sm" id="release">Can't make it? Release your spots</button>` : free ? `
           <h2 class="sr-only">Reserve spots</h2>
           <div class="qty-tier">
             <div class="ev-qty-row"><span class="label" id="qty-l">Free spots</span>
@@ -86,7 +86,7 @@ HT.page((main) => {
       ${venueBlock()}
     </div>
     ${past || (free && held >= 10) ? "" : `<div class="ev-sticky"><div><strong>${free ? "Free" : `From ${money(HT.allIn(e))} <small>all-in</small>`}</strong><span>${when} · ${HT.time(e.start)}</span></div><button type="button" class="btn btn-primary" data-jump>${free ? (held ? "Add spots" : "Reserve") : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></button></div>`}
-    ${related.length && s && HT.night ? soundsLike() : related.length ? `<section class="section"><div class="section-head" data-reveal><h2 class="section-title">${s ? `If you like ${esc(a.name)}` : related.every((x) => x.genre === e.genre) ? `More ${g.name}` : "Nights like this"}</h2><a class="link-arrow" href="genre.html?g=${relG.id}">${relG.name} page ${I.arrowR}</a></div><div class="event-grid ev-related" data-stagger>${related.map((x) => eventCard(x, { buy: true, venue: true })).join("")}</div></section>` : ""}`;
+    ${past ? "" : related.length && s && HT.night ? soundsLike() : related.length ? `<section class="section"><div class="section-head" data-reveal><h2 class="section-title">${s ? `If you like ${esc(a.name)}` : related.every((x) => x.genre === e.genre) ? `More ${g.name}` : "Nights like this"}</h2><a class="link-arrow" href="genre.html?g=${relG.id}">${relG.name} page ${I.arrowR}</a></div><div class="event-grid ev-related" data-stagger>${related.map((x) => eventCard(x, { buy: true, venue: true })).join("")}</div></section>` : ""}`;
 
   // the night as a line: doors, the show, close; a marker shows where tonight's show is right now
   // a ticket type as a stub: the ticket on the left, the tear-off on the right with how many it admits
@@ -113,6 +113,14 @@ HT.page((main) => {
       </div>
       <p class="evn-ends"><span><b>${hm(r.start)}</b> ${a ? esc(a.name) : `${esc(g.name)} night`}</span><span><b>${hm(r.end)}</b> Close</span></p>
     </section>`;
+  }
+  // a past show: it says so, then the next nights like it, each one tap away, and the genre's page
+  function pastNext() {
+    const next = related.slice(0, 3).sort(HT.sortByDate); // the three closest, soonest first
+    return `<div class="row ev-ended"><p class="muted">This show has ended.</p>
+      ${next.length ? `<h2 class="label ev-nx-h">Next nights like this</h2><ul class="ev-nx">${next.map((x) => { const b = x.artist ? AR[x.artist] : null;
+        return `<li><a href="event.html?id=${b && b.slug ? b.slug : x.id}"><img src="${x.img}" alt="" loading="lazy"${b && b.focus ? ` style="object-position:${b.focus}"` : ""}><span><strong>${esc(x.title)}</strong><span>${fmt(x.date, { weekday: "short", month: "short", day: "numeric" })} · ${esc(venueName(x.venue))}</span></span></a></li>`; }).join("")}</ul>` : ""}
+      <a class="link-arrow" href="genre.html?g=${g.id}">More ${g.name} nights ${I.arrowR}</a></div>`;
   }
   // a rising artist: the reasons they're breaking through
   function whyNow() {
@@ -320,10 +328,11 @@ HT.page((main) => {
   // wide screens: only while the Buy button is wholly below the fold, so the bar never sits on top of it
   // a free show keys off the Reserve button itself, so the page never shows two Reserve buttons at once
   const target = () => (free ? main.querySelector("#reserve") : buyRow);
-  // phones: once the ticket types (or the free-spots stepper) rise above where the bar sits, it would only cover them, so it steps aside
-  // (where the tab bar really is: on short phones it slides away while you scroll)
+  // phones: the bar stays until the buttons are on screen, so every first screen has a way to buy; it steps aside only while
+  // the ticket types (or the free-spots stepper) sit wholly above it, where it would just cover the next rows of the choice
+  // (measured against where the tab bar really is: on short phones it slides away while you scroll)
   const picks = main.querySelector(".tiers") || box, picking = () => { const p = picks.getBoundingClientRect(), tb = tabbar && getComputedStyle(tabbar).display !== "none" ? Math.min(innerHeight, tabbar.getBoundingClientRect().top) : innerHeight;
-    return p.top < tb - sticky.offsetHeight && p.bottom > headH(); };
+    return p.bottom <= tb - sticky.offsetHeight && p.top >= headH(); };
   const check = () => { const r = target().getBoundingClientRect(), on = !atLimit() && (wide.matches && !covered() ? buyBtn().getBoundingClientRect().top >= innerHeight : ((r.bottom > innerHeight - covered() && !picking()) || r.bottom < headH())); if (on !== last) { last = on; show(on); } };
   addEventListener("scroll", check, { passive: true }); addEventListener("resize", () => { check(); if (last !== null) show(last); }); check();
   sticky.querySelector("[data-jump]").addEventListener("click", () => {
