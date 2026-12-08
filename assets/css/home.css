@@ -538,6 +538,8 @@ a.gx-next { display: inline-flex; max-width: 100%; min-width: 0; }
    Browsers without scroll-driven animations, and reduced motion, keep today's still page. */
 @keyframes hhRecede { to { translate: 0 40px; scale: .95; opacity: .4; } }
 @keyframes unAhead { to { translate: 0 -24px; } }
+@keyframes hhRecedeSm { to { translate: 0 8px; scale: .98; opacity: .4; } }
+@keyframes unAheadSm { to { translate: 0 -4px; } }
 @keyframes hhDim { to { opacity: .35; } }
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
@@ -546,9 +548,14 @@ a.gx-next { display: inline-flex; max-width: 100%; min-width: 0; }
     .home-hero.is-back .upnext { animation: unAhead linear both; animation-timeline: scroll(root); animation-range: 0 70vh; }
     .hh-bg { animation: hhDim linear both; animation-timeline: scroll(root); animation-range: 0 80vh; }
   }
+  @media (max-width: 400px) and (prefers-reduced-motion: no-preference) {
+    .hh-copy { animation-name: hhRecedeSm; }
+    .upnext { animation-name: enterUp, unAheadSm; }
+    .home-hero.is-back .upnext { animation-name: unAheadSm; }
+  }
 }
 /* Overdrive: the genre tile that's playing breathes with the bass: a 2px coral ring (no glow) fades with it. app.js sets --bass (0-1) from the live audio; only
    opacity and scale move, so it stays on the compositor. With reduced motion --bass is never set: the coral edge stays still. */
-.gx-tile.is-playing::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: var(--bass, 0); will-change: opacity;
+.gx-tile.is-playing::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: calc(.35 + var(--bass, 0) * .5); will-change: opacity;
   box-shadow: inset 0 0 0 2px var(--coral); }
-.gx-tile.is-playing img { scale: calc(1 + var(--bass, 0) * .02); will-change: scale; }
+.gx-tile.is-playing img { scale: calc(1 + var(--bass, 0) * .01); will-change: scale; }

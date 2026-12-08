@@ -3553,6 +3553,7 @@ body.is-checkout .ft-nav > :not(:nth-last-child(-n + 2)) { display: none; }
 ::view-transition-image-pair(ev-photo) { overflow: clip; animation: vtRadius .45s var(--ease-out) both; }
 @keyframes vtRadius { from { border-radius: var(--vt-r0, 0px); } to { border-radius: var(--vt-r1, 0px); } }
 ::view-transition-old(ev-photo), ::view-transition-new(ev-photo) { width: 100%; height: 100%; object-fit: cover; animation-duration: .3s; }
+::view-transition-old(ev-photo) { animation-duration: .1s; } /* the old crop is gone before the two could double-expose */
 /* the title keeps its shape and fades across sizes instead of stretching */
 ::view-transition-old(ev-title), ::view-transition-new(ev-title) { width: auto; height: 100%; object-fit: contain; object-position: left top; }
 /* the two sizes of title hand over quickly, so the words are never seen twice */
@@ -3740,8 +3741,8 @@ body:has(.np.is-in) .site-footer { padding-bottom: calc(24px + var(--np-h, 102px
 .np.is-mini .np-btn svg { transform: translateY(-4px); }
 .np.np.is-mini > .np-eq { display: flex; position: absolute; left: 50%; bottom: 11px; height: 8px; gap: 2px; transform: translateX(-50%); pointer-events: none; }
 .np.is-mini > .np-eq i { width: 2px; }
-/* desktop: the round button waits in the right-hand corner, away from the left-aligned headings and list text */
-/* desktop: the round button stays where the player was (bottom-left); only when that spot is taken does it use the right corner */
+/* desktop: the round button stays where the player was (bottom-left); it uses the right corner only when that spot is
+   taken, and always while the footer is on screen (app.js) */
 @media (min-width: 821px) { .np.is-mini.is-right { left: auto; right: 24px; } }
 /* focus never lands under the player: the page keeps the player's height (plus its offset and some air) free at the bottom */
 @media (max-width: 820px) { html:has(.np.is-in) { scroll-padding-bottom: calc(max(72px, var(--dock, 0px) + 8px) + var(--np-h, 56px) + 16px + env(safe-area-inset-bottom)); } }
@@ -3760,7 +3761,9 @@ body:has(.np.is-in) .site-footer { padding-bottom: calc(24px + var(--np-h, 102px
 /* Card to show: as the photo lands, the show's details rise in under it, one after another (the title is already
    carried over, so it holds still). Only on the way in, and never under reduced motion (app.js skips the transition). */
 @keyframes vtRise { from { opacity: 0; transform: translateY(12px); filter: blur(4px); } }
-html.vt-arrive .detail > [data-reveal] > :not(.ev-head) { animation: vtRise .36s var(--ease-out) both; animation-delay: .2s; }
-html.vt-arrive .detail > [data-reveal] > :nth-child(3) { animation-delay: .24s; }
-html.vt-arrive .detail > [data-reveal] > :nth-child(4) { animation-delay: .28s; }
-html.vt-arrive .detail > [data-reveal] > :nth-child(n+5) { animation-delay: .34s; }
+/* the ticket box is there with the photo (it never animates); the genre chip, date line and venue line
+   rise in after the flying title has passed them, so it never crosses a line of text */
+html.vt-arrive body[data-page="event"] .detail > [data-reveal] > :is(.badge, .ev-sub, .ev-where) { animation: vtRise .28s var(--ease-out) both; }
+html.vt-arrive body[data-page="event"] .detail > [data-reveal] > .badge { animation-delay: .24s; }
+html.vt-arrive body[data-page="event"] .detail > [data-reveal] > .ev-sub { animation-delay: .32s; }
+html.vt-arrive body[data-page="event"] .detail > [data-reveal] > .ev-where { animation-delay: .36s; }

@@ -708,13 +708,19 @@
       let aside = mini && (overlaps(pr) || (atFoot && overlaps(pr, true)) || overDeck || (near && pausedAt && Date.now() - pausedAt >= 5000)), park = null;
       // while music plays, its control stays on screen: over the Up next cards it parks in a free spot beside them
       if (aside && d && !(near && pausedAt && Date.now() - pausedAt >= 5000)) park = parkSpot(pr, d);
+      if (aside && atFoot && settled && !park) { // you've stopped scrolling: sit just above the link instead of staying away
+        const hit = $$(".site-footer a").map((a) => a.getBoundingClientRect()).filter((q) => q.width && q.right > pr.left && q.left < pr.right && q.bottom > pr.top - 12 && q.top < pr.bottom + 12);
+        const top = hit.length ? Math.min(...hit.map((q) => q.top)) - 12 - pr.height : -1;
+        if (top > 0 && !overlaps({ left: pr.left, right: pr.right, top, bottom: top + pr.height }, true)) park = { x: pr.left, y: innerHeight - top - pr.height };
+      }
       if (park) { pill.style.setProperty("--np-park-x", `${park.x}px`); pill.style.setProperty("--np-park", `${park.y}px`); aside = false; }
       pill.classList.toggle("is-parked", !!park);
       pill.classList.toggle("is-aside", aside);
     }
     const queueGuard = () => { if (pill && !guardRaf) guardRaf = requestAnimationFrame(guard); };
     addEventListener("scroll", queueGuard, { passive: true, capture: true }); // the page or the Up next cards
-    addEventListener("scrollend", queueGuard, { capture: true }); document.addEventListener("focusin", queueGuard);
+    let settled = false; addEventListener("scroll", () => { settled = false; }, { passive: true, capture: true });
+    addEventListener("scrollend", () => { settled = true; queueGuard(); }, { capture: true }); document.addEventListener("focusin", queueGuard);
     addEventListener("resize", () => { if (pill) { pill.classList.remove("is-mini"); queueGuard(); } });
     function toggle(id) {
       if (!GE[id]) return;
@@ -752,10 +758,10 @@
       draw(); pulse();
       if (!audio.scopeBound) { audio.scopeBound = true; audio.addEventListener("play", () => { cancelAnimationFrame(scopeRaf); scope(); }); }
     }
-    // the genre tile that's playing breathes with the bass: --bass (0-1) drives a coral glow at its edge and a 2% swell
+    // the genre tile that's playing breathes with the bass: --bass (0-1) drives a 2px coral ring (35-85%) and a 1% swell
     // of its photo. Read from the same analyser as the waveform, only while that tile is on screen and the sound plays;
     // with reduced motion there is no analyser, so the tile keeps its still coral edge
-    let pulseRaf = 0, pulseTile = null, pulseSeen = false, pulseIO = null, fbuf = null, lvl = 0, base = -1, peak = 0;
+    let pulseRaf = 0, pulseTile = null, pulseSeen = false, pulseIO = null, fbuf = null, lvl = 0, base = -1, peak = 0, lastT = 0;
     function pulse() {
       cancelAnimationFrame(pulseRaf);
       const b = $$("[data-sound].is-playing").find((x) => x.closest(".gx-tile")), t = b ? b.closest(".gx-tile") : null;
@@ -766,15 +772,18 @@
       }
       if (!t || !analyser || !audio || audio.paused || !pulseSeen) { if (t) t.style.setProperty("--bass", "0"); return; }
       fbuf = fbuf || new Uint8Array(analyser.frequencyBinCount);
-      const step = () => {
+      lastT = 0;
+      const step = (now) => {
         if (audio.paused || !pulseSeen || !t.isConnected || t !== pulseTile) { t.style.setProperty("--bass", "0"); return; }
         analyser.getByteFrequencyData(fbuf); // 512-point FFT: bins 1-3 are roughly 40-260 Hz, the kick and the bass line
         // relative to this track's own recent loudness: a slow average is the floor and a slowly falling peak the top,
         // so a bass-heavy track and a quiet one both breathe across the whole range
         const cur = (fbuf[1] + fbuf[2] + fbuf[3]) / 765;
-        base = base < 0 ? cur : base + (cur - base) * 0.03; peak = Math.max(cur, peak * 0.996, base + 0.05);
+        // smoothing by elapsed time, not per frame: rises in about 60ms, settles over about 350ms
+        const dt = Math.min(100, lastT && now ? now - lastT : 16.7), k = (tau) => 1 - Math.exp(-dt / tau); if (now) lastT = now;
+        base = base < 0 ? cur : base + (cur - base) * k(550); peak = Math.max(cur, peak * Math.exp(-dt / 4000), base + 0.05);
         const raw = Math.min(1, Math.max(0, (cur - base) / (peak - base)));
-        lvl += (raw - lvl) * (raw > lvl ? 0.5 : 0.12); // quick to rise, slow to settle, so it breathes instead of flickering
+        lvl += (raw - lvl) * k(raw > lvl ? 60 : 350); // quick to rise, slow to settle, so it breathes instead of flickering
         t.style.setProperty("--bass", lvl.toFixed(3));
         pulseRaf = requestAnimationFrame(step);
       };
