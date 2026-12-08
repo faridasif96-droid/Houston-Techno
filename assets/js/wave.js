@@ -64,6 +64,11 @@ window.HTWave = function (canvas, opts = {}) {
   let dropAt = -1e9;
   document.addEventListener("ht:drop", () => { if (still) return; dropAt = performance.now(); start(); });
   let lastDraw = 0;
+  // the feel of a show (home.js sets it from the chosen show's genre): its tempo sets the speed, its grain the texture.
+  // Both ease toward the new show over about a second, and time is added up frame by frame, so a change of speed
+  // never makes the lines jump
+  let feelSp = 1, feelGr = 1, tgtSp = 1, tgtGr = 1, tAcc = 0, prevNow = 0;
+  canvas.htFeel = (sp, gr) => { tgtSp = Math.max(0.8, Math.min(1.4, sp)); tgtGr = Math.max(0.25, Math.min(2.6, gr)); if (still) { feelSp = tgtSp; feelGr = tgtGr; } start(); };
   function frame(now) {
     const mode = (window.HTWaveMode && window.HTWaveMode()) || "full";
     if (mode === "off") { ctx.clearRect(0, 0, w, h); return; } // off in Settings: nothing drawn, and no frames until it's turned back on
@@ -73,12 +78,15 @@ window.HTWave = function (canvas, opts = {}) {
     if (now - energyAt > 60000) { energy = mode === "full" ? night() : 1; energyAt = now; }
     const dt = (now - dropAt) / 1000, kick = dt < 0 ? 0 : dt < 0.12 ? dt / 0.12 : Math.exp(-(dt - 0.12) * 2.2) * (1 + 0.25 * Math.sin(dt * 18) * Math.exp(-dt * 3)); // fast rise, a wobble, a long settle
     const boost = mode === "calm" ? kick * 0.4 : kick;
-    const t = ((now - t0) / 1000) * (quiet ? 0.45 : 1) * (opts.speed || 1) * (calm ? 0.35 : 1) * (0.75 + 0.25 * energy) + boost * 0.6;
+    feelSp += (tgtSp - feelSp) * 0.06; feelGr += (tgtGr - feelGr) * 0.06;
+    const dtS = prevNow ? Math.min(0.1, (now - prevNow) / 1000) : 0; prevNow = now;
+    tAcc += dtS * (quiet ? 0.45 : 1) * (opts.speed || 1) * (calm ? 0.35 : 1) * (0.75 + 0.25 * energy) * feelSp;
+    const t = tAcc + boost * 0.6;
     ptr.k += ((ptr.x > -999 && !calm ? 1 : 0) - ptr.k) * 0.06; // ease the pointer swell in and out
     ctx.clearRect(0, 0, w, h);
     const COLORS = colors();
     const top = h * 0.16, bottom = h * 1.04;
-    const gs = Math.sin(t * 3.1), gc = Math.cos(t * 3.1), grit = 0.06 * (opts.grit || 1), m = new Float32Array(6);
+    const gs = Math.sin(t * 3.1), gc = Math.cos(t * 3.1), grit = 0.06 * (opts.grit || 1) * feelGr, m = new Float32Array(6);
     const amp = (quiet ? Math.min(h * 0.32, 70) : Math.min(h * 0.3, 240)) * (0.8 + 0.2 * energy) * (1 + 1.1 * boost);
     for (const L of lines) {
       const p = L.depth;
