@@ -222,7 +222,7 @@ const evPage = (main) => {
     { const h = main.querySelector(".ev-hero"); if (h) h.hidden = filteredView() || st.sort !== "date"; }
     // the big show above is also a card in the list, so the counts are the list's own; a new sort is said with the count
     const n1 = `${list.length} event${list.length === 1 ? "" : "s"}`;
-    meta.textContent = filteredView() ? `${n1}${st.from && st.label ? ` · ${st.label}` : ""}` : sortSaid ? `Sorted ${SORTS[st.sort]} · ${n1}` : "";
+    meta.textContent = sortSaid ? `Sorted ${SORTS[st.sort]} · ${n1}` : filteredView() ? `${n1}${st.from && st.label ? ` · ${st.label}` : ""}` : "";
     sortSaid = false;
     grid.innerHTML = list.length ? render(list.slice(0, shown)) : emptyState();
     grid.dataset.shown = shown;

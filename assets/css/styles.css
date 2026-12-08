@@ -910,17 +910,24 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 .event-card h4 { font-family: var(--font-display); font-size: var(--fs-2xl); line-height: 1; font-weight: 400; }
 @media (max-width: 820px) {
   /* the big show is a compact row: photo on the left; name, date and the button on the right, so the filters and the first card show too */
-  .ev-hero { grid-template-columns: 112px minmax(0, 1fr); min-height: 0; }
-  .ev-hero-media { grid-area: 1 / 1; }
-  .ev-hero-media img { -webkit-mask-image: none; mask-image: none; }
-  .ev-hero .hero-copy { grid-area: 1 / 2; padding: 14px 16px; gap: 6px; }
-  .ev-hero .badge, .ev-hero .hero-copy .ev-hero-subt { display: none; }
+  .ev-hero:not(.vn-hero) { grid-template-columns: 112px minmax(0, 1fr); min-height: 0; }
+  .ev-hero:not(.vn-hero) .ev-hero-media { grid-area: 1 / 1; }
+  .ev-hero:not(.vn-hero) .ev-hero-media img { -webkit-mask-image: none; mask-image: none; }
+  .ev-hero:not(.vn-hero) .hero-copy { grid-area: 1 / 2; padding: 14px 16px; gap: 6px; }
+  .ev-hero:not(.vn-hero) .badge, .ev-hero:not(.vn-hero) .hero-copy .ev-hero-subt { display: none; }
   .ev-hero:not([hidden]) + #upcoming { margin-top: calc(var(--s-5) - var(--section-gap)); }
-  .ev-hero .ev-hero-h { font-size: var(--fs-2xl); line-height: 1.05; }
-  .ev-hero .hero-copy > p:not([class]) { font-size: var(--fs-sm); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-  .ev-hero .ev-hero-why { font-size: var(--fs-sm); }
-  .ev-hero-actions { margin-top: var(--s-1); }
+  .ev-hero:not(.vn-hero) .ev-hero-h { font-size: var(--fs-2xl); line-height: 1.05; }
+  .ev-hero:not(.vn-hero) .hero-copy > p:not([class]) { font-size: var(--fs-sm); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .ev-hero:not(.vn-hero) .ev-hero-why { font-size: var(--fs-sm); }
+  .ev-hero:not(.vn-hero) .ev-hero-actions { margin-top: var(--s-1); }
   .ev-hero .btn { white-space: normal; min-width: 0; }
+  /* a venue's hero stays stacked on phones: its photo on top, then the name, the line about it and the buttons */
+  .vn-hero { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .vn-hero .ev-hero-media { grid-area: 1 / 1; height: 190px; }
+  .vn-hero .ev-hero-media img { -webkit-mask-image: linear-gradient(180deg, var(--black) 55%, transparent); mask-image: linear-gradient(180deg, var(--black) 55%, transparent); }
+  .vn-hero .hero-copy { grid-area: 2 / 1; padding: 0 20px var(--s-5); gap: 14px; margin-top: -24px; }
+  .vn-hero:not(:has(.ev-hero-media)) .hero-copy { grid-area: 1 / 1; margin-top: 0; padding-top: var(--s-5); }
+  .vn-hero .btn { width: 100%; }
   .ev-filters { margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); }
   .ev-results { gap: var(--s-6); }
   .ev-group-head { margin-bottom: var(--s-3); }
@@ -943,10 +950,13 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 /* small phones: the big show keeps to the name, the date and the button (the genre and the heart are on its card in the list);
    one pinned filter row (Filters + dates), the rest opens from Filters as a 2 by 2 grid */
 @media (max-width: 599px) {
-  .ev-hero .hero-copy .ev-hero-why, .ev-hero-actions .heart { display: none; }
+  .ev-hero:not(.vn-hero) .hero-copy .ev-hero-why, .ev-hero:not(.vn-hero) .ev-hero-actions .heart { display: none; }
   .ev-hero .ev-cta-long { display: none; }
   .ev-hero .ev-cta-short { display: inline; }
-  .ev-hero .btn { white-space: nowrap; height: var(--btn-h); }
+  .ev-hero:not(.vn-hero) .btn { white-space: nowrap; height: var(--btn-h); }
+  .vn-hero .ev-hero-media { height: 132px; }
+  .vn-hero .hero-copy { gap: 10px; padding-bottom: 18px; }
+  .vn-hero .ev-hero-actions { flex-wrap: wrap; }
   .ev-filter-toggle { display: inline-flex; }
   .ev-filters[data-open="false"] .ev-filter-row { display: none; }
   .ev-filters[data-open="true"] .ev-filter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out); }
@@ -2038,7 +2048,6 @@ img[src*="e-reduction-card"] { object-position: 60% 78%; }
 
 /* Events hero button: short on small phones */
 .ev-cta-short { display: none; }
-@media (max-width: 360px) { .ev-cta-long { display: none; } .ev-cta-short { display: inline; } }
 
 /* grids: one gap per breakpoint, one column rule for every event grid, no half-empty artist rows */
 @media (max-width: 820px) { .event-grid { gap: var(--s-4); } }
