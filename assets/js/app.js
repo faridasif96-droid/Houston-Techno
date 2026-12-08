@@ -1330,15 +1330,16 @@
   function setupGenresMenu() {
     const wrap = $(".nav-genres"); if (!wrap) return;
     const btn = wrap.querySelector(".nav-genres-btn"), menu = wrap.querySelector(".nav-genres-menu");
-    let t = 0, openT = 0;
+    let t = 0, openT = 0, byHover = false; // byHover: the pointer opened it, so the click that usually follows must not close it
     const set = (open) => {
-      clearTimeout(t); clearTimeout(openT); menu.inert = !open; btn.setAttribute("aria-expanded", open); wrap.classList.toggle("is-open", open);
+      clearTimeout(t); clearTimeout(openT); if (!open) byHover = false; menu.inert = !open; btn.setAttribute("aria-expanded", open); wrap.classList.toggle("is-open", open);
       // a wide menu never runs off the right edge of the screen
       if (open) { menu.style.left = ""; const over = menu.getBoundingClientRect().right - (document.documentElement.clientWidth - 16); if (over > 0) menu.style.left = `${parseFloat(getComputedStyle(menu).left) - over}px`; }
     };
     const isOpen = () => wrap.classList.contains("is-open");
-    btn.addEventListener("click", () => set(!isOpen()));
-    wrap.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { clearTimeout(t); openT = setTimeout(() => set(true), 140); } });
+    // a click opens the menu, or keeps it open if hovering just opened it; only a second click closes it
+    btn.addEventListener("click", () => { if (byHover) { byHover = false; set(true); return; } set(!isOpen()); });
+    wrap.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { clearTimeout(t); openT = setTimeout(() => { if (!isOpen()) byHover = true; set(true); }, 140); } });
     wrap.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") { clearTimeout(openT); t = setTimeout(() => set(false), 160); } });
     wrap.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && isOpen()) { set(false); btn.focus(); }
