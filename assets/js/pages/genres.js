@@ -1,4 +1,4 @@
-/* All genres: every sound on one page. Each card says how it feels, the next night and who plays it, with a play button to hear it before you go in. Followed genres come first, then the busiest. */
+/* All genres: every sound on one page. Each card says how it feels, the next night and who plays it. Followed genres come first, then the busiest. */
 HT.page((main) => {
   const { D, esc, fmt, upcomingEvents, I } = HT;
   const up = upcomingEvents(), count = (id) => up.filter((e) => e.genre === id).length;
@@ -17,13 +17,13 @@ HT.page((main) => {
           <div><dt>Next show</dt><dd>${next ? `<a href="event.html?id=${next.id}">${esc(next.title)}</a><span>${fmt(next.date, { weekday: "short", month: "short", day: "numeric" })}</span>` : "<span>None announced</span>"}</dd></div>
           ${who.length ? `<div><dt>Who plays it</dt><dd><span>${who.map((a) => esc(a.name)).join(", ")}</span></dd></div>` : ""}
         </dl>
-        <div class="ag-actions">${HT.soundBtn(g.id)}<a class="btn btn-ghost btn-sm ag-go" href="genre.html?g=${g.id}">${n ? `See ${esc(g.name)} shows` : `Explore ${esc(g.name)}`} ${I.arrowR}</a></div>
+        <div class="ag-actions"><a class="btn btn-ghost btn-sm ag-go" href="genre.html?g=${g.id}">${n ? `See ${esc(g.name)} shows` : `Explore ${esc(g.name)}`} ${I.arrowR}</a></div>
       </div>
     </li>`;
   };
   main.innerHTML = `<div class="page ag-page">
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><span aria-current="page">Genres</span></nav>
-    <header class="ag-head" data-reveal><h1 class="page-title">All genres</h1><p class="section-sub">Every sound playing in Houston. Hear each one, then dive in.</p></header>
+    <header class="ag-head" data-reveal><h1 class="page-title">All genres</h1><p class="section-sub">Every sound in Houston's underground. Pick one and dive in.</p></header>
     <ul class="ag-grid" data-stagger>${list.map(card).join("")}</ul>
   </div>`;
 });

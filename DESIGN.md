@@ -20,6 +20,10 @@ Rules from the site owner's own corrections. Each has its reason; reasons marked
   Why: the visitor sees the artist and the ticket together and does not have to scroll to buy.
   <!-- 2026-12-04: "I like the old one because it was easier for the user to see… now [it] shows the Get tickets, and then it scrolls down to it, which is not the ideal scenario" -->
 
+- **The site plays no audio anywhere: no genre previews, no now-playing player, no "Hear the month", no sound check. Sound is shown, never played (the waves stay as visuals).**
+  Why: the listening feature was cool in concept, but in practice the user doesn't like it.
+  <!-- 2026-12-08: "Let's just remove the music listening feature. it was cool in concept but in reality I don't like it" -->
+
 - **Artist and event pages have no play or sound-check controls. Their soundwave is decoration only: subtle, static, and placed under the photo frame.**
   Why: "The point of the page is for them to buy the ticket, not to look at the wave all day."
   <!-- 2026-12-03: "remove the sound in each product page. I don't like that. I want to focus on the artist. The soundwaves in the background is a nice touch"; "remove the hear button in the product pages"; 2026-12-04: "bring it under the frame and just keep it static" -->

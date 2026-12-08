@@ -71,7 +71,7 @@ HT.page((main) => {
     <div class="page home-body">
 
       <section class="section" aria-labelledby="genres-title">
-        <div class="section-head"><div><h2 class="section-title" id="genres-title">Browse by genre</h2><p class="section-sub">${favs.length ? `The ${favs.length === 1 ? "genre" : "genres"} you follow first, then the rest.` : "Hear each sound, and see when it's on next."}</p></div><a class="link-arrow" href="genres.html">All genres ${I.arrowR}</a></div>
+        <div class="section-head"><div><h2 class="section-title" id="genres-title">Browse by genre</h2><p class="section-sub">${favs.length ? `The ${favs.length === 1 ? "genre" : "genres"} you follow first, then the rest.` : "How each sound feels, and when it's on next."}</p></div><a class="link-arrow" href="genres.html">All genres ${I.arrowR}</a></div>
         ${months.length ? `<a class="gx-skip" href="#soon-title">Skip to Coming up</a>` : ""}
         <div class="gx-row-wrap"><div class="gx-row">
           ${HT.byFavourite(D.genres.slice()).map((g) => {
@@ -79,8 +79,6 @@ HT.page((main) => {
             const nx = upcoming.find((e) => e.genre === g.id);
             return `<div class="gx-tile" data-gid="${g.id}" data-who="${esc(names.join(" and "))}" data-next="${nx ? fmt(nx.date, { weekday: "long", month: "long", day: "numeric" }) : ""}">
               <img src="${g.thumb || g.hero}"${TILE_W[g.id] ? ` srcset="${g.thumb} ${TILE_W[g.id][0]}w, ${g.hero} ${TILE_W[g.id][1]}w" sizes="(max-width: 900px) 50vw, 33vw"` : ""} alt="" loading="lazy">
-              <button type="button" class="gx-play" data-sound="${g.id}" aria-pressed="false" aria-label="Hear ${g.name}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path class="gxp-play" d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/><g class="gxp-pause" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></g></svg></button>
-              <span class="gx-eq" aria-hidden="true"><i></i><i></i><i></i></span>
               <h3 class="gx-name"><a class="gx-link" href="genre.html?g=${g.id}">${g.name}</a></h3>
               <span class="gx-meta">${favs.includes(g.id) ? `<span class="gx-fav">Following ·</span>` : ""}${g.sig ? `<span class="gx-mood">${g.sig.moods[0]}${nx ? `<span class="gx-dot" aria-hidden="true"> ·</span>` : ""}</span>` : ""}${nx ? `<a class="gx-next${soonTag(nx) ? " is-soon" : ""}" href="event.html?id=${nx.id}" aria-label="${esc(`Next ${g.name} show: ${nx.title}, ${fmt(nx.date, { weekday: "long", month: "long", day: "numeric" })}`)}"><span class="gx-next-wrap"><span class="gx-next-t">${esc(nx.title)}</span><span class="gx-next-d">&nbsp;· ${soonTag(nx) || HT.parseDate(nx.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span></span></a>` : ""}</span>
             </div>`;
@@ -219,28 +217,6 @@ HT.page((main) => {
     const g = GE[tile.dataset.gid];
     tile.querySelector(".gx-link").setAttribute("aria-label", `${g.name}${tile.dataset.who ? `, with ${tile.dataset.who}` : ""}${tile.dataset.next ? `, next show ${tile.dataset.next}` : ""}`);
   });
-  // the tiles play through the site's shared player; this keeps their state and labels in step
-  document.addEventListener("ht:sound", (e) => {
-    main.querySelectorAll(".gx-tile").forEach((t) => {
-      const on = e.detail.playing && e.detail.id === t.dataset.gid;
-      t.classList.toggle("is-playing", on);
-      t.querySelector(".gx-play").setAttribute("aria-label", `Hear ${GE[t.dataset.gid].name}`);
-    });
-  });
-  // the Now playing pill steps aside while the tile that's playing is on screen (its own button pauses it), and comes back
-  // once you scroll away from it, so it never sits over the tiles it came from
-  const inView = new Set();
-  const tuck = () => { const t = main.querySelector(".gx-tile.is-playing"); document.body.classList.toggle("np-tucked", !!t && inView.has(t.querySelector(".gx-play"))); };
-  let tileSeen = null;
-  const watchTiles = () => {
-    if (tileSeen) tileSeen.disconnect(); inView.clear();
-    const bar = (sel) => { const el = [...document.querySelectorAll(sel)].find((x) => x.offsetHeight && getComputedStyle(x).position !== "static"); return el ? Math.round(el.getBoundingClientRect().height) : 0; };
-    tileSeen = new IntersectionObserver((ens) => { ens.forEach((en) => (en.intersectionRatio >= 0.99 ? inView.add(en.target) : inView.delete(en.target))); tuck(); },
-      { threshold: [0, 0.99, 1], rootMargin: `-${bar(".site-header, .m-header")}px 0px -${bar(".tabbar")}px 0px` });
-    main.querySelectorAll(".gx-play").forEach((b) => tileSeen.observe(b));
-  };
-  watchTiles(); let wtT = 0; addEventListener("resize", () => { clearTimeout(wtT); wtT = setTimeout(watchTiles, 200); });
-  document.addEventListener("ht:sound", () => requestAnimationFrame(tuck));
 
   /* ---------- Coming up: agenda by month (only when there are shows beyond Up next) ---------- */
   if (months.length) {

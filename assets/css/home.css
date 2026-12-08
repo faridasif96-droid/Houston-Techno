@@ -180,23 +180,7 @@
 .gx-link::after { content: ""; position: absolute; inset: 0; z-index: 1; }
 .gx-link:focus-visible { outline: none; }
 .gx-tile:has(.gx-link:focus-visible) { outline: 2px solid var(--coral); outline-offset: var(--focus-offset); }
-.gx-play { position: absolute; width: 44px; height: var(--btn-h); display: grid; border-radius: 50%; color: var(--text); background: rgba(10, 10, 11, .55); transition: background-color var(--dur-2), color var(--dur-2), transform var(--dur-2) var(--ease), border-color var(--dur-2); }
-@media (hover: hover) { .gx-play:hover { background: var(--coral); color: var(--bg); border-color: var(--coral); transform: scale(1.06); } }
-.gx-play:focus-visible { outline: 2px solid var(--coral); outline-offset: var(--focus-offset); }
-.gx-play .gxp-pause { display: none; }
-.gx-tile.is-playing { border-color: var(--coral); }
-.gx-tile.is-playing .gx-play { background: var(--coral); color: var(--bg); border-color: var(--coral); }
-.gx-tile.is-playing .gx-play .gxp-play { display: none; }
-.gx-tile.is-playing .gx-play .gxp-pause { display: inline; }
-/* a small equaliser beside the name while that genre plays */
-.gx-tile .gx-eq { position: absolute; display: none; align-items: flex-end; gap: 3px; height: 16px; }
-.gx-tile.is-playing .gx-eq { display: flex; }
-.gx-eq i { display: block; width: 3px; height: 100%; border-radius: 2px; background: var(--coral); transform-origin: bottom; animation: arEq .9s ease-in-out infinite; }
-.gx-eq i:nth-child(2) { animation-delay: -.3s; }
-.gx-eq i:nth-child(3) { animation-delay: -.6s; }
-@media (prefers-reduced-motion: reduce) {
-  .gx-eq i { animation: none; transform: scaleY(.7); }
-}
+
 /* ---------- Coming up ---------- */
 .ag-time-inline { display: none; }
 /* desktop: the Tickets button always shows; the whole row links to the show as well */
@@ -225,8 +209,7 @@
 .gx-tile::before { background: linear-gradient(180deg, rgba(10, 10, 11, .1) 0%, rgba(10, 10, 11, .1) 40%, rgba(10, 10, 11, .9) 100%); }
 .gx-name { font-weight: 400; font-family: var(--font-display); font-size: var(--fs-d3); line-height: 1; }
 .gx-meta { font-weight: 500; font-family: var(--font-body); flex-wrap: wrap; font-size: var(--fs-sm); }
-.gx-play { z-index: 2; border: 1px solid rgb(var(--white-rgb) / .18); backdrop-filter: blur(6px); place-items: center; top: 16px; right: 16px; }
-.gx-tile .gx-eq { z-index: 2; left: 22px; top: 22px; }
+
 @media (max-width: 900px) {
   .gx-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -235,8 +218,6 @@
   .gx-tile { min-height: 168px; padding: 14px; border-radius: var(--r); gap: var(--s-1); }
   .gx-name { font-size: var(--fs-2xl); }
   .gx-meta { font-size: var(--fs-xs); }
-  .gx-play { top: 10px; right: 10px; }
-  .gx-tile .gx-eq { left: 14px; top: 14px; }
 }
 
 /* phones: a stronger dark base under the Up next text, so light photos don't wash it out */
@@ -361,7 +342,7 @@
    which keeps the next show's Get tickets clear of the tab bar on short screens */
 @media (max-width: 374px) { .home-hero h1 { font-size: 43px; max-width: none; } }
 /* press feedback for the home's own controls, the same as the site's (styles.css "Press"): .96 in 160ms */
-.gx-play:active, .ag-tabs button:active { transform: scale(.96); transition-duration: 160ms; transition-timing-function: var(--ease-out); }
+.ag-tabs button:active { transform: scale(.96); transition-duration: 160ms; transition-timing-function: var(--ease-out); }
 /* back on Home in the same session: the hero is already there, no entrance (home.js sets is-back) */
 .home-hero.is-back .hh-copy > *, .home-hero.is-back .upnext { animation: none; }
 
@@ -411,9 +392,6 @@ a.gx-next:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; 
 .gx-skip { position: absolute; left: -9999px; }
 .gx-skip:focus { position: static; display: inline-flex; align-items: center; min-height: var(--btn-h); margin-bottom: var(--s-3); padding: 0 var(--s-4); border-radius: var(--r); background: var(--coral); color: var(--bg); font-family: var(--font-label); font-weight: 700; font-size: var(--fs-sm); text-transform: uppercase; }
 .gx-next-t { font-weight: 700; color: var(--text); }
-
-/* the Now playing pill steps aside while its tile is on screen (home.js) */
-body.np-tucked .np.is-in { opacity: 0; transform: translateY(12px); visibility: hidden; pointer-events: none; transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out), visibility 0s linear var(--dur-2); }
 
 /* desktop: the hero is only as tall as Up next needs, so there's no empty band under the headline's links */
 @media (min-width: 961px) { .home-hero { min-height: 0; padding-top: 56px; padding-bottom: 56px; } }
@@ -554,8 +532,4 @@ a.gx-next { display: inline-flex; max-width: 100%; min-width: 0; }
     .home-hero.is-back .upnext { animation-name: unAheadSm; }
   }
 }
-/* Overdrive: the genre tile that's playing breathes with the bass: a 2px coral ring (no glow) fades with it. app.js sets --bass (0-1) from the live audio; only
-   opacity and scale move, so it stays on the compositor. With reduced motion --bass is never set: the coral edge stays still. */
-.gx-tile.is-playing::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: calc(.35 + var(--bass, 0) * .5); will-change: opacity;
-  box-shadow: inset 0 0 0 2px var(--coral); }
-.gx-tile.is-playing img { scale: calc(1 + var(--bass, 0) * .01); will-change: scale; }
+

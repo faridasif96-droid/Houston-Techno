@@ -11,10 +11,9 @@
    content panes (orders, search). The account side nav and the genre photo tabs are the two named exceptions.
    You are here: white text with a white underline --mark-w (2px) thick (nav, tabs, steps, tab bar, genre tabs, genre menu, phone menu), or a filled row in the account nav and help contents list.
    Hover never looks like "you are here": the desktop nav's hover underline is faint.
-   Coral exceptions (live marks and brand moments): what is sounding now (eq bars, play progress, the playing tile
-   or day), header cart/saved counts, today on the schedule, a show that is on now, the home hero word, the
+   Coral exceptions (live marks and brand moments): header cart/saved counts, today on the schedule, a show that is on now, the home hero word, the
    confirmation tick and the sound wave behind page tops. Follow is the one quiet toggle (grey with a coral tick),
-   so a page of artists isn't a wall of coral; the home up-next timer is the one coral progress bar that isn't sound.
+   so a page of artists isn't a wall of coral; the home up-next timer is the one coral progress bar.
    Inline links (any link inside running text): white, coral underline, white underline on hover.
    Text actions (.link-arrow, .link-btn, toast actions, "See all", "Show ticket", "Clear"): coral label face, 700, --fs-sm,
    uppercase. With an arrow, the arrow moves on hover; without one, a coral tint sits behind the label.
@@ -23,7 +22,7 @@
    The search page's hero field is 80px tall with --r-lg (24px): the 12px field family scaled to its height.
    Motion: --dur-1/2/3 for state changes, --dur-zoom for photo zoom, --dur-enter for entrances, --dur-xfade for the up-next photo crossfade.
    Saved hearts are coral; unsaved hearts are white until hovered.
-   Shadows: --shadow-pop (menus, typeahead), --shadow-float (toasts, peeks), --shadow-2 (the player); cards, the primary button's hover and the tab bar keep their own.
+   Shadows: --shadow-pop (menus, typeahead), --shadow-float (toasts, peeks), cards, the primary button's hover and the tab bar keep their own.
    Event photo frames (data-frame) are the one per-genre exception to the radius and shadow rules.
    Focus: a 2px coral ring at --focus-offset. Where a container clips or rows touch (event rows, schedule rows and days,
    .tabs, scrolling chip rows, home season tabs, genre photo tabs, the rising-artist strip, the phone tab bar, the scrolling account tabs) it sits inside at
@@ -36,7 +35,7 @@
    Disclosures: one chevron in the label's colour that turns when open (footer groups, the nav's Genres, help folds,
    "Show more" in help); never a +/– glyph.
    Bottom bars: the event price bar (every width, only while its Buy button is below the fold) and the cart bar set
-   --dock on the root; toasts, the player and the scroll padding sit above whatever --dock says.
+   --dock on the root; toasts and the scroll padding sit above whatever --dock says.
    Focus rings appear at once: a card or tile may fade its hover outline, never its keyboard ring.
    Sideways rows: every row that scrolls sideways (chip rows, .tabs, home season tabs, genre photo tabs, the rising
    strip) fades at each edge it continues past; the JS sets .can-scroll / .at-end / .past-start. */
@@ -197,7 +196,6 @@
   --z-modal: 250;
   --z-nav: 60;
   --z-overlay: 90;
-  --z-player: 150;
   --z-popover: 200;
   --z-sticky: 70;
   --z-toast: 300;
@@ -959,7 +957,6 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 .ar-hero .ar-next { font-size: var(--fs-md); color: var(--text); }
 .ar-next strong { color: var(--text-soft); }
 .ar-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin-top: 6px; }
-@keyframes arEq { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
 /* follow buttons */
 .ar-follow { position: relative; z-index: 2; color: var(--text); display: inline-flex; align-items: center; justify-content: center; height: var(--btn-h); padding: 0 18px; border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: var(--bg-2); font-family: var(--font-label); font-size: var(--fs-sm); font-weight: 700; text-transform: uppercase; white-space: nowrap; transition: background-color var(--dur-2), border-color var(--dur-2), color var(--dur-2), transform var(--dur-1); }
 @media (hover: hover) { .ar-follow:hover { border-color: var(--coral); } }
@@ -994,7 +991,6 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 .ar-tools .sort { height: var(--btn-h); padding: 0 6px 0 18px; }
 .ar-tools .sort select { height: var(--btn-h); text-transform: uppercase; }
 @media (prefers-reduced-motion: reduce) {
-
   .ar-rc, .ar-rc-media img, .ax-tile, .ax-tile > img { transition: none; }
 }
 @media (max-width: 1120px) {
@@ -1085,25 +1081,7 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 #sc-panel:focus { outline: none; }
 .sc-month-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
 .sc-month-tools { display: flex; align-items: center; gap: var(--s-4); }
-.sc-listen { display: inline-flex; align-items: center; gap: var(--s-2); height: var(--btn-h); padding: 0 18px; border-radius: var(--r-pill); border: 1px solid var(--line-strong); font-family: var(--font-label); font-size: var(--fs-sm); font-weight: 700; text-transform: uppercase; transition: border-color var(--dur-2), background-color var(--dur-2), color var(--dur-2); }
-.sc-listen svg { width: 18px; height: 18px; color: var(--coral); }
-@media (hover: hover) { .sc-listen:hover { border-color: var(--coral); } }
-.sc-listen[aria-pressed="true"] { background: var(--coral); color: var(--bg); }
-.sc-listen[aria-pressed="true"] svg { color: var(--bg); }
-/* the listening bar: only there while it plays */
-/* the player rises into place when a sound starts, like the page player does */
-@starting-style { .sc-player { opacity: 0; transform: translateY(8px); } }
-.sc-player { transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out); }
-.sc-player { display: flex; align-items: center; gap: 14px; padding: var(--s-2) var(--s-2) var(--s-2) 18px; border: 1px solid var(--coral-tint-3); border-radius: var(--r-pill); }
-.sc-player-eq { display: flex; align-items: flex-end; gap: 2px; height: 14px; color: var(--coral); }
-.sc-player-eq i { width: 3px; height: 100%; border-radius: 2px; background: currentColor; transform-origin: bottom; animation: arEq .9s ease-in-out infinite; }
-.sc-player-eq i:nth-child(2) { animation-delay: -.3s; }
-.sc-player-eq i:nth-child(3) { animation-delay: -.6s; }
-.sc-player.is-paused .sc-player-eq i { animation-play-state: paused; }
-.sc-player-now { flex: 1; min-width: 0; font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sc-player-now b { font-weight: 700; }
-.sc-player-n { margin-left: 6px; color: var(--muted); font-size: var(--fs-sm); }
-.sc-player-ctl { display: flex; gap: 6px; }
+
 /* the month: nights with shows carry a photo, one label, a small mark if they're yours */
 .sc-cal-wrap { position: relative; }
 .sc-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--surface); }
@@ -1126,8 +1104,7 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 .sc-day.has .sc-dn { text-shadow: 0 1px 6px rgb(var(--black-rgb) / .8); }
 .sc-day.past.has .sc-day-img { opacity: .25; }
 .sc-day.mine-ticket { box-shadow: inset 0 0 0 2px var(--text); }
-.sc-day.is-playing { box-shadow: inset 0 0 0 2px var(--coral); }
-.sc-day.is-playing .sc-day-img { opacity: .9; }
+
 .sc-mark { position: absolute; top: 8px; right: 8px; z-index: 1; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--text); color: var(--bg); }
 .sc-mark svg { width: 13px; height: 13px; }
 .sc-mark svg path { fill: currentColor; stroke: none; }
@@ -1179,7 +1156,7 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 .sc-export p { margin: 10px 0 18px; max-width: 70ch; }
 @media (prefers-reduced-motion: reduce) {
   .sc-night.flash { animation: none; }
-  .sc-player-eq i { animation: none; transform: scaleY(.7); }
+
   .sc-row, .sc-day-img, .sc-peek { transition: none; }
 }
 @media (max-width: 1120px) {
@@ -1201,9 +1178,7 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
   .sc-filters { flex: 1 1 100%; }
   .sc-filters .ev-select { flex: 1; }
   .sc-month-head { flex-wrap: wrap; }
-  .sc-player { border-radius: var(--r); flex-wrap: wrap; padding: 10px 10px 10px 14px; }
-  .sc-player-now { flex-basis: calc(100% - 40px); white-space: normal; }
-  .sc-player-ctl { margin-left: auto; }
+
   /* phones: a compact grid of dates, a dot for each show (white if it's yours) */
   .sc-dow { padding: var(--s-2) 0; text-align: center; font-size: var(--fs-xs); }
   .sc-day { align-items: center; min-height: 52px; padding: var(--s-2) 2px 6px; gap: 5px; }
@@ -1350,32 +1325,7 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 @media (hover: hover) { .qty .minus:hover, .qty .plus:hover { background: rgb(var(--white-rgb) / .18); } }
 .qty .minus:active, .qty .plus:active { background: var(--coral); color: var(--bg); }
 /* toasts with an action (Undo) */
-/* ---------- Sound: preview buttons and the now-playing pill ---------- */
-.snd-btn { display: inline-flex; align-items: center; gap: 10px; height: var(--btn-h); padding: 0 18px 0 6px; border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: rgba(10, 10, 11, .5); font-family: var(--font-label); font-size: var(--fs-sm); font-weight: 700; text-transform: uppercase; letter-spacing: var(--track-label); white-space: nowrap; transition: border-color var(--dur-2), background-color var(--dur-2), transform var(--dur-1); }
-@media (hover: hover) { .snd-btn:hover { border-color: var(--coral); } }
-.snd-btn:active { transform: scale(.97); }
-.snd-ico { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--coral); color: var(--bg); flex-shrink: 0; }
-.snd-eq, .np-eq { display: none; align-items: flex-end; gap: 2px; height: 13px; }
-.snd-eq i, .np-eq i { display: block; width: 3px; height: 100%; border-radius: 2px; background: currentColor; transform-origin: bottom; animation: arEq .9s ease-in-out infinite; }
-.snd-eq i:nth-child(2), .np-eq i:nth-child(2) { animation-delay: -.3s; }
-.snd-eq i:nth-child(3), .np-eq i:nth-child(3) { animation-delay: -.6s; }
-.np-eq i:nth-child(4) { animation-delay: -.45s; }
-.snd-btn.is-playing { border-color: var(--coral); }
-.snd-btn.is-playing .snd-i-play { display: none; }
-.snd-btn.is-playing .snd-eq { display: flex; }
-.np { position: fixed; left: 24px; bottom: 24px; display: flex; align-items: center; gap: var(--s-3); border: 1px solid var(--line-strong); opacity: 0; transform: translateY(12px); transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out); }
-.np.is-in { opacity: 1; transform: none; }
-.np-eq { display: flex; color: var(--coral); height: 16px; }
-.np.is-paused .np-eq i { animation-play-state: paused; }
-.np-txt { display: flex; flex-direction: column; line-height: 1.15; }
-.np-k { font-family: var(--font-label); font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: var(--track-label); color: var(--muted); }
-.np-name { font-family: var(--font-display); font-size: var(--fs-md); }
-.np-btn { border-radius: 50%; display: grid; place-items: center; background: var(--coral); color: var(--bg); flex-shrink: 0; transition: transform var(--dur-1); }
-.np-btn:active { transform: scale(.96); }
-.np-x { background: rgb(var(--white-rgb) / .08); color: var(--text); }
-.np-i-play { display: none; }
-.np.is-paused .np-i-play { display: block; }
-.np.is-paused .np-i-pause { display: none; }
+
 /* ---------- Ticket stub: the barcode is a waveform ---------- */
 .barcode { align-items: flex-end; height: 48px; }
 .barcode i { transform: none; }
@@ -1463,8 +1413,6 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
   .tk-next .ticket { max-width: 480px; }
 }
 @media (max-width: 820px) {
-  .np { left: 12px; right: 12px; }
-  .np-txt { flex: 1; }
   .cf-sub { grid-template-columns: 1fr 1fr; }
   .tk-next { padding: 20px; border-radius: var(--r); }
   .order-detail .inner.has-tickets { margin: 0 var(--s-4) var(--s-4); grid-template-columns: 1fr; }
@@ -1480,8 +1428,6 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
   .event-row .heart { grid-column: 4; grid-row: 1 / 3; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .snd-eq i, .np-eq i { animation: none; transform: scaleY(.7); }
-  .np { transition: none; }
   .gn-hero > img { animation: none; }
   .gn-copy > * { animation: none; }
   .ev-sticky { transition: none; }
@@ -1492,7 +1438,7 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 /* one layer order for things that float: header 50, tab bar 60, sticky buy bar 70, menus 80,
    drawer 100, now-playing 150, dialogs 250, toasts 300 */
 .dialog-backdrop { z-index: var(--z-modal); }
-.np { backdrop-filter: blur(10px); box-shadow: var(--shadow-2); z-index: var(--z-player); }
+
 .toast-wrap { z-index: var(--z-toast); }
 .dialog h2 { font-family: var(--font-display); font-size: var(--fs-2xl); font-weight: 400; }
 .nowrap { white-space: nowrap; }
@@ -1531,8 +1477,7 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 .ar-hero-h { font-family: var(--font-display); font-weight: 400; letter-spacing: var(--track-display); }
 .help-sent { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; padding: 14px var(--s-4); border-radius: var(--r); background: var(--surface-2); border: 1px solid var(--line); }
 .help-sent p { color: var(--muted); font-size: var(--fs-md); }
-/* schedule: the player stays reachable while you scroll; a key for the phone dots */
-.sc-player { position: sticky; background: rgba(22, 22, 26, .96); }
+
 .sc-filters .ev-select { min-width: 0; text-overflow: ellipsis; }
 .sc-key { display: none; }
 .page.page .sc-head, .page .sc-month-head { max-width: none; }
@@ -1545,7 +1490,7 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
   .ev-related { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 820px) {
-  /* the bottom of the screen stacks: tab bar, then the sticky buy bar, then the player and toasts above them */
+  /* the bottom of the screen stacks: tab bar, then the sticky buy bar, then toasts above them */
   .ev-sticky { z-index: var(--z-sticky); }
   .ev-related { grid-template-columns: 1fr; }
   .cart-items.is-locked .cart-item { grid-template-columns: 88px minmax(0, 1fr) auto; }
@@ -1573,8 +1518,7 @@ b, strong { font-weight: 700; }
 /* small text links still get a 44px tap area */
 .link-arrow { min-height: var(--btn-h); }
 .recent .chip button::after { content: ""; position: absolute; inset: -6px 0; }
-.sc-listen { border-color: var(--line-strong); }
-.sc-listen[aria-pressed="true"] { border-color: var(--coral); }
+
 /* grids: one gap */
 .event-grid, .artist-grid { gap: var(--grid-gap); }
 /* errors: the danger red (--danger-text) with a mark */
@@ -1593,7 +1537,7 @@ b, strong { font-weight: 700; }
 /* one content edge at every width: page bodies, heroes and the footer share it */
 .page, .content { max-width: calc(var(--max) + 2 * var(--gutter)); }
 .account { max-width: calc(var(--max) + 2 * var(--gutter)); margin-inline: auto; width: 100%; }
-/* buttons: 44px everywhere, one rectangle radius; pills stay for follow and play */
+/* buttons: 44px everywhere, one rectangle radius; pills stay for follow */
 .ar-follow-sm, .acc-fbtn { height: var(--btn-h); }
 .switch::after { content: ""; }
 .switch::before { content: ""; position: absolute; inset: -8px; }
@@ -1623,10 +1567,10 @@ b, strong { font-weight: 700; }
 .cf-left { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; padding: 14px var(--s-4); border-radius: var(--r); background: var(--surface-2); border: 1px solid var(--line); text-align: left; }
 .cf-left p { color: var(--muted); font-size: var(--fs-md); }
 .tk-stubs { display: flex; flex-direction: column; gap: var(--s-3); }
-/* schedule: dots and key by their own names; the player sticks under the header while you scroll */
+/* schedule: dots and key by their own names */
 .sc-key i.is-ticket, .sc-dots i.is-ticket { background: var(--text); }
 .sc-key i.is-saved, .sc-dots i.is-saved { background: transparent; box-shadow: inset 0 0 0 1.5px var(--text); }
-.sc-player { top: calc(var(--header-h) + 8px); bottom: auto; }
+
 /* artist mosaic at three columns: big tiles alternate left and right */
 @media (max-width: 1120px) and (min-width: 821px) {
   .ax-tile.is-big:not(.is-right) { grid-column: 1 / span 2; }
@@ -1666,15 +1610,13 @@ b, strong { font-weight: 700; }
    ========================================================================== */
 /* search result cards keep the card title style (the old group-heading rule hit them) */
 .result-group .event-card h3, .result-group .artist-card h3 { font-family: var(--font-display); font-size: var(--fs-2xl); font-weight: 400; text-transform: none; color: var(--text); margin: 0; line-height: 1.15; }
-/* in-page sticky bars sit under the header and its menus */
-.sc-player { backdrop-filter: blur(8px); z-index: var(--z-header); }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--header-h) + 16px + var(--player-h, 0px)); }
+
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--header-h) + 16px); }
 /* the desktop header shares the content edge */
 @media (min-width: 821px) {
   .site-header { padding-inline: max(var(--gutter), calc((100vw - var(--max)) / 2)); }
 }
-/* the Now playing pill hides under the open menu */
-body.drawer-open .np { visibility: hidden; }
+
 /* phones: the cart sits next to the wishlist in the header */
 .m-right { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 2px; }
 .m-header .m-right .m-btn { position: relative; top: auto; right: auto; transform: none; }
@@ -1700,7 +1642,7 @@ body.drawer-open .np { visibility: hidden; }
 /* the switch's off state is visible against the panel */
 .switch { overflow: visible; }
 /* 44px for the controls still under it */
-.np-btn, .clear-btn { width: 44px; height: var(--btn-h); }
+.clear-btn { width: 44px; height: var(--btn-h); }
 .help-toc a { min-height: var(--btn-h); display: inline-flex; align-items: center; }
 .recent .chip .rm { width: 32px; height: 32px; }
 .recent .chip .rm::after { inset: -6px; }
@@ -1738,7 +1680,7 @@ body.drawer-open .np { visibility: hidden; }
 /* short screens (landscape phones, 200% zoom): the tab bar steps aside to give content room */
 @media (max-height: 500px) and (max-width: 1120px) {
   .tabbar { display: none; }
-  .np { bottom: calc(12px + var(--dock)); }
+
   .ev-sticky, .cart-dock { bottom: 0; }
 }
 /* phone header: the logo sits beside the menu so the wishlist and cart fit on the right */
@@ -1782,8 +1724,8 @@ kbd, .toast-kbd { font-family: var(--font-body); font-size: var(--fs-xs); paddin
 .typeahead .ta-head { padding: 10px 14px var(--s-1); font-family: var(--font-label); font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: var(--track-label); color: var(--muted); }
 /* ==========================================================================
    System: shared states, fields and empty states
-   - actions are 12px rectangles at 44 or 56px; pills only for things that change state (follow, hear, filters)
-   - three display sizes; one section rhythm; one compact card; one empty state; one equaliser
+   - actions are 12px rectangles at 44 or 56px; pills only for things that change state (follow, filters)
+   - three display sizes; one section rhythm; one compact card; one empty state
    ========================================================================== */
 /* display type: hero, page title, feature */
 .home-hero h1, .gn-copy h1 { font-size: var(--fs-d1); line-height: .95; }
@@ -1828,8 +1770,7 @@ kbd, .toast-kbd { font-family: var(--font-body); font-size: var(--fs-xs); paddin
 /* one empty state: a quiet panel with the waveform */
 .cart-empty, .tk-none, .acc-empty, .sx-bad { display: flex; align-items: center; gap: var(--s-4); flex-wrap: wrap; padding: 18px 22px; border-radius: var(--r); border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
 .acc-empty::before, .sx-bad::before { content: ""; flex: 0 0 auto; width: 56px; height: 28px; opacity: .55; background: var(--wave-img) no-repeat center / contain; }
-/* one equaliser animation */
-.gx-eq i, .sc-player-eq i, .snd-eq i, .np-eq i { animation-name: arEq; }
+
 /* an invalid field looks different from a focused one: a red mark sits inside it */
 .input[aria-invalid="true"], .textarea[aria-invalid="true"] { border: 1px solid var(--danger-text); box-shadow: inset 0 0 0 1px var(--danger-text); background: var(--danger-tint) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='9' fill='%23FF5A5F'/%3E%3Crect x='9' y='4.5' width='2' height='7' rx='1' fill='%230A0A0B'/%3E%3Ccircle cx='10' cy='14.5' r='1.2' fill='%230A0A0B'/%3E%3C/svg%3E") no-repeat right 12px top 12px / 18px; padding-right: 40px; }
 /* the cart summary's labels in the body face, figures large */
@@ -2046,28 +1987,7 @@ kbd, .toast-kbd { font-family: var(--font-body); font-size: var(--fs-xs); paddin
   .event-grid .event-card .foot { gap: var(--s-2); }
   .event-grid .event-card .going { text-transform: none; letter-spacing: 0; font-family: var(--font-body); font-weight: 700; font-size: var(--fs-sm); }
 }
-/* Now playing: a volume row under play and close */
-.np { flex-wrap: wrap; row-gap: 6px; border-radius: var(--r-lg); padding: var(--s-2) var(--s-2) 6px var(--s-4); max-width: 360px; }
-.np-vol { flex-basis: 100%; display: flex; align-items: center; gap: var(--s-2); padding-right: 6px; }
-.np-mute { flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; color: var(--text); }
-@media (hover: hover) { .np-mute:hover { background: rgb(var(--white-rgb) / .07); } }
-.np-mute .np-mx { display: none; }
-.np-mute.is-quiet .np-w2 { display: none; }
-.np-mute.is-off { color: var(--muted); }
-.np-mute.is-off .np-w1, .np-mute.is-off .np-w2 { display: none; }
-.np-mute.is-off .np-mx { display: block; }
-.np-range { --v: 50%; flex: 1; min-width: 0; margin: 0; background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none; touch-action: pan-y; }
-.np-range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--coral) var(--v), rgb(var(--white-rgb) / .16) var(--v)); }
-.np-range::-moz-range-track { height: 4px; border-radius: 2px; background: rgb(var(--white-rgb) / .16); }
-.np-range::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--coral); }
-.np-range::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--text); border: 0; box-shadow: 0 1px 4px rgb(var(--black-rgb) / .5); }
-.np-range::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--text); border: 0; }
-.np-range:focus-visible { outline: none; }
-.np-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--coral); }
-.np-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--coral); }
-.np-vol-val { flex-shrink: 0; min-width: 5ch; text-align: right; font-size: var(--fs-xs); font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
-@media (max-width: 820px) { .np { max-width: none; } }
-.np-txt { flex: 1; }
+
 /* the cart bag is drawn smaller inside its box than the other header icons: give it more room */
 .m-header .m-cart svg { width: 29px; height: 29px; }
 /* Back, top right of the page */
@@ -2080,10 +2000,7 @@ kbd, .toast-kbd { font-family: var(--font-body); font-size: var(--fs-xs); paddin
 .page-wave { position: absolute; left: 0; right: 0; top: var(--header-h); height: 260px; z-index: -1; pointer-events: none; opacity: .75; -webkit-mask-image: linear-gradient(180deg, transparent 0%, var(--black) 18%, var(--black) 60%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0%, var(--black) 18%, var(--black) 60%, transparent 100%); }
 .page-wave canvas { width: 100%; height: 100%; display: block; }
 @media (max-width: 820px) { .page-wave { height: 180px; opacity: .4; } }
-/* the pill's live waveform replaces the bars once it's running */
-.np-scope { display: none; width: 56px; height: 20px; flex-shrink: 0; }
-.np.has-scope .np-scope { display: block; }
-.np.has-scope .np-eq { display: none; }
+
 /* Back sits at the top left, before the breadcrumb */
 .top-row, .top-row-end { justify-content: flex-start; gap: var(--s-4); }
 .top-row .back-btn { order: -1; margin-left: 0; }
@@ -2095,13 +2012,6 @@ img[src*="e-reduction-card"] { object-position: 60% 78%; }
 /* ==========================================================================
    Refinements: tiles, tabs and toasts
    ========================================================================== */
-/* toasts sit above the player on wide screens too */
-@media (min-width: 821px) { body:has(.np.is-in) .toast-wrap { bottom: calc(24px + var(--np-h, 102px) + 12px); } }
-/* the player's controls are full-size targets; a long genre name ends in an ellipsis */
-.np-mute { width: 44px; height: var(--btn-h); margin-left: -10px; }
-.np-range { height: var(--btn-h); }
-.np-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-.np-txt { min-width: 0; }
 
 /* the phone photo no longer slides under the Back row */
 @media (max-width: 820px) { .top-row ~ .detail .photo { margin-top: var(--s-2); } }
@@ -2163,22 +2073,15 @@ img[src*="e-reduction-card"] { object-position: 60% 78%; }
   .event-grid .event-card .foot .btn { padding: 0 var(--s-3); }
 }
 
-
 /* ==========================================================================
    Refinements: genre, search and artists
    ========================================================================== */
-/* phones: the player keeps an 8px gap above whatever bar is at the bottom (tab bar, buy bar or cart bar);
-   toasts sit 16px above that, and above the player when it shows */
+/* phones: toasts sit 16px above whatever bar is at the bottom (tab bar, buy bar or cart bar) */
 @media (max-width: 820px) {
-  .np { bottom: calc(72px + env(safe-area-inset-bottom)); }
   .toast-wrap { bottom: calc(88px + env(safe-area-inset-bottom)); }
-  body:has(.np.is-in) .toast-wrap { bottom: calc(88px + var(--np-h, 102px) + env(safe-area-inset-bottom)); }
-  body.has-sticky .np, body:has(.cart-dock:not(.is-hidden)) .np { bottom: calc(var(--dock) + 8px); }
+
   body.has-sticky .toast-wrap, body:has(.cart-dock:not(.is-hidden)) .toast-wrap { bottom: calc(var(--dock) + 16px); }
-  body.has-sticky:has(.np.is-in) .toast-wrap, body:has(.cart-dock:not(.is-hidden)):has(.np.is-in) .toast-wrap { bottom: calc(var(--dock) + 16px + var(--np-h, 102px)); }
 }
-/* wide screens: toasts only lift over the player when they could reach it */
-@media (min-width: 1121px) { body:has(.np.is-in) .toast-wrap { bottom: 32px; } }
 
 /* Tickets on small phones: the stub reads in one column, buttons keep their words on one line */
 @media (max-width: 360px) {
@@ -2277,11 +2180,9 @@ img[src*="e-reduction-card"] { object-position: 60% 78%; }
 a.chip, .drawer .chip { border-radius: var(--r); }
 .ev-select, .ev-filters .sort, .ar-tools .sort { border-radius: var(--r); }
 
-
 /* destructive actions and errors use the danger red, not the accent */
 .field-err { color: var(--danger-text); }
 .input[aria-invalid="true"], .textarea[aria-invalid="true"] { border-color: var(--danger-text); }
-
 
 /* radii on the scale */
 .count-badge { border-radius: var(--r-pill); }
@@ -2366,7 +2267,6 @@ body.is-tinted .site-header, body.is-tinted .m-header { background: color-mix(in
 /* show page, photo and tickets side by side: the name, its badge and the date line start where the
    text inside the ticket box starts (the box's padding plus its border), so the column reads as one edge */
 
-
 /* ==========================================================================
    Genre pages: each genre in its own colour, a rail to every genre,
    the next night up large, and the next genre waiting at the bottom
@@ -2450,13 +2350,6 @@ body[data-page="genre"] main > .page { padding-bottom: 80px; }
 
 /* phones: the cut-corner and print-mat frames stand still (their shapes differ from the wide ones) */
 @media (max-width: 820px) { .detail[data-frame="dense"] .photo, .detail[data-frame="sparse"] .photo { animation: none; } }
-/* phones: the Now playing bar clears the tab bar */
-@media (max-width: 820px) {
-  :root { --np-b: calc(84px + env(safe-area-inset-bottom)); }
-  body:not(.has-sticky) .np { bottom: var(--np-b); }
-  body:not(.has-sticky):has(.np.is-in) .toast-wrap { bottom: calc(var(--np-b) + var(--np-h, 102px) + 8px); }
-}
-@media (max-width: 820px) and (max-height: 500px) { :root { --np-b: 12px; } }
 /* phones: the print mat keeps the page gutter, so it reads as a print, not a slab */
 @media (max-width: 820px) { .detail[data-frame="sparse"] .photo { margin-inline: 0; } }
 
@@ -2489,8 +2382,6 @@ body.is-tinted .tabbar, body.is-tinted .ev-sticky, body.is-tinted .cart-dock { b
 .gn-moods { column-gap: var(--s-4); }
 /* artists whose colour sits near coral: a quieter tint and a backdrop at natural saturation */
 body.is-tinted.near-coral .ev-backdrop::before { filter: blur(60px) brightness(.7); }
-/* Now playing takes the page's surface (tinted on artist and genre pages) */
-.np { background: color-mix(in srgb, var(--surface-2) 94%, transparent); }
 
 /* release dialog: how many spots go back */
 .dlg-field { display: grid; gap: 6px; margin-top: var(--s-4); }
@@ -2503,9 +2394,6 @@ body.is-tinted.near-coral .ev-backdrop::before { filter: blur(60px) brightness(.
 @media (max-width: 640px) { .acc-flist { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 560px) { .acc-stats { grid-template-columns: minmax(0, 1fr); } }
 .acc-suggest { margin-top: var(--s-3); }
-/* landscape phones: Now playing stays one compact card in a corner */
-@media (max-width: 820px) and (max-height: 500px) { .np { max-width: 360px; right: auto; } }
-
 
 /* the phone price bar keeps its date line to one line */
 .ev-sticky > div { min-width: 0; }
@@ -2513,8 +2401,7 @@ body.is-tinted.near-coral .ev-backdrop::before { filter: blur(60px) brightness(.
 
 /* between phone and full desktop the header keeps the mark and drops the word, so the nav never runs into the icons */
 @media (min-width: 821px) and (max-width: 940px) { .site-header .logo .logo-word { display: none; } }
-/* landscape phones: the player is one row (the device has its own volume) */
-@media (max-width: 820px) and (max-height: 500px) { .np-vol { display: none; } }
+
 .acc-export-btns { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 
 /* schedule: the next show is already in the list below, so its card is a slim countdown */
@@ -2624,10 +2511,7 @@ a.badge-solid::after { content: ""; position: absolute; inset: -11px -4px; }
 /* the smallest phones: the sticky bar keeps to one line */
 @media (max-width: 359px) { .ev-sticky strong { font-size: var(--fs-md); white-space: nowrap; } .ev-sticky > div > span { display: none; } }
 .acc-remote { margin: 0 0 var(--s-3); color: var(--muted); font-size: var(--fs-sm); }
-/* DSY17-06: the schedule's listen pill keeps to one line on the smallest phones */
-.sc-listen { white-space: nowrap; }
-.sc-listen .sc-listen-short { display: none; }
-@media (max-width: 359px) { .sc-listen .sc-listen-long { display: none; } .sc-listen .sc-listen-short { display: inline; } }
+
 /* DSY17-11: numbers come from custom properties; the properties live here */
 .barcode i { width: var(--w); height: var(--h); animation-delay: var(--d); }
 .intro-h span { animation-delay: var(--d, 0s); }
@@ -2685,16 +2569,13 @@ body[data-page="search"] .header-icons .search-btn { display: inline-flex; }
 .ar-rc > .ar-follow-sm, .ax-tile > .ar-follow-sm { z-index: 3; }
 /* DSY22-06: a genre tile's focus ring appears at once, like every other ring */
 .genre-tile:focus-visible { transition: transform var(--dur-2) var(--ease-out); }
-/* DSY23-01: wide screens: toasts and the player sit above the event price bar or the cart bar (--dock) */
+/* DSY23-01: wide screens: toasts sit above the event price bar or the cart bar (--dock) */
 @media (min-width: 821px) {
-  body.has-sticky .np { bottom: calc(var(--dock) + 16px); }
-  body.has-sticky .toast-wrap, body.has-sticky:has(.np.is-in) .toast-wrap { bottom: calc(var(--dock) + 16px); }
+  body.has-sticky .toast-wrap { bottom: calc(var(--dock) + 16px); }
   html { scroll-padding-bottom: calc(var(--dock, 0px) + 16px); }
 }
 @media (min-width: 821px) and (max-width: 1120px) {
-  body:has(.cart-dock:not(.is-hidden)) .np { bottom: calc(var(--dock) + 16px); }
   body:has(.cart-dock:not(.is-hidden)) .toast-wrap { bottom: calc(var(--dock) + 16px); }
-  body.has-sticky:has(.np.is-in) .toast-wrap, body:has(.cart-dock:not(.is-hidden)):has(.np.is-in) .toast-wrap { bottom: calc(var(--dock) + 16px + var(--np-h, 102px) + 12px); }
 }
 /* DSY23-02: a card's keyboard ring appears at once; only its hover outline fades */
 .event-card:has(.card-link:focus-visible), .ar-rc:has(.ar-rc-link:focus-visible), .ax-tile:has(.ax-name:focus-visible) { transition-property: transform, box-shadow, opacity; }
@@ -2805,8 +2686,6 @@ img[src*="e-echo-chamber"] { object-position: 62% center; }
 .evn-marks li.evn-last { transform: translateX(-100%); align-items: flex-end; }
 .evn-marks strong { font-weight: 600; font-variant-numeric: tabular-nums; }
 .evn-marks span { color: var(--text-soft); max-width: 16ch; overflow: hidden; text-overflow: ellipsis; }
-.ev-check { margin-top: var(--s-3); }
-
 
 /* Your nights */
 
@@ -2874,10 +2753,6 @@ img[src*="e-echo-chamber"] { object-position: 62% center; }
   .cart-items.is-locked .cart-item > .line { grid-column: 3; grid-row: 2; }
 }
 @media (min-width: 901px) and (max-height: 899px) { .summary { position: sticky; top: calc(var(--header-h) + 16px); } }
-
-/* the sound check's player bar: the genre player's look, plus a line for how far through the loop it is */
-.np-prog { position: absolute; left: 14px; right: 14px; bottom: 0; height: 2px; border-radius: 1px; background: rgb(var(--white-rgb) / .08); overflow: hidden; }
-.np-prog i { display: block; height: 100%; background: var(--coral); transform-origin: 0 50%; transform: scaleX(0); }
 
 /* Review: the demo card form */
 .co-card { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: var(--s-3); }
@@ -3666,98 +3541,19 @@ body[data-page="orders"] .ticket:not(.is-torn) .tb::before, body[data-page="orde
 html.hue-swap::view-transition-old(root), html.hue-swap::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 html.hue-swap::view-transition-new(root) { z-index: 1; }
 
-/* Phones: the sound player is one slim row (about 56px) so it covers less of the page: the name, mute, pause and close.
-   The volume slider steps aside; phones have their own volume buttons. Focused items stop above it. */
-@media (max-width: 820px) {
-  .np { row-gap: 0; padding: 6px 6px 6px var(--s-4); }
-  .np-txt { min-width: 0; }
-  .np-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .np-vol { flex-basis: auto; padding-right: 0; order: 1; }
-  .np-range, .np-vol-val { display: none; }
-  .np-btn { order: 2; }
-  .np-x { order: 3; }
-  .np-mute { width: 44px; height: var(--btn-h); margin-left: 0; }
-  html:has(.np.is-in) { scroll-padding-bottom: 80px; }
-}
-
 /* ---------- Press: one feel for every pressable control ----------
    A press goes in fast (160ms on the strong ease-out) and comes back a little slower (the control's own --dur-2
    release), and it scales to .96-.97: a press, never a squash. Each control below gets the same press. */
-.qty button, .qty .minus, .qty .plus, .np-btn, .ar-follow, .snd-btn { transition-duration: var(--dur-2); transition-timing-function: var(--ease-out); }
+.qty button, .qty .minus, .qty .plus, .ar-follow { transition-duration: var(--dur-2); transition-timing-function: var(--ease-out); }
 .tabbar a { transition: color var(--dur-2), transform var(--dur-2) var(--ease-out); }
 .chip:active, .icon-btn:active, .tabbar a:active, .tier-seg button:active { transform: scale(.96); }
-.btn:active, .heart:active, .qty button:active, .qty .minus:active, .qty .plus:active, .np-btn:active, .ar-follow:active, .snd-btn:active,
+.btn:active, .heart:active, .qty button:active, .qty .minus:active, .qty .plus:active, .ar-follow:active,
 .chip:active, .icon-btn:active, .tabbar a:active, .tier-seg button:active { transition-duration: 160ms; transition-timing-function: var(--ease-out); }
 /* switching genre with the photo tabs: the new genre is just there; the staggered entrance is for arriving (genre.js) */
 .gn-hero.is-switch .gn-copy > * { animation: none; }
 /* Movement Off in Settings stills the endless CSS motion too (app.js sets is-still on the page) */
 .is-still .gn-hero > img, .is-still .door-card::after { animation: none; }
 
-/* Now playing: a line to the genre's next show, so the sound leads to its night */
-.np-next { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; margin-top: 2px; padding-block: 4px; font-size: var(--fs-xs); font-weight: 500; color: var(--text-soft); white-space: nowrap; overflow: hidden; text-decoration: underline; text-decoration-color: rgb(var(--white-rgb) / .3); text-underline-offset: 3px; }
-.np-next[hidden] { display: none; }
-.np-next svg { width: 12px; height: 12px; flex-shrink: 0; }
-@media (hover: hover) { .np-next:hover { color: var(--text); text-decoration-color: currentColor; } }
-.np-next:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; border-radius: var(--r-sm); }
-.np-txt > span { display: flex; flex-direction: column; min-width: 0; }
-/* the next show's name gives way first; the date always shows whole */
-.np-next-k, .np-next-d { flex: none; }
-.np-next-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* over a buy button the pill shrinks to its round play/pause button in the corner */
-.np.is-mini { padding: 6px; gap: 0; border-radius: 50%; max-width: none; flex-wrap: nowrap; }
-.np.is-mini > :not([data-np-toggle]) { display: none; }
-.np.is-aside { opacity: 0; transform: translateY(12px); visibility: hidden; pointer-events: none; }
-/* the next show has its own row under the genre, so its name always has room */
-.np-next { flex-basis: 100%; order: 5; margin-top: 0; padding: 2px 0 0; }
-@media (min-width: 821px) { .np-vol { order: 6; } } /* phones keep Mute in the top row, beside pause and close */
-/* phones: the round button tucks into the right corner, away from the card's button; on wide screens it stays where the pill was */
-@media (max-width: 820px) { .np.is-mini { left: auto; right: 12px; } }
-/* while the player is open, the page ends below it, so the last links can always scroll clear */
-/* (the room is inside the footer, on its own background, so no darker band shows under it) */
-body:has(.np.is-in) .site-footer { padding-bottom: calc(24px + var(--np-h, 102px) + 16px); }
-@media (max-width: 820px) { body:has(.np.is-in) .site-footer { padding-bottom: calc(var(--np-h, 78px) + 36px); } }
-/* phones: over the Up next cards the round player parks in a free spot beside them instead of hiding while music plays */
-.np.is-mini.is-parked { left: var(--np-park-x, auto); right: auto; bottom: var(--np-park, 24px); padding: 4px; }
-/* desktop: the player is one slim row (genre, mute, pause, close) at a fixed width. The next show and the volume
-   slider open as rows above it on hover or when focus is inside it; the slim row's controls never move.
-   Closed, those two stay in the Tab order (hidden only to the eye), so Tab reaches them and opens the rows */
-@media (min-width: 821px) {
-  .np:not(.is-mini) { width: 360px; row-gap: 0; padding: 6px 6px 6px var(--s-4); }
-  .np:not(.is-mini) .np-vol { display: contents; }
-  .np:not(.is-mini) .np-next { order: -2; flex-basis: 100%; }
-  .np:not(.is-mini) .np-range { order: -1; flex: 1 1 calc(100% - 5ch - var(--s-3)); height: 32px; }
-  .np:not(.is-mini) .np-vol-val { order: -1; }
-  .np:not(.is-mini) .np-mute { order: 1; margin-left: 0; }
-  .np:not(.is-mini) .np-btn { order: 2; }
-  .np:not(.is-mini) .np-x { order: 3; }
-  .np:not(.is-mini):not(.is-open) :is(.np-next, .np-range, .np-vol-val) { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .np.is-open:not(.is-mini) { row-gap: 4px; padding-top: var(--s-2); }
-  .np.is-open:not(.is-mini) .np-range { padding-right: 6px; }
-}
-/* the round button: dark, with a coral ring and icon and small coral bars that move while it plays,
-   so Get tickets stays the only filled coral shape on screen */
-.np.is-mini { box-shadow: 0 0 0 2px var(--coral), var(--shadow-2); }
-.np.is-mini .np-btn { background: transparent; color: var(--coral); }
-.np.is-mini .np-btn svg { transform: translateY(-4px); }
-.np.np.is-mini > .np-eq { display: flex; position: absolute; left: 50%; bottom: 11px; height: 8px; gap: 2px; transform: translateX(-50%); pointer-events: none; }
-.np.is-mini > .np-eq i { width: 2px; }
-/* desktop: the round button stays where the player was (bottom-left); it uses the right corner only when that spot is
-   taken, and always while the footer is on screen (app.js) */
-@media (min-width: 821px) { .np.is-mini.is-right { left: auto; right: 24px; } }
-/* focus never lands under the player: the page keeps the player's height (plus its offset and some air) free at the bottom */
-@media (max-width: 820px) { html:has(.np.is-in) { scroll-padding-bottom: calc(max(72px, var(--dock, 0px) + 8px) + var(--np-h, 56px) + 16px + env(safe-area-inset-bottom)); } }
-@media (min-width: 821px) { html:has(.np.is-in) { scroll-padding-bottom: calc(var(--dock, 0px) + 24px + var(--np-h, 58px) + 16px); } }
-/* the genre name gets the room: a narrower wave and tighter controls */
-.np:not(.is-mini) { column-gap: var(--s-2); }
-.np:not(.is-mini) .np-scope { width: 40px; }
-.np:not(.is-mini) .np-txt { flex: 1 1 auto; min-width: 0; }
-/* desktop: hovering or focusing the round button says what it plays */
-@media (min-width: 821px) {
-  .np.is-mini::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); left: 0; padding: 6px 10px; border-radius: var(--r-sm, 6px); background: var(--surface-2); border: 1px solid var(--line-strong); box-shadow: var(--shadow-2); color: var(--text); font-size: var(--fs-sm); font-weight: 500; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity var(--dur-1) var(--ease-out); }
-  .np.is-mini.is-right::after { left: auto; right: 0; }
-  .np.is-mini.is-open::after { opacity: 1; }
-}
-@media (min-width: 821px) and (prefers-reduced-motion: reduce) { .np.is-mini::after { transition: none; } }
 /* Card to show: as the photo lands, the show's details rise in under it, one after another (the title is already
    carried over, so it holds still). Only on the way in, and never under reduced motion (app.js skips the transition). */
 @keyframes vtRise { from { opacity: 0; transform: translateY(12px); filter: blur(4px); } }

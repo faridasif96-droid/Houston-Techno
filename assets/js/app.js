@@ -332,11 +332,11 @@
     if (field && (e.target.isContentEditable || field !== liveUndo.field || field.value !== liveUndo.fieldVal)) return; // a field the visitor has typed in keeps its own undo
     e.preventDefault(); liveUndo();
   });
-  // F6 moves between the newest message with an action (Undo) and the player, from anywhere, then back
+  // F6 moves to the newest message with an action (Undo), from anywhere, then back
   let f6from = null;
   document.addEventListener("keydown", (e) => {
     if (e.key !== "F6" || document.querySelector(".dialog-backdrop")) return;
-    const stops = [$$(".toast:not(.out) :is(a, button)").pop(), $(".np.is-in [data-np-toggle]")].filter(Boolean); if (!stops.length) return;
+    const stops = [$$(".toast:not(.out) :is(a, button)").pop()].filter(Boolean); if (!stops.length) return;
     const i = stops.findIndex((x) => x === document.activeElement);
     if (i < 0) f6from = document.activeElement;
     else if (i === stops.length - 1 && f6from && f6from.isConnected) { e.preventDefault(); const b = f6from; f6from = null; b.focus(); return; }
@@ -583,240 +583,6 @@
     a.href = URL.createObjectURL(new Blob([lines.join("\r\n")], { type: "text/calendar" }));
     a.download = file; a.click();
   }
-  /* ---------- Sound: one genre preview at a time, anywhere on the site ----------
-     Any button with data-sound="<genre id>" plays that genre's preview. While something plays, a small
-     "Now playing" pill sits at the bottom of the screen so it can be paused from anywhere. Nothing autoplays. */
-  // one volume for every player (genre sounds and the schedule), remembered on this device
-  const volume = (() => {
-    let v = 0.5, m = false, last = 0.5; // a comfortable start: half volume
-    try { const x = parseFloat(localStorage.getItem("ht-volume")); if (x >= 0 && x <= 1) v = x; m = localStorage.getItem("ht-muted") === "1"; } catch (e) { /* storage blocked */ }
-    const keep = () => { try { localStorage.setItem("ht-volume", String(v)); localStorage.setItem("ht-muted", m ? "1" : "0"); } catch (e) { /* storage blocked */ } document.dispatchEvent(new CustomEvent("ht:volume")); };
-    window.addEventListener("storage", (e) => {
-      if (e.key !== "ht-volume" && e.key !== "ht-muted") return;
-      try { const x = parseFloat(localStorage.getItem("ht-volume")); if (x >= 0 && x <= 1) v = x; m = localStorage.getItem("ht-muted") === "1"; } catch (err) { /* storage blocked */ }
-      document.dispatchEvent(new CustomEvent("ht:volume"));
-    });
-    return {
-      value: () => v, muted: () => m, level: () => (m ? 0 : v),
-      set(x) { v = Math.max(0, Math.min(1, x)); if (v > 0) { m = false; last = v; } keep(); },
-      toggleMute() { if (v === 0 || (m && v === 0)) { v = last || 0.5; m = false; } else m = !m; keep(); },
-    };
-  })();
-  const sound = (() => {
-    let audio = null, cur = "", pill = null, opener = null, pausedAt = 0;
-    const playing = () => !!(audio && !audio.paused);
-    function sync() {
-      const on = playing();
-      $$("[data-sound]").forEach((b) => {
-        const mine = on && b.dataset.sound === cur;
-        b.setAttribute("aria-pressed", mine);
-        b.classList.toggle("is-playing", mine);
-      });
-      // paused: after five seconds near Up next the round button steps aside (play brings it back)
-      if (on) pausedAt = 0; else if (!pausedAt) { pausedAt = Date.now(); setTimeout(queueGuard, 5050); }
-      if (pill) {
-        if (on) pill.wasOn = true; else if (pill.wasOn) pill.querySelector(".np-hint")?.remove();
-        pill.classList.toggle("is-paused", !on);
-        pill.querySelector(".np-k").textContent = on ? "Now playing" : "Paused";
-        pill.querySelector(".np-name").textContent = cur ? GE[cur].name : "";
-        // from the sound to its night: the genre's next show, one tap away
-        const nx = cur && upcomingEvents().find((e) => e.genre === cur), nl = pill.querySelector(".np-next");
-        nl.hidden = !nx;
-        if (nx) { nl.href = `event.html?id=${nx.id}`; nl.innerHTML = `<span class="np-next-k">Next:</span><span class="np-next-t">${esc(nx.title)}</span><span class="np-next-d">· ${soonDay(nx.date) || parseDate(nx.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>${I.arrowR}`; nl.setAttribute("aria-label", `Next ${GE[cur].name} show: ${nx.title}, ${fmt(nx.date, { weekday: "long", month: "long", day: "numeric" })}`); }
-        const t = pill.querySelector("[data-np-toggle]");
-        t.setAttribute("aria-label", on ? `Pause ${cur ? GE[cur].name : ""}` : `Play ${cur ? GE[cur].name : ""}`);
-        pill.dataset.tip = `${on ? "Now playing" : "Paused"}: ${cur ? GE[cur].name : ""}`;
-      }
-      pulse();
-      document.dispatchEvent(new CustomEvent("ht:sound", { detail: { id: cur, playing: on } }));
-    }
-    function ensurePill() {
-      if (pill) return;
-      pill = document.createElement("div");
-      pill.className = "np";
-      pill.setAttribute("role", "region");
-      pill.setAttribute("aria-label", "Now playing (F6 moves here)");
-      pill.innerHTML = `<span class="np-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><canvas class="np-scope" width="112" height="40" aria-hidden="true"></canvas>
-        <span class="np-txt"><span aria-live="polite"><span class="np-k">Now playing</span><span class="np-name"></span><span class="sr-only np-hint">. Press F6 to reach the player.</span></span></span>
-        <a class="np-next" hidden></a>
-        <div class="np-vol"><input type="range" class="np-range" min="0" max="100" step="1" aria-label="Volume"><span class="np-vol-val" aria-hidden="true"></span><button type="button" class="np-mute" data-np-mute aria-pressed="false" aria-label="Mute"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="np-w1" d="M16 9.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="np-w2" d="M18.5 7a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="np-mx" d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
-        <button type="button" class="np-btn" data-np-toggle><svg class="np-i-pause" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg><svg class="np-i-play" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg></button>
-        <button type="button" class="np-btn np-x" data-np-stop aria-label="Stop and close">${I.closeSm}</button>
-`;
-      document.body.appendChild(pill);
-      pill.querySelector("[data-np-toggle]").addEventListener("click", () => toggle(cur));
-      pill.querySelector("[data-np-stop]").addEventListener("click", stop);
-      const range = pill.querySelector(".np-range");
-      range.addEventListener("input", () => volume.set(range.value / 100));
-      pill.querySelector("[data-np-mute]").addEventListener("click", () => volume.toggleMute());
-      showVolume();
-      scope();
-      void pill.offsetWidth; pill.classList.add("is-in");
-      setTimeout(() => { const h = pill && pill.querySelector(".np-hint"); if (h) h.remove(); }, 4000);
-      const open = (on) => pill && pill.classList.toggle("is-open", on), hov = matchMedia("(hover: hover)");
-      pill.addEventListener("mouseenter", () => { if (hov.matches) open(true); });
-      pill.addEventListener("mouseleave", () => { if (!pill.matches(":has(:focus-visible)")) open(false); });
-      pill.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) open(true); });
-      pill.addEventListener("keydown", (e) => { if (e.key === "Escape" && pill.classList.contains("is-open")) { e.stopPropagation(); open(false); } });
-      pill.addEventListener("focusout", (e) => { if (!pill.contains(e.relatedTarget) && !pill.matches(":hover")) open(false); });
-      // the room kept for the player is the slim row's, not the row that opens above it
-      const setH = () => pill && !pill.classList.contains("is-open") && document.documentElement.style.setProperty("--np-h", `${pill.offsetHeight}px`);
-      setH(); if ("ResizeObserver" in window) { pill.ro = new ResizeObserver(setH); pill.ro.observe(pill); }
-      guard();
-    }
-    // the pill never sits on a buy button: over one it shrinks to its round play/pause button in the corner,
-    // and if even that would cover it, it steps aside until you scroll on
-    let full = null, guardRaf = 0;
-    // the part of a button you can actually see: a card scrolled out of a carousel doesn't count
-    const seen = (b) => { let q = b.getBoundingClientRect(), l = q.left, t = q.top, rr = q.right, bb = q.bottom; for (let el = b.parentElement; el && el !== document.body; el = el.parentElement) { if (getComputedStyle(el).overflow === "visible") continue; const c = el.getBoundingClientRect(); l = Math.max(l, c.left); t = Math.max(t, c.top); rr = Math.min(rr, c.right); bb = Math.min(bb, c.bottom); } return { left: l, top: t, right: rr, bottom: bb }; };
-    const wide = matchMedia("(min-width: 821px)");
-    const keepClear = ".btn-primary, input[type=email], .gx-play, a.gx-next, .section-head .link-arrow";
-    const overlaps = (r, heads) => $$(heads && wide.matches ? `${keepClear}, .section-title, .gx-meta, .site-footer a` : keepClear).some((b) => { if (b.closest(".np") || !b.offsetParent) return false; const q = seen(b); if (q.right - q.left < b.offsetWidth / 2) return false; /* a card only peeking in from the edge doesn't count */ return Math.min(q.bottom + 12, r.bottom) - Math.max(q.top - 12, r.top) > 6 && Math.min(q.right, r.right) - Math.max(q.left, r.left) > 6; }); // 12px of air above and below a button // a few pixels of a card's edge don't count
-    // a free spot near the cards, clear of the bars and of any button: the end of the fees line under the deck,
-    // or else the strip where the next card peeks in, over its photo (the parked button is 4px slimmer all round)
-    const bar = (sel) => [...document.querySelectorAll(sel)].find((x) => x.offsetHeight && getComputedStyle(x).position !== "static");
-    const parkSpot = (pr, d) => {
-      const hd = bar(".site-header, .m-header"), tb = bar(".tabbar"), w = pr.width - 4, h = pr.height - 4;
-      const minY = (hd ? hd.getBoundingClientRect().bottom : 0) + 8, maxY = (tb ? tb.getBoundingClientRect().top : innerHeight) - 8;
-      const fits = (x, top) => { const s = { left: x, right: x + w, top, bottom: top + h }; return top >= minY && s.bottom <= maxY && !overlaps(s) ? { x, y: innerHeight - s.bottom } : null; };
-      const note = $(".upnext > .un-note");
-      if (note && note.offsetParent) { const n = note.getBoundingClientRect(), a = (note.querySelector("a") || note).getBoundingClientRect(), x = pr.right - 2 - w;
-        const at = a.right <= x - 16 && fits(x, Math.max(n.top + n.height / 2 - h / 2, d.bottom + 6)); if (at) return at; }
-      // the right edge of the deck, always on screen; only a card peeking in (or none) may sit under it, and never its buttons
-      const x = Math.min(d.right, innerWidth) - 4 - w, top = Math.max(d.top + 12, minY); let stop = d.bottom - 8;
-      for (const c of $$(".un-deck .und-card")) { const r = c.getBoundingClientRect(); if (r.right <= x - 6 || r.left >= x + w) continue;
-        if (Math.min(r.right, d.right) - Math.max(r.left, d.left) >= r.width / 2) return null; // a card in front: no room
-        const act = c.querySelector(".unf-actions"); if (act) stop = Math.min(stop, act.getBoundingClientRect().top - 8); }
-      return top + h <= stop ? fits(x, top) : null; };
-    function guard() {
-      guardRaf = 0;
-      if (!pill) return;
-      // the slim row is what the guard keeps clear; the next show and volume opened on hover or focus don't count
-      if (!pill.classList.contains("is-mini") && !pill.classList.contains("is-open")) full = pill.getBoundingClientRect();
-      const dk = $(".un-deck"), up = dk && dk.offsetParent && dk.closest(".upnext").getBoundingClientRect();
-      const near = !!up && up.bottom > 0 && up.top < innerHeight;
-      const foot = wide.matches && $(".site-footer"), atFoot = !!foot && foot.getBoundingClientRect().top < innerHeight;
-      const mini = !!full && (near || atFoot || overlaps(full, true));
-      pill.classList.toggle("is-mini", mini);
-      pill.classList.remove("is-parked", "is-right"); // measure the round button at its home corner
-      // in the footer it keeps the right corner, so it doesn't swap sides as the link columns pass
-      // (a link passing under it there makes it step aside for a moment rather than jump across the screen)
-      if (mini && wide.matches && atFoot) pill.classList.add("is-right");
-      else if (mini && wide.matches && overlaps(pill.getBoundingClientRect(), true)) pill.classList.add("is-right");
-      const pr = pill.getBoundingClientRect(), deck = $(".un-deck"), d = deck && deck.offsetParent && deck.getBoundingClientRect();
-      const overDeck = !!d && d.bottom > pr.top && d.top < pr.bottom && d.right > pr.left && d.left < pr.right;
-      let aside = mini && (overlaps(pr) || (atFoot && overlaps(pr, true)) || overDeck || (near && pausedAt && Date.now() - pausedAt >= 5000)), park = null;
-      // while music plays, its control stays on screen: over the Up next cards it parks in a free spot beside them
-      if (aside && d && !(near && pausedAt && Date.now() - pausedAt >= 5000)) park = parkSpot(pr, d);
-      if (aside && atFoot && settled && !park) { // you've stopped scrolling: sit just above the link instead of staying away
-        const hit = $$(".site-footer a").map((a) => a.getBoundingClientRect()).filter((q) => q.width && q.right > pr.left && q.left < pr.right && q.bottom > pr.top - 12 && q.top < pr.bottom + 12);
-        const top = hit.length ? Math.min(...hit.map((q) => q.top)) - 12 - pr.height : -1;
-        if (top > 0 && !overlaps({ left: pr.left, right: pr.right, top, bottom: top + pr.height }, true)) park = { x: pr.left, y: innerHeight - top - pr.height };
-      }
-      if (park) { pill.style.setProperty("--np-park-x", `${park.x}px`); pill.style.setProperty("--np-park", `${park.y}px`); aside = false; }
-      pill.classList.toggle("is-parked", !!park);
-      pill.classList.toggle("is-aside", aside);
-    }
-    const queueGuard = () => { if (pill && !guardRaf) guardRaf = requestAnimationFrame(guard); };
-    addEventListener("scroll", queueGuard, { passive: true, capture: true }); // the page or the Up next cards
-    let settled = false; addEventListener("scroll", () => { settled = false; }, { passive: true, capture: true });
-    addEventListener("scrollend", () => { settled = true; queueGuard(); }, { capture: true }); document.addEventListener("focusin", queueGuard);
-    addEventListener("resize", () => { if (pill) { pill.classList.remove("is-mini"); queueGuard(); } });
-    function toggle(id) {
-      if (!GE[id]) return;
-      if (!audio) {
-        audio = new Audio(); audio.volume = volume.level();
-        ["play", "pause", "ended"].forEach((ev) => audio.addEventListener(ev, sync));
-      }
-      if (cur === id && playing()) { audio.pause(); return; }
-      if (cur !== id) { audio.src = `assets/audio/${id}.mp3`; cur = id; }
-      document.dispatchEvent(new CustomEvent("ht:audio", { detail: "sound" }));
-      ensurePill();
-      audio.play().catch(() => toast("Your browser blocked the audio. Press play again to listen."));
-      sync();
-    }
-    // a thin live waveform of what's playing (falls back to the bars where Web Audio isn't available, and stays still with reduced motion)
-    let actx = null, analyser = null, scopeRaf = 0;
-    function scope() {
-      const cv = pill && pill.querySelector(".np-scope");
-      if (!cv || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      try {
-        if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; actx = new AC(); const src = actx.createMediaElementSource(audio); analyser = actx.createAnalyser(); analyser.fftSize = 512; src.connect(analyser); analyser.connect(actx.destination); }
-        if (actx.state === "suspended") actx.resume();
-      } catch (e) { return; }
-      pill.classList.add("has-scope");
-      const c = cv.getContext("2d"), buf = new Uint8Array(analyser.fftSize), ink = getComputedStyle(document.documentElement).getPropertyValue("--coral").trim() || "#FF7E7E"; // accent fallback: token unreadable
-      cancelAnimationFrame(scopeRaf);
-      const draw = () => {
-        if (!pill || !document.contains(cv)) return;
-        analyser.getByteTimeDomainData(buf);
-        c.clearRect(0, 0, cv.width, cv.height); c.beginPath();
-        for (let i = 0; i < buf.length; i += 4) { const x = (i / (buf.length - 1)) * cv.width, y = (buf[i] / 255) * cv.height; i ? c.lineTo(x, y) : c.moveTo(x, y); }
-        c.strokeStyle = ink; c.lineWidth = 2; c.stroke();
-        if (!audio.paused) scopeRaf = requestAnimationFrame(draw);
-      };
-      draw(); pulse();
-      if (!audio.scopeBound) { audio.scopeBound = true; audio.addEventListener("play", () => { cancelAnimationFrame(scopeRaf); scope(); }); }
-    }
-    // the genre tile that's playing breathes with the bass: --bass (0-1) drives a 2px coral ring (35-85%) and a 1% swell
-    // of its photo. Read from the same analyser as the waveform, only while that tile is on screen and the sound plays;
-    // with reduced motion there is no analyser, so the tile keeps its still coral edge
-    let pulseRaf = 0, pulseTile = null, pulseSeen = false, pulseIO = null, fbuf = null, lvl = 0, base = -1, peak = 0, lastT = 0;
-    function pulse() {
-      cancelAnimationFrame(pulseRaf);
-      const b = $$("[data-sound].is-playing").find((x) => x.closest(".gx-tile")), t = b ? b.closest(".gx-tile") : null;
-      if (t !== pulseTile) {
-        if (pulseTile) pulseTile.style.removeProperty("--bass");
-        if (pulseIO) pulseIO.disconnect(); pulseTile = t; pulseSeen = false; lvl = 0; base = -1; peak = 0;
-        if (t && "IntersectionObserver" in window) { pulseIO = new IntersectionObserver(([en]) => { const was = pulseSeen; pulseSeen = en.isIntersecting; if (pulseSeen && !was) pulse(); }); pulseIO.observe(t); }
-      }
-      if (!t || !analyser || !audio || audio.paused || !pulseSeen) { if (t) t.style.setProperty("--bass", "0"); return; }
-      fbuf = fbuf || new Uint8Array(analyser.frequencyBinCount);
-      lastT = 0;
-      const step = (now) => {
-        if (audio.paused || !pulseSeen || !t.isConnected || t !== pulseTile) { t.style.setProperty("--bass", "0"); return; }
-        analyser.getByteFrequencyData(fbuf); // 512-point FFT: bins 1-3 are roughly 40-260 Hz, the kick and the bass line
-        // relative to this track's own recent loudness: a slow average is the floor and a slowly falling peak the top,
-        // so a bass-heavy track and a quiet one both breathe across the whole range
-        const cur = (fbuf[1] + fbuf[2] + fbuf[3]) / 765;
-        // smoothing by elapsed time, not per frame: rises in about 60ms, settles over about 350ms
-        const dt = Math.min(100, lastT && now ? now - lastT : 16.7), k = (tau) => 1 - Math.exp(-dt / tau); if (now) lastT = now;
-        base = base < 0 ? cur : base + (cur - base) * k(550); peak = Math.max(cur, peak * Math.exp(-dt / 4000), base + 0.05);
-        const raw = Math.min(1, Math.max(0, (cur - base) / (peak - base)));
-        lvl += (raw - lvl) * k(raw > lvl ? 60 : 350); // quick to rise, slow to settle, so it breathes instead of flickering
-        t.style.setProperty("--bass", lvl.toFixed(3));
-        pulseRaf = requestAnimationFrame(step);
-      };
-      step();
-    }
-    // the pill's slider shows the shared volume; the audio follows it
-    function showVolume() {
-      if (audio) audio.volume = volume.level();
-      if (!pill) return;
-      const pct = Math.round(volume.value() * 100), off = volume.muted() || pct === 0, range = pill.querySelector(".np-range"), mute = pill.querySelector("[data-np-mute]");
-      range.value = volume.muted() ? 0 : pct; range.style.setProperty("--v", (volume.muted() ? 0 : pct) + "%");
-      range.setAttribute("aria-valuetext", volume.muted() ? "Muted" : `${pct} percent`);
-      pill.querySelector(".np-vol-val").textContent = volume.muted() ? "Muted" : `${pct}%`;
-      mute.setAttribute("aria-pressed", off); mute.setAttribute("aria-label", "Mute");
-      mute.classList.toggle("is-off", off); mute.classList.toggle("is-quiet", !off && pct < 45);
-    }
-    document.addEventListener("ht:volume", showVolume);
-    function stop(e) {
-      const hadFocus = pill && pill.contains(document.activeElement);
-      if (audio) audio.pause();
-      if (pill) { const p = pill; pill = null; p.ro && p.ro.disconnect(); p.classList.remove("is-in"); setTimeout(() => p.remove(), 250); }
-      sync();
-      // closing the player hands focus back to the button that started it
-      if (hadFocus || (e && e.type === "click")) (opener && document.contains(opener) ? opener : $("#main"))?.focus({ preventScroll: true });
-    }
-    // another player (the schedule) starting closes this one, pill and all
-    document.addEventListener("ht:audio", (e) => { if (e.detail !== "sound" && (playing() || pill)) stop(); });
-    document.addEventListener("visibilitychange", () => { if (document.hidden && playing()) audio.pause(); });
-    document.addEventListener("click", (e) => { const b = e.target.closest("[data-sound]"); if (b) { e.preventDefault(); opener = b; toggle(b.dataset.sound); } });
-    return { toggle, stop, playing, current: () => cur, sync };
-  })();
-  // a play button for a genre's sound, in the same style everywhere
-  const soundBtn = (id) => `<button class="snd-btn" type="button" data-sound="${id}" aria-pressed="false"><span class="snd-ico" aria-hidden="true"><svg class="snd-i-play" viewBox="0 0 24 24" width="16" height="16"><path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg><span class="snd-eq"><i></i><i></i><i></i></span></span><span class="snd-label">Hear ${esc(GE[id].name)}</span></button>`;
   function genreTile(g) {
     const n = upcomingEvents().filter((e) => e.genre === g.id).length;
     return `<a class="genre-tile" href="genre.html?g=${g.id}"><div class="media"><img src="${g.thumb}" alt="" loading="lazy"></div><div class="txt"><span class="k">Genre</span><span class="v">${g.name}</span><span class="n">${n} upcoming</span></div></a>`;
@@ -1618,7 +1384,7 @@
       d.firstChild.animate([{ transform: "none", opacity: 1 }, { transform: `translateY(${-dir * 100}%)`, opacity: 0 }], { ...o, fill: "forwards" })
         .finished.then(() => { if (--left === 0 && el.isConnected && el.dataset.v === to) { el.textContent = to; delete el.dataset.v; } }, () => {}); });
   }
-  window.HT = { EASE_OUT, roll, tabTravel, fromKey, softSwap, loadSample, WAVE_COLORS, waveColor, WAVE_MODES, waveMode, NAV_WAVES, navWave, byFavourite, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, soonDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, clearToasts, ticketStub, flyToCart, flyToSaved, saveTicketImage, saveWord, onPhone, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, allIn, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, shareBtn, searchAll, reveal, page: pageInit, updateBadges };
+  window.HT = { EASE_OUT, roll, tabTravel, fromKey, softSwap, loadSample, WAVE_COLORS, waveColor, WAVE_MODES, waveMode, NAV_WAVES, navWave, byFavourite, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, soonDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, clearToasts, ticketStub, flyToCart, flyToSaved, saveTicketImage, saveWord, onPhone, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, allIn, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, shareBtn, searchAll, reveal, page: pageInit, updateBadges };
 })();
 
 /* Card to page: open a show from any card or row and its photo grows into the event page's photo, its title into

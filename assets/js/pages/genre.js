@@ -57,7 +57,6 @@ HT.page((main) => {
         ${s ? `<p class="gn-moods"><span class="gn-mood-w">${s.moods.map((m) => `<span>${m}</span>`).join("")}</span></p>` : ""}
         <p class="gn-blurb">${esc(g.blurb)}</p>
         <div class="gn-actions">
-          ${HT.soundBtn(g.id)}
           <button class="ar-follow follow-btn" type="button" data-gfollow="${g.id}" aria-pressed="${following()}"><span class="on" aria-hidden="true">Following</span><span class="off" aria-hidden="true">Follow</span><span class="sr-only">Follow ${g.name}</span></button>
         </div>
       </div>

@@ -71,16 +71,7 @@ HT.page((main) => {
     <div id="sc-panel" role="tabpanel" tabindex="-1">
       <div class="sc-month-head">
         <h2 class="section-title" id="mtitle"></h2>
-        <div class="sc-month-tools"><span class="results-meta" id="mcount" aria-live="polite"></span><button class="sc-listen" type="button" id="listen" aria-pressed="false">${I.wave || ""}<span>Hear <span class="sc-listen-long">this month's sounds</span><span class="sc-listen-short">the month</span></span></button></div>
-      </div>
-      <div class="sc-player" id="player" hidden>
-        <span class="sc-player-eq" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="sc-player-now" id="now" aria-live="polite"></span>
-        <div class="sc-player-ctl">
-          <button class="round-btn" type="button" data-p="pause" aria-label="Pause"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg></button>
-          <button class="round-btn" type="button" data-p="next" aria-label="Next sound">${I.chevR}</button>
-          <button class="round-btn" type="button" data-p="stop" aria-label="Stop">${I.closeSm || I.close}</button>
-        </div>
+        <div class="sc-month-tools"><span class="results-meta" id="mcount" aria-live="polite"></span></div>
       </div>
       <div class="sc-cal-wrap">
         <div class="sc-cal" id="cal"></div>
@@ -102,12 +93,10 @@ HT.page((main) => {
   let lastMi = mi, inMonth = [];
 
   function draw() {
-    stopListen();
     const m = months[mi], [y, mo] = m.split("-").map(Number), evs = events(), t = ticketIds(), s = savedIds();
     inMonth = evs.filter((e) => e.date.startsWith(m));
     main.querySelector("#mtitle").textContent = mLabel(m, { month: "long", year: "numeric" });
     main.querySelector("#mcount").textContent = `${inMonth.length} show${inMonth.length === 1 ? "" : "s"}${genre ? ` · ${GE[genre].name}` : ""}${mine ? " · yours" : ""}`;
-    main.querySelector("#listen").hidden = !inMonth.length;
     main.querySelector("[data-mine]").setAttribute("aria-pressed", mine);
 
     // month chips: a bar for how busy each month is (with the current filters)
@@ -296,8 +285,6 @@ HT.page((main) => {
     if (e.target.closest("[data-mine]")) { mine = !mine; draw(); return; }
     const r = e.target.closest("[data-remind]"); if (r) { remind(HT.EV[r.dataset.remind]); return; }
     const sh = e.target.closest("[data-share]"); if (sh) { share(sh.dataset.share); return; }
-    if (e.target.closest("#listen")) { listening ? stopListen() : startListen(); return; }
-    const pc = e.target.closest("[data-p]"); if (pc) { ({ pause: togglePause, next: () => playAt(qi + 1), stop: stopListen })[pc.dataset.p](); }
   });
   chips.addEventListener("keydown", (e) => {
     const to = { ArrowRight: mi + 1, ArrowLeft: mi - 1, Home: 0, End: months.length - 1 }[e.key];
@@ -308,65 +295,6 @@ HT.page((main) => {
   });
   main.querySelector("[data-genre]").addEventListener("change", (e) => { genre = e.target.value; draw(); });
   document.addEventListener("ht:wish", () => { if (mine) draw(); });
-
-  // ---------- hear the month: one short clip per sound (genre) on this month, in date order ----------
-  // (the previews are genre tracks, not each show's own music, so each sound plays once, with how many shows it has)
-  const CLIP = 15;
-  const audio = new Audio(); audio.preload = "none";
-  document.addEventListener("ht:volume", () => { audio.volume = HT.volume.level(); }); // the shared volume slider
-  const player = main.querySelector("#player"), now = main.querySelector("#now"), listenBtn = main.querySelector("#listen");
-  let listening = false, qi = 0, queue = [], clipT = 0, fadeR = 0;
-  function startListen() {
-    const by = new Map();
-    inMonth.forEach((e) => { if (!by.has(e.genre)) by.set(e.genre, { e, n: 0 }); by.get(e.genre).n++; });
-    queue = [...by.values()]; if (!queue.length) return;
-    document.dispatchEvent(new CustomEvent("ht:audio", { detail: "schedule" }));
-    listening = true; listenBtn.setAttribute("aria-pressed", "true");
-    player.hidden = false; playAt(0);
-    document.documentElement.style.setProperty("--player-h", `${player.offsetHeight + 8}px`); // jump targets land below the player
-  }
-  function playAt(i) {
-    clearTimeout(clipT); cancelAnimationFrame(fadeR);
-    if (i >= queue.length) { stopListen(); HT.toast("That's every sound this month. Pick a night to go to."); return; }
-    qi = i; const { e, n } = queue[i], g = HT.GE[e.genre];
-    audio.src = `assets/audio/${e.genre}.mp3`; audio.volume = HT.volume.level(); audio.currentTime = 0;
-    audio.play().then(() => setPaused(false), () => { stopListen(); HT.toast("Your browser blocked audio. Press play again."); });
-    now.innerHTML = `<b>${esc(g.name)}</b> · ${n} show${n === 1 ? "" : "s"} this month, first ${fmt(e.date, { weekday: "short", month: "short", day: "numeric" })} <span class="sc-player-n">${i + 1} of ${queue.length}</span>`;
-    cal.querySelectorAll(".sc-day.is-playing").forEach((d) => d.classList.remove("is-playing"));
-    inMonth.filter((x) => x.genre === e.genre).forEach((x) => cal.querySelector(`.sc-day[data-iso="${x.date}"]`)?.classList.add("is-playing"));
-    clipT = setTimeout(fadeToNext, (CLIP - 1) * 1000);
-  }
-  // the last second of each clip fades out before the next one starts
-  function fadeToNext() {
-    const t0 = performance.now(), v0 = audio.volume;
-    const step = (t) => { const k = Math.min(1, (t - t0) / 900); audio.volume = v0 * (1 - k); if (k < 1) fadeR = requestAnimationFrame(step); else playAt(qi + 1); };
-    fadeR = requestAnimationFrame(step);
-  }
-  const ICON_PAUSE = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg>';
-  const ICON_PLAY = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z" fill="currentColor"/></svg>';
-  function setPaused(on) {
-    const b = player.querySelector('[data-p="pause"]');
-    player.classList.toggle("is-paused", on);
-    b.setAttribute("aria-label", on ? "Play" : "Pause");
-    b.innerHTML = on ? ICON_PLAY : ICON_PAUSE;
-  }
-  function togglePause() {
-    if (audio.paused) { audio.play(); setPaused(false); clipT = setTimeout(fadeToNext, Math.max(0, (CLIP - 1 - audio.currentTime) * 1000)); }
-    else { audio.pause(); clearTimeout(clipT); cancelAnimationFrame(fadeR); setPaused(true); }
-  }
-  function stopListen() {
-    if (!listening && player.hidden) return;
-    const hadFocus = player.contains(document.activeElement);
-    listening = false; clearTimeout(clipT); cancelAnimationFrame(fadeR); audio.pause();
-    player.hidden = true; setPaused(false);
-    document.documentElement.style.setProperty("--player-h", "0px");
-    listenBtn.setAttribute("aria-pressed", "false");
-    cal.querySelectorAll(".sc-day.is-playing").forEach((d) => d.classList.remove("is-playing"));
-    if (hadFocus) listenBtn.focus({ preventScroll: true }); // focus never drops to the page when the player closes
-  }
-  // one thing plays at a time across the site, and nothing plays in a hidden tab
-  document.addEventListener("ht:audio", (e) => { if (e.detail !== "schedule") stopListen(); });
-  document.addEventListener("visibilitychange", () => { if (document.hidden && listening && !audio.paused) togglePause(); });
 
   // ---------- share a night; per-show calendar files ----------
   async function share(iso) {
