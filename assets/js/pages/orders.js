@@ -99,7 +99,7 @@ HT.page((main) => {
     const head = e.target.closest(".order-main");
     if (head && !e.target.closest("a, button")) { head.querySelector("[data-toggle]")?.click(); return; }
     const t = e.target.closest("[data-tab]");
-    if (t) { tab = t.dataset.tab; open = null; draw(); main.querySelector(`#tt-${tab}`).focus(); history.replaceState(null, "", tab === "upcoming" ? location.pathname : `?tab=${tab}`); return; }
+    if (t) { tab = t.dataset.tab; open = null; HT.tabTravel(() => main.querySelector(".tabs"), draw, () => main.querySelector("#tk-list")); main.querySelector(`#tt-${tab}`).focus(); history.replaceState(null, "", tab === "upcoming" ? location.pathname : `?tab=${tab}`); return; }
     // a free reservation can be released (and the release undone)
     const rel = e.target.closest("[data-release]");
     if (rel) {
@@ -126,7 +126,7 @@ HT.page((main) => {
     const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: vis.length - 1 }[e.key];
     if (to === undefined) return;
     e.preventDefault();
-    tab = vis[(to + vis.length) % vis.length][0]; open = null; draw(); main.querySelector(`#tt-${tab}`).focus();
+    tab = vis[(to + vis.length) % vis.length][0]; open = null; HT.tabTravel(() => main.querySelector(".tabs"), draw, () => main.querySelector("#tk-list")); main.querySelector(`#tt-${tab}`).focus();
     history.replaceState(null, "", tab === "upcoming" ? location.pathname : `?tab=${tab}`);
   });
   draw();

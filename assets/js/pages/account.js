@@ -266,7 +266,7 @@ HT.page((main) => {
     if (to === undefined) return;
     e.preventDefault();
     cur = tabBtns[(to + tabBtns.length) % tabBtns.length].dataset.tab;
-    draw(true);
+    HT.tabTravel(() => main.querySelector(".acc-nav"), () => draw(true), () => pane);
   });
   // Settings choices (wave colour, wave movement, clock): saved as soon as they're picked, each with an Undo
   const CHOICES = {
@@ -286,7 +286,8 @@ HT.page((main) => {
     HT.toast(c.said(), { label: "Undo", onClick: () => { pick(was); setTimeout(() => HT.toast(c.back()), 50); const on = pane.querySelector(`input[name="${k}"]:checked`); if (on) on.focus(); return on; } }, `choice:${k}`);
   });
   main.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-tab]"); if (t) { cur = t.dataset.tab; draw(); return; }
+    // the panel slides in with the mark; under reduced motion it keeps its brief fade
+    const t = e.target.closest("[data-tab]"); if (t) { cur = t.dataset.tab; const calm = matchMedia("(prefers-reduced-motion: reduce)").matches; HT.tabTravel(() => main.querySelector(".acc-nav"), () => draw(!calm), () => pane); return; }
     const p = e.target.closest("[data-pref]");
     if (p && p.dataset.pref === "newsletter" && !s.prefs.newsletter && !(s.prefs.newsletterEmail || s.profile.email)) { HT.toast("Add your email in Profile first, then turn this on", { label: "Go to Profile", onClick: () => { cur = "profile"; history.replaceState(null, "", "#profile"); draw(); return pane.querySelector("#f-email"); } }); return; }
     if (p) { s.prefs[p.dataset.pref] = !s.prefs[p.dataset.pref]; HT.save(); p.setAttribute("aria-checked", s.prefs[p.dataset.pref]); const k = p.dataset.pref; HT.toast(s.prefs.newsletter ? HT.FRIDAY_ON : "Friday email turned off", { label: "Undo", onClick: () => { s.prefs[k] = !s.prefs[k]; HT.save(); const sw = pane.querySelector(`[data-pref="${k}"]`); sw?.setAttribute("aria-checked", s.prefs[k]); setTimeout(() => HT.toast(k === "newsletter" ? (s.prefs[k] ? HT.FRIDAY_ON : "Friday email turned off") : "Setting put back"), 50); return sw; } }); return; }

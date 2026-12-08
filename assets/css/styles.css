@@ -614,6 +614,15 @@ body.drawer-open { overflow: hidden; }
 .tabs button[aria-selected="true"] { color: var(--text); }
 .tabs button[aria-selected="true"]::after { transform: scaleX(1); }
 .tabs .n { margin-left: 6px; color: var(--dim); }
+/* Tabs that travel (HT.tabTravel): while the mark slides, the old tab lets go at once and the new one waits for it */
+.tabs, .acc-nav { position: relative; }
+.tab-mark { position: absolute; z-index: 0; pointer-events: none; }
+.tab-mark.is-under { height: var(--mark-w); background: var(--text); transform: translateY(-100%); }
+.tabs.is-traveling button::after { transition: none; }
+.tabs .is-arriving::after { transform: scaleX(0); }
+.acc-nav.is-traveling button { transition: none; }
+.acc-nav .is-arriving[aria-selected="true"] { background: none; box-shadow: none; }
+.acc-nav button { position: relative; z-index: 1; }
 .orders { border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; background: var(--surface); }
 .order { border-top: 1px solid var(--line); }
 .order:first-child { border-top: 0; }

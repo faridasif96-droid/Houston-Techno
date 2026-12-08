@@ -170,7 +170,7 @@ HT.page((main) => {
     const vlink = e.target.closest('a[href^="search.html?venue="]');
     if (vlink) { e.preventDefault(); if (q.trim()) remember(q); venue = new URLSearchParams(vlink.search).get("venue"); draw(); sync(); window.scrollTo({ top: 0 }); results.focus({ preventScroll: true }); return; }
     const tb = e.target.closest("[data-tab]");
-    if (tb && !tb.disabled) { tab = tb.dataset.tab; draw(); sync(); tabsWrap.querySelector(`[data-tab="${tab}"]`)?.focus(); }
+    if (tb && !tb.disabled) { tab = tb.dataset.tab; HT.tabTravel(() => tabsWrap.querySelector(".tabs"), draw, () => results); sync(); tabsWrap.querySelector(`[data-tab="${tab}"]`)?.focus(); }
   });
   // result-type tabs: arrow keys, Home and End, skipping empty ones
   tabsWrap.addEventListener("keydown", (e) => {
@@ -178,7 +178,7 @@ HT.page((main) => {
     const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
     if (to === undefined || !tabs.length) return;
     e.preventDefault();
-    tab = tabs[(to + tabs.length) % tabs.length].dataset.tab; draw(); sync();
+    tab = tabs[(to + tabs.length) % tabs.length].dataset.tab; HT.tabTravel(() => tabsWrap.querySelector(".tabs"), draw, () => results); sync();
     tabsWrap.querySelector(`[data-tab="${tab}"]`).focus();
   });
   document.addEventListener("keydown", (e) => {

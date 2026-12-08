@@ -1431,7 +1431,34 @@
   }
 
   const risingArtists = (n = 4) => D.artists.filter((a) => D.rising && D.rising[a.id] && isUpcoming(EV[a.id])).sort((a, b) => D.rising[b.id].growth - D.rising[a.id].growth).slice(0, n);
-  window.HT = { loadSample, WAVE_COLORS, waveColor, WAVE_MODES, waveMode, byFavourite, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, clearToasts, ticketStub, flyToCart, flyToSaved, saveTicketImage, saveWord, onPhone, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, allIn, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, shareBtn, searchAll, reveal, page: pageInit, updateBadges };
+  /* Tabs that travel: when a tab row changes tab, the mark under the old tab (an underline, or the filled box on the
+     Account list) slides and stretches onto the new one, and the panel comes in from the side you moved toward.
+     run() does the real switch (it may redraw the whole row); this only measures before and animates after.
+     Reduced motion: the switch just happens. */
+  function tabTravel(navOf, run, panelOf) {
+    const nav0 = navOf(), s0 = nav0 && nav0.querySelector('[role="tab"][aria-selected="true"]');
+    if (!s0 || !document.body.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) { run(); return; }
+    // the look of the mark is read off the old tab while it is still fully selected (the new one is mid-transition)
+    const r0 = s0.getBoundingClientRect(), id0 = s0.id, c0 = getComputedStyle(s0), look = `background:${c0.backgroundColor};border-radius:${c0.borderRadius};box-shadow:${c0.boxShadow}`;
+    run();
+    const nav = navOf(), s1 = nav && nav.querySelector('[role="tab"][aria-selected="true"]');
+    if (!s1 || s1.id === id0) return;
+    const r1 = s1.getBoundingClientRect(), n = nav.getBoundingClientRect();
+    if (!r1.width || !r0.width) return;
+    const vertical = Math.abs(r1.top - r0.top) > Math.abs(r1.left - r0.left), dir = Math.sign(vertical ? r1.top - r0.top : r1.left - r0.left) || 1;
+    // an underline inset 6px under .tabs; on Account the whole selected box (its fill, and its underline on narrower screens)
+    const under = nav.matches(".tabs"), inset = under ? 6 : 0;
+    const box = (r) => { const x = r.left - n.left + nav.scrollLeft + inset, w = r.width - inset * 2;
+      return under ? { left: `${x}px`, top: `${r.bottom - n.top + nav.scrollTop}px`, width: `${w}px` } : { left: `${x}px`, top: `${r.top - n.top + nav.scrollTop}px`, width: `${w}px`, height: `${r.height}px` }; };
+    const mark = document.createElement("span"); mark.className = `tab-mark${under ? " is-under" : ""}`; mark.setAttribute("aria-hidden", "true");
+    if (!under) mark.style.cssText = look;
+    nav.classList.add("is-traveling"); s1.classList.add("is-arriving"); nav.append(mark);
+    const end = () => { mark.remove(); nav.classList.remove("is-traveling"); s1.classList.remove("is-arriving"); };
+    mark.animate([box(r0), box(r1)], { duration: 280, easing: "cubic-bezier(.16, 1, .3, 1)", fill: "both" }).finished.then(end, end);
+    const panel = panelOf && panelOf();
+    if (panel) panel.animate([{ opacity: 0, transform: vertical ? `translateY(${dir * 8}px)` : `translateX(${dir * 12}px)` }, { opacity: 1, transform: "none" }], { duration: 240, easing: "cubic-bezier(.16, 1, .3, 1)" });
+  }
+  window.HT = { tabTravel, loadSample, WAVE_COLORS, waveColor, WAVE_MODES, waveMode, byFavourite, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, sound, soundBtn, clearToasts, ticketStub, flyToCart, flyToSaved, saveTicketImage, saveWord, onPhone, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, allIn, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, volume, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, shareBtn, searchAll, reveal, page: pageInit, updateBadges };
 })();
 
 /* Card to page: open a show from any card or row and its photo grows into the event page's photo, its title into
