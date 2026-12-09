@@ -1480,7 +1480,7 @@
     if (!p) { e.viewTransition.skipTransition(); return; }
     const root = document.documentElement;
     root.style.setProperty("--vt-r0", `${msg.r || 0}px`); root.style.setProperty("--vt-r1", `${p.img ? rad(p.img) : 0}px`);
-    if (msg.to === "event") { root.classList.add("vt-arrive"); const gh = document.querySelector(".gn-hero"); if (gh) gh.classList.add("is-carried"); } // the show's (or genre's) details rise in under the photo as it lands
+    if (msg.to === "event") { root.classList.add("vt-arrive"); const gh = document.querySelector(".gn-hero, .vn-hero"); if (gh) gh.classList.add("is-carried"); } // the show's (or genre's, or venue's) details rise in under the photo as it lands
     name(p); unname(p, e.viewTransition);
   });
 })();

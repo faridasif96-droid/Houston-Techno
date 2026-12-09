@@ -3482,6 +3482,10 @@ html.vt-arrive body[data-page="event"] .detail > [data-reveal] > .ev-where { ani
 .gn-hero.is-carried .gn-copy > .gn-moods { animation-delay: .18s; }
 .gn-hero.is-carried .gn-copy > .gn-blurb { animation-delay: .22s; }
 .gn-hero.is-carried .gn-copy > .gn-actions { animation-delay: .26s; }
+/* Venue card to venue page, the same landing: the carried-over name holds still, the line and buttons rise under it */
+.vn-hero.is-carried .hero-copy > * { animation: vtRise .28s var(--ease-out) .14s both; }
+.vn-hero.is-carried .hero-copy > h1 { animation: none; }
+.vn-hero.is-carried .hero-copy > .vn-actions { animation-delay: .18s; }
 /* the event page on tablets (700–960px): photo and ticket box side by side, so both are on the first screen */
 @media (min-width: 700px) and (max-width: 960px) {
   body[data-page="event"] .detail { grid-template-columns: minmax(0, .9fr) minmax(0, 1fr); gap: var(--s-5); align-items: start; }
