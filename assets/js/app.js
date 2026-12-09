@@ -736,7 +736,7 @@
         ${group("Help", [["help.html#tickets", "My tickets"], ["help.html#fees", "Fees"], ["help.html#refunds", "Refunds and changes"], ["help.html#contact", "Contact us"], ["help.html#accessibility", "Accessibility"]])}
       </nav>
     </div>
-    <div class="footer-legal"><p>© ${new Date().getFullYear()} HTX Underground · Houston, TX</p><ul>${viewSwitch()}<li><a href="help.html#privacy">Privacy</a></li><li><a href="help.html#terms">Terms</a></li></ul></div></footer>`;
+    <div class="footer-legal"><p>© ${new Date().getFullYear()} HTX Underground · Houston, TX</p><ul>${viewSwitch()}<li><a href="about.html"${page === "about" ? ' aria-current="page"' : ""}>About</a></li><li><a href="help.html#privacy">Privacy</a></li><li><a href="help.html#terms">Terms</a></li></ul></div></footer>`;
   }
   // footer groups are open lists on wide screens and tap-to-open sections on phones
   function setupFooter() {
@@ -851,6 +851,7 @@
     ["accessibility", "Accessibility", "accessibility access wheelchair steps ramp screen reader"],
     ["privacy", "Privacy", "privacy data saved device erase"],
     ["terms", "Terms", "terms rules resale resell"],
+    ["about.html", "About this site", "about concept demo portfolio real fake who made built design"],
   ];
   // "tonight", "tomorrow", "this weekend", "next week" narrow shows to those dates
   const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
@@ -1149,7 +1150,7 @@
         ...r.genres.slice(0, 2).map((g) => ({ href: `genre.html?g=${g.id}`, img: g.thumb, t: g.name, s: r.folded && genreId(r.folded) === g.id ? `Genre · ${r.folded[0].toUpperCase() + r.folded.slice(1)} nights are listed here` : "Genre" })),
         ...r.events.filter((e) => !r.artists.slice(0, 4).some((a) => a.id === e.id)).slice(0, r.when || !r.artists.length ? 4 : 2).map((e) => ({ href: `event.html?id=${e.id}`, img: e.img, t: e.title, s: `${fmt(e.date, { weekday: "short", month: "short", day: "numeric" })} · ${venueName(e.venue)}` })),
         ...r.venues.slice(0, 2).map((v) => ({ href: `venue.html?v=${v.id}`, img: null, ico: I.venue, t: v.name, s: `Venue · ${v.area}` })),
-        ...(r.help || []).slice(0, 2).map((h) => ({ href: `help.html#${h.id}`, img: null, ico: I.wave, t: h.t, s: "Help" })),
+        ...(r.help || []).slice(0, 2).map((h) => ({ href: h.id.endsWith(".html") ? h.id : `help.html#${h.id}`, img: null, ico: I.wave, t: h.t, s: "Help" })),
       ];
       const fg = r.folded && genreId(r.folded);
       if (fg && !rows.some((x) => x.href === `genre.html?g=${fg}`)) rows.unshift({ href: `genre.html?g=${fg}`, img: GE[fg].thumb, t: GE[fg].name, s: `Genre · ${r.folded[0].toUpperCase() + r.folded.slice(1)} nights are listed here` });
