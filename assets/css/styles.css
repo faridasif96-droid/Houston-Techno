@@ -3606,59 +3606,67 @@ body[data-page="event"] :is(.ev-where a, .ev-facts a, .detail a.badge)::after { 
 
 .card-style { display: none; } /* shown on phones only, where the photo badge is hidden */
 
-/* ---------- About: what the site is, what's real, and each idea beside a working example ---------- */
+/* ---------- About: what the site is, what's real, and the ideas, each shown with the next real show ---------- */
 .ab { width: 100%; max-width: 1120px; } /* full width, so the page never sizes to its content and drifts off centre */
-/* the first screen: the name, what it is, one way in, and a real night beside it */
-.ab-head { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--s-7); align-items: center; min-height: calc(100svh - var(--header-h) - 96px); }
+/* the first screen: what it is, one way in, and a real night beside it; short enough that "What's real" starts on it */
+.ab-head { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--s-7); align-items: center; }
 .ab-head-copy { display: flex; flex-direction: column; align-items: flex-start; animation: ab-in .6s var(--ease-out) both; }
-.ab-head .page-title { font-size: clamp(38px, 5.8vw, 80px); line-height: .95; max-width: 12ch; }
-.ab-lede { margin: var(--s-4) 0 var(--s-6); max-width: 46ch; font-size: clamp(18px, 2vw, 22px); line-height: 1.5; color: var(--text-soft); text-wrap: pretty; }
-.ab-photo { margin: 0; aspect-ratio: 4 / 5; max-height: calc(100svh - var(--header-h) - 120px); width: 100%; border-radius: var(--r-lg); overflow: hidden; outline: 1px solid rgb(255 255 255 / .1); outline-offset: -1px; animation: ab-in .7s .1s var(--ease-out) both; }
+.ab-kicker { margin-top: var(--s-4); font-family: var(--font-label); font-size: var(--fs-sm); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--text-soft); }
+.ab-head .page-title { margin-top: var(--s-2); font-size: clamp(38px, 5.4vw, 76px); line-height: .98; max-width: 13ch; text-wrap: balance; }
+.ab-lede { margin: var(--s-4) 0 var(--s-6); max-width: 46ch; font-size: clamp(18px, 2vw, 21px); line-height: 1.5; color: var(--text-soft); text-wrap: pretty; }
+.ab-photo { margin: 0; aspect-ratio: 4 / 5; max-height: min(560px, calc(100svh - var(--header-h) - 200px)); width: 100%; border-radius: var(--r-lg); overflow: hidden; outline: 1px solid rgb(255 255 255 / .1); outline-offset: -1px; animation: ab-in .7s .1s var(--ease-out) both; }
 .ab-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 @keyframes ab-in { from { opacity: 0; transform: translateY(12px); } }
 @media (prefers-reduced-motion: reduce) { .ab-head-copy, .ab-photo { animation: none; } }
-/* what's real: three short facts in a row, each with its icon */
-.ab-real { margin-top: var(--s-7); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block: 1px solid var(--line); }
-.ab-real > div { display: flex; gap: var(--s-3); align-items: flex-start; padding: var(--s-5) var(--s-5) var(--s-5) 0; }
+/* what's real: said plainly under its own heading, three facts in a row */
+.ab-real { margin-top: var(--s-7); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
+.ab-real-h { grid-column: 1 / -1; padding-bottom: var(--s-3); border-bottom: 1px solid var(--line); font-family: var(--font-label); font-size: var(--fs-sm); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--text-soft); }
+.ab-real > div { padding: var(--s-5) var(--s-5) var(--s-5) 0; }
 .ab-real > div + div { padding-left: var(--s-5); border-left: 1px solid var(--line); }
 .ab-real p { color: var(--text-soft); font-size: var(--fs-sm); line-height: 1.55; text-wrap: pretty; }
-.ab-real strong { display: block; color: var(--text); font-weight: 600; font-size: var(--fs-md); margin-bottom: 2px; }
-.ab-ico { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--coral-tint-1); color: var(--coral); }
-.ab-ico svg { width: 18px; height: 18px; }
-/* the ideas: words on one side, the thing itself on the other, alternating */
+.ab-real strong { display: block; color: var(--text); font-weight: 600; font-size: var(--fs-md); margin-bottom: 4px; }
+.ab-real strong svg { width: 16px; height: 16px; margin-right: 8px; vertical-align: -2px; color: var(--coral); }
+/* the ideas: price leads, the other three follow as a row */
 .ab-ideas { margin-top: var(--section-gap); display: grid; gap: var(--s-7); }
-.ab-ideas > .section-title { margin-bottom: calc(var(--s-2) - var(--s-7)); }
-.ab-idea { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-7); align-items: center; }
-.ab-idea:nth-of-type(even) .ab-copy { order: 2; }
-.ab-copy { display: flex; flex-direction: column; gap: var(--s-3); max-width: 46ch; }
-.ab-copy h3 { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-2xl); line-height: var(--lh-tight); }
-.ab-copy p { color: var(--text-soft); font-size: var(--fs-md); line-height: 1.6; text-wrap: pretty; }
-.ab-copy .link-arrow { align-self: flex-start; }
-.ab-demo { position: relative; padding: var(--s-6); border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--surface); overflow: hidden; }
-.ab-demo::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: linear-gradient(90deg, var(--coral), transparent 70%); opacity: .7; }
+.ab-ideas-head p { margin-top: var(--s-2); color: var(--text-soft); font-size: var(--fs-md); line-height: 1.6; text-wrap: pretty; }
+.ab-ideas-head a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--coral); }
+.ab-lead h3, .ab-idea h3 { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-2xl); line-height: var(--lh-tight); }
+.ab-lead > p, .ab-idea > p { color: var(--text-soft); font-size: var(--fs-md); line-height: 1.6; text-wrap: pretty; max-width: 46ch; }
+.ab-lead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 1fr auto auto auto 1fr; grid-template-areas: ". demo" "h demo" "p demo" "go demo" ". demo"; column-gap: var(--s-7); row-gap: var(--s-3); }
+.ab-lead h3 { grid-area: h; font-size: var(--fs-3xl); }
+.ab-lead > p { grid-area: p; }
+.ab-lead .ab-demo { grid-area: demo; }
+.ab-go { grid-area: go; display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-5); }
+.ab-more { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--fs-sm); color: var(--text-soft); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); }
+@media (hover: hover) { .ab-more:hover { color: var(--text); text-decoration-color: currentColor; } }
+.ab-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-6); }
+.ab-idea { display: flex; flex-direction: column; gap: var(--s-3); }
+.ab-idea .ab-demo { flex: 1 1 auto; order: 0; min-width: 0; margin: var(--s-2) 0 0; align-self: stretch; display: flex; flex-direction: column; justify-content: center; } /* the night box borrows .ev-mini, whose event-page rules reorder and size it */
+.ab-idea .link-arrow { align-self: flex-start; }
+.ab-demo { padding: var(--s-6); border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--surface); }
 .ab-demo-k { font-family: var(--font-label); font-size: var(--fs-xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-/* price: the sum that is the whole point */
-.ab-sum { margin: var(--s-4) 0 0; display: grid; gap: 10px; }
+/* price: the sum that is the whole point, the total at display size */
+.ab-price { display: flex; align-items: center; padding: var(--s-7); }
+.ab-sum { margin: 0; width: 100%; display: grid; gap: 12px; font-size: var(--fs-lg); }
 .ab-sum > div { display: flex; justify-content: space-between; gap: var(--s-4); font-variant-numeric: tabular-nums; color: var(--text-soft); }
 .ab-sum dd { margin: 0; color: var(--text); }
-.ab-sum .is-total { margin-top: 6px; padding-top: var(--s-3); border-top: 1px dashed var(--line-strong); align-items: baseline; }
+.ab-sum .is-total { margin-top: 8px; padding-top: var(--s-4); border-top: 1px dashed var(--line-strong); align-items: baseline; }
 .ab-sum .is-total dt { color: var(--text); font-weight: 600; }
-.ab-sum .is-total dd { font-family: var(--font-display); font-size: var(--fs-3xl); color: var(--coral); line-height: 1; }
-/* sound: the genre's mood, and who sounds alike */
+.ab-sum .is-total dd { font-family: var(--font-display); font-size: clamp(44px, 5vw, 68px); color: var(--coral); line-height: 1; }
+/* sound: the genre's moods, and the show page's own "more like this" heading and nights */
 .ab-moods { margin-top: var(--s-4); display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .ab-moods li { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line-strong); font-family: var(--font-label); font-weight: 700; font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: .04em; }
-.ab-moods li:first-child { border-color: var(--coral); color: var(--coral); }
-.ab-alike { margin-top: var(--s-5); display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px var(--s-3); }
-.ab-alike span { width: 100%; font-size: var(--fs-xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-family: var(--font-label); }
-.ab-alike b { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-xl); }
+.ab-alike { margin-top: var(--s-5); font-family: var(--font-display); font-size: var(--fs-lg); line-height: 1.3; }
+.ab-alike span { display: block; margin-bottom: 6px; font-family: var(--font-label); font-size: var(--fs-xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.ab-alike b { font-weight: 400; }
+.ab-alike i { font-style: normal; color: var(--muted); }
 /* night: the event page's own doors-to-close line */
 .ab-night .evn-track { margin-top: var(--s-5); }
-.ab-night .evn-ends { margin-top: 12px; font-size: var(--fs-sm); }
-.ab-night .evn-ends span { overflow: visible; } /* narrow phones: the labels wrap rather than cut off */
-@media (max-width: 360px) { .ab-night .evn-ends { white-space: normal; font-size: var(--fs-xs); } }
+.ab-night .evn-ends { margin-top: 12px; font-size: var(--fs-sm); white-space: normal; flex-wrap: wrap; }
+.ab-night .evn-ends span { overflow: visible; }
 /* ticket: a barcode that rises and falls like a waveform */
-.ab-tk-name { margin-top: 6px; font-family: var(--font-display); font-size: var(--fs-2xl); line-height: var(--lh-tight); }
-.ab-bars { margin-top: var(--s-4); height: 56px; display: flex; align-items: flex-end; justify-content: space-between; }
+.ab-tk-name { margin-top: 6px; font-family: var(--font-display); font-size: var(--fs-xl); line-height: var(--lh-tight); }
+.ab-bars { margin-top: var(--s-4); height: 48px; display: flex; align-items: flex-end; justify-content: space-between; }
 .ab-bars i { display: block; width: var(--w); height: var(--h); background: var(--white); border-radius: 1px; }
 .ab-tk-keep { margin-top: var(--s-4); display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--text-soft); }
 .ab-tk-keep svg { width: 16px; height: 16px; color: var(--coral); }
@@ -3666,18 +3674,22 @@ body[data-page="event"] :is(.ev-where a, .ev-facts a, .detail a.badge)::after { 
 .ab-try { margin-top: var(--section-gap); padding: var(--s-7); border-radius: var(--r-lg); border: 1px solid var(--line); background: radial-gradient(120% 140% at 100% 0%, var(--coral-tint-1), transparent 60%), var(--surface); display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s-5); }
 .ab-try p { margin-top: var(--s-2); max-width: 48ch; color: var(--text-soft); font-size: var(--fs-md); line-height: 1.6; text-wrap: pretty; }
 .ab-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+@media (max-width: 1100px) {
+  .ab-trio { grid-template-columns: minmax(0, 1fr); gap: var(--s-7); }
+  .ab-idea { max-width: 640px; }
+}
 @media (max-width: 900px) {
-  .ab-head { grid-template-columns: minmax(0, 1fr); min-height: 0; gap: var(--s-6); }
+  .ab-head { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
   .ab-photo { aspect-ratio: 16 / 10; max-height: none; }
   .ab-real { grid-template-columns: minmax(0, 1fr); }
   .ab-real > div, .ab-real > div + div { padding: var(--s-4) 0; border-left: 0; }
   .ab-real > div + div { border-top: 1px solid var(--line); }
-  .ab-idea { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
-  .ab-idea:nth-of-type(even) .ab-copy { order: 0; }
-  .ab-ideas { gap: var(--s-7); }
+  /* price stacks words, sum, then the links, so the proof comes before the way out */
+  .ab-lead { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "h" "p" "demo" "go"; }
+  .ab-lead .ab-demo { margin-top: var(--s-2); }
 }
 @media (max-width: 600px) {
-  .ab-demo { padding: var(--s-5); }
+  .ab-demo, .ab-price { padding: var(--s-5); }
   .ab-try { padding: var(--s-5); }
   .ab-actions, .ab-actions .btn, .ab-head-copy .btn { width: 100%; }
 }

@@ -17,24 +17,7 @@ HT.page((main) => {
   const free = e.price === 0, past = !HT.isUpcoming(e);
   let tier = (HT.qs("tier") || "").toLowerCase() === "vip" ? "vip" : "ga", qty = Math.max(1, Math.min(10, Math.floor(+HT.qs("qty")) || 1));
   const s = a && a.sig;
-  // a headliner's show lists the nights that sound most like it (same texture, close tempo), whatever the genre
-  const near = (b) => (b.genre === a.genre ? 0 : 20) + (b.sig.tex === s.tex ? 0 : 8) + (Math.abs(b.sig.bpm - s.bpm) > 10 ? 30 : Math.abs(b.sig.bpm - s.bpm));
-  // only close matches count; the rest of the row is filled with nights of the same genre
-  // and nights soon beat nights far off: past eight weeks out, each week counts against a match
-  const later = (x) => Math.max(0, (HT.parseDate(x.date) - HT.today) / 6048e5 - 8) * 3;
-  const score = (x) => (x.artist && AR[x.artist].sig && s ? near(AR[x.artist]) : 40) + later(x);
-  const sameG = upcomingEvents().filter((x) => x.genre === e.genre && x.id !== e.id).sort((x, y) => score(x) - score(y));
-  // a night from another genre only counts when it is within about three months and in a club-size room, not an arena far off (F14)
-  const ARENA = ["toyota-center", "nrg-stadium", "smart-financial"], nearby = (x) => (HT.parseDate(x.date) - HT.today) / 864e5 <= 90 && !ARENA.includes(x.venue);
-  const close = s ? upcomingEvents().filter((x) => x.genre !== e.genre && nearby(x) && x.artist && AR[x.artist].sig && near(AR[x.artist]) <= 30).sort((x, y) => near(AR[x.artist]) + later(x) - near(AR[y.artist]) - later(y)) : [];
-  const bpmOf = (x) => (x.artist && AR[x.artist].sig ? AR[x.artist].sig.bpm : HT.GE[x.genre].sig ? parseInt(HT.GE[x.genre].sig.bpm) : 128), myBpm = s ? s.bpm : bpmOf(e);
-  // another genre at a close tempo only counts when it has the same texture too: tempo alone put smooth trance beside jagged industrial
-  const sameTex = (x) => !s || (x.artist && AR[x.artist].sig && AR[x.artist].sig.tex === s.tex);
-  const nearTempo = upcomingEvents().filter((x) => x.genre !== e.genre && nearby(x) && !close.includes(x) && sameTex(x) && Math.abs(bpmOf(x) - myBpm) <= 10).sort((x, y) => Math.abs(bpmOf(x) - myBpm) + later(x) - Math.abs(bpmOf(y) - myBpm) - later(y) || HT.sortByDate(x, y));
-  // same-genre nights also prefer the next three months and club rooms; far-off arena dates only fill a gap (F6)
-  sameG.sort((x, y) => (nearby(x) ? 0 : 1) - (nearby(y) ? 0 : 1));
-  const pool = [...sameG.slice(0, 2), ...close, ...sameG.slice(2), ...nearTempo];
-  const related = (pool.filter(nearby).length >= 2 ? pool.filter(nearby) : pool).slice(0, 4); // two near nights beat a third from far off
+  const related = HT.moreLike(e); // the nights most like this one (shared with About's example, so both always agree)
   // the artist's hue tints the page and every surface on it (set once on the body; the stylesheet does the rest)
   // near coral (HT.nearCoral) the tint stays quiet, so coral buttons keep standing out
   const nearCoral = s && HT.nearCoral(s.hue);
@@ -110,7 +93,7 @@ HT.page((main) => {
   // the night, small, beside the name: how long until doors (or that it's on now), and the run from doors to close
   function nightRun() {
     const r = HT.night.run(e), total = r.end - r.doors, pc = (d) => `${(((d - r.doors) / total) * 100).toFixed(2)}%`, hm = HT.night.hm;
-    return `<section class="ev-night ev-mini" aria-labelledby="ev-night-h">
+    return `<section class="ev-night ev-mini" id="the-night" aria-labelledby="ev-night-h">
       <h2 class="sr-only" id="ev-night-h">The night</h2>
       <p class="evn-now-txt" aria-live="polite"></p>
       <div class="evn-track">
@@ -147,6 +130,8 @@ HT.page((main) => {
     txt.textContent = t.long;
   }
   nightNow(); setInterval(nightNow, 30000);
+  // a link to "#the-night" (from About) lands on the night line: the page is drawn after load, so the browser's own jump missed it
+  if (location.hash === "#the-night") { const n = main.querySelector("#the-night"); if (n) requestAnimationFrame(() => n.scrollIntoView({ block: "center" })); }
   // the artist's colour, for the night strip and the Sounds like list
   if (HT.night) { const cv0 = HT.night.waveVoices([e], 1)[0]; main.style.setProperty("--wc", HT.night.waveCol(cv0)); }
 
@@ -174,13 +159,13 @@ HT.page((main) => {
     const genreWhy = (x) => (x.genre === e.genre ? `Also ${GE[x.genre].name}` : GE[x.genre].name);
     // each card says what it shares in plain words: the genre, and the texture when it matches (no tempo talk: F6)
     const why = (b, x) => [allSame ? "" : genreWhy(x), b && b.sig && s && b.sig.tex === s.tex ? "Same texture" : ""].filter(Boolean).join(" · ");
-    const shown = related.slice(0, 3).sort(HT.sortByDate) /* picked by sound, listed by date (F1) */, alike = !!s && shown.some((x) => x.artist && AR[x.artist].sig && AR[x.artist].sig.tex === s.tex); // "Sounds like" only when the texture matches
+    const shown = related.slice(0, 3).sort(HT.sortByDate) /* picked by sound, listed by date (F1) */; // "Sounds like" only when the texture matches (HT.moreLikeTitle)
     const item = (x) => { const b = x.artist ? AR[x.artist] : null, sig = b && b.sig;
       return `<li class="evl-item" data-voice="${x.id}">
         <img class="evl-img" src="${x.img}" alt="" loading="lazy"${b && b.focus ? ` style="object-position:${b.focus}"` : ""}>
         <div class="evl-meta">${why(b, x) ? `<span class="evl-k">${why(b, x)}</span>` : ""}<a class="evl-name" href="event.html?id=${b && b.slug ? b.slug : x.id}">${esc(x.title)}</a><span class="evl-sub">${sig ? `${tex(sig.tex)} · ` : GE[x.genre].sig ? `${GE[x.genre].sig.moods[0]}, ${GE[x.genre].sig.moods[1].toLowerCase()} sound · ` : ""}${fmt(x.date, { weekday: "short", month: "short", day: "numeric" })} · ${esc(venueName(x.venue))}</span><span class="evl-price">${x.price === 0 ? "Free" : money(HT.allIn(x))}</span></div>
       </li>`; };
-    return `<section class="section ev-like" aria-labelledby="evl-h"><div class="section-head" data-reveal><h2 class="section-title" id="evl-h">${alike ? `Sounds like ${esc(a.name)}` : shown.every((x) => x.genre === e.genre) ? `More ${g.name}` : `If you like ${esc(a ? a.name : e.title)}`}</h2><a class="link-arrow" href="genre.html?g=${g.id}">More ${g.name} nights ${I.arrowR}</a></div>
+    return `<section class="section ev-like" aria-labelledby="evl-h"><div class="section-head" data-reveal><h2 class="section-title" id="evl-h">${esc(HT.moreLikeTitle(e, shown))}</h2><a class="link-arrow" href="genre.html?g=${g.id}">More ${g.name} nights ${I.arrowR}</a></div>
       <ul class="evl-list">
         ${shown.map(item).join("")}
       </ul></section>`;

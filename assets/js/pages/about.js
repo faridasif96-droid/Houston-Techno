@@ -1,5 +1,5 @@
 /* About: what this site is (a concept), what's real and what isn't, and the ideas it's built on.
-   Each idea sits beside a small working example drawn from the next real show on the site, so the page shows rather than tells. */
+   Every example comes from the next real show on the site, run through the same code its own pages use, so the page shows rather than tells. */
 HT.page((main) => {
   const { I, esc, money, FEE, fmt, venueName, AR, GE } = HT;
   const up = HT.upcomingEvents();
@@ -7,45 +7,46 @@ HT.page((main) => {
   const e = up.find((x) => x.artist && AR[x.artist] && x.price > 0) || up[0];
   const a = e && e.artist ? AR[e.artist] : null, g = e ? GE[e.genre] : null;
   const day = (x) => fmt(x.date, { weekday: "short", month: "short", day: "numeric" });
+  const name = e ? (a ? a.name : e.title) : "";
+  const showHref = e ? `event.html?id=${a && a.slug ? a.slug : e.id}` : "events.html";
 
-  // 1. the price: what the ticket costs, the fee, and the one number you pay
-  const priceDemo = () => `<div class="ab-demo ab-price" aria-hidden="true">
-      <p class="ab-demo-k">${esc(e.title)} · ${day(e)}</p>
+  // the price: what the ticket costs, the fee, and the one number you pay (plain text, so screen readers get the sum too)
+  const priceDemo = () => `<div class="ab-demo ab-price">
       <dl class="ab-sum"><div><dt>Ticket</dt><dd>${money(e.price)}</dd></div><div><dt>Booking fee</dt><dd>${money(FEE)}</dd></div><div class="is-total"><dt>You pay</dt><dd>${money(HT.allIn(e))}</dd></div></dl>
     </div>`;
 
-  // 2. the sound: the genre's mood in words, and nights that sound alike
-  const alike = up.filter((x) => x.id !== e.id && x.genre === e.genre && x.artist && AR[x.artist]).slice(0, 2);
-  const soundDemo = () => `<div class="ab-demo ab-sound" aria-hidden="true">
-      <p class="ab-demo-k">${esc(a ? a.name : e.title)} · ${esc(HT.styleTag(e))}</p>
-      ${g && g.sig ? `<ul class="ab-moods">${g.sig.moods.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>` : ""}
-      ${alike.length ? `<p class="ab-alike"><span>Sounds like</span>${alike.map((x) => `<b>${esc(AR[x.artist].name)}</b>`).join("")}</p>` : ""}
+  // the sound: the genre's moods, and the same "more like this" list, under the same heading, as the show's own page
+  const shown = e ? HT.moreLike(e).slice(0, 3).sort(HT.sortByDate) : [];
+  const soundDemo = () => `<div class="ab-demo ab-sound">
+      <p class="ab-demo-k">${esc(HT.styleTag(e))}</p>
+      ${g && g.sig ? `<ul class="ab-moods" aria-label="Mood">${g.sig.moods.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>` : ""}
+      ${shown.length ? `<p class="ab-alike"><span>${esc(HT.moreLikeTitle(e, shown))}</span>${shown.map((x) => `<b>${esc(x.title)}</b>`).join('<i aria-hidden="true"> · </i>')}</p>` : ""}
     </div>`;
 
-  // 3. the night: doors, the set and close on one line, as on every event page
+  // the night: doors, the set and close on one line, as on every event page (the bar is drawing; the times say it in words)
   const nightDemo = () => { const r = HT.night.run(e), hm = HT.night.hm, total = r.end - r.doors, pc = (d) => `${(((d - r.doors) / total) * 100).toFixed(2)}%`;
-    return `<div class="ab-demo ev-mini ab-night" aria-hidden="true">
-      <p class="ab-demo-k">${day(e)} · ${esc(venueName(e.venue))}</p>
-      <div class="evn-track">${r.start > r.doors ? `<span class="evn-seg evn-doors" style="width:${pc(r.start)}"></span>` : ""}<span class="evn-seg evn-show" style="left:${pc(r.start)}"></span></div>
-      <p class="evn-ends">${r.start > r.doors ? `<span><b>${hm(r.doors)}</b> Doors</span>` : ""}<span><b>${hm(r.start)}</b> ${esc(a ? a.name : e.title)}</span><span><b>${hm(r.end)}</b> Close</span></p>
+    return `<div class="ab-demo ev-mini ab-night">
+      <p class="ab-demo-k">${esc(venueName(e.venue))}</p>
+      <div class="evn-track" aria-hidden="true">${r.start > r.doors ? `<span class="evn-seg evn-doors" style="width:${pc(r.start)}"></span>` : ""}<span class="evn-seg evn-show" style="left:${pc(r.start)}"></span></div>
+      <p class="evn-ends">${r.start > r.doors ? `<span><b>${hm(r.doors)}</b> Doors</span>` : ""}<span><b>${hm(r.start)}</b> ${esc(name)}</span><span><b>${hm(r.end)}</b> Close</span></p>
     </div>`; };
 
-  // 4. the ticket: a barcode that rises and falls like a waveform, kept in this browser
-  let seed = [...e.id].reduce((n, c) => n + c.charCodeAt(0), 7);
+  // the ticket: a barcode that rises and falls like a waveform, kept in this browser
+  let seed = e ? [...e.id].reduce((n, c) => n + c.charCodeAt(0), 7) : 7;
   const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
-  const bars = Array.from({ length: 48 }, (_, i) => { const env = 0.35 + 0.65 * Math.abs(Math.sin((i / 48) * Math.PI * 3)), kick = i % 8 === 0 ? 1 : 0.55 + rnd() * 0.45; return `<i style="--w:${1 + Math.round(rnd() * 3)}px;--h:${Math.round(Math.max(18, env * kick * 100))}%"></i>`; }).join("");
-  const ticketDemo = () => `<div class="ab-demo ab-ticket" aria-hidden="true">
-      <p class="ab-demo-k">${day(e)} · ${HT.time(e.start)}</p>
+  const bars = Array.from({ length: 44 }, (_, i) => { const env = 0.35 + 0.65 * Math.abs(Math.sin((i / 44) * Math.PI * 3)), kick = i % 8 === 0 ? 1 : 0.55 + rnd() * 0.45; return `<i style="--w:${1 + Math.round(rnd() * 3)}px;--h:${Math.round(Math.max(18, env * kick * 100))}%"></i>`; }).join("");
+  const ticketDemo = () => `<div class="ab-demo ab-ticket">
+      <p class="ab-demo-k">${HT.time(e.start)} · ${esc(venueName(e.venue))}</p>
       <p class="ab-tk-name">${esc(e.title)}</p>
-      <div class="ab-bars">${bars}</div>
+      <div class="ab-bars" aria-hidden="true">${bars}</div>
       <p class="ab-tk-keep">${I.lock}<span>Saved only in this browser</span></p>
     </div>`;
 
+  // the three ideas after price: each one's link comes after its example, so the proof is seen before the way out
   const ideas = e ? [
-    ["price", "Prices you can trust", `Every price already includes the ${money(FEE)} booking fee. The number on the first card is the number at Place order, and the fee is explained the same way everywhere.`, `event.html?id=${e.id}`, "See an all-in price", priceDemo],
-    ["sound", "Find a night by its sound", "Shows carry their genre, their texture and the nights that sound alike, so you find artists you haven't heard yet, not just the biggest names.", "genres.html", "Browse by sound", soundDemo],
-    ["night", "The night at a glance", "Each show runs from doors to close on one line, with the venue's age, bag and entry rules right beside the tickets.", `event.html?id=${e.id}`, "See a whole night", nightDemo],
-    ["ticket", "Keep the ticket safe", "Tickets live in this browser, so saving a copy is part of finishing the purchase, and My tickets always puts your next show first.", "orders.html", "Open My tickets", ticketDemo],
+    ["sound", "Find a night by its sound", "Shows carry their genre, its mood and the nights most like them, so you find artists you haven't heard yet, not just the biggest names.", "genres.html", "Browse by sound", soundDemo],
+    ["night", "The night at a glance", "Each show runs from doors to close on one line, with the venue's age, bag and entry rules right beside the tickets.", `${showHref}#the-night`, "See a whole night", nightDemo],
+    ["ticket", "Keep the ticket safe", "Tickets live in this browser, so saving a copy is part of finishing the purchase, and My tickets always puts your next show first.", "help.html#tickets", "How tickets are kept", ticketDemo],
   ] : [];
 
   main.innerHTML = `
@@ -53,27 +54,42 @@ HT.page((main) => {
       <header class="ab-head">
         <div class="ab-head-copy">
           <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><span aria-current="page">About</span></nav>
-          <h1 class="page-title">About HTX Underground</h1>
+          <p class="ab-kicker">About HTX Underground</p>
+          <h1 class="page-title">A ticket site that knows the music</h1>
           <p class="ab-lede">A concept ticket site for Houston's electronic scene. It shows what buying a ticket can feel like when the site knows the music, from finding a night to the barcode at the door.</p>
           <a class="btn btn-primary btn-lg" href="events.html">Pick a show to try</a>
         </div>
         <figure class="ab-photo"><img src="assets/img/e-house-night.jpg" alt="A DJ playing under a grid of red neon light" fetchpriority="high"></figure>
       </header>
 
-      <section class="ab-real" aria-labelledby="ab-real-h" data-reveal>
-        <h2 class="sr-only" id="ab-real-h">What's real</h2>
-        <div><span class="ab-ico">${I.pin}</span><p><strong>The venues are real Houston rooms.</strong> The shows and artists are made up for this demo.</p></div>
-        <div><span class="ab-ico">${I.ticket}</span><p><strong>Checkout charges nothing.</strong> Card details are optional, and Place order works without them.</p></div>
-        <div><span class="ab-ico">${I.lock}</span><p><strong>Your data stays here.</strong> Cart, saved shows and tickets are kept in this browser and sent nowhere.</p></div>
+      <section class="ab-real" aria-labelledby="ab-real-h">
+        <h2 class="ab-real-h" id="ab-real-h">What's real</h2>
+        <div><p><strong>${I.pin}The venues are real Houston rooms.</strong> The shows and artists are made up for this demo.</p></div>
+        <div><p><strong>${I.ticket}Checkout charges nothing.</strong> Payment details are optional, and Place order works without them.</p></div>
+        <div><p><strong>${I.lock}Your data stays here.</strong> Cart, saved shows and tickets are kept in this browser and sent nowhere.</p></div>
       </section>
 
-      <section class="ab-ideas" aria-labelledby="ab-ideas-h">
-        <h2 class="section-title" id="ab-ideas-h" data-reveal>The ideas behind it</h2>
-        ${ideas.map(([id, t, p, href, go, demo]) => `<article class="ab-idea ab-idea-${id}" aria-labelledby="ab-${id}-h" data-reveal>
-          <div class="ab-copy"><h3 id="ab-${id}-h">${t}</h3><p>${p}</p><a class="link-arrow" href="${href}">${go} ${I.arrowR}</a></div>
-          ${demo()}
-        </article>`).join("")}
-      </section>
+      ${e ? `<section class="ab-ideas" aria-labelledby="ab-ideas-h">
+        <div class="ab-ideas-head" data-reveal>
+          <h2 class="section-title" id="ab-ideas-h">The ideas behind it</h2>
+          <p>Every example below is the next show on the site: <a href="${showHref}">${esc(e.title)}</a> at ${esc(venueName(e.venue))}, ${day(e)}.</p>
+        </div>
+
+        <article class="ab-lead" aria-labelledby="ab-price-h" data-reveal>
+          <h3 id="ab-price-h">Prices you can trust</h3>
+          <p>Every price already includes the ${money(FEE)} booking fee. The price on a show's listing is the price at Place order, and the fee is explained the same way everywhere.</p>
+          ${priceDemo()}
+          <div class="ab-go"><a class="link-arrow" href="${showHref}">See an all-in price ${I.arrowR}</a><a class="ab-more" href="help.html#fees">How the booking fee works</a></div>
+        </article>
+
+        <div class="ab-trio">
+          ${ideas.map(([id, t, p, href, go, demo]) => `<article class="ab-idea" aria-labelledby="ab-${id}-h" data-reveal>
+            <h3 id="ab-${id}-h">${t}</h3><p>${p}</p>
+            ${demo()}
+            <a class="link-arrow" href="${href}">${go} ${I.arrowR}</a>
+          </article>`).join("")}
+        </div>
+      </section>` : ""}
 
       <section class="ab-try" aria-labelledby="ab-try-h" data-reveal>
         <div>

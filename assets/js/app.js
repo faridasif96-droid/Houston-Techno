@@ -571,6 +571,31 @@
   const GSHORT = { dnb: "D&B", melodic: "Melodic" };
   const styleTag = (e) => { const g = GE[e.genre], t = e.artist && AR[e.artist] ? AR[e.artist].tag : ""; if (!t) return g.name;
     const short = GSHORT[e.genre] || g.name; return t.includes(g.name.split(" ")[0]) || t.includes(short) ? t : `${t} · ${short}`; };
+  // the nights most like a show, as its event page lists them under "more like this"; About's example uses the same list
+  const moreLike = (e) => { const a = e.artist ? AR[e.artist] : null, s = a && a.sig;
+    // a headliner's show lists the nights that sound most like it (same texture, close tempo), whatever the genre
+    const near = (b) => (b.genre === a.genre ? 0 : 20) + (b.sig.tex === s.tex ? 0 : 8) + (Math.abs(b.sig.bpm - s.bpm) > 10 ? 30 : Math.abs(b.sig.bpm - s.bpm));
+    // only close matches count; the rest of the row is filled with nights of the same genre
+    // and nights soon beat nights far off: past eight weeks out, each week counts against a match
+    const later = (x) => Math.max(0, (parseDate(x.date) - today) / 6048e5 - 8) * 3;
+    const score = (x) => (x.artist && AR[x.artist].sig && s ? near(AR[x.artist]) : 40) + later(x);
+    const sameG = upcomingEvents().filter((x) => x.genre === e.genre && x.id !== e.id).sort((x, y) => score(x) - score(y));
+    // a night from another genre only counts when it is within about three months and in a club-size room, not an arena far off (F14)
+    const ARENA = ["toyota-center", "nrg-stadium", "smart-financial"], nearby = (x) => (parseDate(x.date) - today) / 864e5 <= 90 && !ARENA.includes(x.venue);
+    const close = s ? upcomingEvents().filter((x) => x.genre !== e.genre && nearby(x) && x.artist && AR[x.artist].sig && near(AR[x.artist]) <= 30).sort((x, y) => near(AR[x.artist]) + later(x) - near(AR[y.artist]) - later(y)) : [];
+    const bpmOf = (x) => (x.artist && AR[x.artist].sig ? AR[x.artist].sig.bpm : GE[x.genre].sig ? parseInt(GE[x.genre].sig.bpm) : 128), myBpm = s ? s.bpm : bpmOf(e);
+    // another genre at a close tempo only counts when it has the same texture too: tempo alone put smooth trance beside jagged industrial
+    const sameTex = (x) => !s || (x.artist && AR[x.artist].sig && AR[x.artist].sig.tex === s.tex);
+    const nearTempo = upcomingEvents().filter((x) => x.genre !== e.genre && nearby(x) && !close.includes(x) && sameTex(x) && Math.abs(bpmOf(x) - myBpm) <= 10).sort((x, y) => Math.abs(bpmOf(x) - myBpm) + later(x) - Math.abs(bpmOf(y) - myBpm) - later(y) || sortByDate(x, y));
+    // same-genre nights also prefer the next three months and club rooms; far-off arena dates only fill a gap (F6)
+    sameG.sort((x, y) => (nearby(x) ? 0 : 1) - (nearby(y) ? 0 : 1));
+    const pool = [...sameG.slice(0, 2), ...close, ...sameG.slice(2), ...nearTempo];
+    const related = (pool.filter(nearby).length >= 2 ? pool.filter(nearby) : pool).slice(0, 4); // two near nights beat a third from far off
+    return related; };
+  // that section's heading: "Sounds like X" only when a shown night shares X's texture
+  const moreLikeTitle = (e, shown) => { const a = e.artist ? AR[e.artist] : null, s = a && a.sig;
+    const alike = !!s && shown.some((x) => x.artist && AR[x.artist].sig && AR[x.artist].sig.tex === s.tex);
+    return alike ? `Sounds like ${a.name}` : shown.every((x) => x.genre === e.genre) ? `More ${GE[e.genre].name}` : `If you like ${a ? a.name : e.title}`; };
   const streetTile = (id, cls = "", word = "") => { let h = 7; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) % 100003;
     const pick = (lo, span, k) => lo + ((h >> k) % span);
     return `<div class="st-tile ${cls}" aria-hidden="true" style="--r1:${pick(100, 40, 0)}deg;--r2:${pick(2, 28, 3)}deg;--r3:${pick(64, 50, 6)}deg;--px:${word ? pick(80, 9, 2) : pick(34, 32, 2)}%;--py:${word ? pick(68, 14, 5) : pick(36, 22, 5)}%;--bx:${pick(-10, 120, 4)}%;--by:${pick(-20, 90, 7)}%;--ba:${(h >> 9) % 3 ? .08 : 0};--bs:${pick(48, 30, 8)}%">${word ? `<span class="st-word" style="--wl:${Math.max(word.length, 6)}">${esc(word)}</span>` : ""}<span class="evv-pin"></span></div>`; };
@@ -1425,7 +1450,7 @@
       d.firstChild.animate([{ transform: "none", opacity: 1 }, { transform: `translateY(${-dir * 100}%)`, opacity: 0 }], { ...o, fill: "forwards" })
         .finished.then(() => { if (--left === 0 && el.isConnected && el.dataset.v === to) { el.textContent = to; delete el.dataset.v; } }, () => {}); });
   }
-  window.HT = { EASE_OUT, roll, tabTravel, fromKey, softSwap, loadSample, WAVE_COLORS, waveColor, WAVE_MODES, waveMode, NAV_WAVES, navWave, byFavourite, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, soonDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, clearToasts, ticketStub, flyToCart, flyToSaved, saveTicketImage, saveWord, onPhone, calendarFile, mapsUrl, streetTile, styleTag, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, allIn, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, shareBtn, searchAll, reveal, page: pageInit, updateBadges };
+  window.HT = { moreLike, moreLikeTitle, EASE_OUT, roll, tabTravel, fromKey, softSwap, loadSample, WAVE_COLORS, waveColor, WAVE_MODES, waveMode, NAV_WAVES, navWave, byFavourite, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, soonDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, clearToasts, ticketStub, flyToCart, flyToSaved, saveTicketImage, saveWord, onPhone, calendarFile, mapsUrl, streetTile, styleTag, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, allIn, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, shareBtn, searchAll, reveal, page: pageInit, updateBadges };
 })();
 
 /* Card to page: open a show from any card or row and its photo grows into the event page's photo, its title into
