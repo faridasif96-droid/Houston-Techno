@@ -66,10 +66,10 @@ HT.page((main) => {
         <img src="${g.thumb}" alt="" loading="lazy">
         <div class="acc-f-txt"><a class="acc-f-link" href="genre.html?g=${g.id}">${esc(g.name)}</a><span>${e ? `Next: ${day(e.date)} · ${esc(venueName(e.venue))}` : "No shows coming up"}</span></div>
         <button class="ar-follow acc-fbtn" type="button" data-gfollow="${g.id}" aria-pressed="true"><span class="on" aria-hidden="true">Following</span><span class="off" aria-hidden="true">Follow</span><span class="sr-only">Follow ${esc(g.name)}</span></button></li>`; };
-      const block = (title, list, render, empty, suggest = "") => `<section class="acc-fblock" data-reveal><h2 class="acc-h2">${title}</h2>${list.length ? `<ul class="acc-flist">${list.map(render).join("")}</ul>` : `<p class="acc-empty"><span>${empty}</span></p>`}${list.length < 3 && suggest.includes("<li") ? `${list.length ? `<p class="acc-note acc-more">More to follow</p>` : ""}${suggest}` : ""}</section>`;
+      const block = (title, list, render, empty, suggest = "") => `<section class="acc-fblock" data-reveal><h2 class="acc-h2" id="fol-${title.toLowerCase()}" tabindex="-1">${title}</h2>${list.length ? `<ul class="acc-flist">${list.map(render).join("")}</ul>` : `<p class="acc-empty"><span>${empty}</span></p>`}${list.length < 3 && suggest.includes("<li") ? `${list.length ? `<h3 class="acc-more">More to follow</h3>` : ""}${suggest}` : ""}</section>`;
       return `${head("Following")}
-        ${block("Artists", as, artist, `You don't follow any artists yet. A few to start with, or <a href="artists.html">see all artists</a>.`, `<ul class="acc-flist acc-suggest">${HT.D.artists.filter((a) => nextOf(a) && !follows().includes(a.id)).sort((a, b) => HT.sortByDate(nextOf(a), nextOf(b))).slice(0, 4).map(artist).join("")}</ul>`)}
-        ${block("Genres", gs, genre, "You don't follow any genres yet. Follow one to keep it one tap away here.", `<ul class="acc-flist acc-suggest">${HT.D.genres.filter((g) => !follows().includes(g.id)).sort((a, b) => HT.upcomingEvents().filter((e) => e.genre === b.id).length - HT.upcomingEvents().filter((e) => e.genre === a.id).length).slice(0, 4).map((g) => genre(g).replace('aria-pressed="true"', 'aria-pressed="false"')).join("")}</ul>`)}`;
+        ${block("Artists", as, artist, `You don't follow any artists yet. A few to start with, or <a href="artists.html">see all artists</a>.`, `<ul class="acc-flist acc-suggest">${HT.D.artists.filter((a) => nextOf(a) && !follows().includes(a.id)).sort((a, b) => HT.sortByDate(nextOf(a), nextOf(b))).slice(0, as.length ? 2 : 4).map(artist).join("")}</ul>`)}
+        ${block("Genres", gs, genre, "You don't follow any genres yet. Follow one to keep it one tap away here.", `<ul class="acc-flist acc-suggest">${HT.D.genres.filter((g) => !follows().includes(g.id)).sort((a, b) => HT.upcomingEvents().filter((e) => e.genre === b.id).length - HT.upcomingEvents().filter((e) => e.genre === a.id).length).slice(0, gs.length ? 2 : 4).map((g) => genre(g).replace('aria-pressed="true"', 'aria-pressed="false"')).join("")}</ul>`)}`;
     },
     settings: () => `${head("Settings")}
       <div class="panel" data-reveal><h2>Colour and waves</h2>
@@ -83,7 +83,7 @@ HT.page((main) => {
       </div>
       <div class="panel" data-reveal><h2 id="fav-h">Your genres</h2>
         <p class="acc-note">The genres you follow come first in Browse by genre on the home page, and in search.</p>
-        <p class="fav-now">${followedGenres().length ? `You follow ${followedGenres().map((g) => esc(g.name)).join(", ")}.` : "You don't follow any genres yet."} <button type="button" class="link-btn" data-tab="following">Choose them on Following</button></p>
+        <p class="fav-now">${followedGenres().length ? `You follow ${followedGenres().map((g) => esc(g.name)).join(", ")}.` : "You don't follow any genres yet."} <button type="button" class="link-btn" data-goto="genres">Choose them on Following</button></p>
       </div>
       <div class="panel" data-reveal><h2 id="clock-h">Times</h2>
         <p class="acc-note" id="clock-d">How show times read across the site.</p>
@@ -317,6 +317,13 @@ HT.page((main) => {
       g.setAttribute("aria-pressed", on);
       HT.toast(on ? `Following ${GE[id].name}` : `Unfollowed ${GE[id].name}`, on ? null : { label: "Undo", onClick: () => { const l = follows().filter((x) => x !== id); l.splice(at < 0 ? l.length : Math.min(at, l.length), 0, id); s.follows = l; HT.save(); g.setAttribute("aria-pressed", "true"); setTimeout(() => HT.toast(`Following ${GE[id].name} again`), 50); return document.contains(g) ? g : pane.querySelector(`[data-gfollow="${id}"]`); } });
     }
+  });
+  // Settings' link to your genres opens Following at the Genres list, not at the top
+  pane.addEventListener("click", (e) => {
+    if (!e.target.closest("[data-goto]")) return;
+    cur = "following"; history.replaceState(null, "", "#following"); draw();
+    const h = pane.querySelector("#fol-genres"); if (!h) return;
+    h.focus({ preventScroll: true }); h.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   });
   pane.addEventListener("click", (e) => {
     const b = e.target.closest(".acc-suggest [data-follow], .acc-suggest [data-gfollow]"); if (!b) return;
