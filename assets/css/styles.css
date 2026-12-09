@@ -3261,8 +3261,8 @@ body[data-page="event"] .tonight-bar, body[data-page="cart"] .tonight-bar, body[
 
 /* round 5: phone Pay shows the order once (the recap at the top); the age line in the ticket box; the group answer in place */
 .ev-door { margin-top: var(--s-3); font-size: var(--fs-sm); color: var(--text-soft); }
-.ev-group { margin-top: var(--s-2); font-size: var(--fs-sm); color: var(--text-soft); text-wrap: pretty; } /* shown from two tickets up */
-.ev-group a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.ev-grouprule { margin-top: var(--s-2); font-size: var(--fs-sm); color: var(--text-soft); text-wrap: pretty; } /* shown from two tickets up */
+.ev-grouprule a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 .ev-door .label { margin-right: 6px; }
 .co-apart { display: block; margin-top: 6px; color: var(--text-soft); }
 .co-hint .r-help.link-btn { margin-left: 0; }

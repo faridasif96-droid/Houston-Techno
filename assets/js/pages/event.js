@@ -70,7 +70,7 @@ HT.page((main) => {
             </div>
             <div class="ev-qty-row"><span class="label" id="qty-l">Quantity</span>
               <div class="qty-line"><div class="qty" role="group" aria-labelledby="qty-l"><button type="button" class="minus" data-q="-1" aria-label="One fewer ticket" disabled>−</button><output>1</output><button type="button" class="plus" data-q="1" aria-label="One more ticket">+</button></div><span class="qty-stack" aria-hidden="true"></span></div></div>
-            <p class="ev-group" hidden>One barcode admits your whole group, so you arrive together. Someone coming later? <a href="help.html#transfer">Give them their own order</a></p>
+            <p class="ev-grouprule" hidden>One barcode admits your whole group, so you arrive together. Someone coming later? <a href="help.html#transfer">Give them their own order</a></p>
             ${(() => { const age = HT.entryOf(e).split(" · ").filter((x) => /\+|ages|ID/.test(x)); return age.length ? `<p class="ev-door"><span class="label">At the door</span> ${esc(age.join(" · "))}${age.some((x) => /ID/.test(x)) ? " for everyone in your group" : ""}</p>` : ""; })()}
           </div>
           <div class="buy-row"><div><span class="label" id="total-l">Total</span><div class="total" id="total" aria-live="polite"></div><div class="total-fee" id="total-fee"></div></div>
@@ -259,7 +259,7 @@ HT.page((main) => {
       }
     }
     { const ts = main.querySelector(".tiers"); if (ts) { ts.dataset.qty = Math.min(qty, 3); ts.querySelectorAll(".tstub").forEach((b) => { b.querySelector(".ts-n").textContent = b.dataset.tier === tier ? qty : 1; }); } }
-    out.textContent = qty; drawPile(qty); { const g = main.querySelector(".ev-group"); if (g) g.hidden = qty < 2; } /* the group rule, said where you pick the number, not first at Pay */ minus.disabled = qty <= 1; plus.disabled = qty >= max;
+    out.textContent = qty; drawPile(qty); { const g = main.querySelector(".ev-grouprule"); if (g) g.hidden = qty < 2; } /* the group rule, said where you pick the number, not first at Pay */ minus.disabled = qty <= 1; plus.disabled = qty >= max;
     { const co = main.querySelector("#ev-checkout"), pl = main.querySelector(".ev-co-plain"), toPay = co && co.getAttribute("href").includes("step=pay"); if (co && !co.hidden && touched) co.textContent = toPay ? `Add ${qty} & check out` : `Add ${qty} & review cart`;
       // while the button adds more, a plain way to check out what's already in the cart stays
       if (pl) { pl.hidden = !(co && !co.hidden && touched); const n = HT.cart.count(); pl.firstChild.href = co.href; pl.firstChild.textContent = toPay ? `Or check out the ${n} already in your cart` : `Or review the ${n} in your cart`; } }
