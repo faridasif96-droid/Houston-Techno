@@ -3474,6 +3474,14 @@ html.vt-arrive body[data-page="event"] .detail > [data-reveal] > :is(.badge, .ev
 html.vt-arrive body[data-page="event"] .detail > [data-reveal] > .badge { animation-delay: .24s; }
 html.vt-arrive body[data-page="event"] .detail > [data-reveal] > .ev-sub { animation-delay: .32s; }
 html.vt-arrive body[data-page="event"] .detail > [data-reveal] > .ev-where { animation-delay: .36s; }
+/* Genre tile to genre page: the title is carried over, so it holds still (its own fade would blank it mid-flight);
+   the crumb, moods, blurb and buttons rise in 40ms apart as the photo lands, all settled by ~.55s instead of
+   trailing past a second. is-carried stays on the hero, so the arrival never replays. */
+.gn-hero.is-carried .gn-copy > * { animation: vtRise .28s var(--ease-out) .14s both; }
+.gn-hero.is-carried .gn-copy > h1 { animation: none; }
+.gn-hero.is-carried .gn-copy > .gn-moods { animation-delay: .18s; }
+.gn-hero.is-carried .gn-copy > .gn-blurb { animation-delay: .22s; }
+.gn-hero.is-carried .gn-copy > .gn-actions { animation-delay: .26s; }
 /* the event page on tablets (700–960px): photo and ticket box side by side, so both are on the first screen */
 @media (min-width: 700px) and (max-width: 960px) {
   body[data-page="event"] .detail { grid-template-columns: minmax(0, .9fr) minmax(0, 1fr); gap: var(--s-5); align-items: start; }
