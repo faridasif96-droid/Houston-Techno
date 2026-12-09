@@ -4,7 +4,8 @@ HT.page((main) => {
   const { I, esc, money, FEE, fmt, venueName, AR, GE } = HT;
   const up = HT.upcomingEvents();
   // the example show: the next paid night with a headliner, so every example has a price, a sound and a night to show
-  const e = up.find((x) => x.artist && AR[x.artist] && x.price > 0) || up[0];
+  // with none (all free, or no headliners), the page still explains itself, just without the examples
+  const e = up.find((x) => x.artist && AR[x.artist] && x.price > 0) || null;
   const a = e && e.artist ? AR[e.artist] : null, g = e ? GE[e.genre] : null;
   const day = (x) => fmt(x.date, { weekday: "short", month: "short", day: "numeric" });
   const name = e ? (a ? a.name : e.title) : "";
@@ -18,9 +19,10 @@ HT.page((main) => {
   // the sound: the genre's moods, and the same "more like this" list, under the same heading, as the show's own page
   const shown = e ? HT.moreLike(e).slice(0, 3).sort(HT.sortByDate) : [];
   const soundDemo = () => `<div class="ab-demo ab-sound">
-      <p class="ab-demo-k">${esc(HT.styleTag(e))}</p>
-      ${g && g.sig ? `<ul class="ab-moods" aria-label="Mood">${g.sig.moods.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>` : ""}
-      ${shown.length ? `<p class="ab-alike"><span>${esc(HT.moreLikeTitle(e, shown))}</span>${shown.map((x) => `<b>${esc(x.title)}</b>`).join('<i aria-hidden="true"> · </i>')}</p>` : ""}
+      <p class="ab-demo-k">${esc(g.name)}'s mood</p>
+      ${g && g.sig ? `<ul class="ab-moods" aria-label="${esc(g.name)}'s mood">${g.sig.moods.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>` : ""}
+      ${shown.length ? `<p class="ab-demo-k ab-alike-k" id="ab-alike-k">On ${esc(name)}'s page: ${esc(HT.moreLikeTitle(e, shown))}</p>
+      <ul class="ab-alike" aria-labelledby="ab-alike-k">${shown.map((x) => `<li>${esc(x.title)}</li>`).join("")}</ul>` : ""}
     </div>`;
 
   // the night: doors, the set and close on one line, as on every event page (the bar is drawing; the times say it in words)
@@ -44,7 +46,7 @@ HT.page((main) => {
 
   // the three ideas after price: each one's link comes after its example, so the proof is seen before the way out
   const ideas = e ? [
-    ["sound", "Find a night by its sound", "Shows carry their genre, its mood and the nights most like them, so you find artists you haven't heard yet, not just the biggest names.", "genres.html", "Browse by sound", soundDemo],
+    ["sound", "Find a night by its sound", "Every genre carries a mood, and every show lists the nights most like it, so you find artists you haven't heard yet, not just the biggest names.", "genres.html", "Browse by sound", soundDemo],
     ["night", "The night at a glance", "Each show runs from doors to close on one line, with the venue's age, bag and entry rules right beside the tickets.", `${showHref}#the-night`, "See a whole night", nightDemo],
     ["ticket", "Keep the ticket safe", "Tickets live in this browser, so saving a copy is part of finishing the purchase, and My tickets always puts your next show first.", "help.html#tickets", "How tickets are kept", ticketDemo],
   ] : [];
@@ -54,7 +56,6 @@ HT.page((main) => {
       <header class="ab-head">
         <div class="ab-head-copy">
           <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><span aria-current="page">About</span></nav>
-          <p class="ab-kicker">About HTX Underground</p>
           <h1 class="page-title">A ticket site that knows the music</h1>
           <p class="ab-lede">A concept ticket site for Houston's electronic scene. It shows what buying a ticket can feel like when the site knows the music, from finding a night to the barcode at the door.</p>
           <a class="btn btn-primary btn-lg" href="events.html">Pick a show to try</a>
