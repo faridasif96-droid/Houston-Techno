@@ -11,7 +11,7 @@ HT.page((main) => {
   cur = OLD[cur] || cur;
   if (!tabs.some(([k]) => k === cur)) cur = "profile";
 
-  const day = (iso) => fmt(iso, matchMedia("(max-width: 360px)").matches ? { month: "short", day: "numeric" } : { weekday: "short", month: "short", day: "numeric" });
+  const day = (iso) => fmt(iso, matchMedia("(max-width: 820px)").matches ? { month: "short", day: "numeric" } : { weekday: "short", month: "short", day: "numeric" });
   // every show in every upcoming order counts, not just the first one in each order
   const heldShows = () => HT.orders.upcoming().flatMap((o) => HT.orders.shows(o)).filter((x) => HT.isUpcoming(x.e));
   const nextTicket = () => (heldShows()[0] ? heldShows().map((x) => x.e).sort(HT.sortByDate)[0] : null);
@@ -60,11 +60,11 @@ HT.page((main) => {
       const nextOf = (a) => HT.upcomingEvents().find((e) => e.artist === a.id);
       const artist = (a) => { const e = nextOf(a); return `<li class="acc-f">
         <img src="${a.img}" alt="" loading="lazy">
-        <div class="acc-f-txt"><a class="acc-f-link" href="event.html?id=${a.id}">${esc(a.name)}</a><span>${e ? `Next: ${day(e.date)} · ${esc(venueName(e.venue))}` : esc(a.tag)}</span></div>
+        <div class="acc-f-txt"><a class="acc-f-link" href="event.html?id=${a.id}">${esc(a.name)}</a><span>${e ? `<span class="nw">Next: ${day(e.date)} ·</span> <span class="nw">${esc(venueName(e.venue))}</span>` : esc(a.tag)}</span></div>
         ${followBtn(a, "acc-fbtn")}</li>`; };
       const genre = (g) => { const e = HT.upcomingEvents().find((x) => x.genre === g.id); return `<li class="acc-f">
         <img src="${g.thumb}" alt="" loading="lazy">
-        <div class="acc-f-txt"><a class="acc-f-link" href="genre.html?g=${g.id}">${esc(g.name)}</a><span>${e ? `Next: ${day(e.date)} · ${esc(venueName(e.venue))}` : "No shows coming up"}</span></div>
+        <div class="acc-f-txt"><a class="acc-f-link" href="genre.html?g=${g.id}">${esc(g.name)}</a><span>${e ? `<span class="nw">Next: ${day(e.date)} ·</span> <span class="nw">${esc(venueName(e.venue))}</span>` : "No shows coming up"}</span></div>
         <button class="ar-follow acc-fbtn" type="button" data-gfollow="${g.id}" aria-pressed="true"><span class="on" aria-hidden="true">Following</span><span class="off" aria-hidden="true">Follow</span><span class="sr-only">Follow ${esc(g.name)}</span></button></li>`; };
       const block = (title, list, render, empty, suggest = "") => `<section class="acc-fblock" data-reveal><h2 class="acc-h2" id="fol-${title.toLowerCase()}" tabindex="-1">${title}</h2>${list.length ? `<ul class="acc-flist">${list.map(render).join("")}</ul>` : `<p class="acc-empty"><span>${empty}</span></p>`}${list.length < 3 && suggest.includes("<li") ? `${list.length ? `<h3 class="acc-more">More to follow</h3>` : ""}${suggest}` : ""}</section>`;
       return `${head("Following")}
@@ -79,7 +79,7 @@ HT.page((main) => {
         <h3 class="set-h" id="wmode-h">Movement</h3>
         <div class="swatches opts-3" role="radiogroup" aria-labelledby="wmode-h">${HT.WAVE_MODES.map(([id, name, note]) => `<label class="swatch" data-mode="${id}" style="--sw:rgb(${HT.waveColor()[2]})"><input type="radio" name="waveMode" value="${id}"${HT.waveMode()[0] === id ? " checked" : ""}><span class="swatch-wave" aria-hidden="true"></span><span class="swatch-name">${name}<small>${note}</small></span></label>`).join("")}</div>
         <h3 class="set-h" id="navwave-h">Header wave</h3>
-        <div class="swatches opts-3" role="radiogroup" aria-labelledby="navwave-h">${HT.NAV_WAVES.map(([id, name, note]) => `<label class="swatch swatch-look"><input type="radio" name="navWave" value="${id}"${HT.navWave()[0] === id ? " checked" : ""}><span class="look-prev" aria-hidden="true"><canvas data-look="${id}"></canvas></span><span class="swatch-name">${name}${id === "line" ? `<small>Default</small>` : `<small>${note}</small>`}</span></label>`).join("")}</div>
+        <div class="swatches opts-3" role="radiogroup" aria-labelledby="navwave-h">${HT.NAV_WAVES.map(([id, name, note]) => `<label class="swatch swatch-look"><input type="radio" name="navWave" value="${id}"${HT.navWave()[0] === id ? " checked" : ""}><span class="look-prev" aria-hidden="true"><canvas data-look="${id}" data-preview></canvas></span><span class="swatch-name">${name}${id === "line" ? `<small>Default</small>` : `<small>${note}</small>`}</span></label>`).join("")}</div>
       </div>
       <div class="panel" data-reveal><h2 id="fav-h">Your genres</h2>
         <p class="acc-note">The genres you follow come first in Browse by genre on the home page, and in search.</p>

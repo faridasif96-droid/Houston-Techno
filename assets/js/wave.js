@@ -194,9 +194,11 @@ window.HTNavWave = function (canvas, look) {
   // a horizontal gradient that follows env(), so one stroke fades in and out along its length
   const fadeAcross = (rgb, alpha, floor) => { const g = ctx.createLinearGradient(0, 0, w, 0); for (let i = 0; i <= 24; i++) { const x = (i / 24) * w; g.addColorStop(i / 24, rgba(rgb, alpha * env(x, floor))); } return g; };
 
+  const preview = canvas.hasAttribute("data-preview"); // a Settings sample: drawn stronger, and the line lifted to the middle of its little box
   function drawLine(t, rgb, fade) {
     // rises from the border, never below it: a long slow swell with a quicker ripple riding on it
-    const y = (x) => h - 1 - (0.5 + 0.5 * Math.sin(x * 0.009 - t * 0.5)) * (0.65 + 0.35 * Math.sin(x * 0.027 + t * 0.8)) * 3.2 * env(x, 0.06, 160);
+    const lift = preview ? Math.round(h / 2 - 3) : 0;
+    const y = (x) => h - 1 - lift - (0.5 + 0.5 * Math.sin(x * 0.009 - t * 0.5)) * (0.65 + 0.35 * Math.sin(x * 0.027 + t * 0.8)) * 3.2 * env(x, 0.06, 160);
     const path = () => { ctx.beginPath(); for (let x = 0; x <= w; x += 2) x ? ctx.lineTo(x, y(x)) : ctx.moveTo(0, y(0)); };
     ctx.lineCap = "round"; ctx.lineJoin = "round";
     path(); ctx.lineWidth = 4; ctx.strokeStyle = fadeAcross(rgb, 0.1 * fade, 0.15); ctx.stroke(); // the glow
@@ -227,7 +229,7 @@ window.HTNavWave = function (canvas, look) {
     ctx.clearRect(0, 0, w, h);
     const mode = (window.HTWaveMode && window.HTWaveMode()) || "full";
     if (mode === "off") return;
-    const calm = mode === "calm", t = ((now - t0) / 1000) * (calm ? 0.45 : 1), fade = calm ? 0.55 : 1;
+    const calm = mode === "calm", t = ((now - t0) / 1000) * (calm ? 0.45 : 1), fade = (calm ? 0.55 : 1) * (preview ? 3 : 1);
     const rgb = (window.HTWaveRGB && window.HTWaveRGB()) || "255,126,126", l = lookNow(); // accent fallback: before app.js loads
     (l === "tide" ? drawTide : l === "bars" ? drawBars : drawLine)(t, rgb, fade);
   }

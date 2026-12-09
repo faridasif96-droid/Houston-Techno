@@ -3746,7 +3746,7 @@ body[data-page="event"] :is(.ev-where a, .ev-facts a, .detail a.badge)::after { 
 }
 .swatch-look, .swatches.opts-2 .swatch { --sw: var(--coral); } /* every chosen option takes the same coral border and tint */
 .look-prev { height: 36px; background: var(--surface-2); }
-.look-prev canvas { filter: brightness(1.8) saturate(2.2); } /* the header's faint wave, brought up so each style reads at a glance */
+.look-prev canvas { filter: none; } /* the header's faint wave, brought up so each style reads at a glance */
 @media (max-width: 640px) { .swatches:not(.opts-3):not(.opts-2) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2); } .swatches:not(.opts-3):not(.opts-2) .swatch { padding-inline: 4px; } .swatches:not(.opts-3):not(.opts-2) .swatch-wave { width: 40px; height: 22px; } } /* seven colours in two rows */
 .acc-save.is-idle { background: transparent; color: var(--text); box-shadow: inset 0 0 0 1px var(--line-strong); } /* quiet until there's something to save */
 .fav-now { margin-top: var(--s-3); color: var(--muted); font-size: var(--fs-md); }
@@ -3764,3 +3764,6 @@ body[data-page="event"] :is(.ev-where a, .ev-facts a, .detail a.badge)::after { 
   .swatches.opts-3 .look-prev { flex: 0 0 96px; }
   .swatches.opts-3 .swatch-wave { flex: 0 0 auto; }
 }
+.acc-f-txt span span { display: inline; white-space: nowrap; } /* a line breaks between the date and the venue, never inside a venue's name */
+.ar-follow .sr-only { text-transform: none; } /* the spoken name reads as written, not in capitals */
+.acc-note { text-wrap: pretty; } /* no word left alone on a note's last line */
