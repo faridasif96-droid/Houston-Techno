@@ -258,8 +258,9 @@ const evPage = (main) => {
     if (filteredView() || st.sort !== "date") touched = true;
     const said = !list.length ? emptyTitle() : filteredView() ? [`${n1}${range}`, sortNote].filter(Boolean).join(" · ") : sortNote ? `${n1} · ${sortNote}` : touched ? `All ${n1}` : "";
     if (meta.textContent !== said) meta.textContent = said; // the same words again would be read out again
-    const title = main.querySelector("#upcoming-title"), named = st.saved ? "Your wishlist" : "Upcoming events";
+    const title = main.querySelector("#upcoming-title"), named = st.saved && activeFilters().length === 1 ? "Your wishlist" : "Upcoming events";
     if (title.textContent !== named) title.textContent = named;
+    main.querySelector("#upcoming .section-sub").hidden = !list.length; // no prices to qualify over an empty state
     sortSaid = false;
     grid.innerHTML = list.length ? render(list.slice(0, shown)) : emptyState();
     grid.dataset.shown = shown;
@@ -294,7 +295,7 @@ const evPage = (main) => {
     const html = on.map(([k, l]) => `<button class="chip is-active" type="button" data-drop="${k}" aria-label="Showing ${esc(l)}. Remove this filter">${esc(l)} ${I.close || "×"}</button>`).join("");
     main.querySelector(".ev-clear-pin").hidden = !many;
     if (html !== lastPin) main.querySelector(".ev-phone-chips").innerHTML = lastPin = html;
-    // the chip row is only a group when it holds a chip
+    // the chip row is only a group when it holds a visible button (a chip or Clear all)
     const dd = sel("dates"); dd.hidden = !dd.querySelector("button:not([hidden])") || !!grid.querySelector(".ev-empty");
   }
   // nothing matches: with one filter on, say which in plain words
