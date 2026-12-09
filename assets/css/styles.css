@@ -2866,6 +2866,13 @@ img[src*="e-echo-chamber"] { object-position: 62% center; }
 .vn-photo { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--bg-2); }
 .vn-photo img { display: block; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.12) brightness(.6); transition: filter .4s var(--ease-out), transform .6s var(--ease-out); }
 .vn-photo .evv-pin { left: 84%; top: 72%; }
+/* the one daylight exterior, brought down to the night rooms beside it, its pin on the sky and off the sign */
+.vn-card[data-v="toyota-center"] .vn-photo img, .vn-hero-photo[data-v="toyota-center"] { filter: grayscale(1) contrast(1.15) brightness(.4); }
+.vn-card[data-v="toyota-center"] .vn-photo .evv-pin { left: 16%; top: 34%; }
+/* the pins on the cards sit back, so the pressed area chip is the strongest coral; a pointer over a card lights its pin */
+.vns-page .ag-media .evv-pin { opacity: .55; transition: opacity .3s var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .vns-page .vn-card:hover .evv-pin { opacity: 1; } }
+.vn-pcredit a { white-space: nowrap; }
 .vn-card[data-v="stereo-live"] .vn-photo img { object-position: 62% 40%; } /* the sharpest part of a soft frame: the booth and the lights */
 @media (hover: hover) and (pointer: fine) { .vn-card:hover .vn-photo img { filter: grayscale(.15) contrast(1.05) brightness(.8); transform: scale(1.03); } }
 .vn-hero-photo { filter: grayscale(1) contrast(1.12) brightness(.6); }
@@ -2873,13 +2880,10 @@ img[src*="e-echo-chamber"] { object-position: 62% center; }
 .vn-pcredit a { position: relative; z-index: 1; display: inline-block; padding-block: 4px; color: var(--text-soft); text-decoration: underline; text-underline-offset: 2px; } /* above the card's own link, 24px to tap */
 .vn-credit { margin-top: var(--s-7); max-width: 70ch; font-size: var(--fs-xs); color: var(--muted); line-height: 1.6; } /* the venue page's photo credit, clear of the section above */
 .vn-credit a { color: var(--text-soft); text-decoration: underline; text-underline-offset: 2px; }
-.vns-break { grid-column: 1 / -1; padding-top: var(--s-4); }
-.vns-break[hidden] { display: none; }
-.vns-break h2 { margin: 0; }
 .vn-hero .vn-tile .evv-pin { width: 26px; height: 26px; margin: -26px 0 0 -13px; }
 .vns-more svg { width: 14px; height: 14px; transition: transform .2s var(--ease-out); }
 .vns-more[aria-expanded="true"] svg { transform: rotate(90deg); }
-.vns-rest { display: contents; }
+.vns-rest { margin-top: var(--s-3); } /* its own line, wrapping, under the scrolling row */
 .vns-rest[hidden] { display: none; }
 .evv-pin { position: absolute; left: 50%; top: 46%; width: 18px; height: 18px; margin: -18px 0 0 -9px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--coral); box-shadow: 0 0 0 4px rgb(var(--black-rgb) / .35); }
 .evv-pin::after { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--bg); }
@@ -3122,20 +3126,22 @@ a.evl-name::after { content: ""; position: absolute; inset: 0; border-radius: in
 .nx-col > a:nth-last-child(2) { margin-bottom: var(--s-2); }
 
 /* All venues: area chips, the photo says whose it is, and a compact row per venue on phones */
-.vns-areas { margin: calc(var(--s-5) * -1) 0 var(--s-6); }
+.vns-filter { margin: calc(var(--s-5) * -1) 0 var(--s-6); }
 .vns-areas .chip span { margin-left: 6px; opacity: .6; font-variant-numeric: tabular-nums; }
 .vn-card[hidden] { display: none; }
 .vns-page .ag-grid { position: relative; z-index: 1; }
 .vn-ghosts { position: absolute; inset: 0; overflow: hidden; z-index: -1; pointer-events: none; list-style: none; } /* venues leaving an area fade here, under the ones arriving (venues.js) */
 .vn-card dd a { padding-block: 12px; margin-block: -12px; } /* a 44px tap target that keeps the line height */
-@media (max-width: 640px) {
+/* 901-1100: two big cards a row, so the picture band is shorter and the page isn't a wall of tiles */
+@media (min-width: 901px) and (max-width: 1100px) { .vns-page .ag-media { aspect-ratio: 21 / 9; } }
+@media (max-width: 900px) {
   .vns-page .ag-grid { gap: var(--s-3); }
-  /* a phone row: the words always start at the left edge; a photographed room adds its photo on the right, a drawn
+  /* a compact row up to 900px (two a row from 641): the words always start at the left edge: the words always start at the left edge; a photographed room adds its photo on the right, a drawn
      tile is left out (at this size every tile looked the same) */
   .vn-card { display: grid; grid-template-columns: minmax(0, 1fr); border-radius: var(--r); }
   .vn-card:not(.has-photo) .ag-media { display: none; }
-  .vn-card.has-photo { grid-template-columns: minmax(0, 1fr) 96px; }
-  .vn-card .ag-media { order: 2; aspect-ratio: auto; height: 100%; min-height: 112px; border-radius: 0 calc(var(--r) - 1px) calc(var(--r) - 1px) 0; }
+  .vn-card.has-photo { grid-template-columns: minmax(0, 1fr) calc(96px + var(--s-3)); }
+  .vn-card .ag-media { order: 2; align-self: center; aspect-ratio: auto; width: 96px; height: 112px; margin-right: var(--s-3); border-radius: calc(var(--r) - 4px); } /* a fixed thumbnail, not a tall strip of a wide photo */
   .vn-photo .evv-pin { display: none; }
   .vn-card .ag-media::after { display: none; }
   .vn-card .ag-body { padding: var(--s-3) var(--s-4); gap: 6px; }
