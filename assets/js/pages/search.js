@@ -103,6 +103,8 @@ HT.page((main) => {
     const counts = { all: r.artists.length + r.events.length + r.genres.length + r.venues.length + r.help.length, events: r.events.length, artists: allArtists.length, genres: r.genres.length, venues: r.venues.length, help: r.help.length };
     if (!counts[tab]) tab = "all";
     if (tab === "artists") r.artists = allArtists;
+    // All tab: never a lone artist with no show beside an empty column; show two, those playing soon first (F6)
+    if (tab === "all" && r.artists.length < 2 && allArtists.length > 1) { const plays = (x) => (HT.upcomingEvents().some((e) => e.artist === x.id) ? 0 : 1); r.artists = [...allArtists].sort((x, y) => plays(x) - plays(y)).slice(0, 2); }
     const kinds = TABS.filter(([k]) => k !== "all" && counts[k]).length;
     tabsWrap.innerHTML = kinds < 2 ? "" : `<div class="tabs" role="tablist" aria-label="Result types">${TABS.filter(([k]) => k === "all" || counts[k]).map(([k, l]) => `<button type="button" role="tab" id="st-${k}" aria-controls="results" data-tab="${k}" aria-selected="${tab === k}" tabindex="${tab === k ? 0 : -1}"${counts[k] || k === "all" ? "" : " disabled"}>${l}<span class="sr-only">, </span><span class="n">${counts[k]}</span><span class="sr-only"> result${counts[k] === 1 ? "" : "s"}</span></button>`).join("")}</div>`;
     // a tab row wider than the screen fades at its edge until you scroll to its end, so the hidden tabs are hinted (F13)

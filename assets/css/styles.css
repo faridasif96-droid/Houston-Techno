@@ -1398,7 +1398,7 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 .cf-tickets .ticket { margin-top: 0; }
 .cf-tickets .ticket .media, .intro-tk .ticket .media, .tk-fly .media { height: 140px; }
 .cf-actions { display: grid; gap: var(--s-3); margin-top: 28px; }
-.cf-sub { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: var(--s-3); } /* side by side while both labels fit on one line, stacked (as on My tickets) when they don't */
+.cf-sub { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); /* Calendar and Directions share one row on phones too (F7) */ gap: var(--s-3); } /* side by side while both labels fit on one line, stacked (as on My tickets) when they don't */
 .cf-sub svg, .cf-back svg { width: 16px; height: 16px; }
 .cf-back { gap: 6px; }
 .cf-note { margin-top: 20px; font-size: var(--fs-sm); color: var(--muted); }
@@ -1409,7 +1409,7 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 .tk-cart > span:nth-child(2) span { color: var(--muted); font-size: var(--fs-sm); }
 .tk-cart-ico { width: 32px; color: var(--text-soft); display: inline-flex; }
 .tk-cart .go { color: var(--coral); display: inline-flex; }
-.tk-next { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 40px; align-items: center; padding: var(--s-6); border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--surface); }
+.tk-next { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 40px; align-items: start; /* the show starts at the top, beside the ticket (F9) */ padding: var(--s-6); border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--surface); }
 .tk-next-copy { display: flex; flex-direction: column; gap: 14px; }
 .tk-when { font-family: var(--font-display); }
 .tk-next-actions { display: flex; gap: 10px; margin-top: 6px; }
@@ -3598,3 +3598,7 @@ body[data-page="event"] :is(.ev-where a, .ev-facts a, .detail a.badge)::after { 
 
 /* My tickets: the door help link sits under the actions on phones too */
 @media (max-width: 820px) { .tk-next .tk-help { order: 3; align-self: flex-start; } }
+/* small targets reach 44px without moving anything: padding outside the text, taken back by a negative margin (F4, F5) */
+.ag-facts dd a, .breadcrumb a, .footer-legal a { padding-inline: 6px; margin-inline: -6px; }
+.ag-facts dd a { min-width: 32px; }
+.help-body p a, .help-body li a { padding-block: 12px; position: relative; z-index: 1; }

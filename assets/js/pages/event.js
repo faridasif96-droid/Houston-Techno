@@ -170,11 +170,11 @@ HT.page((main) => {
     const genreWhy = (x) => (x.genre === e.genre ? `Also ${GE[x.genre].name}` : GE[x.genre].name);
     // each card says what it shares in plain words: the genre, and the texture when it matches (no tempo talk: F6)
     const why = (b, x) => [genreWhy(x), b && b.sig && b.sig.tex === s.tex ? "same texture" : ""].filter(Boolean).join(" · ");
-    const shown = related.slice(0, 3), alike = shown.some((x) => x.artist && AR[x.artist].sig && AR[x.artist].sig.tex === s.tex); // "Sounds like" only when the texture matches
+    const shown = related.slice(0, 3).sort(HT.sortByDate) /* picked by sound, listed by date (F1) */, alike = shown.some((x) => x.artist && AR[x.artist].sig && AR[x.artist].sig.tex === s.tex); // "Sounds like" only when the texture matches
     const item = (x) => { const b = x.artist ? AR[x.artist] : null, sig = b && b.sig;
       return `<li class="evl-item" data-voice="${x.id}">
         <img class="evl-img" src="${x.img}" alt="" loading="lazy"${b && b.focus ? ` style="object-position:${b.focus}"` : ""}>
-        <div class="evl-meta"><span class="evl-k">${why(b, x)}</span><a class="evl-name" href="event.html?id=${b && b.slug ? b.slug : x.id}">${esc(x.title)}</a><span class="evl-sub">${sig ? `${tex(sig.tex)} · ` : ""}${fmt(x.date, { weekday: "short", month: "short", day: "numeric" })} · ${esc(venueName(x.venue))}</span><span class="evl-price">${x.price === 0 ? "Free" : money(HT.allIn(x))}</span></div>
+        <div class="evl-meta"><span class="evl-k">${why(b, x)}</span><a class="evl-name" href="event.html?id=${b && b.slug ? b.slug : x.id}">${esc(x.title)}</a><span class="evl-sub">${sig ? `${tex(sig.tex)} · ` : GE[x.genre].sig ? `${GE[x.genre].sig.moods[0]}, ${GE[x.genre].sig.moods[1].toLowerCase()} sound · ` : ""}${fmt(x.date, { weekday: "short", month: "short", day: "numeric" })} · ${esc(venueName(x.venue))}</span><span class="evl-price">${x.price === 0 ? "Free" : money(HT.allIn(x))}</span></div>
       </li>`; };
     return `<section class="section ev-like" aria-labelledby="evl-h"><div class="section-head" data-reveal><h2 class="section-title" id="evl-h">${alike ? `Sounds like ${esc(a.name)}` : shown.every((x) => x.genre === e.genre) ? `More ${g.name}` : `If you like ${esc(a ? a.name : e.title)}`}</h2><a class="link-arrow" href="genre.html?g=${g.id}">More ${g.name} nights ${I.arrowR}</a></div>
       <ul class="evl-list">

@@ -125,9 +125,8 @@ const evPage = (main) => {
   if (!st.shown) st.shown = first();
 
   function filtered() {
-    const heroUp = !filteredView(); // the featured show is already big at the top, so the list starts after it
+    // the featured show stays in its month too, so every month's list is complete (F2)
     const list = all.filter((e) => {
-      if (heroUp && e.id === hero.id) return false;
       const dt = HT.parseDate(e.date), d = dt.getTime();
       if (st.when === "weekend" && (d < wkStart.getTime() || d > wkEnd.getTime())) return false;
       if (st.when === "week" && Math.round((d - t0) / dayMs) >= 7) return false;

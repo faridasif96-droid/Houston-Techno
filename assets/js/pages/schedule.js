@@ -168,7 +168,7 @@ HT.page((main) => {
         ${es.map((e) => { const mk = mineOf(e, t, s); return `<div class="sc-row${mk ? ` is-${mk}` : ""}">
           <img src="${e.img}" alt="" loading="lazy">
           <span class="sc-time">${HT.time(e.start)}</span>
-          <span class="sc-info"><a class="sc-row-link" href="event.html?id=${e.id}" aria-label="${esc(`${e.title}, ${HT.time(e.start)}, ${venueName(e.venue)}, ${styleOf(e)}, ${e.price === 0 ? "free" : money(HT.allIn(e))}${mk === "ticket" ? ", you have tickets" : mk === "saved" ? ", saved" : ""}`)}">${esc(e.title)}</a><span>${esc(e.artist ? `${e.subtitle} · ` : "")}${esc(venueName(e.venue))} · ${esc(styleOf(e))}</span>${mk ? `<span class="sc-tag">${mk === "ticket" ? `${I.ticket}Your ticket` : `${I.heartSm}Saved`}</span>` : ""}</span>
+          <span class="sc-info"><a class="sc-row-link" href="event.html?id=${e.id}" aria-label="${esc(`${e.title}, ${HT.time(e.start)}, ${venueName(e.venue)}, ${styleOf(e)}, ${e.price === 0 ? "free" : money(HT.allIn(e))}${mk === "ticket" ? ", you have tickets" : mk === "saved" ? ", saved" : ""}`)}">${esc(e.title)}</a><span>${[e.artist && e.subtitle, venueName(e.venue), styleOf(e)].filter(Boolean).map((t, i) => (i ? `<span class="nowrap">· ${esc(t)}</span>` : esc(t))).join(" ")}</span>${mk ? `<span class="sc-tag">${mk === "ticket" ? `${I.ticket}Your ticket` : `${I.heartSm}Saved`}</span>` : ""}</span>
           <span class="sc-price">${e.price === 0 ? "Free" : money(HT.allIn(e))}</span>
           <button class="sc-icon-btn" type="button" data-remind="${e.id}" aria-label="Add ${esc(e.title)} to your calendar, with a reminder the day before">${ICON_ADD}</button>
         </div>`; }).join("")}

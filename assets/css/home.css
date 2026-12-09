@@ -539,3 +539,6 @@ a.gx-next { display: inline-flex; max-width: 100%; min-width: 0; }
   }
 }
 
+
+/* the Calendar and fee links sit above the line and the deck next to them, so their whole 44px box takes the tap (F3) */
+.upnext-head .un-cal, .un-note a { position: relative; z-index: 1; }
