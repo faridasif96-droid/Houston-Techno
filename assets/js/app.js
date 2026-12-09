@@ -769,7 +769,7 @@
     if (!groups.length) return;
     const mq = matchMedia("(max-width: 820px)");
     // wide screens: open lists whose headings aren't buttons; phones: tap-to-open sections
-    const sync = () => groups.forEach((d) => { const sm = d.querySelector("summary"); d.open = !mq.matches; sm.tabIndex = mq.matches ? 0 : -1; if (mq.matches) { sm.removeAttribute("role"); sm.setAttribute("aria-label", `${sm.textContent.trim()} links`); } else { sm.setAttribute("role", "none"); sm.removeAttribute("aria-label"); } const h = d.previousElementSibling; if (h && h.tagName === "H2") h.hidden = mq.matches; });
+    const sync = () => groups.forEach((d) => { const sm = d.querySelector("summary"); d.open = !mq.matches; sm.tabIndex = mq.matches ? 0 : -1; if (mq.matches) { sm.removeAttribute("aria-hidden"); sm.setAttribute("aria-label", `${sm.textContent.trim()} links`); } else { sm.setAttribute("aria-hidden", "true"); sm.removeAttribute("aria-label"); } /* wide: the visible label is decoration; the sr-only heading before it names the group */ const h = d.previousElementSibling; if (h && h.tagName === "H2") h.hidden = mq.matches; });
     groups.forEach((d) => d.querySelector("summary").addEventListener("click", (e) => { if (!mq.matches) e.preventDefault(); }));
     mq.addEventListener("change", sync); sync();
     const slot = $(".ft-news-slot");
