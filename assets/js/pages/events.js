@@ -32,12 +32,13 @@ const evPage = (main) => {
   const wkEnd = new Date(wkStart); wkEnd.setDate(wkStart.getDate() + ((7 - wkStart.getDay()) % 7));
   // a link with a value that doesn't exist: say so, and carry on without it
   const ignored = (kind, v, fallback) => { setTimeout(() => HT.toast(`There's no ${kind} “${String(v).slice(0, 24)}”, so it was ignored`), 400); return fallback; };
-  const FLAG = { free: "Free only setting", saved: "Wishlist setting", follow: "genres-you-follow setting" };
-  const flag = (k) => { const v = (qs(k) || "").toLowerCase(); if (["1", "yes", "true", "on"].includes(v)) return true; if (!v || ["0", "no", "false", "off"].includes(v)) return false; return ignored(FLAG[k], qs(k), false); };
+  const FLAG = { free: "Free only", saved: "Wishlist", follow: "Genres you follow" };
+  const flag = (k) => { const raw = qs(k) || "", v = raw.toLowerCase(); if (["1", "yes", "true", "on"].includes(v)) return true; if (!v || ["0", "no", "false", "off"].includes(v)) return false;
+    setTimeout(() => HT.toast(`${FLAG[k]} can't be “${raw.slice(0, 24)}”, so it was ignored`), 400); return false; };
   const followsAny = (HT.state().follows || []).some((id) => D.genres.some((g) => g.id === id));
   const st = {
     when: WHEN.some(([k]) => k === qs("when")) ? qs("when") : qs("when") && qs("when") !== "free" ? ignored("date range", qs("when"), "all") : "all",
-    free: flag("free") || qs("when") === "free",
+    free: qs("when") === "free" || flag("free"),
     saved: flag("saved"),
     // from Home's "Genres you follow": only the genres this visitor follows (ignored if they follow none)
     follow: flag("follow") && (followsAny || (setTimeout(() => HT.toast("You don't follow any genres yet, so that filter was ignored"), 400), false)),
@@ -91,6 +92,7 @@ const evPage = (main) => {
         <button class="chip ev-filter-toggle" type="button" aria-expanded="false" aria-controls="ev-more-filters">Filters<span class="ev-filter-n" hidden></span></button>
         <select class="select ev-select" data-when aria-label="When"><option value="range" hidden>Your dates</option>${WHEN.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select>
         <div class="chip-row scroll" role="group" aria-label="Active filters" data-dates>
+          <button class="ev-clear ev-clear-pin" type="button" data-reset aria-label="Clear all filters" hidden>Clear all</button>
           ${st.from ? `<button class="chip is-active" type="button" data-range-clear aria-label="Showing ${esc(st.label || "selected dates")}. Remove this filter">${esc(st.label || "Selected dates")} ${I.close || "×"}</button>` : ""}
           ${st.follow ? `<button class="chip is-active" type="button" data-follow-clear aria-label="Showing genres you follow. Remove this filter">Genres you follow ${I.close || "×"}</button>` : ""}
           ${st.collection ? `<button class="chip is-active" type="button" data-coll-clear aria-label="Showing ${esc(D.collections.find((c) => c.id === st.collection).name)}. Remove this filter">${esc(D.collections.find((c) => c.id === st.collection).name)} ${I.close || "×"}</button>` : ""}
@@ -289,11 +291,11 @@ const evPage = (main) => {
   function pinChips() {
     const on = phone.matches && !grid.querySelector(".ev-empty") ? activeFilters().filter(([k]) => PANEL.includes(k)) : [];
     const many = phone.matches && !grid.querySelector(".ev-empty") && activeFilters().length > 1;
-    const html = on.map(([k, l]) => `<button class="chip is-active" type="button" data-drop="${k}" aria-label="Showing ${esc(l)}. Remove this filter">${esc(l)} ${I.close || "×"}</button>`).join("")
-      + (many ? `<button class="ev-clear" type="button" data-reset aria-label="Clear all filters">Clear all</button>` : "");
+    const html = on.map(([k, l]) => `<button class="chip is-active" type="button" data-drop="${k}" aria-label="Showing ${esc(l)}. Remove this filter">${esc(l)} ${I.close || "×"}</button>`).join("");
+    main.querySelector(".ev-clear-pin").hidden = !many;
     if (html !== lastPin) main.querySelector(".ev-phone-chips").innerHTML = lastPin = html;
     // the chip row is only a group when it holds a chip
-    const dd = sel("dates"); dd.hidden = !dd.querySelector("button") || !!grid.querySelector(".ev-empty");
+    const dd = sel("dates"); dd.hidden = !dd.querySelector("button:not([hidden])") || !!grid.querySelector(".ev-empty");
   }
   // nothing matches: with one filter on, say which in plain words
   function emptyTitle() {
@@ -348,6 +350,7 @@ const evPage = (main) => {
       const where = drop.closest(".ev-empty-chips") ? ".ev-empty-chips [data-drop]" : "[data-dates]:not([hidden]) button:not([data-reset])";
       const row = () => [...main.querySelectorAll(where)], at = row().indexOf(drop);
       changed(); const now = row(); if (at >= 0 && now.length) { (now[at] || now[at - 1]).focus(); return; }
+      if (at >= 0 && where.startsWith(".ev-empty")) { sel("when").focus(); return; }
       if (at >= 0 && ftg.offsetParent) { ftg.focus(); return; }
       (main.querySelector("[data-drop]") || main.querySelector(".event-card .card-link") || main.querySelector("[data-when]"))?.focus(); return;
     }
@@ -371,7 +374,7 @@ const evPage = (main) => {
     draw();
     const nc = id && grid.querySelector(`[data-wish="${id}"]`)?.closest(".event-card");
     if (nc) (heart ? nc.querySelector("[data-wish]") : nc.querySelector(".card-link"))?.focus({ preventScroll: true });
-    else if (f && f !== document.body && (!f.isConnected || !f.getClientRects().length) && (document.activeElement === document.body || document.activeElement === f)) (grid.querySelector(".event-card .card-link") || grid.querySelector(".ev-empty [data-drop]") || grid.querySelector(".ev-empty h3") || sel("when")).focus({ preventScroll: true });
+    else if (f && f !== document.body && (!f.isConnected || !f.getClientRects().length || getComputedStyle(f).visibility === "hidden") && (document.activeElement === document.body || document.activeElement === f)) (grid.querySelector(".event-card .card-link") || grid.querySelector(".ev-empty [data-drop]") || grid.querySelector(".ev-empty h3") || sel("when")).focus({ preventScroll: true });
   };
   // a change in columns redraws the list (a frame later, so the redraw's own size change isn't measured in the same pass)
   new ResizeObserver(() => requestAnimationFrame(() => { const n = cols(); if (!grid.querySelector(".event-grid")) { lastCols = n; return; } if (n !== lastCols) { lastCols = n; st.shown = Math.max(st.shown, grew ? batch() : first()); if (!grew && st.shown > first()) grew = true; redrawKeep(); } })).observe(grid);
@@ -390,11 +393,14 @@ const evPage = (main) => {
   // the pinned filter chips are for phones only: crossing 599px redraws just them (a change of columns redraws the list, keeping focus);
   // narrowing with focus in the filters opens the panel so it stays in sight; a chip that had focus and is gone hands it to its own control
   let lostIn = null, lostAt = 0;
-  moreBox.addEventListener("focusout", (e) => { if (!e.relatedTarget) { lostIn = e.target; lostAt = performance.now(); } });
+  fbox.addEventListener("focusout", (e) => { if (!e.relatedTarget && !e.target.getClientRects().length) { lostIn = e.target; lostAt = performance.now(); } });
+  fbox.addEventListener("pointerdown", () => { lostIn = null; });
   phone.addEventListener("change", () => {
     const f = document.activeElement, k = f && f.dataset ? f.dataset.drop : "";
+    const was = f === document.body && lostIn && performance.now() - lostAt < 1000 ? lostIn : f; lostIn = null;
     pinChips();
-    if (phone.matches && f === document.body && lostIn && lostIn.isConnected && performance.now() - lostAt < 1000) { setOpen(true); lostIn.focus({ preventScroll: true }); }
+    if (was && was.matches && was.matches(".ev-filters [data-reset]")) { const r = main.querySelector(phone.matches ? ".ev-clear-pin" : ".ev-filter-row .ev-clear"); (r && !r.hidden && r.getClientRects().length ? r : sel("when")).focus({ preventScroll: true }); }
+    else if (phone.matches && f === document.body && was && was !== f && was.isConnected && moreBox.contains(was)) { setOpen(true); was.focus({ preventScroll: true }); }
     else if (phone.matches && f && moreBox.contains(f)) setOpen(true);
     else if (f && f !== document.body && !f.isConnected) sel(k === "free" || k === "saved" ? k : "genre").focus({ preventScroll: true });
   });
