@@ -61,7 +61,7 @@
 
   const genres = [
     {
-      id: "house", name: "House", thumb: "assets/img/g-house-crowd-thumb.jpg", hero: "assets/img/g-house-crowd-hero.jpg", mobile: img("m-house"), pill: img("pill-house"),
+      id: "house", name: "House", thumb: "assets/img/e-house-night-md.jpg", hero: img("e-house-night"), mobile: "assets/img/e-house-night-md.jpg", pill: "assets/img/e-house-night-sm.jpg", // one photo for House everywhere: a DJ under a lit grid; its copies run 160–3200px wide
       blurb: "Born in Chicago warehouses and raised in Houston clubs. Four-to-the-floor kicks, soulful chords and rolling basslines: the warm heartbeat of the dance floor.",
       related: ["minimal", "melodic", "trance"],
     },
@@ -195,7 +195,7 @@
   // Genre events without a roster headliner (from the genre pages).
   const E = (id, title, genre, date, venue, price, image, start = "21:00", end = "02:00") => ({ id, title, genre, date, venue, price, img: img(image), start, end });
   const extraEvents = [
-    E("bassline-convergence", "Bassline Convergence", "house", "2027-06-12", "the-factory", 25, "g-house-hero"),
+    E("bassline-convergence", "Bassline Convergence", "house", "2027-06-12", "the-factory", 25, "e-house-night"),
     E("echo-chamber", "Echo Chamber Sessions", "house", "2027-07-05", "house-of-blues", 32, "e-echo-chamber"),
     E("deep-sea-rhythms", "Deep Sea Rhythms", "house", "2027-08-19", "warehouse-live", 20, "e-deep-sea"),
     E("jungle-jam", "Jungle Jam Houston", "dnb", "2027-03-03", "numbers", 40, "g-acid-hero"),

@@ -2584,7 +2584,7 @@ body[data-page="search"] .header-icons .search-btn { display: inline-flex; }
 /* a card's keyboard ring appears at once; only its hover outline fades */
 .event-card:has(.card-link:focus-visible), .ar-rc:has(.ar-rc-link:focus-visible), .ax-tile:has(.ax-name:focus-visible) { transition-property: transform, box-shadow, opacity; }
 /* House: the crowd photo is portrait, so its wide crops keep the dancer's face and the light strip in frame */
-img[src*="g-house-crowd-"] { object-position: center 30%; }
+img[src*="e-house-night"] { object-position: center 62%; } /* the DJ and the booth stay in frame when the wide photo is cropped tall */
 /* Echo Chamber: the wide stage photo keeps the DJ and both spiral eyes in tall crops */
 img[src*="e-echo-chamber"] { object-position: 62% center; }
 

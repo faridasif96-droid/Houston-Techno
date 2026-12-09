@@ -77,12 +77,12 @@
   // photos come in 160 (small rows and avatars), 480, 800 and 1100px wide
   // one photo only exists at 690px: it says so, so the browser doesn't expect more detail than there is
   // event photos: their real widths, and which have an 800px copy (the rest were already small enough)
-  const E_W = { afterglow: [1400, 1], ascend: [1400, 1], "bass-pressure": [1000], "deep-sea": [900], "echo-chamber": [1400, 1], "harmony-haven": [1000], "magic-trance": [1000], "melodies-sky": [1400, 1], "minimal-hero": [1600, 1] };
+  const E_W = { afterglow: [1400, 1], ascend: [1400, 1], "bass-pressure": [1000], "deep-sea": [900], "echo-chamber": [1400, 1], "harmony-haven": [1000], "house-night": [2000, 1], "magic-trance": [1000], "melodies-sky": [1400, 1], "minimal-hero": [1600, 1] };
   // event photos with a large copy (-xl) for big frames on sharp screens: its width
-  const E_XL = { afterglow: 2200, ascend: 2200, "bass-pressure": 1600, "deep-sea": 1400, "echo-chamber": 2200, "harmony-haven": 1600, "magic-trance": 1600, "melodies-sky": 2200 };
+  const E_XL = { afterglow: 2200, ascend: 2200, "bass-pressure": 1600, "deep-sea": 1400, "echo-chamber": 2200, "harmony-haven": 1600, "house-night": 3200, "magic-trance": 1600, "melodies-sky": 2200 };
   const eSet = (src) => { const k = (src.match(/e-([a-z-]+)\.jpg/) || [])[1], w = E_W[k]; return w && `${src.replace(/\.jpg/, "-xs.jpg")} 160w, ${src.replace(/\.jpg/, "-sm.jpg")} 480w, ${w[1] ? `${src.replace(/\.jpg/, "-md.jpg")} 800w, ` : ""}${src} ${w[0]}w${E_XL[k] ? `, ${src.replace(/\.jpg/, "-xl.jpg")} ${E_XL[k]}w` : ""}`; };
   // event photos kept as WebP: their real widths; each has a 160px copy, and a 480px one when it is wider than that
-  const W_W = { "ac-1": 515, "de-2": 604, "g-acid-hero": 1344, "g-house-hero": 1344, "g-industrial-hero": 1344, "g-trance-tex": 1800, "in-1": 603, "in-4": 402, "spotlight-stage": 1536 };
+  const W_W = { "ac-1": 515, "de-2": 604, "g-acid-hero": 1344, "g-industrial-hero": 1344, "g-trance-tex": 1800, "in-1": 603, "in-4": 402, "spotlight-stage": 1536 };
   const wSet = (src) => { const k = (src.match(/img\/([a-z0-9-]+)\.webp/) || [])[1], w = W_W[k]; if (!w) return ""; const b = src.replace(/\.webp.*$/, "");
     return `${b}-xs.jpg 160w, ${w > 480 ? `${b}-sm.jpg 480w, ` : ""}${src} ${w}w`; };
   const HT_srcset = (src) => wSet(src) || eSet(src) || (/a-hwoev/.test(src) ? `${src.replace(/\.jpg/, "-xs.jpg")} 160w, ${src.replace(/\.jpg/, "-sm.jpg")} 480w, ${src} 690w` : `${src.replace(/\.jpg/, "-xs.jpg")} 160w, ${src.replace(/\.jpg/, "-sm.jpg")} 480w, ${src.replace(/\.jpg/, "-md.jpg")} 800w, ${src} 1100w`);

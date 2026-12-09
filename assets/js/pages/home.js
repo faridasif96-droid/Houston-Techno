@@ -36,7 +36,7 @@ HT.page((main) => {
   };
   let months = groupMonths(later);
   // each genre tile's photo in two widths (the tile thumb and the genre page photo), so tiles are sharp on 2x screens
-  const TILE_W = { house: [480, 1000], dnb: [480, 1344], industrial: [480, 1344], melodic: [900, 1600], trance: [900, 1600], minimal: [900, 1600] };
+  const TILE_W = { house: [800, 2000], dnb: [480, 1344], industrial: [480, 1344], melodic: [900, 1600], trance: [900, 1600], minimal: [900, 1600] };
   const CHECK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   // the queue says "Tonight", "Tomorrow" or "This Sat" for the nights that are close, so a same-night buyer sees them first
   const soonTag = (e) => HT.soonDay(e.date);
