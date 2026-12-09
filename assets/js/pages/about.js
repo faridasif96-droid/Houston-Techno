@@ -12,7 +12,6 @@ HT.page((main) => {
   const priceDemo = () => `<div class="ab-demo ab-price" aria-hidden="true">
       <p class="ab-demo-k">${esc(e.title)} · ${day(e)}</p>
       <dl class="ab-sum"><div><dt>Ticket</dt><dd>${money(e.price)}</dd></div><div><dt>Booking fee</dt><dd>${money(FEE)}</dd></div><div class="is-total"><dt>You pay</dt><dd>${money(HT.allIn(e))}</dd></div></dl>
-      <p class="ab-demo-note">The card, the event page and Place order all say ${money(HT.allIn(e))}.</p>
     </div>`;
 
   // 2. the sound: the genre's mood in words, and nights that sound alike
@@ -51,10 +50,14 @@ HT.page((main) => {
 
   main.innerHTML = `
     <div class="page ab">
-      <header class="ab-head" data-reveal>
-        <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><span aria-current="page">About</span></nav>
-        <h1 class="page-title">About HTX Underground</h1>
-        <p class="ab-lede">A concept ticket site for Houston's electronic scene. It shows what buying a ticket can feel like when the site knows the music, from finding a night to the barcode at the door.</p>
+      <header class="ab-head">
+        <div class="ab-head-copy">
+          <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><span aria-current="page">About</span></nav>
+          <h1 class="page-title">About HTX Underground</h1>
+          <p class="ab-lede">A concept ticket site for Houston's electronic scene. It shows what buying a ticket can feel like when the site knows the music, from finding a night to the barcode at the door.</p>
+          <a class="btn btn-primary btn-lg" href="events.html">Pick a show to try</a>
+        </div>
+        <figure class="ab-photo"><img src="assets/img/e-house-night.jpg" alt="A DJ playing under a grid of red neon light" fetchpriority="high"></figure>
       </header>
 
       <section class="ab-real" aria-labelledby="ab-real-h" data-reveal>

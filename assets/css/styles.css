@@ -3607,9 +3607,16 @@ body[data-page="event"] :is(.ev-where a, .ev-facts a, .detail a.badge)::after { 
 .card-style { display: none; } /* shown on phones only, where the photo badge is hidden */
 
 /* ---------- About: what the site is, what's real, and each idea beside a working example ---------- */
-.ab { max-width: 1120px; }
-.ab-head .page-title { font-size: clamp(44px, 7vw, 88px); line-height: .95; max-width: 12ch; }
-.ab-lede { margin-top: var(--s-4); max-width: 46ch; font-size: clamp(18px, 2vw, 22px); line-height: 1.5; color: var(--text-soft); text-wrap: pretty; }
+.ab { width: 100%; max-width: 1120px; } /* full width, so the page never sizes to its content and drifts off centre */
+/* the first screen: the name, what it is, one way in, and a real night beside it */
+.ab-head { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--s-7); align-items: center; min-height: calc(100svh - var(--header-h) - 96px); }
+.ab-head-copy { display: flex; flex-direction: column; align-items: flex-start; animation: ab-in .6s var(--ease-out) both; }
+.ab-head .page-title { font-size: clamp(38px, 5.8vw, 80px); line-height: .95; max-width: 12ch; }
+.ab-lede { margin: var(--s-4) 0 var(--s-6); max-width: 46ch; font-size: clamp(18px, 2vw, 22px); line-height: 1.5; color: var(--text-soft); text-wrap: pretty; }
+.ab-photo { margin: 0; aspect-ratio: 4 / 5; max-height: calc(100svh - var(--header-h) - 120px); width: 100%; border-radius: var(--r-lg); overflow: hidden; outline: 1px solid rgb(255 255 255 / .1); outline-offset: -1px; animation: ab-in .7s .1s var(--ease-out) both; }
+.ab-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+@keyframes ab-in { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { .ab-head-copy, .ab-photo { animation: none; } }
 /* what's real: three short facts in a row, each with its icon */
 .ab-real { margin-top: var(--s-7); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block: 1px solid var(--line); }
 .ab-real > div { display: flex; gap: var(--s-3); align-items: flex-start; padding: var(--s-5) var(--s-5) var(--s-5) 0; }
@@ -3637,7 +3644,6 @@ body[data-page="event"] :is(.ev-where a, .ev-facts a, .detail a.badge)::after { 
 .ab-sum .is-total { margin-top: 6px; padding-top: var(--s-3); border-top: 1px dashed var(--line-strong); align-items: baseline; }
 .ab-sum .is-total dt { color: var(--text); font-weight: 600; }
 .ab-sum .is-total dd { font-family: var(--font-display); font-size: var(--fs-3xl); color: var(--coral); line-height: 1; }
-.ab-demo-note { margin-top: var(--s-3); font-size: var(--fs-sm); color: var(--muted); }
 /* sound: the genre's mood, and who sounds alike */
 .ab-moods { margin-top: var(--s-4); display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .ab-moods li { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line-strong); font-family: var(--font-label); font-weight: 700; font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: .04em; }
@@ -3661,6 +3667,8 @@ body[data-page="event"] :is(.ev-where a, .ev-facts a, .detail a.badge)::after { 
 .ab-try p { margin-top: var(--s-2); max-width: 48ch; color: var(--text-soft); font-size: var(--fs-md); line-height: 1.6; text-wrap: pretty; }
 .ab-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); }
 @media (max-width: 900px) {
+  .ab-head { grid-template-columns: minmax(0, 1fr); min-height: 0; gap: var(--s-6); }
+  .ab-photo { aspect-ratio: 16 / 10; max-height: none; }
   .ab-real { grid-template-columns: minmax(0, 1fr); }
   .ab-real > div, .ab-real > div + div { padding: var(--s-4) 0; border-left: 0; }
   .ab-real > div + div { border-top: 1px solid var(--line); }
@@ -3671,6 +3679,6 @@ body[data-page="event"] :is(.ev-where a, .ev-facts a, .detail a.badge)::after { 
 @media (max-width: 600px) {
   .ab-demo { padding: var(--s-5); }
   .ab-try { padding: var(--s-5); }
-  .ab-actions, .ab-actions .btn { width: 100%; }
+  .ab-actions, .ab-actions .btn, .ab-head-copy .btn { width: 100%; }
 }
 @media (max-width: 520px) { .ab-actions .ab-phone { display: none; } } /* already on a phone */
