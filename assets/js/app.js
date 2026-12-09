@@ -717,7 +717,7 @@
   });
   function footer() {
     // links that aren't already in the header, tab bar or menu: every genre, the busiest venues, and help
-    const cur = (href) => (page === "genre" && href === `genre.html?g=${qs("g")}` ? ' aria-current="page"' : "");
+    const cur = (href) => ((page === "genre" && href === `genre.html?g=${qs("g")}`) || (page === "about" && href === "about.html") ? ' aria-current="page"' : "");
     const byVenue = {};
     upcomingEvents().forEach((e) => { byVenue[e.venue] = (byVenue[e.venue] || 0) + 1; });
     const venues = Object.keys(byVenue).filter((v) => D.venues[v]).sort((x, y) => byVenue[y] - byVenue[x]).slice(0, 6);
@@ -733,10 +733,10 @@
       <nav class="ft-nav" aria-label="Footer">
         ${group("Genres", [...D.genres.map((g) => [`genre.html?g=${g.id}`, g.name]), ["genres.html", "All genres"]])}
         ${group("Venues", [...venues.map((v) => [`venue.html?v=${v}`, D.venues[v].name]), ["venues.html", "All venues"]])}
-        ${group("Help", [["help.html#tickets", "My tickets"], ["help.html#fees", "Fees"], ["help.html#refunds", "Refunds and changes"], ["help.html#contact", "Contact us"], ["help.html#accessibility", "Accessibility"]])}
+        ${group("Help", [["help.html#tickets", "My tickets"], ["help.html#fees", "Fees"], ["help.html#refunds", "Refunds and changes"], ["help.html#contact", "Contact us"], ["help.html#accessibility", "Accessibility"], ["about.html", "About this site"]])}
       </nav>
     </div>
-    <div class="footer-legal"><p>© ${new Date().getFullYear()} HTX Underground · Houston, TX</p><ul>${viewSwitch()}<li><a href="about.html"${page === "about" ? ' aria-current="page"' : ""}>About</a></li><li><a href="help.html#privacy">Privacy</a></li><li><a href="help.html#terms">Terms</a></li></ul></div></footer>`;
+    <div class="footer-legal"><p>© ${new Date().getFullYear()} HTX Underground · Houston, TX</p><ul>${viewSwitch()}<li><a href="help.html#privacy">Privacy</a></li><li><a href="help.html#terms">Terms</a></li></ul></div></footer>`;
   }
   // footer groups are open lists on wide screens and tap-to-open sections on phones
   function setupFooter() {
