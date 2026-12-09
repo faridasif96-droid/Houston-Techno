@@ -64,7 +64,6 @@
     "toyota-center": ["v-toyota-center", "Ed Uthman", ...BY2, "https://commons.wikimedia.org/wiki/File:Toyota_Center_entr.jpg"],
     "nrg-stadium": ["v-nrg-stadium", "Bahzad", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/", "https://commons.wikimedia.org/wiki/File:Band_Perry_in_Reliant_Stadium.JPG"],
     "white-oak": ["v-white-oak", "Redolta", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/", "https://commons.wikimedia.org/wiki/File:Geese_(band)_at_White_Oak_Music_Hall_Upstairs,_Houston,_TX,_2024-05-05.png"],
-    "warehouse-live": ["v-warehouse-live", "deneyterrio", ...BY2, "https://www.flickr.com/photos/99565773@N00/3759811419"],
     "stereo-live": ["v-stereo-live", "JWSherman", ...BY2, "https://www.flickr.com/photos/9755447@N04/7264093990"],
   };
   Object.entries(venuePhotos).forEach(([id, [f, by, lic, licUrl, src]]) => { if (venues[id]) { venues[id].photo = img(f); venues[id].credit = { by, lic, licUrl, src }; } });

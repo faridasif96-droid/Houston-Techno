@@ -12,14 +12,17 @@ HT.page((main) => {
   // areas with shows, so a visitor can ask "what's in EaDo?": the few with several rooms up front, the rest one tap away
   const byArea = {}; busy.forEach((r) => { byArea[r.v.area] = (byArea[r.v.area] || 0) + 1; });
   const areas = Object.entries(byArea).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([a]) => a);
-  const lead = areas.filter((a) => byArea[a] > 1).slice(0, 4), rest = areas.filter((a) => !lead.includes(a)).sort();
+  // up front: the neighbourhoods the club scene lives in, in that order; every other area is one tap away
+  const SCENE = ["EaDo", "Downtown", "Montrose", "Midtown"];
+  const lead = SCENE.filter((a) => byArea[a]), rest = areas.filter((a) => !lead.includes(a)).sort();
 
   const card = ({ id, v, shows }) => {
     const next = shows[0], r = v.entry;
     const gCount = {}; shows.forEach((e) => { gCount[e.genre] = (gCount[e.genre] || 0) + 1; });
     const genres = Object.keys(gCount).filter((g) => HT.GE[g]).sort((a, b) => gCount[b] - gCount[a]).slice(0, 3);
-    return `<li class="ag-card vn-card" data-area="${esc(v.area)}" data-v="${id}">
-      <div class="ag-media">${v.photo ? `<img src="${v.photo}" alt="" width="1280" height="853" loading="lazy" decoding="async">` : HT.streetTile(id, "vn-tile", v.name.replace(/^The /, ""))}</div>
+    // a photographed room shows its photo in the tile's dark ground, with the tile's pin, so both kinds read as one set
+    return `<li class="ag-card vn-card${v.photo ? " has-photo" : ""}" data-area="${esc(v.area)}" data-v="${id}"${BIG.has(id) ? " data-big" : ""}>
+      <div class="ag-media">${v.photo ? `<div class="vn-photo" aria-hidden="true"><img src="${v.photo}" alt="" width="1280" height="853" loading="lazy" decoding="async"><span class="evv-pin"></span></div>` : HT.streetTile(id, "vn-tile")}</div>
       <div class="ag-body">
         <div class="ag-top"><h2 class="ag-name"><a href="venue.html?v=${id}">${esc(v.name)}</a></h2><span class="ag-bpm">${esc(v.area)}</span></div>
         <dl class="ag-facts">
@@ -27,23 +30,26 @@ HT.page((main) => {
           ${genres.length ? `<div><dt>Sounds</dt><dd><span>${genres.map((g) => esc(HT.GE[g].name)).join(", ")}</span></dd></div>` : ""}
           ${r ? `<div><dt>Door</dt><dd><span>${esc(r.age)} · ${esc(r.bags.toLowerCase())}</span></dd></div>` : ""}
         </dl>
+        ${v.credit ? `<p class="vn-pcredit">Photo: <a href="${v.credit.src}" target="_blank" rel="noopener">${esc(v.credit.by)}</a> · <a href="${v.credit.licUrl}" target="_blank" rel="noopener">${esc(v.credit.lic)}</a></p>` : ""}
       </div>
     </li>`;
   };
 
   const areaChip = (a) => `<button class="chip" type="button" data-area="${esc(a)}" aria-pressed="false">${esc(a)}</button>`;
 
-  const credited = busy.filter(({ v }) => v.credit);
+  // the arenas come after the club rooms (see BIG), under their own label so the dates starting over reads as a new list
+  const firstBig = busy.findIndex((r) => BIG.has(r.id));
+  const cards = busy.map((r, i) => (i === firstBig && i > 0 ? `<li class="vns-break"><h2 class="label">The arenas</h2></li>` : "") + card(r)).join("");
   main.innerHTML = `<div class="page ag-page vns-page">
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><span aria-current="page">Venues</span></nav>
     <header class="ag-head" data-reveal><h1 class="page-title">All venues</h1><p class="section-sub">Every room with a night coming up, from warehouse floors to the arenas. See what's on, how to get in and how to get there.</p></header>
-    ${areas.length > 2 ? `<div class="chip-row vns-areas" role="group" aria-label="Area"><button class="chip" type="button" data-area="" aria-pressed="true">All areas</button>${lead.map(areaChip).join("")}${rest.length ? `<button class="chip vns-more" type="button" aria-expanded="false" aria-controls="vns-rest">More areas ${I.chevR}</button><span class="vns-rest" id="vns-rest" hidden>${rest.map(areaChip).join("")}</span>` : ""}</div>` : ""}
-    <ul class="ag-grid" data-stagger>${busy.map(card).join("")}</ul>
+    ${areas.length > 2 ? `<div class="chip-row scroll vns-areas" role="group" aria-label="Area"><button class="chip" type="button" data-area="" aria-pressed="true">All areas</button>${lead.map(areaChip).join("")}${rest.length ? `<button class="chip vns-more" type="button" aria-expanded="false" aria-controls="vns-rest">More areas ${I.chevR}</button><span class="vns-rest" id="vns-rest" hidden>${rest.map(areaChip).join("")}</span>` : ""}</div>` : ""}
+    <ul class="ag-grid" data-stagger>${cards}</ul>
+    <p class="sr-only" aria-live="polite" id="vns-status"></p>
     ${quiet.length ? `<section class="vns-quiet" aria-labelledby="vns-quiet-h">
       <h2 class="label" id="vns-quiet-h">No shows announced yet</h2>
       <div class="chip-row vn-others">${quiet.map(({ id, v }) => `<a class="chip vn-other" href="venue.html?v=${id}">${esc(v.name)}<span>${esc(v.area)}</span></a>`).join("")}</div>
     </section>` : ""}
-    ${credited.length ? `<p class="vn-credit">Photos: ${credited.map(({ v }) => `${esc(v.name)} by <a href="${v.credit.src}" target="_blank" rel="noopener">${esc(v.credit.by)}</a> (<a href="${v.credit.licUrl}" target="_blank" rel="noopener">${esc(v.credit.lic)}</a>)`).join(" · ")}, resized.</p>` : ""}
   </div>`;
 
   /* Venues regroup: when the area changes, a venue still shown glides from its old place to its new one, venues
@@ -78,9 +84,13 @@ HT.page((main) => {
   };
 
   // the area chips: one at a time, kept in the address so Back and shared links keep it
-  const setArea = (a) => {
+  const setArea = (a, announce = true) => {
     main.querySelectorAll(".vns-areas [data-area]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.area === a));
     main.querySelectorAll(".vn-card").forEach((li) => { li.hidden = !!a && li.dataset.area !== a; });
+    // the arenas label only where it divides something: club rooms above and an arena below
+    const brk = main.querySelector(".vns-break"), shown = [...main.querySelectorAll(".vn-card:not([hidden])")];
+    if (brk) brk.hidden = !(shown.some((li) => li.hasAttribute("data-big")) && shown.some((li) => !li.hasAttribute("data-big")));
+    const status = main.querySelector("#vns-status"); if (status && announce) status.textContent = a ? `Showing venues in ${a}` : "Showing all venues";
     history.replaceState(null, "", a ? `venues.html?area=${encodeURIComponent(a)}` : "venues.html");
   };
   // More areas opens the rest of the list in place; picking one of them keeps it open
@@ -88,5 +98,5 @@ HT.page((main) => {
   const openRest = (on) => { if (!more) return; more.setAttribute("aria-expanded", on); restEl.hidden = !on; };
   more?.addEventListener("click", () => { const on = more.getAttribute("aria-expanded") !== "true"; openRest(on); if (on) restEl.querySelector("button")?.focus(); });
   main.querySelector(".vns-areas")?.addEventListener("click", (e) => { const b = e.target.closest("[data-area]"); if (b && b.getAttribute("aria-pressed") !== "true") regroup(() => setArea(b.dataset.area)); });
-  { const a = HT.qs("area"); if (a && byArea[a]) { if (rest.includes(a)) openRest(true); setArea(a); } }
+  { const a = HT.qs("area"); if (a && byArea[a]) { if (rest.includes(a)) openRest(true); setArea(a, false); } }
 });

@@ -32,7 +32,7 @@ HT.page((main) => {
   main.innerHTML = `<div class="page vn-page">
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><a href="venues.html">Venues</a><span>›</span><span aria-current="page">${esc(v.name)}</span></nav>
     <section class="ev-hero vn-hero">
-      <div class="ev-hero-media" aria-hidden="true">${v.photo ? `<img src="${v.photo}" alt="" width="1280" height="853" decoding="async" fetchpriority="high">` : HT.streetTile(id, "vn-tile")}</div>
+      <div class="ev-hero-media" aria-hidden="true">${v.photo ? `<img class="vn-hero-photo" src="${v.photo}" alt="" width="1280" height="853" decoding="async" fetchpriority="high">` : HT.streetTile(id, "vn-tile")}</div>
       <div class="hero-copy">
         <h1 class="ev-hero-h">${esc(v.name)}</h1>
         <p><span class="vn-area">${esc(v.area)}, Houston.</span> ${shows.length ? `Shows coming up${genres.length ? `, mostly ${genres.slice(0, 2).map((g) => esc(HT.GE[g].name)).join(" and ")}` : ""}.${next ? `<span class="vn-next"> Next: ${esc(next.title)}, ${fmt(next.date, { weekday: "long", month: "long", day: "numeric" })}.</span>` : ""}` : "No shows announced here right now."}</p>

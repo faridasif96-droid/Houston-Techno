@@ -2857,15 +2857,25 @@ img[src*="e-echo-chamber"] { object-position: 62% center; }
   linear-gradient(var(--r3), transparent 19%, rgb(var(--white-rgb) / .06) 19% 20%, transparent 20% 52%, rgb(var(--white-rgb) / .06) 52% 53%, transparent 53% 83%, rgb(var(--white-rgb) / .06) 83% 84%, transparent 84%),
   var(--bg-2); }
 .st-tile .evv-pin { left: var(--px, 50%); top: var(--py, 46%); }
-/* the venue's name, painted large and faint across its tile like a wall sign, so no two venue tiles share a shape */
 .vn-card .ag-media { container-type: inline-size; }
-.st-word { position: absolute; left: 6cqi; right: 26cqi; top: 7cqi; font-family: var(--font-display); font-size: min(16cqi, 190cqi / var(--wl, 10)); /* clear of the pin on the right (F12) */ line-height: .9; letter-spacing: -.01em; color: rgb(var(--white-rgb) / .1); pointer-events: none; text-wrap: balance; }
-@container (max-width: 200px) { .st-word { display: none; } } /* a phone row's small tile sits beside the name already */
 .ag-media .vn-tile { width: 100%; height: 100%; transition: transform .6s var(--ease-out); }
 @media (hover: hover) and (pointer: fine) { .vn-card:hover .vn-tile { transform: scale(1.03); } }
 .vn-hero .vn-tile { position: absolute; inset: 0; -webkit-mask-image: linear-gradient(90deg, transparent 0, var(--black) 35%); mask-image: linear-gradient(90deg, transparent 0, var(--black) 35%); }
-.vn-credit { font-size: var(--fs-xs); color: var(--muted); line-height: 1.6; } /* licence credits for the venue photographs */
+/* venue photographs sit in the tile's dark ground, in greyscale with the tile's pin, so photos and drawn tiles read as one
+   set; a pointer over the card brings the colour back */
+.vn-photo { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--bg-2); }
+.vn-photo img { display: block; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.12) brightness(.6); transition: filter .4s var(--ease-out), transform .6s var(--ease-out); }
+.vn-photo .evv-pin { left: 84%; top: 72%; }
+.vn-card[data-v="stereo-live"] .vn-photo img { object-position: 62% 40%; } /* the sharpest part of a soft frame: the booth and the lights */
+@media (hover: hover) and (pointer: fine) { .vn-card:hover .vn-photo img { filter: grayscale(.15) contrast(1.05) brightness(.8); transform: scale(1.03); } }
+.vn-hero-photo { filter: grayscale(1) contrast(1.12) brightness(.6); }
+.vn-pcredit { margin: auto 0 0; padding-top: var(--s-2); font-size: var(--fs-xs); color: var(--muted); }
+.vn-pcredit a { position: relative; z-index: 1; display: inline-block; padding-block: 4px; color: var(--text-soft); text-decoration: underline; text-underline-offset: 2px; } /* above the card's own link, 24px to tap */
+.vn-credit { margin-top: var(--s-7); max-width: 70ch; font-size: var(--fs-xs); color: var(--muted); line-height: 1.6; } /* the venue page's photo credit, clear of the section above */
 .vn-credit a { color: var(--text-soft); text-decoration: underline; text-underline-offset: 2px; }
+.vns-break { grid-column: 1 / -1; padding-top: var(--s-4); }
+.vns-break[hidden] { display: none; }
+.vns-break h2 { margin: 0; }
 .vn-hero .vn-tile .evv-pin { width: 26px; height: 26px; margin: -26px 0 0 -13px; }
 .vns-more svg { width: 14px; height: 14px; transition: transform .2s var(--ease-out); }
 .vns-more[aria-expanded="true"] svg { transform: rotate(90deg); }
@@ -3011,7 +3021,7 @@ a.evl-name::after { content: ""; position: absolute; inset: 0; border-radius: in
 .ag-actions > * { position: relative; z-index: 1; }
 @media (max-width: 1100px) { .ag-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .ag-grid { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); } .ag-head { margin-bottom: var(--s-5); } }
-@media (prefers-reduced-motion: reduce) { .ag-card, .ag-media img { transition: none; } @media (hover: hover) { .ag-card:hover { transform: none; } } @media (hover: hover) { .ag-card:hover .ag-media img { transform: none; } } }
+@media (prefers-reduced-motion: reduce) { .ag-card, .ag-media img, .vn-photo img { transition: none; } @media (hover: hover) { .ag-card:hover { transform: none; } } @media (hover: hover) { .ag-card:hover .ag-media img { transform: none; } } }
 /* All genres: the title sits right under the breadcrumb, like every other page */
 .page.ag-page { row-gap: 0; }
 .page.ag-page > .breadcrumb { margin-bottom: 12px; }
@@ -3120,8 +3130,13 @@ a.evl-name::after { content: ""; position: absolute; inset: 0; border-radius: in
 .vn-card dd a { padding-block: 12px; margin-block: -12px; } /* a 44px tap target that keeps the line height */
 @media (max-width: 640px) {
   .vns-page .ag-grid { gap: var(--s-3); }
-  .vn-card { display: grid; grid-template-columns: 96px minmax(0, 1fr); border-radius: var(--r); }
-  .vn-card .ag-media { aspect-ratio: auto; height: 100%; min-height: 112px; border-radius: calc(var(--r) - 1px) 0 0 calc(var(--r) - 1px); }
+  /* a phone row: the words always start at the left edge; a photographed room adds its photo on the right, a drawn
+     tile is left out (at this size every tile looked the same) */
+  .vn-card { display: grid; grid-template-columns: minmax(0, 1fr); border-radius: var(--r); }
+  .vn-card:not(.has-photo) .ag-media { display: none; }
+  .vn-card.has-photo { grid-template-columns: minmax(0, 1fr) 96px; }
+  .vn-card .ag-media { order: 2; aspect-ratio: auto; height: 100%; min-height: 112px; border-radius: 0 calc(var(--r) - 1px) calc(var(--r) - 1px) 0; }
+  .vn-photo .evv-pin { display: none; }
   .vn-card .ag-media::after { display: none; }
   .vn-card .ag-body { padding: var(--s-3) var(--s-4); gap: 6px; }
   .vn-card .ag-top { flex-direction: column; align-items: flex-start; gap: 2px; }
