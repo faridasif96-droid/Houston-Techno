@@ -19,18 +19,21 @@ HT.page((main) => {
   // the sound: the genre's moods, and the same "more like this" list, under the same heading, as the show's own page
   const shown = e ? HT.moreLike(e).slice(0, 3).sort(HT.sortByDate) : [];
   const soundDemo = () => `<div class="ab-demo ab-sound">
-      <p class="ab-demo-k">${esc(g.name)}'s mood</p>
-      ${g && g.sig ? `<ul class="ab-moods" aria-label="${esc(g.name)}'s mood">${g.sig.moods.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>` : ""}
-      ${shown.length ? `<p class="ab-demo-k ab-alike-k" id="ab-alike-k">On ${esc(name)}'s page: ${esc(HT.moreLikeTitle(e, shown))}</p>
+      <p class="ab-demo-k" id="ab-mood-k" aria-hidden="true">${esc(g.name)}'s mood</p>
+      ${g && g.sig ? `<ul class="ab-moods" aria-labelledby="ab-mood-k">${g.sig.moods.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>` : ""}
+      ${shown.length ? `<p class="ab-demo-k ab-alike-k" id="ab-alike-k" aria-hidden="true">On ${esc(name)}'s page: ${esc(HT.moreLikeTitle(e, shown))}</p>
       <ul class="ab-alike" aria-labelledby="ab-alike-k">${shown.map((x) => `<li>${esc(x.title)}</li>`).join("")}</ul>` : ""}
     </div>`;
 
   // the night: doors, the set and close on one line, as on every event page (the bar is drawing; the times say it in words)
+  // the venue's entry rules, from the same data the event page shows beside the tickets
+  const rules = () => { const v = HT.D.venues[e.venue], x = v && v.entry; return x ? `${x.age}${x.age === "All ages" ? "" : " · photo ID"} · ${x.bags}` : ""; };
   const nightDemo = () => { const r = HT.night.run(e), hm = HT.night.hm, total = r.end - r.doors, pc = (d) => `${(((d - r.doors) / total) * 100).toFixed(2)}%`;
     return `<div class="ab-demo ev-mini ab-night">
       <p class="ab-demo-k">${esc(venueName(e.venue))}</p>
       <div class="evn-track" aria-hidden="true">${r.start > r.doors ? `<span class="evn-seg evn-doors" style="width:${pc(r.start)}"></span>` : ""}<span class="evn-seg evn-show" style="left:${pc(r.start)}"></span></div>
-      <p class="evn-ends">${r.start > r.doors ? `<span><b>${hm(r.doors)}</b> Doors</span>` : ""}<span><b>${hm(r.start)}</b> ${esc(name)}</span><span><b>${hm(r.end)}</b> Close</span></p>
+      <p class="evn-ends"${r.start > r.doors ? ` style="--s:${pc(r.start)}"` : ""}>${r.start > r.doors ? `<span><b>${hm(r.doors)}</b> Doors</span>` : ""}<span><b>${hm(r.start)}</b> ${esc(name)}</span><span><b>${hm(r.end)}</b> Close</span></p>
+      ${rules() ? `<p class="ab-night-rules">${esc(rules())}</p>` : ""}
     </div>`; };
 
   // the ticket: a barcode that rises and falls like a waveform, kept in this browser

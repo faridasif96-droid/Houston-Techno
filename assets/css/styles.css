@@ -3617,6 +3617,8 @@ body[data-page="event"] :is(.ev-where a, .ev-facts a, .detail a.badge)::after { 
 .ab-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 @keyframes ab-in { from { opacity: 0; transform: translateY(12px); } }
 @media (prefers-reduced-motion: reduce) { .ab-head-copy, .ab-photo { animation: none; } }
+/* short, wide screens: a smaller headline, so the photo isn't squeezed into a strip to keep What's real in view */
+@media (min-width: 901px) and (max-height: 760px) { .ab-head .page-title { font-size: clamp(38px, 4.6vw, 60px); } .ab-lede { margin-bottom: var(--s-5); } .ab-photo { max-height: max(340px, min(520px, calc(100svh - var(--header-h) - 300px))); } }
 /* what's real: said plainly under its own heading, three facts in a row */
 .ab-real { margin-top: var(--s-6); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
 .ab-real-h { grid-column: 1 / -1; padding-bottom: var(--s-3); border-bottom: 1px solid var(--line); font-family: var(--font-label); font-size: var(--fs-sm); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--text-soft); }
@@ -3628,20 +3630,20 @@ body[data-page="event"] :is(.ev-where a, .ev-facts a, .detail a.badge)::after { 
 /* the ideas: price leads, the other three follow as a row */
 .ab-ideas { margin-top: var(--section-gap); display: grid; gap: var(--s-7); }
 .ab-ideas-head p { margin-top: var(--s-2); color: var(--text-soft); font-size: var(--fs-md); line-height: 1.6; text-wrap: pretty; }
-.ab-ideas-head a { position: relative; z-index: 1; padding: 12px 4px; margin: -12px -4px; color: var(--text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--coral); }
+.ab-ideas-head a { position: relative; z-index: 1; display: inline-block; min-height: 44px; padding: 12px 4px; margin: -12px -4px; color: var(--text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--coral); }
 .ab-lead h3, .ab-idea h3 { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-2xl); line-height: var(--lh-tight); }
 .ab-lead > p, .ab-idea > p { color: var(--text-soft); font-size: var(--fs-md); line-height: 1.6; text-wrap: pretty; max-width: 46ch; }
 .ab-lead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 1fr auto auto auto 1fr; grid-template-areas: ". demo" "h demo" "p demo" "go demo" ". demo"; column-gap: var(--s-7); row-gap: var(--s-3); }
 .ab-lead h3 { grid-area: h; font-size: var(--fs-3xl); }
 .ab-lead > p { grid-area: p; }
 .ab-lead .ab-demo { grid-area: demo; }
-.ab-go { grid-area: go; display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-5); }
+.ab-go { grid-area: go; justify-self: start; display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-5); }
 .ab-more { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--fs-sm); color: var(--text-soft); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); }
 @media (hover: hover) { .ab-more:hover { color: var(--text); text-decoration-color: currentColor; } }
-.ab-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-6); align-items: start; } /* each card as tall as what it holds */
-.ab-idea { display: flex; flex-direction: column; gap: var(--s-3); }
-.ab-idea .ab-demo { flex: none; order: 0; min-width: 0; margin: var(--s-2) 0 0; align-self: stretch; } /* the night box borrows .ev-mini, whose event-page rules reorder and size it */
-.ab-idea .link-arrow { align-self: flex-start; }
+.ab-trio { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-7); } /* every idea is a row like the price row, at every width */
+.ab-idea { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 1fr auto auto auto 1fr; grid-template-areas: ". demo" "h demo" "p demo" "go demo" ". demo"; column-gap: var(--s-7); row-gap: var(--s-3); }
+.ab-idea h3 { grid-area: h; } .ab-idea > p { grid-area: p; } .ab-idea .link-arrow { grid-area: go; justify-self: start; } /* links as wide as their words, like the price row's */
+.ab-idea .ab-demo { grid-area: demo; order: 0; min-width: 0; margin: 0; } /* the night box borrows .ev-mini, whose event-page rules reorder and size it */ /* the night box borrows .ev-mini, whose event-page rules reorder and size it */
 .ab-demo { padding: var(--s-6); border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--surface); }
 .ab-demo-k { font-family: var(--font-label); font-size: var(--fs-xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 /* price: the sum that is the whole point, the total at display size */
@@ -3658,11 +3660,15 @@ body[data-page="event"] :is(.ev-where a, .ev-facts a, .detail a.badge)::after { 
 .ab-moods li { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line-strong); font-family: var(--font-label); font-weight: 700; font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: .04em; }
 .ab-alike-k { margin-top: var(--s-5); }
 .ab-alike { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 0 .5em; font-family: var(--font-display); font-size: var(--fs-lg); line-height: 1.3; }
-.ab-alike li + li::before { content: "·"; margin-right: .5em; color: var(--muted); } /* drawn, so screen readers hear a list, not one run-on name */
+.ab-alike li:not(:last-child)::after { content: "·" / ""; margin-left: .5em; color: var(--muted); } /* after each name, so a wrapped line never starts with a dot; silent to screen readers */
 /* night: the event page's own doors-to-close line */
 .ab-night .evn-track { margin-top: var(--s-5); }
 .ab-night .evn-ends { margin-top: 12px; font-size: var(--fs-sm); white-space: normal; flex-wrap: wrap; }
+.ab-night .evn-ends { justify-content: flex-start; gap: 8px; }
 .ab-night .evn-ends span { overflow: visible; }
+.ab-night .evn-ends > span:first-child { flex: 0 0 var(--s, auto); min-width: max-content; } /* the set's time starts where its bar starts */
+.ab-night .evn-ends > span:last-child { margin-left: auto; }
+.ab-night-rules { margin-top: var(--s-3); padding-top: var(--s-3); border-top: 1px solid var(--line); font-size: var(--fs-sm); color: var(--text-soft); }
 /* ticket: a barcode that rises and falls like a waveform */
 .ab-tk-name { margin-top: 6px; font-family: var(--font-display); font-size: var(--fs-xl); line-height: var(--lh-tight); }
 .ab-bars { margin-top: var(--s-4); height: 48px; display: flex; align-items: flex-end; justify-content: space-between; }
@@ -3673,12 +3679,6 @@ body[data-page="event"] :is(.ev-where a, .ev-facts a, .detail a.badge)::after { 
 .ab-try { margin-top: var(--section-gap); padding: var(--s-7); border-radius: var(--r-lg); border: 1px solid var(--line); background: radial-gradient(120% 140% at 100% 0%, var(--coral-tint-1), transparent 60%), var(--surface); display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s-5); }
 .ab-try p { margin-top: var(--s-2); max-width: 48ch; color: var(--text-soft); font-size: var(--fs-md); line-height: 1.6; text-wrap: pretty; }
 .ab-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); }
-@media (max-width: 1100px) {
-  /* each idea lays out like the price row: words on the left, the example beside them, full width */
-  .ab-trio { grid-template-columns: minmax(0, 1fr); gap: var(--s-7); }
-  .ab-idea { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 1fr auto auto auto 1fr; grid-template-areas: ". demo" "h demo" "p demo" "go demo" ". demo"; column-gap: var(--s-7); row-gap: var(--s-3); }
-  .ab-idea h3 { grid-area: h; } .ab-idea > p { grid-area: p; } .ab-idea .link-arrow { grid-area: go; } .ab-idea .ab-demo { grid-area: demo; margin: 0; }
-}
 @media (max-width: 900px) {
   .ab-head { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
   .ab-photo { aspect-ratio: 16 / 10; max-height: none; }
@@ -3700,5 +3700,5 @@ body[data-page="event"] :is(.ev-where a, .ev-facts a, .detail a.badge)::after { 
 /* the smallest phones: the doors-to-close line stays one line, read left to right like the bar above it */
 @media (max-width: 360px) {
   .ab-night { padding: 18px; }
-  .ab-night .evn-ends { flex-wrap: nowrap; white-space: nowrap; justify-content: space-between; gap: 8px; font-size: var(--fs-xs); }
+  .ab-night .evn-ends { flex-wrap: nowrap; white-space: nowrap; font-size: var(--fs-xs); }
 }
