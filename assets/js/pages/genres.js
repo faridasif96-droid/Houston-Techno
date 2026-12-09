@@ -8,7 +8,7 @@ HT.page((main) => {
     const n = count(g.id), next = up.find((e) => e.genre === g.id), s = g.sig;
     const who = D.artists.filter((a) => a.genre === g.id).sort((a, b) => b.followers - a.followers).slice(0, 3);
     return `<li class="ag-card"${s ? ` style="--gh:${s.hue};--gs:${Math.max(s.sat, 18)}%"` : ""}>
-      <div class="ag-media"><img src="${g.hero || g.thumb}" alt="" loading="lazy">${follows.includes(g.id) ? `<span class="ag-fav">Following</span>` : ""}</div>
+      <div class="ag-media"><img src="${g.hero || g.thumb}"${g.thumb && g.hero && /\.jpg$/.test(g.hero) ? ` srcset="${g.thumb} 900w, ${g.hero} 1600w" sizes="(max-width: 560px) 92vw, (max-width: 1100px) 46vw, 33vw"` : ""} alt="" loading="lazy" decoding="async">${follows.includes(g.id) ? `<span class="ag-fav">Following</span>` : ""}</div>
       <div class="ag-body">
         <div class="ag-top"><h2 class="ag-name"><a href="genre.html?g=${g.id}">${esc(g.name)}</a></h2></div>
         ${s ? `<p class="ag-moods">${s.moods.map(esc).join(" · ")}</p>` : ""}

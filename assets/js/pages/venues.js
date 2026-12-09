@@ -22,7 +22,7 @@ HT.page((main) => {
     const genres = Object.keys(gCount).filter((g) => HT.GE[g]).sort((a, b) => gCount[b] - gCount[a]).slice(0, 3);
     // a photographed room shows its photo in the tile's dark ground, with the tile's pin, so both kinds read as one set
     return `<li class="ag-card vn-card${v.photo ? " has-photo" : ""}" data-area="${esc(v.area)}" data-v="${id}"${BIG.has(id) ? " data-big" : ""}>
-      <div class="ag-media">${v.photo ? `<div class="vn-photo" aria-hidden="true"><img src="${v.photo}" alt="" width="1280" height="853" loading="lazy" decoding="async"><span class="evv-pin"></span></div>` : HT.streetTile(id, "vn-tile")}</div>
+      <div class="ag-media">${v.photo ? `<div class="vn-photo" aria-hidden="true"><img src="${v.photo}" srcset="${v.photo.replace(/\.jpg/, "-sm.jpg")} 640w, ${v.photo} 1280w" sizes="(max-width: 560px) 92vw, (max-width: 1100px) 46vw, 33vw" alt="" width="1280" height="853" loading="lazy" decoding="async"><span class="evv-pin"></span></div>` : HT.streetTile(id, "vn-tile")}</div>
       <div class="ag-body">
         ${BIG.has(id) ? `<p class="vn-kind">Arena</p>` : ""}<div class="ag-top"><h2 class="ag-name"><a href="venue.html?v=${id}">${esc(v.name)}</a></h2><span class="ag-bpm">${esc(v.area)}</span></div>
         <dl class="ag-facts">
