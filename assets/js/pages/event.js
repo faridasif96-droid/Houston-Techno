@@ -20,11 +20,15 @@ HT.page((main) => {
   // a headliner's show lists the nights that sound most like it (same texture, close tempo), whatever the genre
   const near = (b) => (b.genre === a.genre ? 0 : 20) + (b.sig.tex === s.tex ? 0 : 8) + (Math.abs(b.sig.bpm - s.bpm) > 10 ? 30 : Math.abs(b.sig.bpm - s.bpm));
   // only close matches count; the rest of the row is filled with nights of the same genre
-  const score = (x) => (x.artist && AR[x.artist].sig && s ? near(AR[x.artist]) : 40);
+  // and nights soon beat nights far off: past eight weeks out, each week counts against a match
+  const later = (x) => Math.max(0, (HT.parseDate(x.date) - HT.today) / 6048e5 - 8) * 3;
+  const score = (x) => (x.artist && AR[x.artist].sig && s ? near(AR[x.artist]) : 40) + later(x);
   const sameG = upcomingEvents().filter((x) => x.genre === e.genre && x.id !== e.id).sort((x, y) => score(x) - score(y));
-  const close = s ? upcomingEvents().filter((x) => x.genre !== e.genre && x.artist && AR[x.artist].sig && near(AR[x.artist]) <= 30).sort((x, y) => near(AR[x.artist]) - near(AR[y.artist])) : [];
+  const close = s ? upcomingEvents().filter((x) => x.genre !== e.genre && x.artist && AR[x.artist].sig && near(AR[x.artist]) <= 30).sort((x, y) => near(AR[x.artist]) + later(x) - near(AR[y.artist]) - later(y)) : [];
   const bpmOf = (x) => (x.artist && AR[x.artist].sig ? AR[x.artist].sig.bpm : HT.GE[x.genre].sig ? parseInt(HT.GE[x.genre].sig.bpm) : 128), myBpm = s ? s.bpm : bpmOf(e);
-  const nearTempo = upcomingEvents().filter((x) => x.genre !== e.genre && !close.includes(x) && Math.abs(bpmOf(x) - myBpm) <= 10).sort((x, y) => Math.abs(bpmOf(x) - myBpm) - Math.abs(bpmOf(y) - myBpm) || HT.sortByDate(x, y));
+  // another genre at a close tempo only counts when it has the same texture too: tempo alone put smooth trance beside jagged industrial
+  const sameTex = (x) => !s || (x.artist && AR[x.artist].sig && AR[x.artist].sig.tex === s.tex);
+  const nearTempo = upcomingEvents().filter((x) => x.genre !== e.genre && !close.includes(x) && sameTex(x) && Math.abs(bpmOf(x) - myBpm) <= 10).sort((x, y) => Math.abs(bpmOf(x) - myBpm) + later(x) - Math.abs(bpmOf(y) - myBpm) - later(y) || HT.sortByDate(x, y));
   const related = [...sameG.slice(0, 2), ...close, ...sameG.slice(2), ...nearTempo].slice(0, 4);
   // the artist's hue tints the page and every surface on it (set once on the body; the stylesheet does the rest)
   // near coral (HT.nearCoral) the tint stays quiet, so coral buttons keep standing out
@@ -66,6 +70,7 @@ HT.page((main) => {
             </div>
             <div class="ev-qty-row"><span class="label" id="qty-l">Quantity</span>
               <div class="qty-line"><div class="qty" role="group" aria-labelledby="qty-l"><button type="button" class="minus" data-q="-1" aria-label="One fewer ticket" disabled>−</button><output>1</output><button type="button" class="plus" data-q="1" aria-label="One more ticket">+</button></div><span class="qty-stack" aria-hidden="true"></span></div></div>
+            <p class="ev-group" hidden>One barcode admits your whole group, so you arrive together. Someone coming later? <a href="help.html#transfer">Give them their own order</a></p>
             ${(() => { const age = HT.entryOf(e).split(" · ").filter((x) => /\+|ages|ID/.test(x)); return age.length ? `<p class="ev-door"><span class="label">At the door</span> ${esc(age.join(" · "))}${age.some((x) => /ID/.test(x)) ? " for everyone in your group" : ""}</p>` : ""; })()}
           </div>
           <div class="buy-row"><div><span class="label" id="total-l">Total</span><div class="total" id="total" aria-live="polite"></div><div class="total-fee" id="total-fee"></div></div>
@@ -164,7 +169,7 @@ HT.page((main) => {
     const traits = (b, x) => { const d = Math.abs(bpmOf(x) - myBpm);
       return [b && b.sig && b.sig.tex === s.tex ? "Same texture" : "", d <= 1 ? "Same tempo" : d <= 10 || nearTempo.includes(x) ? "Close tempo" : ""].filter(Boolean).join(" · "); };
     const why = (b, x) => traits(b, x) || genreWhy(x);
-    const shown = related.slice(0, 3), alike = shown.some((x) => traits(x.artist ? AR[x.artist] : null, x));
+    const shown = related.slice(0, 3), alike = shown.some((x) => x.artist && AR[x.artist].sig && AR[x.artist].sig.tex === s.tex); // "Sounds like" only when the texture matches
     const item = (x) => { const b = x.artist ? AR[x.artist] : null, sig = b && b.sig;
       return `<li class="evl-item" data-voice="${x.id}">
         <img class="evl-img" src="${x.img}" alt="" loading="lazy"${b && b.focus ? ` style="object-position:${b.focus}"` : ""}>
@@ -254,7 +259,7 @@ HT.page((main) => {
       }
     }
     { const ts = main.querySelector(".tiers"); if (ts) { ts.dataset.qty = Math.min(qty, 3); ts.querySelectorAll(".tstub").forEach((b) => { b.querySelector(".ts-n").textContent = b.dataset.tier === tier ? qty : 1; }); } }
-    out.textContent = qty; drawPile(qty); minus.disabled = qty <= 1; plus.disabled = qty >= max;
+    out.textContent = qty; drawPile(qty); { const g = main.querySelector(".ev-group"); if (g) g.hidden = qty < 2; } /* the group rule, said where you pick the number, not first at Pay */ minus.disabled = qty <= 1; plus.disabled = qty >= max;
     { const co = main.querySelector("#ev-checkout"), pl = main.querySelector(".ev-co-plain"), toPay = co && co.getAttribute("href").includes("step=pay"); if (co && !co.hidden && touched) co.textContent = toPay ? `Add ${qty} & check out` : `Add ${qty} & review cart`;
       // while the button adds more, a plain way to check out what's already in the cart stays
       if (pl) { pl.hidden = !(co && !co.hidden && touched); const n = HT.cart.count(); pl.firstChild.href = co.href; pl.firstChild.textContent = toPay ? `Or check out the ${n} already in your cart` : `Or review the ${n} in your cart`; } }
@@ -344,5 +349,10 @@ HT.page((main) => {
   main.querySelector(".tiers")?.addEventListener("keydown", (ke) => { const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[ke.key]; if (!k) return; ke.preventDefault();
     const bs = [...main.querySelectorAll("[data-tier]")], to = bs[(bs.indexOf(ke.target.closest("[data-tier]")) + k + bs.length) % bs.length]; to.click(); to.focus(); });
   update();
+  // wide screens: the photo's top lines up with the ticket box's, however many lines the name and the night take
+  { const col = main.querySelector(".detail .ph-col"), card = main.querySelector(".detail .info-card"), wide = matchMedia("(min-width: 1121px)");
+    const line = () => { if (!col || !card) return; col.style.marginTop = ""; if (!wide.matches) return;
+      const d = card.getBoundingClientRect().top - col.parentElement.getBoundingClientRect().top; /* from the grid's top, which never sticks */ if (d > 0) col.style.marginTop = `${Math.round(d)}px`; };
+    if (col && card) { line(); if (window.ResizeObserver) new ResizeObserver(line).observe(card.parentElement); wide.addEventListener?.("change", line); } }
   if (evNoted) main.querySelectorAll(".ev-limit[role]").forEach((p) => p.removeAttribute("role"));
 });

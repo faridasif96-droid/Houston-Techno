@@ -340,7 +340,7 @@ HT.page((main) => {
   // a shared night: open on it and mark it
   if (askDay && main.querySelector(`#day-${askDay}`)) setTimeout(() => jumpTo(askDay), 80);
 
-  // ---------- next show: a live countdown, or "On now" while it's playing ----------
+  // ---------- next show: when it is, said the way the rest of the site says it ("In 3 days · Doors 9 PM"), or "On now" ----------
   const nextEl = main.querySelector("#next");
   let tick = 0, shownId = "";
   const nextShow = () => { const n = new Date(); return all.find((e) => hEnd(e) > n); };
@@ -354,20 +354,23 @@ HT.page((main) => {
       nextEl.innerHTML = `
         <div class="sc-next-media" aria-hidden="true"><img src="${e.img}" alt=""></div>
         <div class="sc-next-copy">
-          <h2><a href="event.html?id=${e.id}">${esc(name(e))}</a></h2>
+          <h2><a href="event.html?id=${e.id}">${esc(e.title)}</a></h2>
           <p><span class="sc-next-label" id="next-label"></span> · ${dayName(e.date)} · ${HT.time(e.start)} · ${esc(venueName(e.venue))}</p>
           <a class="btn btn-primary btn-sm" href="event.html?id=${e.id}">${yours ? "View your tickets" : e.price === 0 ? "Reserve" : `Tickets · ${money(HT.allIn(e))}`}</a>
         </div>
-        <div class="sc-cd" aria-hidden="true">${["Days", "Hrs", "Min", "Sec"].map((l) => `<div><strong>00</strong><span>${l}</span></div>`).join("")}</div>`;
+        <div class="sc-cd" aria-hidden="true"><strong></strong><span></span></div>`;
       if (yours) nextEl.querySelector(".btn").href = `orders.html#t-${e.id}`;
     }
     const n = new Date(), live = hStart(e) <= n;
     nextEl.classList.toggle("is-live", live);
     nextEl.querySelector("#next-label").textContent = live ? "On now" : ticketIds().has(e.id) ? "Your next night" : "Next show";
-    const sec = live ? 0 : Math.max(0, Math.floor((hStart(e) - n) / 1000));
-    const v = [Math.floor(sec / 86400), Math.floor((sec % 86400) / 3600), Math.floor((sec % 3600) / 60), sec % 60].map(pad);
-    nextEl.querySelectorAll(".sc-cd strong").forEach((el, i) => { if (el.textContent !== v[i]) el.textContent = v[i]; });
+    const t = HT.night && HT.night.tonight(e), d = Math.round((HT.parseDate(e.date) - HT.parseDate(HT.localISO())) / 864e5);
+    const doors = HT.night ? HT.night.hm(HT.night.run(e).doors) : HT.time(e.start);
+    const big = t ? t.label : d <= 0 ? "Tonight" : d === 1 ? "Tomorrow" : d <= 13 ? `In ${d} days` : fmt(e.date, { month: "short", day: "numeric" });
+    const small = t && t.state !== "soon" ? "" : `Doors ${doors}`;
+    const [bEl, sEl] = nextEl.querySelectorAll(".sc-cd strong, .sc-cd span");
+    if (bEl.textContent !== big) bEl.textContent = big; if (sEl.textContent !== small) sEl.textContent = small;
     nextEl.setAttribute("aria-label", live ? `On now: ${e.title}` : `Next show: ${e.title}, ${dayName(e.date)} at ${HT.time(e.start)}`);
   }
-  renderNext(); tick = setInterval(renderNext, 1000);
+  renderNext(); tick = setInterval(renderNext, 30000); // nothing on it changes faster than a minute
 });

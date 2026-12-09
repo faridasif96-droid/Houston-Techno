@@ -32,7 +32,7 @@ HT.page((main) => {
   main.innerHTML = `<div class="page vn-page">
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><a href="venues.html">Venues</a><span>›</span><span aria-current="page">${esc(v.name)}</span></nav>
     <section class="ev-hero vn-hero">
-      ${next ? `<div class="ev-hero-media" aria-hidden="true"><img src="${next.photo || next.img}" alt="" fetchpriority="high"></div>` : ""}
+      <div class="ev-hero-media" aria-hidden="true">${HT.streetTile(id, "vn-tile")}</div>
       <div class="hero-copy">
         <h1 class="ev-hero-h">${esc(v.name)}</h1>
         <p><span class="vn-area">${esc(v.area)}, Houston.</span> ${shows.length ? `Shows coming up${genres.length ? `, mostly ${genres.slice(0, 2).map((g) => esc(HT.GE[g].name)).join(" and ")}` : ""}.${next ? `<span class="vn-next"> Next: ${esc(next.title)}, ${fmt(next.date, { weekday: "long", month: "long", day: "numeric" })}.</span>` : ""}` : "No shows announced here right now."}</p>
@@ -53,7 +53,7 @@ HT.page((main) => {
 
     ${shows.length ? `<section class="section" aria-labelledby="vn-shows-h">
       <div class="section-head"><h2 class="section-title" id="vn-shows-h">Coming up at ${esc(v.name)}</h2><span class="results-meta">${shows.length} show${shows.length === 1 ? "" : "s"}</span></div>
-      <div class="ev-results"><div class="event-grid vn-grid" style="--cols:${[4, 3, 2].find((c) => shows.length <= c || shows.length % c !== 1) || 4}">${shows.map((e) => eventCard(e, { quiet: true, h: "h3", rel: true })).join("")}</div></div>
+      <div class="ev-results"><div class="event-grid vn-grid" style="--cols:${[4, 3, 2].find((c) => shows.length <= c || shows.length % c !== 1) || 4}">${shows.map((e) => eventCard(e, { venue: true, quiet: true, h: "h3", rel: true })).join("")}</div></div>
     </section>` : `<section class="section vn-empty"><h2 class="section-title">Nothing on here yet</h2><p class="section-sub">New shows are announced every Friday.</p><a class="btn btn-ghost" href="events.html">See every show</a></section>`}
 
     ${others.length ? `<section class="section" aria-labelledby="vn-others-h">

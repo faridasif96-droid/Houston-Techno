@@ -121,7 +121,7 @@ HT.page((main) => {
         ${paying && !express ? `<div class="co-top"><ul>${lines.map((i) => { const e = EV[i.eventId]; return `<li><b>${esc(e.title)}</b> <span class="nowrap co-d">${day(e.date)} · ${e.price === 0 ? "Free" : HT.tierShort(e, i.tier)} × ${i.qty}</span></li>`; }).join("")}</ul><strong>${free ? "Free" : money(t.total)}</strong><a href="cart.html" data-local data-cart-back data-edit>Edit<span class="sr-only"> your cart</span></a></div>` : ""}
         ${paying ? payForm(free) : ""}
       </div>
-      <div class="cart-dock"><div><strong>${free ? "Free" : money(t.total)}</strong><span>${mixLabel(lines, count, unit)}</span></div>${paying ? `<button type="button" class="btn btn-primary" data-dock-pay>${free ? "Review and reserve" : "Review and pay"}</button>` : `<button type="button" class="btn btn-primary" data-go-pay>${free ? "Continue to reserve" : "Continue to payment"}</button>`}</div>
+      <div class="cart-dock"><div><strong>${free ? "Free" : money(t.total)}</strong><span>${mixLabel(lines, count, unit)}</span></div>${paying ? `<button type="button" class="btn btn-ghost" data-dock-pay>Review order</button>` : `<button type="button" class="btn btn-primary" data-go-pay>${free ? "Continue to reserve" : "Continue to payment"}</button>`}</div>
       <section class="summary" id="summary" aria-labelledby="sum-h">
         ${!paying ? `
         <h2 id="sum-h">Order summary</h2>
@@ -263,7 +263,7 @@ HT.page((main) => {
   function bindPay() {
     const f = main.querySelector("#co");
     main.querySelector("[data-why]")?.addEventListener("click", (we) => { const b = we.currentTarget, w = main.querySelector(`#${b.getAttribute("aria-controls")}`), on = w.hidden; w.hidden = !on; b.setAttribute("aria-expanded", on); });
-    // the phone bar: it only brings the summary (total, terms, Place order) into view; ordering is always that button
+    // the phone bar: it only brings the summary (total, terms, Place order) into view, so it says that and looks secondary; ordering is always Place order
     const dock = main.querySelector("[data-dock-pay]");
     const smooth = () => (still.matches ? "auto" : "smooth");
     if (dock) dock.addEventListener("click", () => {

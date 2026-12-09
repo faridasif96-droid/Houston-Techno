@@ -45,9 +45,9 @@ HT.page((main) => {
       <form class="panel" id="pform" data-reveal novalidate>
         <h2>Your details</h2>
         <div class="form-grid">
-          <div class="field"><label for="f-name">Full name</label><input class="input" id="f-name" name="name" required value="${esc(s.profile.name)}" autocomplete="name" aria-describedby="e-name"><p class="field-err" id="e-name"></p></div>
+          <div class="field"><label for="f-name">Full name</label><input class="input" id="f-name" name="name" required value="${esc(s.profile.name)}" autocomplete="name" aria-describedby="e-name h-name"><p class="field-hint" id="h-name">Goes on your tickets, so it must match your photo ID</p><p class="field-err" id="e-name"></p></div>
           <div class="field"><label for="f-email">Email address</label><input class="input" id="f-email" name="email" type="email" required value="${esc(s.profile.email)}" autocomplete="email" aria-describedby="e-email"><p class="field-err" id="e-email"></p></div>
-          <div class="field full"><label for="f-bio">Bio <span class="opt">optional</span></label><textarea class="textarea" id="f-bio" name="bio" maxlength="200" aria-describedby="bio-n">${esc(s.profile.bio)}</textarea><p class="field-count" id="bio-n"></p><p class="sr-only" id="bio-live" role="status"></p></div>
+          <input type="hidden" name="bio" value="${esc(s.profile.bio || "")}"><!-- no public profile shows a bio, so there's no field for one; a bio saved before is kept as it was -->
         </div>
         <div class="acc-save-row"><button class="btn btn-primary acc-save" type="submit">Save changes</button><p class="acc-dirty"><span id="acc-dirty" role="status"></span> <button type="button" class="link-btn" id="acc-discard" hidden>Discard</button></p></div>
       </form>`;
@@ -145,7 +145,7 @@ HT.page((main) => {
     });
     showDirty();
     const live = pane.querySelector("#bio-live");
-    const showCount = () => { const n = bio.value.length; count.textContent = `${n} / 200`; count.classList.toggle("is-near", n >= 180); live.textContent = n >= 180 ? `${200 - n} characters left` : ""; };
+    const showCount = () => { if (!count) return; const n = bio.value.length; count.textContent = `${n} / 200`; count.classList.toggle("is-near", n >= 180); live.textContent = n >= 180 ? `${200 - n} characters left` : ""; };
     showCount();
     bio.addEventListener("input", showCount);
     const setErr = (el, msg) => {

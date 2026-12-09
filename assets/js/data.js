@@ -221,7 +221,7 @@
     ...extraEvents.map((e) => {
       const g = genres.find((x) => x.id === e.genre);
       // F10: every paid price ends the same way (.99, so .49 all-in) as the headline shows
-      return { ...e, price: e.price > 0 && Number.isInteger(e.price) ? +(e.price - 0.01).toFixed(2) : e.price, artist: null, subtitle: `${g.name} night`, blurb: `${e.title} at ${venues[e.venue].name}. ${g.blurb.split(". ")[0]}.`, about: g.blurb };
+      return { ...e, price: e.price > 0 && Number.isInteger(e.price) ? +(e.price - 0.01).toFixed(2) : e.price, artist: null, subtitle: `${g.name} night`, blurb: `${g.blurb.split(". ")[0]}.`, about: g.blurb };
     }),
   ];
 
@@ -232,33 +232,33 @@
   ];
 
   // Seeded demo state (first visit only).
-  // Momentum for up-and-coming artists: follower growth over the last 30 days, monthly plays,
-  // and the reasons they're breaking through (kind: release | show | buzz).
+  // Up-and-coming artists: growth only orders them (it is never shown), and the reasons say what the music and the
+  // night are like, never how popular they are (kind: release | show | buzz).
   const rising = {
     staticdrift: { growth: 64, plays: 118000, reasons: [
-      ["release", "Breakout EP Static Pressure is Houston's most-saved drum & bass release this month"],
-      ["show", "First headline show, The Silo on May 1, after a support slot that sold out in a day"],
-      ["buzz", "Three-deck live sets are getting shared across Texas rave pages"] ] },
+      ["release", "EP Static Pressure: glitchy breaks that drop into rolling, low-slung bass"],
+      ["show", "First headline night, The Silo on May 1, after years of opening other people's"],
+      ["buzz", "Plays live on three decks, cutting between tracks mid-phrase"] ] },
     v1b3: { growth: 52, plays: 164000, reasons: [
-      ["show", "Last two Houston shows sold out before the lineup was announced"],
-      ["release", "Kaleidoscope EP picked up by UK jungle radio"],
-      ["buzz", "Fastest-growing jungle act on HTX Underground this year"] ] },
+      ["show", "Jungle the old way: chopped breaks, ragga samples and a sub you feel in your chest"],
+      ["release", "Kaleidoscope EP layers warm pads over breakbeats pitched to 170"],
+      ["buzz", "Sets build slowly, then don't let up for the last hour"] ] },
     hwoev: { growth: 41, plays: 72000, reasons: [
-      ["show", "Dub Rooms residency grew from 80 to 300 people in three months"],
-      ["release", "Remixed by two European dub labels this year"],
-      ["buzz", "Most-saved dub house sets on the site this month"] ] },
+      ["show", "Dub Rooms residency: long, echo-soaked house played on a big, warm system"],
+      ["release", "Productions built from tape delay, spring reverb and a single chord"],
+      ["buzz", "A night that starts at a sway and ends on its feet"] ] },
     sqenix: { growth: 37, plays: 95000, reasons: [
       ["release", "Debut album Micro lands this spring"],
       ["show", "Booked for a five-hour, eyes-closed set at Warehouse Live"],
-      ["buzz", "Most-followed new minimal act on HTX Underground"] ] },
+      ["buzz", "Sparse clicks and a kick that barely moves, so every small change lands"] ] },
     kinetik: { growth: 29, plays: 88000, reasons: [
-      ["show", "Monthly Liquid Residency at The Silo is now selling out"],
-      ["release", "Vocal single Afterlight crossed 50k plays in a week"],
-      ["buzz", "Liquid sets are drawing new crowds to drum & bass"] ] },
+      ["show", "Monthly Liquid Residency at The Silo: rolling, melodic drum & bass from start to close"],
+      ["release", "Vocal single Afterlight sets a soul vocal over soft, quick breaks"],
+      ["buzz", "A gentle way in for anyone new to drum & bass"] ] },
     electrowave: { growth: 24, plays: 67000, reasons: [
-      ["show", "New Year Ascent at The Astorian is already half sold"],
-      ["release", "Progressive EP Arc on rotation in Houston clubs"],
-      ["buzz", "Hypnotic arpeggio edits trending on the site"] ] },
+      ["show", "New Year Ascent at The Astorian: a slow climb from midnight to sunrise"],
+      ["release", "Progressive EP Arc: long builds, one arpeggio turned slowly inside out"],
+      ["buzz", "Hypnotic, patient sets made for closing your eyes"] ] },
   };
 
   const seedWishlist = ["sonicflow", "cyberpulse", "djzane", "echowave", "rhythmnest", "v1b3"];

@@ -842,7 +842,7 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
   .tabbar a svg { height: 24px; }
   .tabbar a[aria-current="page"] { color: var(--text); }
   .confirm-stage { min-height: calc(100vh - var(--header-h) - 64px); }
-  .drawer-nav .in-tabbar { display: none; }
+  .drawer-nav .in-tabbar, .drawer-nav .in-header { display: none; } /* the menu lists only what the tab bar and the header's search and heart don't: Artists, Venues, Calendar, Help, then genres */
 }
 .drawer { display: flex; flex-direction: column; gap: 28px; overflow-y: auto; }
 .drawer-nav { gap: 0; }
@@ -928,13 +928,17 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
   /* a venue's hero stays stacked on phones: its photo on top, then the name, the line about it and the buttons */
   .vn-hero { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   .vn-hero .ev-hero-media { grid-area: 1 / 1; height: 190px; }
-  .vn-hero .ev-hero-media img { -webkit-mask-image: linear-gradient(180deg, var(--black) 55%, transparent); mask-image: linear-gradient(180deg, var(--black) 55%, transparent); }
+  .vn-hero .ev-hero-media img, .vn-hero .vn-tile { -webkit-mask-image: linear-gradient(180deg, var(--black) 55%, transparent); mask-image: linear-gradient(180deg, var(--black) 55%, transparent); }
   .vn-hero .hero-copy { grid-area: 2 / 1; padding: 0 20px var(--s-5); gap: 14px; margin-top: -24px; }
   .vn-hero:not(:has(.ev-hero-media)) .hero-copy { grid-area: 1 / 1; margin-top: 0; padding-top: var(--s-5); }
   .vn-hero .btn { width: 100%; }
   .ev-filters { margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); }
   .ev-results { gap: var(--s-6); }
   .ev-group-head { margin-bottom: var(--s-3); }
+  /* phones: the month heads become quiet labels over their rule and "Upcoming events" steps up, so the section,
+     month and show names each sit at their own size instead of three at 24px */
+  .ev-group-head h3 { font-family: var(--font-label); font-size: var(--fs-sm); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-soft); }
+  #upcoming-title { font-size: var(--fs-3xl); }
 }
 /* events: hero save, Saved filter, empty state */
 .ev-hero-actions { display: flex; align-items: center; gap: var(--s-3); }
@@ -1093,10 +1097,10 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 .sc-next h2 { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-3xl); line-height: 1.05; }
 @media (hover: hover) { .sc-next h2 a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 4px; } }
 .sc-next p { font-size: var(--fs-sm); color: var(--muted); }
-.sc-cd { display: flex; gap: 22px; }
-.sc-cd div { display: flex; flex-direction: column; align-items: center; gap: var(--s-1); min-width: 58px; }
-.sc-cd strong { font-family: var(--font-num); font-weight: 400; font-size: var(--fs-d3); line-height: .9; color: var(--text); font-variant-numeric: tabular-nums; }
-.sc-cd span { font-family: var(--font-label); font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; color: var(--muted); }
+.sc-cd { display: flex; flex-direction: column; align-items: flex-end; gap: var(--s-1); text-align: right; }
+.sc-cd strong { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-4xl); line-height: 1; color: var(--text); white-space: nowrap; }
+.sc-cd span { font-family: var(--font-label); font-size: var(--fs-sm); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.sc-cd span:empty { display: none; }
 .sc-next.is-live .sc-cd { display: none; }
 /* months, with a bar for how busy each one is; filters */
 .sc-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); }
@@ -1194,9 +1198,7 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 }
 @media (max-width: 1120px) {
   .sc-next { grid-template-columns: 150px minmax(0, 1fr) auto; gap: 20px; }
-  .sc-cd { gap: 14px; }
-  .sc-cd div { min-width: 46px; }
-  .sc-cd strong { font-size: var(--fs-4xl); }
+  .sc-cd strong { font-size: var(--fs-3xl); }
 }
 @media (max-width: 820px) {
   .sc-next { grid-template-columns: 72px minmax(0, 1fr); gap: 14px 14px; padding: 14px; min-height: 0; }
@@ -1204,8 +1206,8 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
   .sc-next-media img { -webkit-mask-image: none; mask-image: none; }
   .sc-next .sc-next-copy { padding: 0; }
   .sc-next h2 { font-size: var(--fs-xl); }
-  .sc-cd { grid-column: 1 / -1; grid-row: auto; justify-content: space-between; gap: 6px; padding: 0; }
-  .sc-cd strong { font-size: var(--fs-3xl); }
+  .sc-cd { grid-column: 1 / -1; grid-row: auto; flex-direction: row; align-items: baseline; justify-content: space-between; gap: var(--s-3); padding: 0; text-align: left; }
+  .sc-cd strong { font-size: var(--fs-2xl); }
   .sc-next-copy .btn { align-self: stretch; }
   .sc-months .round-btn { display: none; }
   .sc-filters { flex: 1 1 100%; }
@@ -1274,6 +1276,7 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 .field-err { font-size: var(--fs-sm); }
 .field-err:empty { display: none; }
 .field-count { font-size: var(--fs-sm); color: var(--dim); text-align: right; }
+.field-hint { margin: 6px 0 0; font-size: var(--fs-sm); color: var(--muted); }
 .field-count.is-near { color: var(--text); }
 .acc-save { margin-top: var(--s-5); }
 /* following */
@@ -1969,6 +1972,10 @@ kbd, .toast-kbd { font-family: var(--font-body); font-size: var(--fs-xs); paddin
   .tk-next { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
   .tk-next-copy { display: contents; }
   .tk-next .tk-stubs { order: 1; }
+  .tk-next .tk-when { display: none; } /* the stub right under it already names the show; the line under says when */
+}
+@media (max-width: 599px) {
+  .tk-next .ticket .media { display: none; } /* phones: no photo band, so Save tickets to your phone is on the first screen */
   .tk-next-actions { order: 2; grid-template-columns: minmax(0, 1fr); }
   .tk-next-actions .btn:nth-child(n) { grid-column: auto; }
   .tk-next-actions .btn svg { flex: none; }
@@ -2823,6 +2830,21 @@ img[src*="e-echo-chamber"] { object-position: 62% center; }
   linear-gradient(14deg, transparent 27%, rgb(var(--white-rgb) / .05) 27% 28%, transparent 28% 61%, rgb(var(--white-rgb) / .05) 61% 62%, transparent 62%),
   linear-gradient(104deg, transparent 19%, rgb(var(--white-rgb) / .05) 19% 20%, transparent 20% 52%, rgb(var(--white-rgb) / .05) 52% 53%, transparent 53% 83%, rgb(var(--white-rgb) / .05) 83% 84%, transparent 84%),
   var(--bg-2); }
+/* a venue's own street tile (HT.streetTile): the same stylised streets as the event page's venue block, angled per venue */
+.st-tile { --r1: 118deg; --r2: 14deg; --r3: 104deg; position: relative; overflow: hidden; background:
+  linear-gradient(var(--r1), transparent 47.5%, rgb(var(--white-rgb) / .13) 47.5% 49%, transparent 49%),
+  linear-gradient(var(--r2), transparent 27%, rgb(var(--white-rgb) / .06) 27% 28%, transparent 28% 61%, rgb(var(--white-rgb) / .06) 61% 62%, transparent 62%),
+  linear-gradient(var(--r3), transparent 19%, rgb(var(--white-rgb) / .06) 19% 20%, transparent 20% 52%, rgb(var(--white-rgb) / .06) 52% 53%, transparent 53% 83%, rgb(var(--white-rgb) / .06) 83% 84%, transparent 84%),
+  var(--bg-2); }
+.st-tile .evv-pin { left: var(--px, 50%); top: var(--py, 46%); }
+.ag-media .vn-tile { width: 100%; height: 100%; transition: transform .6s var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .vn-card:hover .vn-tile { transform: scale(1.03); } }
+.vn-hero .vn-tile { position: absolute; inset: 0; -webkit-mask-image: linear-gradient(90deg, transparent 0, var(--black) 35%); mask-image: linear-gradient(90deg, transparent 0, var(--black) 35%); }
+.vn-hero .vn-tile .evv-pin { width: 26px; height: 26px; margin: -26px 0 0 -13px; }
+.vns-more svg { width: 14px; height: 14px; transition: transform .2s var(--ease-out); }
+.vns-more[aria-expanded="true"] svg { transform: rotate(90deg); }
+.vns-rest { display: contents; }
+.vns-rest[hidden] { display: none; }
 .evv-pin { position: absolute; left: 50%; top: 46%; width: 18px; height: 18px; margin: -18px 0 0 -9px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--coral); box-shadow: 0 0 0 4px rgb(var(--black-rgb) / .35); }
 .evv-pin::after { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--bg); }
 .evv-pin::before { content: ""; position: absolute; inset: -10px; border-radius: 50%; border: 2px solid var(--coral); opacity: .3; }
@@ -2902,7 +2924,7 @@ a.evl-name::after { content: ""; position: absolute; inset: 0; border-radius: in
 /* wide screens: the name and tickets ride up beside the breadcrumb, so Buy now sits in the first view */
 @media (min-width: 1121px) {
   .detail > div:last-child { align-self: start; margin-top: calc(-1 * (var(--btn-h) + var(--s-5))); }
-  .detail .ph-col { align-self: center; }
+  .detail .ph-col { align-self: start; } /* event.js sets its margin so the photo's top meets the ticket box's */
   .detail .info-card { margin-top: var(--s-4); }
 }
 /* a long show name steps down a size, so it shares its row with the night box */
@@ -2951,7 +2973,7 @@ a.evl-name::after { content: ""; position: absolute; inset: 0; border-radius: in
 .ag-name a::after { content: ""; position: absolute; inset: 0; } /* the whole card opens the genre */
 .ag-card { position: relative; }
 .ag-moods { margin: 0; font-family: var(--font-label); font-weight: 700; font-size: var(--fs-sm); letter-spacing: .08em; text-transform: uppercase; color: var(--acc); }
-.ag-blurb { margin: 0; color: var(--text-soft); font-size: var(--fs-sm); line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.ag-blurb { margin: 0; color: var(--text-soft); font-size: var(--fs-sm); line-height: 1.6; text-wrap: pretty; } /* whole, so no genre's blurb stops mid-sentence */
 .ag-facts { margin: 0; display: grid; gap: var(--s-2); padding-top: var(--s-3); border-top: 1px solid var(--line); }
 .ag-facts > div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--s-3); align-items: baseline; }
 .ag-facts dt { font-family: var(--font-label); font-weight: 700; font-size: var(--fs-xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
@@ -3067,24 +3089,21 @@ a.evl-name::after { content: ""; position: absolute; inset: 0; border-radius: in
 .vn-card[hidden] { display: none; }
 .vns-page .ag-grid { position: relative; z-index: 1; }
 .vn-ghosts { position: absolute; inset: 0; overflow: hidden; z-index: -1; pointer-events: none; list-style: none; } /* venues leaving an area fade here, under the ones arriving (venues.js) */
-.vn-up { max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vn-count { margin: calc(var(--s-2) * -1) 0 0; font-size: var(--fs-sm); color: var(--muted); }
 .vn-card dd a { padding-block: 12px; margin-block: -12px; } /* a 44px tap target that keeps the line height */
 @media (max-width: 640px) {
   .vns-page .ag-grid { gap: var(--s-3); }
   .vn-card { display: grid; grid-template-columns: 96px minmax(0, 1fr); border-radius: var(--r); }
   .vn-card .ag-media { aspect-ratio: auto; height: 100%; min-height: 112px; border-radius: calc(var(--r) - 1px) 0 0 calc(var(--r) - 1px); }
-  .vn-card .ag-media::after, .vn-card .vn-up { display: none; }
+  .vn-card .ag-media::after { display: none; }
   .vn-card .ag-body { padding: var(--s-3) var(--s-4); gap: 6px; }
   .vn-card .ag-top { flex-direction: column; align-items: flex-start; gap: 2px; }
   .vn-card .ag-name { font-size: var(--fs-xl); }
-  .vn-card .vn-count { margin: 0; }
   .vn-card .ag-facts { padding-top: 0; border-top: 0; }
   .vn-card .ag-facts > div:not(:first-child), .vn-card .ag-actions { display: none; }
   .vn-card .ag-facts > div { grid-template-columns: 40px minmax(0, 1fr); }
 }
 /* Venue page: the door note, and no lone card on the last row */
-.vn-door-note { margin: 0; flex-basis: 100%; order: 3; font-size: var(--fs-sm); color: var(--muted); }
+.vn-door-note { margin: 0; flex-basis: 100%; order: 3; font-size: var(--fs-sm); color: var(--muted); text-wrap: pretty; }
 .vn-door .evv-door { order: 2; }
 .vn-area { color: var(--text); }
 @media (min-width: 1121px) { .vn-grid { grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); } }
@@ -3242,6 +3261,8 @@ body[data-page="event"] .tonight-bar, body[data-page="cart"] .tonight-bar, body[
 
 /* round 5: phone Pay shows the order once (the recap at the top); the age line in the ticket box; the group answer in place */
 .ev-door { margin-top: var(--s-3); font-size: var(--fs-sm); color: var(--text-soft); }
+.ev-group { margin-top: var(--s-2); font-size: var(--fs-sm); color: var(--text-soft); text-wrap: pretty; } /* shown from two tickets up */
+.ev-group a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 .ev-door .label { margin-right: 6px; }
 .co-apart { display: block; margin-top: 6px; color: var(--text-soft); }
 .co-hint .r-help.link-btn { margin-left: 0; }

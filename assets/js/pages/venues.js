@@ -1,26 +1,27 @@
-/* All venues: every room with shows coming up, busiest first, in the same cards as All genres; the quiet rooms after. */
+/* All venues: every room with shows coming up, soonest first, the club rooms before the arenas, in the same cards as
+   All genres; the quiet rooms after. No counts anywhere: a room is what's on, the door and the way there. */
 HT.page((main) => {
   const { D, esc, I, fmt, upcomingEvents } = HT;
   const all = upcomingEvents();
   const showsAt = (id) => all.filter((e) => e.venue === id);
   const rooms = Object.keys(D.venues).map((id) => ({ id, v: D.venues[id], shows: showsAt(id) }));
-  const busy = rooms.filter((r) => r.shows.length).sort((a, b) => b.shows.length - a.shows.length || HT.sortByDate(a.shows[0], b.shows[0]));
+  // the arenas host electronic nights too, but they aren't the scene's rooms, so they come after the clubs
+  const BIG = new Set(["toyota-center", "nrg-stadium", "smart-financial"]);
+  const busy = rooms.filter((r) => r.shows.length).sort((a, b) => BIG.has(a.id) - BIG.has(b.id) || HT.sortByDate(a.shows[0], b.shows[0]));
   const quiet = rooms.filter((r) => !r.shows.length).sort((a, b) => a.v.name.localeCompare(b.v.name));
-  const total = busy.reduce((n, r) => n + r.shows.length, 0);
-  // areas with shows, busiest first, so a visitor can ask "what's in EaDo?"
+  // areas with shows, so a visitor can ask "what's in EaDo?": the few with several rooms up front, the rest one tap away
   const byArea = {}; busy.forEach((r) => { byArea[r.v.area] = (byArea[r.v.area] || 0) + 1; });
-  const areas = Object.entries(byArea).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const areas = Object.entries(byArea).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([a]) => a);
+  const lead = areas.filter((a) => byArea[a] > 1).slice(0, 4), rest = areas.filter((a) => !lead.includes(a)).sort();
 
   const card = ({ id, v, shows }) => {
-    const next = shows[0], n = shows.length, r = v.entry;
+    const next = shows[0], r = v.entry;
     const gCount = {}; shows.forEach((e) => { gCount[e.genre] = (gCount[e.genre] || 0) + 1; });
     const genres = Object.keys(gCount).filter((g) => HT.GE[g]).sort((a, b) => gCount[b] - gCount[a]).slice(0, 3);
-    const who = next.artist && HT.AR[next.artist] ? HT.AR[next.artist].name : next.title;
     return `<li class="ag-card vn-card" data-area="${esc(v.area)}" data-v="${id}">
-      <div class="ag-media"><img src="${next.img}" alt="" loading="lazy"><span class="ag-count vn-up"><span class="sr-only">Next up: </span><span aria-hidden="true">Next up · </span>${esc(who)}</span></div>
+      <div class="ag-media">${HT.streetTile(id, "vn-tile")}</div>
       <div class="ag-body">
         <div class="ag-top"><h2 class="ag-name"><a href="venue.html?v=${id}">${esc(v.name)}</a></h2><span class="ag-bpm">${esc(v.area)}</span></div>
-        <p class="vn-count">${n} show${n === 1 ? "" : "s"} coming up</p>
         <dl class="ag-facts">
           <div><dt>Next</dt><dd><a href="event.html?id=${next.id}">${esc(next.title)}</a><span>${fmt(next.date, { weekday: "short", month: "short", day: "numeric" })}</span></dd></div>
           ${genres.length ? `<div><dt>Sounds</dt><dd><span>${genres.map((g) => esc(HT.GE[g].name)).join(", ")}</span></dd></div>` : ""}
@@ -31,10 +32,12 @@ HT.page((main) => {
     </li>`;
   };
 
+  const areaChip = (a) => `<button class="chip" type="button" data-area="${esc(a)}" aria-pressed="false">${esc(a)}</button>`;
+
   main.innerHTML = `<div class="page ag-page vns-page">
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><span aria-current="page">Venues</span></nav>
-    <header class="ag-head" data-reveal><h1 class="page-title">All venues</h1><p class="section-sub">${busy.length} venues with ${total} shows coming up across Houston. See what's on, how to get in and how to get there.</p></header>
-    ${areas.length > 2 ? `<div class="chip-row scroll vns-areas" role="group" aria-label="Area"><button class="chip" type="button" data-area="" aria-pressed="true">All areas</button>${areas.map(([a, n]) => `<button class="chip" type="button" data-area="${esc(a)}" aria-pressed="false">${esc(a)}<span>${n}</span></button>`).join("")}</div>` : ""}
+    <header class="ag-head" data-reveal><h1 class="page-title">All venues</h1><p class="section-sub">Every room with a night coming up, from warehouse floors to the arenas. See what's on, how to get in and how to get there.</p></header>
+    ${areas.length > 2 ? `<div class="chip-row vns-areas" role="group" aria-label="Area"><button class="chip" type="button" data-area="" aria-pressed="true">All areas</button>${lead.map(areaChip).join("")}${rest.length ? `<button class="chip vns-more" type="button" aria-expanded="false" aria-controls="vns-rest">More areas ${I.chevR}</button><span class="vns-rest" id="vns-rest" hidden>${rest.map(areaChip).join("")}</span>` : ""}</div>` : ""}
     <ul class="ag-grid" data-stagger>${busy.map(card).join("")}</ul>
     ${quiet.length ? `<section class="vns-quiet" aria-labelledby="vns-quiet-h">
       <h2 class="label" id="vns-quiet-h">No shows announced yet</h2>
@@ -79,6 +82,10 @@ HT.page((main) => {
     main.querySelectorAll(".vn-card").forEach((li) => { li.hidden = !!a && li.dataset.area !== a; });
     history.replaceState(null, "", a ? `venues.html?area=${encodeURIComponent(a)}` : "venues.html");
   };
+  // More areas opens the rest of the list in place; picking one of them keeps it open
+  const more = main.querySelector(".vns-more"), restEl = main.querySelector(".vns-rest");
+  const openRest = (on) => { if (!more) return; more.setAttribute("aria-expanded", on); restEl.hidden = !on; };
+  more?.addEventListener("click", () => { const on = more.getAttribute("aria-expanded") !== "true"; openRest(on); if (on) restEl.querySelector("button")?.focus(); });
   main.querySelector(".vns-areas")?.addEventListener("click", (e) => { const b = e.target.closest("[data-area]"); if (b && b.getAttribute("aria-pressed") !== "true") regroup(() => setArea(b.dataset.area)); });
-  { const a = HT.qs("area"); if (a && byArea[a]) setArea(a); }
+  { const a = HT.qs("area"); if (a && byArea[a]) { if (rest.includes(a)) openRest(true); setArea(a); } }
 });

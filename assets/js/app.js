@@ -500,7 +500,7 @@
         <div class="row"><${opts.h || "h3"}><a class="card-link" href="event.html?id=${e.id}">${esc(e.title)}</a></${opts.h || "h3"}><span class="date">${(opts.rel && relDay(e.date)) || `${fmt(e.date, { weekday: "short" })}, ${fmtShort(e.date)}`}</span></div>
         ${opts.venue ? `<p class="desc desc-1"><span class="card-time">${time(e.start)}</span> · ${esc(venueName(e.venue))}${e.artist && e.subtitle ? `<span class="card-sub"> · “${esc(e.subtitle)}”</span>` : ""}</p>` : `<p class="desc">${esc(e.blurb)}</p>`}
         ${opts.quiet ? `<div class="foot">${held ? `<span class="going">You're going · ${held} ${unit}${held === 1 ? "" : "s"}</span>` : `<span class="price">${e.price === 0 ? "Free" : money(allIn(e))}</span>`}<span class="card-go" aria-hidden="true">${I.arrowR}</span></div>` : ""}
-        ${opts.buy && !isUpcoming(e) ? `<div class="foot"><span class="price muted">Ended</span></div>` : opts.buy ? (opts.going ? `<div class="foot"><span class="going"><span class="g-long">You're going · ${opts.going} ${unit}${opts.going === 1 ? "" : "s"}</span><span class="g-short" aria-hidden="true">Going · ${opts.going}</span></span><a class="btn btn-ghost btn-sm" href="orders.html#t-${e.id}">Your ${unit}${opts.going === 1 ? "" : "s"}<span class="sr-only"> for ${esc(e.title)}</span></a></div>` : `<div class="foot"><span class="price">${e.price === 0 ? "Free" : money(allIn(e))}</span><a class="btn btn-ghost btn-sm" href="event.html?id=${e.id}">${e.price === 0 ? "Reserve" : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></a></div>`) : ""}
+        ${opts.buy && !isUpcoming(e) ? `<div class="foot"><span class="price muted">Ended</span></div>` : opts.buy ? (opts.going ? `<div class="foot"><span class="going"><span class="g-long">You're going · ${opts.going} ${unit}${opts.going === 1 ? "" : "s"}</span><span class="g-short" aria-hidden="true">Going · ${opts.going}</span></span><a class="btn btn-ghost btn-sm" href="orders.html#t-${e.id}">Your ${unit}${opts.going === 1 ? "" : "s"}<span class="sr-only"> for ${esc(e.title)}</span></a></div>` : `<div class="foot"><span class="price">${e.price === 0 ? "Free" : money(allIn(e))}</span><a class="btn btn-primary btn-sm" href="event.html?id=${e.id}">${e.price === 0 ? "Reserve" : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></a></div>`) : ""}
       </div>
     ${heartBtn(e.id, e.title)}</article>`;
   }
@@ -564,6 +564,11 @@
       toast(onPhone() ? "Image saved. Keep it in your photos" : "Image downloaded. Send it to your phone, for example by AirDrop or by emailing it to yourself");
     });
   }
+  // a venue as a place: a stylised street tile (not a real map) whose streets and pin are drawn from the venue's id,
+  // so every room keeps its own tile on its card and on its page, and none of them borrows an artist's face
+  const streetTile = (id, cls = "") => { let h = 7; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) % 100003;
+    const pick = (lo, span, k) => lo + ((h >> k) % span);
+    return `<div class="st-tile ${cls}" aria-hidden="true" style="--r1:${pick(100, 40, 0)}deg;--r2:${pick(2, 28, 3)}deg;--r3:${pick(64, 50, 6)}deg;--px:${pick(34, 32, 2)}%;--py:${pick(36, 22, 5)}%"><span class="evv-pin"></span></div>`; };
   const mapsUrl = (e) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venueName(e.venue) + " Houston TX")}`;
   function downloadData() {
     const held = orders.upcoming().flatMap((o) => orders.shows(o).map((x) => ({ order: o.id, show: x.e.title, date: x.e.date, start: x.e.start, venue: venueName(x.e.venue), tickets: x.tiers.map((t) => `${t.qty} × ${seatOf(x.e, t.tier)}`).join(", ") })));
@@ -769,7 +774,7 @@
     return `<div class="drawer-backdrop" data-drawer-close></div>
     <aside class="drawer" id="site-drawer" role="dialog" aria-modal="true" aria-label="Menu">
       <div class="drawer-top"><a class="logo" href="index.html" aria-label="HTX Underground home">${logoInner()}</a><button class="drawer-close" data-drawer-close aria-label="Close menu">${I.close}</button></div>
-      <nav class="drawer-nav" aria-label="Site"><a class="in-tabbar" href="index.html"${navCur("home")}>Home</a><a class="in-tabbar" href="events.html"${navCur("events")}>Events</a><a href="artists.html"${navCur("artists")}>Artists</a><a href="venues.html"${page === "venues" || page === "venue" ? ' aria-current="page"' : ""}>Venues</a><a href="schedule.html"${navCur("schedule")}>Calendar</a><a class="in-tabbar" href="search.html"${navCur("search")}>Search</a><a href="wishlist.html"${navCur("wishlist")}>Wishlist</a><a class="in-tabbar" href="orders.html"${(["orders", "confirmation"].includes(page) ? ' aria-current="page"' : "")}>My tickets</a><a href="cart.html"${navCur("cart")}>Cart<span class="count-badge cart-count"></span></a><a href="help.html"${navCur("help")}>Help</a></nav>
+      <nav class="drawer-nav" aria-label="Site"><a class="in-tabbar" href="index.html"${navCur("home")}>Home</a><a class="in-tabbar" href="events.html"${navCur("events")}>Events</a><a href="artists.html"${navCur("artists")}>Artists</a><a href="venues.html"${page === "venues" || page === "venue" ? ' aria-current="page"' : ""}>Venues</a><a href="schedule.html"${navCur("schedule")}>Calendar</a><a class="in-header" href="search.html"${navCur("search")}>Search</a><a class="in-header" href="wishlist.html"${navCur("wishlist")}>Wishlist</a><a class="in-tabbar" href="orders.html"${(["orders", "confirmation"].includes(page) ? ' aria-current="page"' : "")}>My tickets</a><a class="in-tabbar" href="cart.html"${navCur("cart")}>Cart<span class="count-badge cart-count"></span></a><a href="help.html"${navCur("help")}>Help</a></nav>
       <div class="side-group"><div class="label">Genres</div><div class="chip-row">${D.genres.map((g) => `<a class="chip chip-light" href="genre.html?g=${g.id}"${page === "genre" && qs("g") === g.id ? ' aria-current="page"' : ""}>${g.name}</a>`).join("")}<a class="chip chip-light" href="genres.html"${navCur("genres")}>All genres</a></div></div>
     </aside>`;
   }
@@ -789,8 +794,7 @@
       else a.setAttribute("aria-label", c ? `My tickets, ${c} in your cart` : "My tickets");
     });
     { const ct = $(".tabbar [data-tab-cart]"), sr = $(".tabbar [data-tab-search]"), on = true;
-      if (ct && sr) { ct.hidden = false; sr.hidden = true; ct.setAttribute("aria-label", c ? `Cart, ${c} ticket${c === 1 ? "" : "s"}` : "Cart"); showCount(ct.querySelector(".tab-cart-n"), c);
-        $$('.drawer-nav a[href="search.html"]').forEach((a) => a.classList.toggle("in-tabbar", !on)); } }
+      if (ct && sr) { ct.hidden = false; sr.hidden = true; ct.setAttribute("aria-label", c ? `Cart, ${c} ticket${c === 1 ? "" : "s"}` : "Cart"); showCount(ct.querySelector(".tab-cart-n"), c); } }
     $$(".wish-count").forEach((b) => { showCount(b, w); b.setAttribute("aria-hidden", "true"); b.closest("a")?.setAttribute("aria-label", w ? `Wishlist, ${w} saved` : "Wishlist"); });
   }
 
@@ -1415,7 +1419,7 @@
       d.firstChild.animate([{ transform: "none", opacity: 1 }, { transform: `translateY(${-dir * 100}%)`, opacity: 0 }], { ...o, fill: "forwards" })
         .finished.then(() => { if (--left === 0 && el.isConnected && el.dataset.v === to) { el.textContent = to; delete el.dataset.v; } }, () => {}); });
   }
-  window.HT = { EASE_OUT, roll, tabTravel, fromKey, softSwap, loadSample, WAVE_COLORS, waveColor, WAVE_MODES, waveMode, NAV_WAVES, navWave, byFavourite, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, soonDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, clearToasts, ticketStub, flyToCart, flyToSaved, saveTicketImage, saveWord, onPhone, calendarFile, mapsUrl, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, allIn, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, shareBtn, searchAll, reveal, page: pageInit, updateBadges };
+  window.HT = { EASE_OUT, roll, tabTravel, fromKey, softSwap, loadSample, WAVE_COLORS, waveColor, WAVE_MODES, waveMode, NAV_WAVES, navWave, byFavourite, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, soonDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, clearToasts, ticketStub, flyToCart, flyToSaved, saveTicketImage, saveWord, onPhone, calendarFile, mapsUrl, streetTile, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, allIn, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, shareBtn, searchAll, reveal, page: pageInit, updateBadges };
 })();
 
 /* Card to page: open a show from any card or row and its photo grows into the event page's photo, its title into
@@ -1438,13 +1442,13 @@
     for (let i = 0; i < 6 && box && box !== document.body; i++, box = box.parentElement) {
       if ([...box.querySelectorAll(LINKS)].some((a) => { const k = idOf(a.href); return k !== id && k.split(":")[0] === id.split(":")[0]; })) return words; // another show (or genre) means it's a list, not a card
       const lead = box.querySelector(LINKS); if (lead && idOf(lead.href) !== id) return words; // a card's photo belongs to its first link (a genre card's "Next show" doesn't carry the genre photo)
-      const img = [...box.querySelectorAll("img")].find(shown);
+      const img = [...box.querySelectorAll("img, .st-tile")].find(shown);
       // coming back, a venue or genre card's photo lands in its frame, chip and shade already on it, so nothing pops on
       if (img) { const h = box.querySelector("h2, h3, h4, .v, .ag-info strong"), frame = back && img.parentElement.closest(".ag-media"); return { img: frame || img, title: h && shown(h, 8) ? h : null }; }
     }
     return words;
   };
-  const HERO = { event: [".detail .photo img", ".ev-head h1"], genre: [".gn-hero > img", ".gn-hero h1"], venue: [".vn-hero .ev-hero-media img", ".vn-hero h1"] };
+  const HERO = { event: [".detail .photo img", ".ev-head h1"], genre: [".gn-hero > img", ".gn-hero h1"], venue: [".vn-hero .st-tile", ".vn-hero h1"] };
   const onPage = () => { const [is, hs] = HERO[document.body.dataset.page] || HERO.event, img = document.querySelector(is), h = document.querySelector(hs); return img && shown(img) ? { img, title: h && shown(h, 8) ? h : null } : null; };
   // the header and tab bar hold still while the page underneath changes
   const chrome = () => [[".site-header", "ht-head"], [".m-header", "ht-mhead"], [".tabbar", "ht-tabs"]].map(([sel, n]) => [document.querySelector(sel), n]).filter(([el]) => el);

@@ -5,6 +5,8 @@ HT.page((main) => {
   const rising = HT.risingArtists(4), risingIds = new Set(rising.map((a) => a.id));
   // the featured artist is never also one of the four rising cards right under it
   const pool0 = D.artists.filter((a) => EV[a.id] && HT.isUpcoming(EV[a.id]) && !a.smallPhoto), pool = pool0.some((a) => !risingIds.has(a.id)) ? pool0.filter((a) => !risingIds.has(a.id)) : pool0;
+  // the featured artist plays soon: within six weeks when anyone does, so the top of the page is something you can go to
+  { const soon = pool.filter((a) => (HT.parseDate(EV[a.id].date) - HT.today) / 864e5 <= 42); if (soon.length) pool.splice(0, pool.length, ...soon); }
   let lastStar = ""; try { lastStar = sessionStorage.getItem("ht:star") || ""; } catch (err) { /* storage blocked */ }
   const picks = pool.length > 1 ? pool.filter((a) => a.id !== lastStar) : pool;
   const star = picks[Math.floor(Math.random() * picks.length)] || AR.sonicflux, starEv = EV[star.id];

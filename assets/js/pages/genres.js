@@ -1,8 +1,8 @@
-/* All genres: every sound on one page. Each card says how it feels, the next night and who plays it. Followed genres come first, then the busiest. */
+/* All genres: every sound on one page. Each card says how it feels, the next night and who plays it. Followed genres come first, then the site's own genre order, as on Home and in Explore. */
 HT.page((main) => {
   const { D, esc, fmt, upcomingEvents, I } = HT;
   const up = upcomingEvents(), count = (id) => up.filter((e) => e.genre === id).length;
-  const list = HT.byFavourite(D.genres.slice().sort((x, y) => count(y.id) - count(x.id)));
+  const list = HT.byFavourite(D.genres.slice());
   const follows = (HT.state().follows || []);
   const card = (g) => {
     const n = count(g.id), next = up.find((e) => e.genre === g.id), s = g.sig;
