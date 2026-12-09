@@ -24,13 +24,13 @@ HT.page((main) => {
     return `<li class="ag-card vn-card${v.photo ? " has-photo" : ""}" data-area="${esc(v.area)}" data-v="${id}"${BIG.has(id) ? " data-big" : ""}>
       <div class="ag-media">${v.photo ? `<div class="vn-photo" aria-hidden="true"><img src="${v.photo}" alt="" width="1280" height="853" loading="lazy" decoding="async"><span class="evv-pin"></span></div>` : HT.streetTile(id, "vn-tile")}</div>
       <div class="ag-body">
-        <div class="ag-top"><h2 class="ag-name"><a href="venue.html?v=${id}">${esc(v.name)}</a></h2><span class="ag-bpm">${BIG.has(id) ? "Arena · " : ""}${esc(v.area)}</span></div>
+        ${BIG.has(id) ? `<p class="vn-kind">Arena</p>` : ""}<div class="ag-top"><h2 class="ag-name"><a href="venue.html?v=${id}">${esc(v.name)}</a></h2><span class="ag-bpm">${esc(v.area)}</span></div>
         <dl class="ag-facts">
           <div><dt>Next</dt><dd><a href="event.html?id=${next.id}">${esc(next.title)}</a><span>${fmt(next.date, { weekday: "short", month: "short", day: "numeric" })}</span></dd></div>
           ${genres.length ? `<div><dt>Sounds</dt><dd><span>${genres.map((g) => esc(HT.GE[g].name)).join(", ")}</span></dd></div>` : ""}
           ${r ? `<div><dt>Door</dt><dd><span>${esc(r.age)} · ${esc(r.bags.toLowerCase())}</span></dd></div>` : ""}
         </dl>
-        ${v.credit ? `<p class="vn-pcredit">Photo: <a href="${v.credit.src}" target="_blank" rel="noopener">${esc(v.credit.by)}</a> · <a href="${v.credit.licUrl}" target="_blank" rel="noopener">${esc(v.credit.lic)}</a></p>` : ""}
+        ${v.credit ? `<p class="vn-pcredit"><span class="vn-pc-k">Photo: </span><a href="${v.credit.src}" target="_blank" rel="noopener">${esc(v.credit.by)}</a> · <a href="${v.credit.licUrl}" target="_blank" rel="noopener">${esc(v.credit.lic)}</a></p>` : ""}
       </div>
     </li>`;
   };
@@ -43,7 +43,7 @@ HT.page((main) => {
   main.innerHTML = `<div class="page ag-page vns-page">
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><span aria-current="page">Venues</span></nav>
     <header class="ag-head" data-reveal><h1 class="page-title">All venues</h1><p class="section-sub">Every room with a night coming up: the club rooms first, soonest first, then the arenas. See what's on, how to get in and how to get there.</p></header>
-    ${areas.length > 2 ? `<div class="vns-filter" role="group" aria-label="Area"><div class="chip-row scroll vns-areas"><button class="chip" type="button" data-area="" aria-pressed="true">All areas</button>${lead.map(areaChip).join("")}${rest.length ? `<button class="chip vns-more" type="button" aria-expanded="false" aria-controls="vns-rest">More areas ${I.chevR}</button>` : ""}</div>${rest.length ? `<div class="chip-row vns-rest" id="vns-rest" hidden>${rest.map(areaChip).join("")}</div>` : ""}</div>` : ""}
+    ${areas.length > 2 ? `<div class="vns-filter" role="group" aria-label="Area"><div class="chip-row scroll vns-areas"><button class="chip" type="button" data-area="" aria-pressed="true">All areas</button><button class="chip vns-picked" type="button" aria-pressed="true" hidden></button>${lead.map(areaChip).join("")}${rest.length ? `<button class="chip vns-more" type="button" aria-expanded="false" aria-controls="vns-rest">More areas ${I.chevR}</button>` : ""}</div>${rest.length ? `<div class="chip-row vns-rest" id="vns-rest" hidden>${rest.map(areaChip).join("")}<button class="chip vns-less" type="button" aria-controls="vns-rest">Fewer areas</button></div>` : ""}</div>` : ""}
     <ul class="ag-grid" data-stagger>${cards}</ul>
     <p class="sr-only" aria-live="polite" id="vns-status"></p>
     ${quiet.length ? `<section class="vns-quiet" aria-labelledby="vns-quiet-h">
@@ -84,7 +84,9 @@ HT.page((main) => {
   };
 
   // the area chips: one at a time, kept in the address so Back and shared links keep it
+  let current = "";
   const setArea = (a, announce = true) => {
+    current = a; syncPicked();
     main.querySelectorAll(".vns-filter [data-area]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.area === a));
     main.querySelectorAll(".vn-card").forEach((li) => { li.hidden = !!a && li.dataset.area !== a; });
     const status = main.querySelector("#vns-status"); if (status && announce) status.textContent = a ? `Showing venues in ${a}` : "Showing all venues";
@@ -92,8 +94,14 @@ HT.page((main) => {
   };
   // More areas opens the rest on its own line under the row (so All areas and the pick stay in view); picking one keeps it open
   const more = main.querySelector(".vns-more"), restEl = main.querySelector(".vns-rest");
-  const openRest = (on) => { if (!more) return; more.setAttribute("aria-expanded", on); restEl.hidden = !on; if (on) more.parentElement.scrollTo({ left: 0 }); }; // back to All areas, which a phone scrolled past to reach More
+  // with the extra areas closed, an area picked from them shows as a pressed chip beside All areas, so the filter stays in view
+  const picked = main.querySelector(".vns-picked");
+  function syncPicked() { if (!picked) return; const show = rest.includes(current) && !!restEl && restEl.hidden; picked.hidden = !show;
+    if (show) { picked.dataset.area = current; picked.textContent = current; } else delete picked.dataset.area; }
+  const openRest = (on) => { if (!more) return; more.setAttribute("aria-expanded", on); restEl.hidden = !on; syncPicked(); if (on) more.parentElement.scrollTo({ left: 0 }); }; // back to All areas, which a phone scrolled past to reach More
   more?.addEventListener("click", () => { const on = more.getAttribute("aria-expanded") !== "true"; openRest(on); if (on) restEl.querySelector("button")?.focus(); });
+  // Fewer areas ends the opened line, so closing it never means scrolling back to the toggle
+  main.querySelector(".vns-less")?.addEventListener("click", () => { openRest(false); (picked && !picked.hidden ? picked : more).focus(); });
   main.querySelector(".vns-filter")?.addEventListener("click", (e) => { const b = e.target.closest("[data-area]"); if (b && b.getAttribute("aria-pressed") !== "true") regroup(() => setArea(b.dataset.area)); });
   { const a = HT.qs("area"); if (a && byArea[a]) { if (rest.includes(a)) openRest(true); setArea(a, false); } }
 });

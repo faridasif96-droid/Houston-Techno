@@ -2865,14 +2865,18 @@ img[src*="e-echo-chamber"] { object-position: 62% center; }
    set; a pointer over the card brings the colour back */
 .vn-photo { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--bg-2); }
 .vn-photo img { display: block; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.12) brightness(.6); transition: filter .4s var(--ease-out), transform .6s var(--ease-out); }
-.vn-photo .evv-pin { left: 84%; top: 72%; }
+.vn-photo .evv-pin { left: 84%; top: 72%; z-index: 1; }
 /* the one daylight exterior, brought down to the night rooms beside it, its pin on the sky and off the sign */
-.vn-card[data-v="toyota-center"] .vn-photo img, .vn-hero-photo[data-v="toyota-center"] { filter: grayscale(1) contrast(1.15) brightness(.4); }
+.vn-card[data-v="toyota-center"] .vn-photo img, .vn-hero-photo[data-v="toyota-center"] { filter: grayscale(1) contrast(1.2) brightness(.3); }
+.vn-card[data-v="toyota-center"] .vn-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(var(--black-rgb) / .45), transparent 70%); pointer-events: none; } /* the daylight sky brought down to night */
 .vn-card[data-v="toyota-center"] .vn-photo .evv-pin { left: 16%; top: 34%; }
 /* the pins on the cards sit back, so the pressed area chip is the strongest coral; a pointer over a card lights its pin */
 .vns-page .ag-media .evv-pin { opacity: .55; transition: opacity .3s var(--ease-out); }
 @media (hover: hover) and (pointer: fine) { .vns-page .vn-card:hover .evv-pin { opacity: 1; } }
 .vn-pcredit a { white-space: nowrap; }
+.vn-kind { margin: 0 0 calc(var(--s-3) * -1 + 4px); font-family: var(--font-label); font-weight: 700; font-size: var(--fs-xs); letter-spacing: .1em; text-transform: uppercase; color: var(--coral); } /* the arenas, named as a kind above the name, so their dates starting over reads as a second list */
+.vns-page .ag-top { flex-direction: column; align-items: flex-start; gap: 2px; } /* the area under the name, so a long name keeps the card's width */
+.vns-less { color: var(--muted); }
 .vn-card[data-v="stereo-live"] .vn-photo img { object-position: 62% 40%; } /* the sharpest part of a soft frame: the booth and the lights */
 @media (hover: hover) and (pointer: fine) { .vn-card:hover .vn-photo img { filter: grayscale(.15) contrast(1.05) brightness(.8); transform: scale(1.03); } }
 .vn-hero-photo { filter: grayscale(1) contrast(1.12) brightness(.6); }
@@ -3133,10 +3137,12 @@ a.evl-name::after { content: ""; position: absolute; inset: 0; border-radius: in
 .vn-ghosts { position: absolute; inset: 0; overflow: hidden; z-index: -1; pointer-events: none; list-style: none; } /* venues leaving an area fade here, under the ones arriving (venues.js) */
 .vn-card dd a { padding-block: 12px; margin-block: -12px; } /* a 44px tap target that keeps the line height */
 /* 901-1100: two big cards a row, so the picture band is shorter and the page isn't a wall of tiles */
-@media (min-width: 901px) and (max-width: 1100px) { .vns-page .ag-media { aspect-ratio: 21 / 9; } }
+@media (min-width: 901px) and (max-width: 1100px) { .vns-page .ag-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-4); } .vns-page .ag-body { padding: var(--s-4); } .vns-page .ag-facts > div { grid-template-columns: 64px minmax(0, 1fr); } } /* three a row, as narrow as the 4-up cards at 1440 */
+@media (min-width: 641px) and (max-width: 900px) { .vns-page .ag-grid { align-items: start; } } /* a row without a photo keeps its own height beside one with */
+@media (max-width: 360px) { .vn-card.has-photo { grid-template-columns: minmax(0, 1fr) calc(72px + var(--s-3)); } .vn-card.has-photo .ag-media { width: 72px; height: 96px; } .vn-pc-k { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } } /* the credit fits one line beside a smaller photo */
 @media (max-width: 900px) {
   .vns-page .ag-grid { gap: var(--s-3); }
-  /* a compact row up to 900px (two a row from 641): the words always start at the left edge: the words always start at the left edge; a photographed room adds its photo on the right, a drawn
+  /* a compact row up to 900px (two a row from 641): the words always start at the left edge; a photographed room adds its photo on the right, a drawn
      tile is left out (at this size every tile looked the same) */
   .vn-card { display: grid; grid-template-columns: minmax(0, 1fr); border-radius: var(--r); }
   .vn-card:not(.has-photo) .ag-media { display: none; }
