@@ -925,6 +925,7 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
   .ev-hero:not([hidden]) + #upcoming { margin-top: calc(var(--s-5) - var(--section-gap)); }
   .ev-hero:not(.vn-hero) .ev-hero-h { font-size: var(--fs-2xl); line-height: 1.05; }
   .ev-hero:not(.vn-hero) .hero-copy > p:not([class]) { font-size: var(--fs-sm); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  @media (max-width: 359px) { .ev-hero:not(.vn-hero) .hero-copy > p:not([class]) { -webkit-line-clamp: 3; } }
   .ev-hero:not(.vn-hero) .ev-hero-why { font-size: var(--fs-sm); }
   .ev-hero:not(.vn-hero) .ev-hero-actions { margin-top: var(--s-1); }
   .ev-hero .btn { white-space: normal; min-width: 0; }
@@ -1715,6 +1716,11 @@ html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--header-h) 
   .m-header .logo .logo-word { font-size: var(--fs-md); }
   .m-header .logo svg { width: 26px; height: 26px; }
 }
+/* the smallest phones: a smaller wordmark so the wishlist and cart never sit on it */
+@media (max-width: 339px) {
+  .m-header .logo { gap: 6px; }
+  .m-header .logo .logo-word { font-size: var(--fs-sm); }
+}
 /* ==========================================================================
    Help and user control
    ========================================================================== */
@@ -2048,7 +2054,7 @@ img[src*="e-reduction-card"] { object-position: 60% 78%; }
 /* a quiet reset beside the filters that are on, once there are two or more */
 .ev-clear { flex: 0 0 auto; height: var(--btn-h); padding: 0 var(--s-2); border: 0; background: none; color: var(--text-soft); font-family: var(--font-label); font-size: var(--fs-sm); font-weight: 700; text-transform: uppercase; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; cursor: pointer; }
 @media (hover: hover) { .ev-clear:hover { color: var(--text); } }
-@media (max-width: 599px) { .ev-clear { align-self: flex-start; height: 32px; padding: 0; } }
+@media (max-width: 599px) { .ev-filter-row .ev-clear { display: none; } }
 /* grids: one gap per breakpoint, one column rule for every event grid, no half-empty artist rows */
 @media (max-width: 820px) { .event-grid { gap: var(--s-4); } }
 @media (min-width: 600px) and (max-width: 820px) { .event-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
