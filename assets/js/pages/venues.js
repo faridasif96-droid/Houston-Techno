@@ -19,7 +19,7 @@ HT.page((main) => {
     const gCount = {}; shows.forEach((e) => { gCount[e.genre] = (gCount[e.genre] || 0) + 1; });
     const genres = Object.keys(gCount).filter((g) => HT.GE[g]).sort((a, b) => gCount[b] - gCount[a]).slice(0, 3);
     return `<li class="ag-card vn-card" data-area="${esc(v.area)}" data-v="${id}">
-      <div class="ag-media">${HT.streetTile(id, "vn-tile", v.name.replace(/^The /, ""))}</div>
+      <div class="ag-media">${v.photo ? `<img src="${v.photo}" alt="" width="1280" height="853" loading="lazy" decoding="async">` : HT.streetTile(id, "vn-tile", v.name.replace(/^The /, ""))}</div>
       <div class="ag-body">
         <div class="ag-top"><h2 class="ag-name"><a href="venue.html?v=${id}">${esc(v.name)}</a></h2><span class="ag-bpm">${esc(v.area)}</span></div>
         <dl class="ag-facts">
@@ -33,6 +33,7 @@ HT.page((main) => {
 
   const areaChip = (a) => `<button class="chip" type="button" data-area="${esc(a)}" aria-pressed="false">${esc(a)}</button>`;
 
+  const credited = busy.filter(({ v }) => v.credit);
   main.innerHTML = `<div class="page ag-page vns-page">
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><span aria-current="page">Venues</span></nav>
     <header class="ag-head" data-reveal><h1 class="page-title">All venues</h1><p class="section-sub">Every room with a night coming up, from warehouse floors to the arenas. See what's on, how to get in and how to get there.</p></header>
@@ -42,6 +43,7 @@ HT.page((main) => {
       <h2 class="label" id="vns-quiet-h">No shows announced yet</h2>
       <div class="chip-row vn-others">${quiet.map(({ id, v }) => `<a class="chip vn-other" href="venue.html?v=${id}">${esc(v.name)}<span>${esc(v.area)}</span></a>`).join("")}</div>
     </section>` : ""}
+    ${credited.length ? `<p class="vn-credit">Photos: ${credited.map(({ v }) => `${esc(v.name)} by <a href="${v.credit.src}" target="_blank" rel="noopener">${esc(v.credit.by)}</a> (<a href="${v.credit.licUrl}" target="_blank" rel="noopener">${esc(v.credit.lic)}</a>)`).join(" · ")}, resized.</p>` : ""}
   </div>`;
 
   /* Venues regroup: when the area changes, a venue still shown glides from its old place to its new one, venues

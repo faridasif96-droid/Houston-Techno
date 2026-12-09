@@ -2,10 +2,10 @@
    Names and dates were normalised from the Paper file (e.g. "DJ Zone" → DJ Zane,
    "EchoLove"/"EchoHive" → EchoWave, since renamed Ivory Fold) and events moved to upcoming dates. */
 (function () {
-  // artist and event photos are JPEG (artists from the design file); everything else is WebP
+  // artist, event and venue photos are JPEG (artists from the design file); everything else is WebP
   // photos carry a version so browsers fetch a replaced photo instead of showing a cached old one (bump when photos change)
   const PHOTO_V = "20261204b";
-  const img = (n) => (/^(a|e)-/.test(n) ? `assets/img/${n}.jpg?v=${PHOTO_V}` : `assets/img/${n}.webp`);
+  const img = (n) => (/^(a|e|v)-/.test(n) ? `assets/img/${n}.jpg?v=${PHOTO_V}` : `assets/img/${n}.webp`);
 
   const venues = {
     "toyota-center": { name: "Toyota Center", area: "Downtown" },
@@ -57,6 +57,17 @@
     "east-end-lot": { age: "21+", doorsBefore: 60, bags: "No backpacks" },
   };
   Object.entries(entry).forEach(([id, r]) => { if (venues[id]) venues[id].entry = r; });
+  // Real photographs of real rooms, all under free licences that allow commercial use. Each needs its credit shown
+  // wherever it appears (venue page and venue cards). [file, photographer, licence, licence link, source page]
+  const BY2 = ["CC BY 2.0", "https://creativecommons.org/licenses/by/2.0/"];
+  const venuePhotos = {
+    "toyota-center": ["v-toyota-center", "Ed Uthman", ...BY2, "https://commons.wikimedia.org/wiki/File:Toyota_Center_entr.jpg"],
+    "nrg-stadium": ["v-nrg-stadium", "Bahzad", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/", "https://commons.wikimedia.org/wiki/File:Band_Perry_in_Reliant_Stadium.JPG"],
+    "white-oak": ["v-white-oak", "Redolta", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/", "https://commons.wikimedia.org/wiki/File:Geese_(band)_at_White_Oak_Music_Hall_Upstairs,_Houston,_TX,_2024-05-05.png"],
+    "warehouse-live": ["v-warehouse-live", "deneyterrio", ...BY2, "https://www.flickr.com/photos/99565773@N00/3759811419"],
+    "stereo-live": ["v-stereo-live", "JWSherman", ...BY2, "https://www.flickr.com/photos/9755447@N04/7264093990"],
+  };
+  Object.entries(venuePhotos).forEach(([id, [f, by, lic, licUrl, src]]) => { if (venues[id]) { venues[id].photo = img(f); venues[id].credit = { by, lic, licUrl, src }; } });
   const trendingVenues = ["toyota-center", "house-of-blues", "nrg-stadium", "the-factory"];
 
   const genres = [

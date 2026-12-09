@@ -2864,6 +2864,8 @@ img[src*="e-echo-chamber"] { object-position: 62% center; }
 .ag-media .vn-tile { width: 100%; height: 100%; transition: transform .6s var(--ease-out); }
 @media (hover: hover) and (pointer: fine) { .vn-card:hover .vn-tile { transform: scale(1.03); } }
 .vn-hero .vn-tile { position: absolute; inset: 0; -webkit-mask-image: linear-gradient(90deg, transparent 0, var(--black) 35%); mask-image: linear-gradient(90deg, transparent 0, var(--black) 35%); }
+.vn-credit { font-size: var(--fs-xs); color: var(--muted); line-height: 1.6; } /* licence credits for the venue photographs */
+.vn-credit a { color: var(--text-soft); text-decoration: underline; text-underline-offset: 2px; }
 .vn-hero .vn-tile .evv-pin { width: 26px; height: 26px; margin: -26px 0 0 -13px; }
 .vns-more svg { width: 14px; height: 14px; transition: transform .2s var(--ease-out); }
 .vns-more[aria-expanded="true"] svg { transform: rotate(90deg); }
