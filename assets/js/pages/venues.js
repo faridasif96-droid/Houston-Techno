@@ -27,7 +27,6 @@ HT.page((main) => {
           ${genres.length ? `<div><dt>Sounds</dt><dd><span>${genres.map((g) => esc(HT.GE[g].name)).join(", ")}</span></dd></div>` : ""}
           ${r ? `<div><dt>Door</dt><dd><span>${esc(r.age)} · ${esc(r.bags.toLowerCase())}</span></dd></div>` : ""}
         </dl>
-        <div class="ag-actions"><a class="btn btn-ghost btn-sm ag-go" href="venue.html?v=${id}">See the venue<span class="sr-only">: ${esc(v.name)}</span> ${I.arrowR}</a></div>
       </div>
     </li>`;
   };

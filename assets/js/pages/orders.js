@@ -39,6 +39,7 @@ HT.page((main) => {
             <a class="btn btn-ghost btn-sm" href="${HT.mapsUrl(next.s.e)}" target="_blank" rel="noopener">${I.pin} Directions</a>
             ${next.s.e.price === 0 ? `<button type="button" class="btn btn-ghost btn-sm" data-release="${next.s.eventId}">Release ${next.qty === 1 ? "your spot" : "your spots"}</button>` : ""}
           </div>
+          <a class="link-arrow tk-help" href="help.html#door">Help at the door ${I.arrowR}</a>
         </div>
         <div class="tk-stubs">${next.parts.map((x) => HT.ticketStub(x.o, x.s, { h: "h3" })).join("")}</div>
       </section>` : `<div class="cart-empty"><p>No upcoming tickets. When you buy tickets they'll be here, ready for the door.</p><div class="cart-empty-actions"><a class="btn btn-primary" href="events.html">Find your next night out</a>${HT.state().orders.length ? "" : `<button type="button" class="btn btn-ghost" data-sample>Load sample tickets</button>`}</div>${HT.state().orders.length ? "" : `<p class="cart-empty-note">This is a demo. Sample tickets show how orders, past shows and the door barcode look.</p>`}</div>`}

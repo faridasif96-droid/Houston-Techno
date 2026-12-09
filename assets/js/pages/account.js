@@ -32,7 +32,8 @@ HT.page((main) => {
   </div>`;
   const pane = main.querySelector("#pane");
   const tabBtns = [...main.querySelectorAll("[data-tab]")];
-  const head = (t, sub) => `<header class="acc-head" data-reveal><h1 class="acc-title">${t}</h1>${sub ? `<p class="acc-lede">${sub}</p>` : ""}</header>`;
+  // the selected tab already names the panel, so its heading is for screen readers only (F15)
+  const head = (t, sub) => `<header class="acc-head" data-reveal><h1 class="acc-title sr-only">${t}</h1>${sub ? `<p class="acc-lede">${sub}</p>` : ""}</header>`;
 
   const stat = (href, label, next) => `<a class="acc-stat" href="${href}"><span class="k">${label}</span><span class="nx">${next}</span><span class="go" aria-hidden="true">${I.arrowR}</span></a>`;
   const views = {

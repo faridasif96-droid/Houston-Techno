@@ -88,7 +88,7 @@ HT.page((main) => {
       </div>
       ${venueBlock()}
     </div>
-    ${past || (free && held >= 10) ? "" : `<div class="ev-sticky"><div><strong>${free ? "Free" : `From ${money(HT.allIn(e))} <small>all-in</small>`}</strong><span>${when} · ${HT.time(e.start)}</span></div><button type="button" class="btn btn-primary" data-jump>${free ? (held ? "Add spots" : "Reserve") : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></button></div>`}
+    ${past || (free && held >= 10) ? "" : `<div class="ev-sticky"><div><strong>${free ? "Free" : `${money(HT.allIn(e))} <small>all-in</small>`}</strong><span>${when} · ${HT.time(e.start)}</span></div><button type="button" class="btn btn-primary" data-jump>${free ? (held ? "Add spots" : "Reserve") : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></button></div>`}
     ${past ? "" : related.length && s && HT.night ? soundsLike() : related.length ? `<section class="section"><div class="section-head" data-reveal><h2 class="section-title">${s ? `If you like ${esc(a.name)}` : related.every((x) => x.genre === e.genre) ? `More ${g.name}` : "Nights like this"}</h2><a class="link-arrow" href="genre.html?g=${g.id}">${g.name} page ${I.arrowR}</a></div><div class="event-grid ev-related" data-stagger>${related.map((x) => eventCard(x, { venue: true }) /* the site's usual show card, ending in a price and an arrow; "Get tickets" stays for Wishlist (F16) */).join("")}</div></section>` : ""}`;
 
   // a ticket type as a stub: the ticket on the left, the tear-off on the right with how many it admits
@@ -113,7 +113,7 @@ HT.page((main) => {
         <span class="evn-seg evn-show" style="left:${pc(r.start)}"></span>
         <span class="evn-now" hidden><i></i></span>
       </div>
-      <p class="evn-ends"><span><b>${hm(r.start)}</b> ${a ? esc(a.name) : `${esc(g.name)} night`}</span><span><b>${hm(r.end)}</b> Close</span></p>
+      <p class="evn-ends">${r.start > r.doors ? `<span><b>${hm(r.doors)}</b> Doors</span>` : ""}<span><b>${hm(r.start)}</b> ${a ? esc(a.name) : `${esc(g.name)} night`}</span><span><b>${hm(r.end)}</b> Close</span></p>
     </section>`;
   }
   // a past show (the line under its name already says Ended): the next nights like it, each one tap away, and the genre's page
@@ -166,16 +166,15 @@ HT.page((main) => {
     const TEX = { jagged: "Jagged, gritty sound", dense: "Dense, layered sound", sparse: "Sparse, stripped-back sound", smooth: "Smooth, flowing sound", round: "Round, warm sound" };
     const tex = (x) => TEX[x] || `${x.charAt(0).toUpperCase() + x.slice(1)} sound`;
     const genreWhy = (x) => (x.genre === e.genre ? `Also ${GE[x.genre].name}` : GE[x.genre].name);
-    const traits = (b, x) => { const d = Math.abs(bpmOf(x) - myBpm);
-      return [b && b.sig && b.sig.tex === s.tex ? "Same texture" : "", d <= 1 ? "Same tempo" : d <= 10 || nearTempo.includes(x) ? "Close tempo" : ""].filter(Boolean).join(" · "); };
-    const why = (b, x) => traits(b, x) || genreWhy(x);
+    // each card says what it shares in plain words: the genre, and the texture when it matches (no tempo talk: F6)
+    const why = (b, x) => [genreWhy(x), b && b.sig && b.sig.tex === s.tex ? "same texture" : ""].filter(Boolean).join(" · ");
     const shown = related.slice(0, 3), alike = shown.some((x) => x.artist && AR[x.artist].sig && AR[x.artist].sig.tex === s.tex); // "Sounds like" only when the texture matches
     const item = (x) => { const b = x.artist ? AR[x.artist] : null, sig = b && b.sig;
       return `<li class="evl-item" data-voice="${x.id}">
         <img class="evl-img" src="${x.img}" alt="" loading="lazy"${b && b.focus ? ` style="object-position:${b.focus}"` : ""}>
-        <div class="evl-meta"><span class="evl-k">${why(b, x)}</span><a class="evl-name" href="event.html?id=${b && b.slug ? b.slug : x.id}">${esc(x.title)}</a><span class="evl-sub">${sig ? `${tex(sig.tex)} · ` : ""}${fmt(x.date, { weekday: "short", month: "short", day: "numeric" })} · ${esc(venueName(x.venue))}</span></div>
+        <div class="evl-meta"><span class="evl-k">${why(b, x)}</span><a class="evl-name" href="event.html?id=${b && b.slug ? b.slug : x.id}">${esc(x.title)}</a><span class="evl-sub">${sig ? `${tex(sig.tex)} · ` : ""}${fmt(x.date, { weekday: "short", month: "short", day: "numeric" })} · ${esc(venueName(x.venue))}</span><span class="evl-price">${x.price === 0 ? "Free" : money(HT.allIn(x))}</span></div>
       </li>`; };
-    return `<section class="section ev-like" aria-labelledby="evl-h"><div class="section-head" data-reveal><h2 class="section-title" id="evl-h">${alike ? `Sounds like ${esc(a.name)}` : shown.every((x) => x.genre === e.genre) ? `More ${g.name}` : "More nights"}</h2><a class="link-arrow" href="genre.html?g=${g.id}">${g.name} page ${I.arrowR}</a></div>
+    return `<section class="section ev-like" aria-labelledby="evl-h"><div class="section-head" data-reveal><h2 class="section-title" id="evl-h">${alike ? `Sounds like ${esc(a.name)}` : shown.every((x) => x.genre === e.genre) ? `More ${g.name}` : `If you like ${esc(a ? a.name : e.title)}`}</h2><a class="link-arrow" href="genre.html?g=${g.id}">${g.name} page ${I.arrowR}</a></div>
       <ul class="evl-list">
         ${shown.map(item).join("")}
       </ul></section>`;
@@ -333,8 +332,9 @@ HT.page((main) => {
   // buttons (or Reserve) are on screen, and comes back as soon as the Buy button itself scrolls up out of sight,
   // so there is always a way to buy in view
   // (the line it must clear is the bar's own top while it shows, the tab bar's while it doesn't)
-  // phones (F11): once the ticket choices themselves are on screen the bar steps aside, so it never covers them
-  const check = () => { const edge = innerHeight - (last ? sticky.offsetHeight : covered()), on = !atLimit() && (wide.matches && !covered() ? buyBtn().getBoundingClientRect().top >= innerHeight : ((box || target()).getBoundingClientRect().top > edge - 24 || buyBtn().getBoundingClientRect().bottom < headH())); if (on !== last) { last = on; show(on); } };
+  // phones: the bar stays until the Buy buttons themselves are on screen, so a way to buy is always in view;
+  // it sits where the tab bar was, so it covers nothing the tab bar wouldn't
+  const check = () => { const edge = innerHeight - (last ? sticky.offsetHeight : covered()), on = !atLimit() && (wide.matches && !covered() ? buyBtn().getBoundingClientRect().top >= innerHeight : (buyBtn().getBoundingClientRect().bottom > edge || buyBtn().getBoundingClientRect().bottom < headH())); if (on !== last) { last = on; show(on); } };
   // checked on every scroll, so a fling lands the same way
   addEventListener("scroll", check, { passive: true }); addEventListener("resize", () => { check(); if (last !== null) show(last); }); check();
   sticky.querySelector("[data-jump]").addEventListener("click", () => {
