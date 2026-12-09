@@ -3,7 +3,7 @@ HT.page((main) => {
   const openFold = (el) => { const b = el.querySelector(".help-fold-btn"); if (!b) return; b.setAttribute("aria-expanded", "true"); el.querySelector(".help-fold-body").hidden = false; };
   const FOLD = ["shortcuts", "privacy", "terms"]; // rarely needed: folded until asked for
   const parts = [
-    ["tickets", "Your tickets", `<p>Every ticket you buy is saved under <a href="orders.html">Tickets</a>, with your next show at the top. Open it on your phone at the door and staff will scan the barcode. There's nothing to print.</p>`],
+    ["tickets", "My tickets", `<p>Every ticket you buy is saved under <a href="orders.html">My tickets</a>, with your next show at the top. Open it on your phone at the door and staff will scan the barcode. There's nothing to print.</p>`],
     ["door", "At the door", `<p>Each show lists its venue's entry rules next to the tickets: the age limit, when doors open, and the bag policy. Bring a photo ID for any 18+ or 21+ show; your ticket alone won't get you in.</p>
       <details class="help-more"><summary>Entry rules by venue</summary><ul class="help-venues">${Object.entries(HT.D.venues).filter(([id, v]) => v.entry && HT.upcomingEvents().some((e) => e.venue === id)).map(([, v]) => v).sort((a, b) => a.name.localeCompare(b.name)).map((v) => `<li><strong>${esc(v.name)}</strong><span>${esc(v.entry.age)} · doors ${v.entry.doorsBefore} min before · ${esc(v.entry.bags)}</span></li>`).join("")}</ul></details>`],
     ["transfer", "Going with friends", `<p>Everyone on one order goes in together: one barcode per show, shown once, so the person named on the order arrives with the group. Arriving separately? Buy separately: each person checks out their own tickets for the same show, under their own name.</p>`],

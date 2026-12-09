@@ -107,7 +107,7 @@ HT.page((main) => {
   const slotHTML = (f) => `
       <span class="unf-meta"><span class="nw"><b>${dayFull(f)}</b> · ${HT.time(f.start)}</span><span class="unf-venue">${esc(where(f))}</span></span>
       <h3><a href="event.html?id=${f.id}">${esc(f.title)}</a></h3>
-      <span class="unf-sub">${esc(tagOf(f))}${f.subtitle && f.artist ? " · presents " + esc(f.subtitle) : ""}</span>
+      <span class="unf-sub">${esc(tagOf(f))}${f.subtitle && f.artist ? ` · ${esc(f.title)} presents ${esc(f.subtitle)}` : ""}</span>
       <div class="unf-actions">${buyBtn(f, "btn-sm")}${HT.orders.heldFor(f.id) ? "" : `<span class="unf-price">${f.price === 0 ? "Free" : money(HT.allIn(f))}</span>`}${HT.heartBtn(f.id, f.title)}</div>`;
   // a photo loads when its show opens, or a moment before (the next one down, or a row the pointer is on)
   const loadImg = (n) => { const im = items[n] && items[n].querySelector(".unl-media img"); if (!im || !im.dataset.src) return;

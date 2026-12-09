@@ -49,7 +49,7 @@ HT.page((main) => {
       <div data-reveal>
         <a class="badge badge-solid" href="genre.html?g=${g.id}">${a ? (a.tag === g.name ? g.name : `${esc(a.tag)} · ${g.name}`) : `${g.name} night`}<span class="sr-only">, more shows like this</span></a>
         <div class="ev-head"><h1${e.title.length > 14 ? ' class="is-long"' : ""}>${esc(e.title)}</h1></div>
-        <p class="ev-sub">${past ? `<strong class="ev-over">Ended</strong> · ` : ""}${a && e.subtitle ? `Presents ${esc(e.subtitle)} · ` : ""}${when} · ${HT.time(e.start)}–${HT.time(e.end)}${a ? "" : " · Lineup TBA"}</p>
+        <p class="ev-sub">${past ? `<strong class="ev-over">Ended</strong> · ` : ""}${a && e.subtitle ? `${esc(e.title)} presents ${esc(e.subtitle)} · ` : ""}${when} · ${HT.time(e.start)}–${HT.time(e.end)}${a ? "" : " · Lineup TBA"}</p>
         <p class="ev-where"><a href="venue.html?v=${e.venue}">${esc(venueName(e.venue))}</a>${HT.D.venues[e.venue] ? `, ${esc(HT.D.venues[e.venue].area)}` : ""}</p>
         <div class="info-card">
           ${held ? `<a class="ev-going" href="orders.html#t-${e.id}"><span>You're going · ${held} ${free ? "spot" : "ticket"}${held === 1 ? "" : "s"}</span><span class="link-arrow">${free ? `See your spot${held === 1 ? "" : "s"}` : `Your ticket${held === 1 ? "" : "s"}`} ${I.arrowR}</span></a>` : ""}

@@ -72,7 +72,7 @@ HT.page((main) => {
             <h3><a href="event.html?id=${spot.id}">${esc(spot.title)}</a></h3>
             <p class="gn-spot-when">${day(spot.date)} · <span class="nowrap">${HT.time(spot.start)}</span> · ${esc(HT.venueName(spot.venue))}</p>
             <div class="gn-spot-buy">
-              ${held ? `<span class="price going">${HT.going(spot, held)}</span><a class="btn btn-ghost" href="orders.html#t-${spot.id}">Your tickets<span class="sr-only"> for ${esc(spot.title)}</span></a>` : `<span class="price">${spot.price === 0 ? "Free" : `From ${HT.money(HT.allIn(spot))}`}</span><a class="btn btn-primary" href="event.html?id=${spot.id}">${spot.price === 0 ? "Reserve a spot" : "Get tickets"}<span class="sr-only"> for ${esc(spot.title)}</span></a>`}
+              ${held ? `<span class="price going">${HT.going(spot, held)}</span><a class="btn btn-ghost" href="orders.html#t-${spot.id}">My tickets<span class="sr-only"> for ${esc(spot.title)}</span></a>` : `<span class="price">${spot.price === 0 ? "Free" : `From ${HT.money(HT.allIn(spot))}`}</span><a class="btn btn-primary" href="event.html?id=${spot.id}">${spot.price === 0 ? "Reserve a spot" : "Get tickets"}<span class="sr-only"> for ${esc(spot.title)}</span></a>`}
               ${HT.heartBtn(spot.id, spot.title)}
             </div>
           </div>

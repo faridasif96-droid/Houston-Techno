@@ -15,7 +15,9 @@ HT.page((main) => {
   // every show in every upcoming order counts, not just the first one in each order
   const heldShows = () => HT.orders.upcoming().flatMap((o) => HT.orders.shows(o)).filter((x) => HT.isUpcoming(x.e));
   const nextTicket = () => (heldShows()[0] ? heldShows().map((x) => x.e).sort(HT.sortByDate)[0] : null);
-  const nextSaved = () => s.wishlist.map((id) => HT.EV[id]).filter((e) => e && HT.isUpcoming(e)).sort(HT.sortByDate)[0];
+  const savedSoon = () => s.wishlist.map((id) => HT.EV[id]).filter((e) => e && HT.isUpcoming(e)).sort(HT.sortByDate);
+  // the Wishlist card names the next saved show you haven't booked, so it never repeats the My tickets card
+  const nextSaved = () => savedSoon().find((e) => !HT.orders.heldFor(e.id));
   const follows = () => s.follows || [];
   const followedArtists = () => follows().filter((id) => AR[id]).map((id) => AR[id]);
   const followedGenres = () => follows().filter((id) => GE[id]).map((id) => GE[id]);
@@ -24,7 +26,7 @@ HT.page((main) => {
     <aside class="acc-side">
       <div class="acc-user"><div class="avatar" id="av" aria-hidden="true">${initials()}</div><div><strong id="un">${esc(s.profile.name) || "Your account"}</strong><span id="ue" title="${esc(s.profile.email)}">${mail(s.profile.email)}</span></div></div>
       <div class="acc-nav" role="tablist" aria-orientation="vertical" aria-label="Account sections">${tabs.map(([k, l]) => `<button role="tab" id="tab-${k}" aria-controls="pane" data-tab="${k}">${l}</button>`).join("")}</div>
-      <nav class="acc-links" aria-label="Your lists"><a href="orders.html">Tickets <span>${I.chevR}</span></a><a href="wishlist.html">Wishlist <span>${I.chevR}</span></a><a href="help.html">Help <span>${I.chevR}</span></a></nav>
+      <nav class="acc-links" aria-label="Your lists"><a href="orders.html">My tickets <span>${I.chevR}</span></a><a href="wishlist.html">Wishlist <span>${I.chevR}</span></a><a href="help.html">Help <span>${I.chevR}</span></a></nav>
     </aside>
     <div class="acc-main" id="pane" role="tabpanel" tabindex="-1"></div>
   </div>`;
@@ -38,8 +40,8 @@ HT.page((main) => {
       const t = nextTicket(), w = nextSaved();
       return `${head("Profile")}
       <div class="acc-stats" data-reveal>
-        ${stat("orders.html", "Your tickets", t ? `Next: ${esc(t.title)}, ${day(t.date)}` : "Nothing booked yet")}
-        ${stat("wishlist.html", "Wishlist", w ? `Next: ${esc(w.title)}, ${day(w.date)}` : "Save a show with its heart")}
+        ${stat("orders.html", "My tickets", t ? `Next: ${esc(t.title)}, ${day(t.date)}` : "Nothing booked yet")}
+        ${stat("wishlist.html", "Wishlist", w ? `Not booked yet: ${esc(w.title)}, ${day(w.date)}` : savedSoon().length ? "Every saved show is booked" : "Save a show with its heart")}
         ${s.orders.length ? stat("orders.html?tab=all", "Orders", "Receipts and past nights") : ""}
       </div>
       <form class="panel" id="pform" data-reveal novalidate>

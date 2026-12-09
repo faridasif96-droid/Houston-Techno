@@ -26,7 +26,7 @@ HT.page((main) => {
   try { const m = sessionStorage.getItem("ht:buy-note"); if (m) { sessionStorage.removeItem("ht:buy-note"); setTimeout(() => HT.toast(m), 400); } } catch (err) { /* storage blocked */ }
   if (buyId && !room) {
     document.title = "Most per show — HTX Underground";
-    main.innerHTML = `<div class="nf"><h1 class="page-title">${HT.orders.heldFor(buyId) ? "You have 10 for this show" : "Your cart has 10 for this show"}</h1><p>${esc(EV[buyId].title)}, ${day(EV[buyId].date)}. 10 is the most per show, counting tickets you hold and tickets in your cart.</p><div class="nf-actions">${HT.orders.heldFor(buyId) ? `<a class="btn btn-primary" href="orders.html#t-${buyId}">Your tickets</a>${HT.cart.held(buyId) ? `<a class="btn btn-ghost" href="cart.html">Go to your cart</a>` : ""}` : `<a class="btn btn-primary" href="cart.html">Go to your cart</a>`}</div></div>`;
+    main.innerHTML = `<div class="nf"><h1 class="page-title">${HT.orders.heldFor(buyId) ? "You have 10 for this show" : "Your cart has 10 for this show"}</h1><p>${esc(EV[buyId].title)}, ${day(EV[buyId].date)}. 10 is the most per show, counting tickets you hold and tickets in your cart.</p><div class="nf-actions">${HT.orders.heldFor(buyId) ? `<a class="btn btn-primary" href="orders.html#t-${buyId}">My tickets</a>${HT.cart.held(buyId) ? `<a class="btn btn-ghost" href="cart.html">Go to your cart</a>` : ""}` : `<a class="btn btn-primary" href="cart.html">Go to your cart</a>`}</div></div>`;
     return;
   }
   const askedQty = Math.floor(+params.get("qty")) || 1;

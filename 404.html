@@ -13,14 +13,14 @@
 <link rel="preload" href="assets/fonts/righteous-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/roboto-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/roboto-condensed-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/styles.css?v=20261208212232">
+<link rel="stylesheet" href="assets/css/styles.css?v=20261208212403">
 </head>
 <body data-page="404" data-sidebar="false" data-footer="true">
 <main id="main" class="page" tabindex="-1"><noscript><p class="noscript">HTX Underground needs JavaScript to show listings and tickets. Turn it on and reload the page. <a href="index.html">Home</a> · <a href="help.html">Help</a></p></noscript><div class="nf nf-404"><h1 class="page-title">This page went quiet</h1><p>There's nothing at this address. It may have moved, or the link has a typo.</p><div class="nf-actions"><a class="btn btn-primary" href="events.html">Find your next night out</a><a class="btn btn-ghost" href="index.html">Home</a></div></div></main>
-<script src="assets/js/data.js?v=20261208212232"></script>
-<script src="assets/js/wave.js?v=20261208212232"></script>
-<script src="assets/js/app.js?v=20261208212232"></script>
-<script src="assets/js/night.js?v=20261208212232"></script>
+<script src="assets/js/data.js?v=20261208212403"></script>
+<script src="assets/js/wave.js?v=20261208212403"></script>
+<script src="assets/js/app.js?v=20261208212403"></script>
+<script src="assets/js/night.js?v=20261208212403"></script>
 <script>
   HT.page((main) => {
     // the last part of the bad address is usually what they were looking for
@@ -28,7 +28,7 @@
     try { raw = decodeURIComponent(raw); } catch (e) { /* a broken address: use it as it is */ }
     const guess = raw.replace(/\.html?$/, "").replace(/[-_+]+/g, " ").trim().replace(/^404$/, "");
     const flat = (v) => HT.searchTerms(v).join("");
-    const PAGES = { tickets: ["orders.html", "Your tickets"], orders: ["orders.html", "Your tickets"], cart: ["cart.html", "Your cart"], help: ["help.html", "Help"], contact: ["help.html#contact", "Help"], faq: ["help.html", "Help"], support: ["help.html", "Help"], home: ["index.html", "Home"], index: ["index.html", "Home"], genres: ["genre.html", "Genres"], genre: ["genre.html", "Genres"], techno: ["search.html?q=techno", "Techno shows"], venues: ["search.html", "Search"], account: ["account.html", "Your account"], events: ["events.html", "Events"], artists: ["artists.html", "Artists"], schedule: ["schedule.html", "Schedule"], wishlist: ["wishlist.html", "Wishlist"], search: ["search.html", "Search"] };
+    const PAGES = { tickets: ["orders.html", "My tickets"], orders: ["orders.html", "My tickets"], cart: ["cart.html", "Your cart"], help: ["help.html", "Help"], contact: ["help.html#contact", "Help"], faq: ["help.html", "Help"], support: ["help.html", "Help"], home: ["index.html", "Home"], index: ["index.html", "Home"], genres: ["genre.html", "Genres"], genre: ["genre.html", "Genres"], techno: ["search.html?q=techno", "Techno shows"], venues: ["search.html", "Search"], account: ["account.html", "Your account"], events: ["events.html", "Events"], artists: ["artists.html", "Artists"], schedule: ["schedule.html", "Schedule"], wishlist: ["wishlist.html", "Wishlist"], search: ["search.html", "Search"] };
     const word = flat(guess.replace(/\b(my|us|the|page|music|shows?|nights?)\b/gi, " ")).replace(/page$/, "") || flat(guess);
     Object.assign(PAGES, { lineup: ["artists.html", "Artists"], lineups: ["artists.html", "Artists"], calendar: ["schedule.html", "Calendar"], login: ["account.html", "Your account"], signin: ["account.html", "Your account"], signup: ["account.html", "Your account"], register: ["account.html", "Your account"], profile: ["account.html", "Your account"], privacy: ["help.html#privacy", "Privacy"], terms: ["help.html#terms", "Terms"], refund: ["help.html#refunds", "Refunds"], refunds: ["help.html#refunds", "Refunds"], about: ["help.html", "Help"], checkout: ["cart.html", "Your cart"], basket: ["cart.html", "Your cart"], free: ["events.html?free=1#upcoming", "Free shows"] });
     const near = (a, b) => { if (a.length === b.length) { const d = [...a].map((c, i) => (c === b[i] ? -1 : i)).filter((i) => i >= 0); if (d.length === 2 && d[1] === d[0] + 1 && a[d[0]] === b[d[1]] && a[d[1]] === b[d[0]]) return true; } if (Math.abs(a.length - b.length) > 1) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i); };

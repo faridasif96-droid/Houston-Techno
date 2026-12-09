@@ -98,10 +98,11 @@ HT.page((main) => {
     results.removeAttribute("role");
     if (!term) { tabsWrap.innerHTML = ""; results.removeAttribute("aria-labelledby"); results.innerHTML = startState(); status.textContent = ""; return; }
     const r = searchAll(term);
-    r.help = r.help || []; r.artists = r.artists.filter((a) => !r.events.some((e) => e.id === a.id));
+    r.help = r.help || []; const allArtists = r.artists; r.artists = r.artists.filter((a) => !r.events.some((e) => e.id === a.id));
     const hl = (r.union || r.terms || []).join(" ");
-    const counts = { all: r.artists.length + r.events.length + r.genres.length + r.venues.length + r.help.length, events: r.events.length, artists: r.artists.length, genres: r.genres.length, venues: r.venues.length, help: r.help.length };
+    const counts = { all: r.artists.length + r.events.length + r.genres.length + r.venues.length + r.help.length, events: r.events.length, artists: allArtists.length, genres: r.genres.length, venues: r.venues.length, help: r.help.length };
     if (!counts[tab]) tab = "all";
+    if (tab === "artists") r.artists = allArtists;
     const kinds = TABS.filter(([k]) => k !== "all" && counts[k]).length;
     tabsWrap.innerHTML = kinds < 2 ? "" : `<div class="tabs" role="tablist" aria-label="Result types">${TABS.filter(([k]) => k === "all" || counts[k]).map(([k, l]) => `<button type="button" role="tab" id="st-${k}" aria-controls="results" data-tab="${k}" aria-selected="${tab === k}" tabindex="${tab === k ? 0 : -1}"${counts[k] || k === "all" ? "" : " disabled"}>${l}<span class="sr-only">, </span><span class="n">${counts[k]}</span><span class="sr-only"> result${counts[k] === 1 ? "" : "s"}</span></button>`).join("")}</div>`;
     if (kinds < 2) { tab = "all"; results.removeAttribute("role"); results.removeAttribute("aria-labelledby"); } else { results.setAttribute("role", "tabpanel"); results.setAttribute("aria-labelledby", `st-${tab}`); }

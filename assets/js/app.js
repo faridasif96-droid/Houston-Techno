@@ -728,7 +728,7 @@
       <nav class="ft-nav" aria-label="Footer">
         ${group("Genres", [...D.genres.map((g) => [`genre.html?g=${g.id}`, g.name]), ["genres.html", "All genres"]])}
         ${group("Venues", [...venues.map((v) => [`venue.html?v=${v}`, D.venues[v].name]), ["venues.html", "All venues"]])}
-        ${group("Help", [["help.html#tickets", "Your tickets"], ["help.html#fees", "Fees"], ["help.html#refunds", "Refunds and changes"], ["help.html#contact", "Contact us"], ["help.html#accessibility", "Accessibility"]])}
+        ${group("Help", [["help.html#tickets", "My tickets"], ["help.html#fees", "Fees"], ["help.html#refunds", "Refunds and changes"], ["help.html#contact", "Contact us"], ["help.html#accessibility", "Accessibility"]])}
       </nav>
     </div>
     <div class="footer-legal"><p>© ${new Date().getFullYear()} HTX Underground · Houston, TX</p><ul>${viewSwitch()}<li><a href="help.html#privacy">Privacy</a></li><li><a href="help.html#terms">Terms</a></li></ul></div></footer>`;
@@ -835,7 +835,7 @@
   }
   // Help answers, so a search for "refund" or "age" lands on the answer
   const HELP = [
-    ["tickets", "Your tickets", "ticket tickets barcode door scan print phone where"],
+    ["tickets", "My tickets", "ticket tickets barcode door scan print phone where"],
     ["door", "At the door", "age id 18 21 under doors door time bag bags entry rules arrive parking park"],
     ["transfer", "Going with friends", "friend friends group together arrive transfer send"],
     ["lost-phone", "Lost or dead phone", "lost phone dead battery stolen ticket door"],
