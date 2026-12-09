@@ -401,7 +401,7 @@ a.badge-solid { transition: border-color var(--dur-2); }
 .media img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--dur-zoom) var(--ease-out), filter var(--dur-3); }
 .media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 0%, rgb(var(--black-rgb) / .8) 100%); pointer-events: none; }
 .media .badge { position: absolute; left: 12px; bottom: 12px; z-index: 2; }
-.event-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.event-grid { display: grid; }
 .event-card { position: relative; display: flex; flex-direction: column; border-radius: var(--r); overflow: hidden; background: var(--bg-2); box-shadow: 6px 4px 4px rgb(var(--black-rgb) / .25), 0 4px 4px rgb(var(--black-rgb) / .25); transition: transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2), outline-color var(--dur-2), opacity var(--dur-2); outline: 1px solid var(--line); outline-offset: -1px; }
 @media (hover: hover) { .event-card:hover { transform: translateY(-2px); box-shadow: 0 24px 50px -20px rgb(var(--black-rgb) / .85); outline-color: var(--card-hover); } }
 @media (hover: hover) { .event-card:hover .media img { transform: scale(1.03); } }
@@ -951,7 +951,7 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 @media (max-width: 599px) {
   .ev-hero-actions .btn { flex: 1; width: auto; }
   /* list rows: square photo, date, name, time and venue, price */
-  .ev-results .event-grid { grid-template-columns: 1fr; gap: 10px; }
+  .ev-results .event-grid { gap: 10px; }
 }
 /* tablets: the big show's button keeps to its label; the filters fill the first row and Sort ends the second at its own width, on the right as on desktop */
 @media (min-width: 600px) and (max-width: 820px) {
@@ -1515,7 +1515,6 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 .page.page .sc-head, .page .sc-month-head { max-width: none; }
 /* tablets: two columns of cards between phone and laptop widths */
 @media (min-width: 600px) and (max-width: 820px) {
-  .event-grid { gap: var(--s-4); }
   .sx-lead-grid > :nth-child(n+3) { display: flex; }
 }
 @media (max-width: 1120px) {
@@ -1765,7 +1764,7 @@ kbd, .toast-kbd { font-family: var(--font-body); font-size: var(--fs-xs); paddin
 .event-card .date { color: var(--muted); }
 .ticket .k { color: var(--text-soft); }
 @media (min-width: 600px) and (max-width: 820px) {
-  .ev-results .event-grid, #results .event-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+  .ev-results .event-grid, #results .event-grid { gap: var(--s-3); }
 }
 /* event grids: 4 across on wide screens, 2 on tablets and small laptops */
 @media (min-width: 821px) and (max-width: 1120px) {
@@ -3219,6 +3218,15 @@ body[data-page="event"] .tonight-bar, body[data-page="cart"] .tonight-bar, body[
 @media (min-width: 600px) {
   .ev-filters { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px; }
   .ev-filter-top, .ev-filter-row { display: contents; }
+}
+/* wide tablets: everything fits one row once the two menus share what's left and Sort's label is read, not shown */
+@media (min-width: 760px) and (max-width: 820px) {
+  .ev-filter-top .ev-select { flex: 1 1 0; min-width: 7.5rem; }
+  .ev-filter-row .ev-select { flex: 1 1 0; min-width: 8.5rem; }
+  .ev-filters .ev-select { padding: 0 30px 0 14px; background-position: right 12px center; }
+  .ev-filters .sort { padding-left: 0; flex: 0 0 11.5rem; }
+  .ev-filters .sort select { width: 100%; padding-right: 30px; background-position: right 12px center; }
+  .ev-filters .sort span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 /* in-cart state: the total for "Add more" on its own line, the two buttons full width below */
 .buy-row:has(#ev-checkout:not([hidden])) { flex-direction: column; align-items: stretch; }
