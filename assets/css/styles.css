@@ -1927,6 +1927,7 @@ kbd, .toast-kbd { font-family: var(--font-body); font-size: var(--fs-xs); paddin
   .event-grid .event-card .media { position: relative; display: grid; height: auto; min-height: 108px; }
   .event-grid .event-card .media img { height: 100%; }
   .event-grid .event-card .media .badge { display: none; }
+  .event-grid .event-card .card-style { display: inline; } /* the photo badge is hidden here, so the style joins the time and venue (F3) */
   .event-grid .event-card .heart { position: absolute; top: 6px; right: 6px; }
   .event-grid .event-card .body { padding: var(--s-3) 52px var(--s-3) 14px; gap: var(--s-1); }
   .event-grid .event-card .row { flex-direction: column-reverse; align-items: flex-start; gap: var(--s-1); }
@@ -3602,3 +3603,5 @@ body[data-page="event"] :is(.ev-where a, .ev-facts a, .detail a.badge)::after { 
 .ag-facts dd a, .breadcrumb a, .footer-legal a { padding-inline: 6px; margin-inline: -6px; }
 .ag-facts dd a { min-width: 32px; }
 .help-body p a, .help-body li a { padding-block: 12px; position: relative; z-index: 1; }
+
+.card-style { display: none; } /* shown on phones only, where the photo badge is hidden */

@@ -150,7 +150,7 @@ HT.page((main) => {
     const group = (express || HT.cart.items()).some((i) => i.qty > 1);
     return `<form class="co-form co-main" id="co" novalidate aria-labelledby="co-tix-h">
       <fieldset class="co-tix">
-        <legend class="co-h" id="co-tix-h">Your ${unit}s</legend>
+        <legend class="co-h" id="co-tix-h">${unit === "ticket" ? "Ticket holder" : "Who's going"}</legend><!-- not "Your tickets": those come at the Tickets step (F8) -->
         <div class="co-where"><span class="co-where-i" aria-hidden="true">${I.ticket}</span><div>
           <p>Your ${unit}s appear right after you ${free ? "reserve" : "pay"}, with ways to get them onto your phone.</p>
         </div></div>

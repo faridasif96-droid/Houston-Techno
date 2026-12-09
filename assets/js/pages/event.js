@@ -31,7 +31,10 @@ HT.page((main) => {
   // another genre at a close tempo only counts when it has the same texture too: tempo alone put smooth trance beside jagged industrial
   const sameTex = (x) => !s || (x.artist && AR[x.artist].sig && AR[x.artist].sig.tex === s.tex);
   const nearTempo = upcomingEvents().filter((x) => x.genre !== e.genre && nearby(x) && !close.includes(x) && sameTex(x) && Math.abs(bpmOf(x) - myBpm) <= 10).sort((x, y) => Math.abs(bpmOf(x) - myBpm) + later(x) - Math.abs(bpmOf(y) - myBpm) - later(y) || HT.sortByDate(x, y));
-  const related = [...sameG.slice(0, 2), ...close, ...sameG.slice(2), ...nearTempo].slice(0, 4);
+  // same-genre nights also prefer the next three months and club rooms; far-off arena dates only fill a gap (F6)
+  sameG.sort((x, y) => (nearby(x) ? 0 : 1) - (nearby(y) ? 0 : 1));
+  const pool = [...sameG.slice(0, 2), ...close, ...sameG.slice(2), ...nearTempo];
+  const related = (pool.filter(nearby).length >= 2 ? pool.filter(nearby) : pool).slice(0, 4); // two near nights beat a third from far off
   // the artist's hue tints the page and every surface on it (set once on the body; the stylesheet does the rest)
   // near coral (HT.nearCoral) the tint stays quiet, so coral buttons keep standing out
   const nearCoral = s && HT.nearCoral(s.hue);
@@ -91,7 +94,7 @@ HT.page((main) => {
       ${venueBlock()}
     </div>
     ${past || (free && held >= 10) ? "" : `<div class="ev-sticky"><div><strong>${free ? "Free" : `${money(HT.allIn(e))} <small>all-in</small>`}</strong><span>${when} · ${HT.time(e.start)}</span></div><button type="button" class="btn btn-primary" data-jump>${free ? (held ? "Add spots" : "Reserve") : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></button></div>`}
-    ${past ? "" : related.length && s && HT.night ? soundsLike() : related.length ? `<section class="section"><div class="section-head" data-reveal><h2 class="section-title">${s ? `If you like ${esc(a.name)}` : related.every((x) => x.genre === e.genre) ? `More ${g.name}` : "Nights like this"}</h2><a class="link-arrow" href="genre.html?g=${g.id}">More ${g.name} nights ${I.arrowR}</a></div><div class="event-grid ev-related" data-stagger>${related.map((x) => eventCard(x, { venue: true }) /* the site's usual show card, ending in a price and an arrow; "Get tickets" stays for Wishlist (F16) */).join("")}</div></section>` : ""}`;
+    ${past || !related.length ? "" : soundsLike() /* one "more like this" section on every event page (F5) */}`;
 
   // a ticket type as a stub: the ticket on the left, the tear-off on the right with how many it admits
   // and a small barcode; more than one ticket stacks ghost stubs behind the chosen one
@@ -167,14 +170,15 @@ HT.page((main) => {
     // the texture word, said plainly
     const TEX = { jagged: "Jagged, gritty sound", dense: "Dense, layered sound", sparse: "Sparse, stripped-back sound", smooth: "Smooth, flowing sound", round: "Round, warm sound" };
     const tex = (x) => TEX[x] || `${x.charAt(0).toUpperCase() + x.slice(1)} sound`;
+    const allSame = related.slice(0, 3).every((x) => x.genre === e.genre); // the heading already says the genre, so the cards don't repeat it (F7)
     const genreWhy = (x) => (x.genre === e.genre ? `Also ${GE[x.genre].name}` : GE[x.genre].name);
     // each card says what it shares in plain words: the genre, and the texture when it matches (no tempo talk: F6)
-    const why = (b, x) => [genreWhy(x), b && b.sig && b.sig.tex === s.tex ? "same texture" : ""].filter(Boolean).join(" · ");
-    const shown = related.slice(0, 3).sort(HT.sortByDate) /* picked by sound, listed by date (F1) */, alike = shown.some((x) => x.artist && AR[x.artist].sig && AR[x.artist].sig.tex === s.tex); // "Sounds like" only when the texture matches
+    const why = (b, x) => [allSame ? "" : genreWhy(x), b && b.sig && s && b.sig.tex === s.tex ? "Same texture" : ""].filter(Boolean).join(" · ");
+    const shown = related.slice(0, 3).sort(HT.sortByDate) /* picked by sound, listed by date (F1) */, alike = !!s && shown.some((x) => x.artist && AR[x.artist].sig && AR[x.artist].sig.tex === s.tex); // "Sounds like" only when the texture matches
     const item = (x) => { const b = x.artist ? AR[x.artist] : null, sig = b && b.sig;
       return `<li class="evl-item" data-voice="${x.id}">
         <img class="evl-img" src="${x.img}" alt="" loading="lazy"${b && b.focus ? ` style="object-position:${b.focus}"` : ""}>
-        <div class="evl-meta"><span class="evl-k">${why(b, x)}</span><a class="evl-name" href="event.html?id=${b && b.slug ? b.slug : x.id}">${esc(x.title)}</a><span class="evl-sub">${sig ? `${tex(sig.tex)} · ` : GE[x.genre].sig ? `${GE[x.genre].sig.moods[0]}, ${GE[x.genre].sig.moods[1].toLowerCase()} sound · ` : ""}${fmt(x.date, { weekday: "short", month: "short", day: "numeric" })} · ${esc(venueName(x.venue))}</span><span class="evl-price">${x.price === 0 ? "Free" : money(HT.allIn(x))}</span></div>
+        <div class="evl-meta">${why(b, x) ? `<span class="evl-k">${why(b, x)}</span>` : ""}<a class="evl-name" href="event.html?id=${b && b.slug ? b.slug : x.id}">${esc(x.title)}</a><span class="evl-sub">${sig ? `${tex(sig.tex)} · ` : GE[x.genre].sig ? `${GE[x.genre].sig.moods[0]}, ${GE[x.genre].sig.moods[1].toLowerCase()} sound · ` : ""}${fmt(x.date, { weekday: "short", month: "short", day: "numeric" })} · ${esc(venueName(x.venue))}</span><span class="evl-price">${x.price === 0 ? "Free" : money(HT.allIn(x))}</span></div>
       </li>`; };
     return `<section class="section ev-like" aria-labelledby="evl-h"><div class="section-head" data-reveal><h2 class="section-title" id="evl-h">${alike ? `Sounds like ${esc(a.name)}` : shown.every((x) => x.genre === e.genre) ? `More ${g.name}` : `If you like ${esc(a ? a.name : e.title)}`}</h2><a class="link-arrow" href="genre.html?g=${g.id}">More ${g.name} nights ${I.arrowR}</a></div>
       <ul class="evl-list">
