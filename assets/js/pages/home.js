@@ -15,7 +15,7 @@ HT.page((main) => {
   const qWord = ["", "one", "two", "three", "four", "five", "six"][queue.length], qShows = queue.length === 1 ? "Next show" : `Next ${qWord} shows`;
   // with nothing announced, Up next says so plainly and offers the ways to explore that still work
   const emptyAside = `<aside class="upnext upnext-empty" aria-labelledby="un-title"><div class="upnext-head"><h2 id="un-title">Up next in Houston</h2></div><p class="un-empty">No shows are announced right now. Check back soon, or explore the sounds and artists in the meantime.</p><div class="un-empty-links"><a class="btn btn-ghost btn-sm" href="genres.html">Browse genres</a><a class="link-arrow" href="artists.html">Meet the artists ${I.arrowR}</a></div></aside>`;
-  // Coming up: everything after Up next, month by month; quiet months share a tab with the next ("Mar – May")
+  // Coming up: everything after Up next, month by month for the next three months, then one tab for the rest
   const monthName = (iso, len = "long") => HT.parseDate(iso).toLocaleDateString("en-US", { month: len });
   const queueIds = new Set(queue.map((e) => e.id)); // already in the hero's Up next
   const later = upcoming.filter((e) => !queueIds.has(e.id));
@@ -27,7 +27,8 @@ HT.page((main) => {
       m.list.push(e);
     });
     const out = [];
-    byMonth.forEach((m) => out.push({ ks: [m.k], list: [...m.list] })); // one tab per month that has shows
+    // the next three months with shows get a tab each; everything after shares one ("Apr – Oct"), so the row stays at four choices
+    byMonth.forEach((m, i) => { if (i < 3 || byMonth.length <= 4) out.push({ ks: [m.k], list: [...m.list] }); else if (i === 3) out.push({ ks: [m.k], list: [...m.list] }); else { const z = out[out.length - 1]; z.ks.push(m.k); z.list.push(...m.list); } });
     out.forEach((m) => {
       const name = (k, len) => monthName(`${k}-15`, len), a = m.ks[0], z = m.ks[m.ks.length - 1];
       m.key = a; m.range = a === z ? name(a, "short") : `${name(a, "short")} – ${name(z, "short")}`; m.full = a === z ? name(a) : `${name(a)} to ${name(z)}`;
