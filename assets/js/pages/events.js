@@ -16,7 +16,7 @@ const evPage = (main) => {
   const pool = (soon.length ? soon : all.slice(4).length ? all.slice(4) : all).slice().sort(HT.sortByDate);
   const hero = pool.find((e) => !HT.orders.heldFor(e.id)) || pool[0];
   const heroTitle = hero.artist ? `${hero.title}: ${hero.subtitle}` : hero.title;
-  const heroActions = () => { const heroHeld = HT.orders.heldFor(hero.id); return `${heroHeld ? `<a class="btn btn-ghost btn-lg" href="orders.html#t-${hero.id}">You're going · ${heroHeld} ${hero.price === 0 ? "spot" : "ticket"}${heroHeld === 1 ? "" : "s"}</a>` : `<a class="btn btn-primary btn-lg" href="event.html?id=${hero.id}">${hero.price === 0 ? "Reserve a free spot" : `<span><span class="ev-cta-long">Get tickets</span><span class="ev-cta-short">Tickets</span> · ${HT.money(HT.allIn(hero))}</span>`}</a>`}${HT.heartBtn(hero.id, heroTitle)}`; };
+  const heroActions = () => { const heroHeld = HT.orders.heldFor(hero.id); return `${heroHeld ? `<a class="btn btn-ghost btn-lg" href="orders.html#t-${hero.id}">You're going · ${heroHeld} ${hero.price === 0 ? "spot" : "ticket"}${heroHeld === 1 ? "" : "s"}</a>` : `<a class="btn btn-primary btn-lg" href="event.html?id=${hero.id}">${hero.price === 0 ? "Reserve a free spot" : `<span>Get tickets · ${HT.money(HT.allIn(hero))}</span>`}</a>`}${HT.heartBtn(hero.id, heroTitle)}`; };
   const heroWhen = fmt(hero.date, { weekday: "short", month: "short", day: "numeric" });
   // the badge says how far off the big show is, not just "soon"
   const heroDays = Math.round((HT.parseDate(hero.date) - HT.parseDate(HT.localISO())) / dayMs);
@@ -30,14 +30,16 @@ const evPage = (main) => {
   const wkStart = new Date(HT.today), dow = wkStart.getDay();
   if (dow >= 1 && dow <= 4) wkStart.setDate(wkStart.getDate() + (5 - dow));
   const wkEnd = new Date(wkStart); wkEnd.setDate(wkStart.getDate() + ((7 - wkStart.getDay()) % 7));
+  // a link with a value that doesn't exist: say so, and carry on without it
+  const ignored = (kind, v, fallback) => { setTimeout(() => HT.toast(`There's no ${kind} “${String(v).slice(0, 24)}”, so it was ignored`), 400); return fallback; };
   const st = {
-    when: WHEN.some(([k]) => k === qs("when")) ? qs("when") : qs("when") && qs("when") !== "free" ? ((bad) => (setTimeout(() => HT.toast(`There's no date range “${bad}”, so every show is showing`), 400), "all"))(String(qs("when")).slice(0, 24)) : "all",
+    when: WHEN.some(([k]) => k === qs("when")) ? qs("when") : qs("when") && qs("when") !== "free" ? ignored("date range", qs("when"), "all") : "all",
     free: qs("free") === "1" || qs("when") === "free",
     saved: qs("saved") === "1",
     // from Home's "Genres you follow": only the genres this visitor follows (ignored if they follow none)
     follow: qs("follow") === "1" && (HT.state().follows || []).some((id) => D.genres.some((g) => g.id === id)),
     genre: HT.genreFromLink(qs("genre")),
-    collection: D.collections.some((c) => c.id === qs("collection")) ? qs("collection") : (qs("collection") ? ((bad) => (setTimeout(() => HT.toast(`There's no collection “${bad}”, so every show is showing`), 400), ""))(String(qs("collection")).slice(0, 24)) : ""),
+    collection: D.collections.some((c) => c.id === qs("collection")) ? qs("collection") : qs("collection") ? ignored("collection", qs("collection"), "") : "",
     ...(() => {
       const ok = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || "") && !isNaN(HT.parseDate(d)) && HT.localISO(HT.parseDate(d)) === d;
       let f = qs("from") === null && qs("to") !== null ? HT.localISO() : qs("from"); const asked = f !== null || qs("to") !== null, last = all[all.length - 1].date;
