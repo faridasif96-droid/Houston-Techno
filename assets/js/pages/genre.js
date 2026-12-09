@@ -64,7 +64,7 @@ HT.page((main) => {
     <nav class="gn-switch" aria-label="Genres"><div class="gn-switch-in">${all.map((x) => `<a class="gn-tab${x !== g && seen.includes(x.id) ? " is-seen" : ""}" href="genre.html?g=${x.id}"${hueVars(x)}${x === g ? ' aria-current="page"' : ""}><img src="${x.thumb}" alt="" loading="lazy"><span>${x.name}</span>${x !== g && seen.includes(x.id) ? '<span class="sr-only">, visited</span>' : ""}</a>`).join("")}</div></nav>
     <div class="page">
       <section class="section" aria-labelledby="gn-shows">
-        <div class="section-head" data-reveal><h2 class="section-title" id="gn-shows">${g.name} shows <span class="gn-n">${events.length}</span></h2><a class="link-arrow" href="events.html?genre=${g.id}#upcoming">On the events page ${I.arrowR}</a></div>
+        <div class="section-head" data-reveal><h2 class="section-title" id="gn-shows">${g.name} shows <span class="gn-n">${events.length}</span></h2><a class="link-arrow" href="events.html?genre=${g.id}#upcoming">Every ${g.name} night ${I.arrowR}</a></div>
         ${spot ? `<article class="gn-spot" data-reveal${spotSig(spot)}>
           <a class="gn-spot-media" href="event.html?id=${spot.id}" tabindex="-1" aria-hidden="true"><img src="${(spot.photo || spot.img) === g.hero ? g.mobile || g.thumb : spot.photo || spot.img}" alt=""></a>
           <div class="gn-spot-body">

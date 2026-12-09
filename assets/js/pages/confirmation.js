@@ -3,7 +3,7 @@
 HT.page((main) => {
   const { esc, fmt, venueName, money, I } = HT;
   const order = HT.orders.all().find((o) => o.id === HT.qs("order"));
-  if (!order) { location.replace("orders.html"); return; }
+  if (!order) { location.replace(HT.qs("order") ? "orders.html?missing=1" : "orders.html"); return; } // say why rather than show an empty page (F9)
   if (order.status !== "upcoming") { location.replace(`orders.html?tab=past#t-${order.id}`); return; }
   const shows = HT.orders.shows(order), first = shows[0].e;
   const tickets = HT.orders.tickets(order), free = HT.orders.total(order) === 0;
@@ -37,10 +37,11 @@ HT.page((main) => {
       <h1 tabindex="-1">${title}</h1>
       <p class="cf-lede">${head}.${free ? "" : ` Total ${money(HT.orders.total(order))}, including the ${money(HT.orders.fees(order))} booking fee${order.card ? `, on ${esc(order.card.brand)} ending ${esc(order.card.last4)}` : ""}. This is a demo, so nothing was charged.`}</p>
       <!-- keeping a copy is part of finishing (F5): the note and Save come before the ticket itself -->
-      <p class="cf-keep"><strong>Saved only in this browser.</strong> Clearing it removes your ${free ? "spots" : "tickets"}, so keep a copy on your phone. <a href="help.html#lost-phone">Other ways to move ${tickets === 1 ? "it" : "them"}</a></p>
+      <p class="cf-keep"><strong>Saved only in this browser.</strong> Clearing it removes your ${free ? "spots" : "tickets"}, so keep a copy on your phone.</p>
       <div class="cf-save">
         <button type="button" class="btn btn-primary btn-lg btn-block" id="cf-img">${I.ticket} ${HT.saveWord(tickets, free)}</button>
         ${HT.onPhone() ? "" : `<p class="cf-send">Then send it to your phone, for example by AirDrop or by emailing it to yourself.</p>`}
+        <a class="btn btn-ghost btn-block cf-move" href="help.html#lost-phone">Other ways to keep ${tickets === 1 ? "it" : "them"} ${I.arrowR}</a>
       </div>
       <h2 class="sr-only">Your ${free ? "spot" : "ticket"}${tickets === 1 ? "" : "s"}</h2>
       <div class="cf-tickets">${shows.map((it) => HT.ticketStub(order, it, { h: "h3" })).join("")}</div>

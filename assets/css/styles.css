@@ -561,6 +561,9 @@ body.drawer-open { overflow: hidden; }
 .about p { color: var(--text-soft); margin-top: var(--s-4); line-height: 1.6; font-size: var(--fs-lg); }
 /* Cart */
 .cart-layout { display: grid; grid-template-columns: 1fr 400px; gap: var(--s-7); align-items: start; }
+/* paying: the form and the summary sit together instead of at the far edges of a wide screen (F7) */
+body.is-paying .cart-layout { max-width: 1100px; margin-inline: auto; }
+body.is-paying .page > .top-row { width: 100%; max-width: 1100px; margin-inline: auto; }
 .cart-items { display: flex; flex-direction: column; gap: var(--s-4); margin-top: var(--s-6); }
 .cart-item { display: grid; grid-template-columns: 120px 1fr auto auto 44px; align-items: center; gap: var(--s-5); padding: 20px var(--s-5); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); transition: opacity var(--dur-2), transform var(--dur-2) var(--ease-out); }
 .cart-item.removing { opacity: 0; transform: translateX(30px); }
@@ -1029,6 +1032,8 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 .ar-tools .chip-row { flex: 1; min-width: 0; gap: 10px; }
 .ar-tools .sort { height: var(--btn-h); padding: 0 0 0 18px; }
 .ar-tools .sort select { height: 100%; text-transform: uppercase; }
+/* the sort menus fill their 44px box border to border, so the whole box opens them (F15) */
+:is(.ar-tools, .ev-filters) .sort select { height: calc(100% + 2px); margin-block: -1px; }
 @media (prefers-reduced-motion: reduce) {
   .ar-rc, .ar-rc-media img, .ax-tile, .ax-tile > img { transition: none; }
 }
@@ -1108,6 +1113,9 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 .sc-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); }
 .sc-months { display: flex; align-items: center; gap: var(--s-2); flex: 1; min-width: 0; }
 .sc-months .chip-row { flex: 1; min-width: 0; gap: var(--s-2); }
+.sc-mname { flex: 0 0 auto; min-width: 13ch; margin: 0; text-align: center; font-family: var(--font-display); font-size: var(--fs-xl); } /* the month you're on, between Previous and Next */
+.sc-months { flex: 0 1 auto; }
+@media (max-width: 820px) { .sc-months { flex: 1 1 100%; justify-content: space-between; } }
 .sc-mchip { position: relative; }
 .sc-bar { position: absolute; left: 16px; bottom: 7px; height: 3px; width: calc(100% - 32px); transform: scaleX(var(--n, 0)); transform-origin: left; border-radius: 2px; background: var(--text-soft); opacity: .5; transition: transform var(--dur-2) var(--ease-out); }
 .sc-mchip[aria-selected="true"] .sc-bar { background: var(--bg); opacity: .5; }
@@ -1186,7 +1194,7 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 .sc-row-link::after { content: ""; position: absolute; inset: 0; z-index: 1; }
 .sc-row-link:focus-visible { outline: none; }
 .sc-row:has(.sc-row-link:focus-visible) { outline: 2px solid var(--coral); outline-offset: var(--focus-offset-in); }
-.sc-info > span { font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-info > span { font-size: var(--fs-sm); color: var(--muted); text-wrap: pretty; } /* wraps rather than losing the genre at the end (F11) */
 .sc-info > .sc-tag { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-label); font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; color: var(--text-soft); }
 .sc-tag svg { width: 15px; height: 12px; }
 .sc-tag svg path { fill: currentColor; }
@@ -1211,7 +1219,6 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
   .sc-cd { grid-column: 1 / -1; grid-row: auto; flex-direction: row; align-items: baseline; justify-content: space-between; gap: var(--s-3); padding: 0; text-align: left; }
   .sc-cd strong { font-size: var(--fs-2xl); }
   .sc-next-copy .btn { align-self: stretch; }
-  .sc-months .round-btn { display: none; }
   .sc-filters { flex: 1 1 100%; }
   .sc-filters .ev-select { flex: 1; }
   .sc-month-head { flex-wrap: wrap; }
@@ -1278,7 +1285,7 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 .field-err { font-size: var(--fs-sm); }
 .field-err:empty { display: none; }
 .field-count { font-size: var(--fs-sm); color: var(--dim); text-align: right; }
-.field-hint { margin: 6px 0 0; font-size: var(--fs-sm); color: var(--muted); }
+.field-hint { margin: 6px 0 0; font-size: var(--fs-sm); color: var(--muted); text-wrap: pretty; }
 .field-count.is-near { color: var(--text); }
 .acc-save { margin-top: var(--s-5); }
 /* following */
@@ -2419,7 +2426,7 @@ body.is-tinted.near-coral .ev-backdrop::before { filter: blur(60px) brightness(.
 /* schedule: the next show is already in the list below, so its card is a slim countdown */
 .sc-next.is-listed { grid-template-columns: minmax(0, 1fr) auto; padding-left: var(--s-6); }
 .sc-next.is-listed .sc-next-media, .sc-next.is-listed .sc-next-copy .btn { display: none; }
-@media (max-width: 820px) { .sc-next.is-listed { display: none; } } /* phones: the next show is already the first row of the list just above (F18) */
+.sc-next.is-listed { display: none; } /* the next show is already a row of the month list just above (F2) */
 /* a three-card related row fills its width */
 @media (min-width: 1121px) { .ev-related:has(> :last-child:nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
@@ -3289,6 +3296,8 @@ body[data-page="event"] .tonight-bar, body[data-page="cart"] .tonight-bar, body[
 .cf-keep { margin-top: var(--s-4); padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface); font-size: var(--fs-sm); color: var(--text-soft); text-align: left; }
 .cf-keep strong { color: var(--text); }
 .cf-keep a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.cf-save .cf-move { margin-top: var(--s-2); } /* the way to move tickets is a full-size button under Save, not small print (F17) */
+.tk-missing { margin: 0 0 var(--s-5); max-width: 60ch; }
 /* phone tab bar: Cart takes Search's place while the cart has something in it */
 .tabbar a[hidden] { display: none !important; }
 .tabbar .tab-cart-n { position: absolute; top: 6px; left: calc(50% + 6px); right: auto; }

@@ -13,7 +13,7 @@ HT.page((main) => {
   const endOf = (e) => { const s = startOf(e), t = HT.parseDate(e.date, e.end || e.start); if (t <= s) t.setDate(t.getDate() + 1); return t; };
   const rel = (iso) => { const n = Math.round((HT.parseDate(iso) - HT.today) / 864e5); return n === 0 ? "Tonight" : n === 1 ? "Tomorrow" : ""; };
   const name = (e) => e.title + (e.artist ? `: ${e.subtitle}` : "");
-  const styleOf = (e) => (e.artist ? AR[e.artist].tag : GE[e.genre].name);
+  const styleOf = HT.styleTag;
   const ICON_SHARE = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const ICON_ADD = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
@@ -57,7 +57,8 @@ HT.page((main) => {
     <div class="sc-controls">
       <div class="sc-months">
         <button class="round-btn" type="button" data-step="-1" aria-label="Previous month">${I.chevL}</button>
-        <div class="chip-row scroll" role="tablist" aria-label="Months" id="mchips">
+        <p class="sc-mname" id="mname" aria-live="polite"></p>
+        <div class="chip-row scroll" role="tablist" aria-label="Months" id="mchips" hidden>
           ${months.map((m, i) => `<button class="chip sc-mchip" type="button" role="tab" id="mt-${m}" aria-controls="sc-panel" data-mi="${i}" aria-selected="false" tabindex="-1"><span>${mLabel(m, { month: "short" })} ’${m.slice(2, 4)}</span><i class="sc-bar" aria-hidden="true"></i></button>`).join("")}
         </div>
         <button class="round-btn" type="button" data-step="1" aria-label="Next month">${I.chevR}</button>
@@ -68,9 +69,9 @@ HT.page((main) => {
       </div>
     </div>
 
-    <div id="sc-panel" role="tabpanel" tabindex="-1">
+    <div id="sc-panel" role="region" aria-labelledby="mname" tabindex="-1">
       <div class="sc-month-head">
-        <h2 class="section-title" id="mtitle"></h2>
+        <h2 class="section-title sr-only" id="mtitle"></h2>
         <div class="sc-month-tools"><span class="results-meta" id="mcount" aria-live="polite"></span></div>
       </div>
       <div class="sc-cal-wrap">
@@ -86,7 +87,7 @@ HT.page((main) => {
     <section class="panel sc-export" aria-labelledby="export-title">
       <h2 id="export-title">Every show in your calendar</h2>
       <p class="muted">Every show on sale in one calendar file, in Houston time.</p>
-      <div class="chip-row"><button class="btn btn-ghost btn-sm" type="button" id="ics">Download all ${all.length} shows (.ics)</button></div>
+      <div class="chip-row"><button class="btn btn-ghost btn-sm" type="button" id="ics">Add all ${all.length} shows to your calendar</button></div>
     </section>`;
 
   const chips = main.querySelector("#mchips"), cal = main.querySelector("#cal"), list = main.querySelector("#list"), panel = main.querySelector("#sc-panel"), peek = main.querySelector("#peek");
@@ -96,6 +97,8 @@ HT.page((main) => {
     const m = months[mi], [y, mo] = m.split("-").map(Number), evs = events(), t = ticketIds(), s = savedIds();
     inMonth = evs.filter((e) => e.date.startsWith(m));
     main.querySelector("#mtitle").textContent = mLabel(m, { month: "long", year: "numeric" });
+    // one month at a time between the arrows, instead of a row of eleven month chips (F1)
+    main.querySelector("#mname").textContent = mLabel(m, { month: "long", year: "numeric" });
     main.querySelector("#mcount").textContent = `${inMonth.length} show${inMonth.length === 1 ? "" : "s"}${genre ? ` · ${GE[genre].name}` : ""}${mine ? " · yours" : ""}`;
     main.querySelector("[data-mine]").setAttribute("aria-pressed", mine);
 
@@ -108,8 +111,6 @@ HT.page((main) => {
       b.setAttribute("aria-label", `${mLabel(months[i], { month: "long", year: "numeric" })}, ${per[i]} show${per[i] === 1 ? "" : "s"}`);
       b.title = `${per[i]} show${per[i] === 1 ? "" : "s"}`;
     });
-    chips.querySelector(`[data-mi="${mi}"]`).scrollIntoView({ block: "nearest", inline: "nearest" });
-    panel.setAttribute("aria-labelledby", `mt-${m}`);
     main.querySelector('[data-step="-1"]').disabled = mi === 0;
     main.querySelector('[data-step="1"]').disabled = mi === months.length - 1;
 
@@ -280,7 +281,7 @@ HT.page((main) => {
   main.addEventListener("click", (e) => {
     const s = e.target.closest("[data-step]"); if (s) { mi = Math.min(months.length - 1, Math.max(0, mi + +s.dataset.step)); draw(); return; }
     const c = e.target.closest("[data-mi]"); if (c) { mi = +c.dataset.mi; draw(); return; }
-    const g = e.target.closest("[data-go]"); if (g) { mi = +g.dataset.go; draw(); chips.querySelector(`[data-mi="${mi}"]`).focus(); return; }
+    const g = e.target.closest("[data-go]"); if (g) { mi = +g.dataset.go; draw(); panel.focus(); return; }
     if (e.target.closest("[data-all]")) { genre = ""; mine = false; main.querySelector("[data-genre]").value = ""; draw(); return; }
     if (e.target.closest("[data-mine]")) { mine = !mine; draw(); return; }
     const r = e.target.closest("[data-remind]"); if (r) { remind(HT.EV[r.dataset.remind]); return; }

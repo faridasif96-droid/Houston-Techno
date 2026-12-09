@@ -24,11 +24,13 @@ HT.page((main) => {
   const later = (x) => Math.max(0, (HT.parseDate(x.date) - HT.today) / 6048e5 - 8) * 3;
   const score = (x) => (x.artist && AR[x.artist].sig && s ? near(AR[x.artist]) : 40) + later(x);
   const sameG = upcomingEvents().filter((x) => x.genre === e.genre && x.id !== e.id).sort((x, y) => score(x) - score(y));
-  const close = s ? upcomingEvents().filter((x) => x.genre !== e.genre && x.artist && AR[x.artist].sig && near(AR[x.artist]) <= 30).sort((x, y) => near(AR[x.artist]) + later(x) - near(AR[y.artist]) - later(y)) : [];
+  // a night from another genre only counts when it is within about three months and in a club-size room, not an arena far off (F14)
+  const ARENA = ["toyota-center", "nrg-stadium", "smart-financial"], nearby = (x) => (HT.parseDate(x.date) - HT.today) / 864e5 <= 90 && !ARENA.includes(x.venue);
+  const close = s ? upcomingEvents().filter((x) => x.genre !== e.genre && nearby(x) && x.artist && AR[x.artist].sig && near(AR[x.artist]) <= 30).sort((x, y) => near(AR[x.artist]) + later(x) - near(AR[y.artist]) - later(y)) : [];
   const bpmOf = (x) => (x.artist && AR[x.artist].sig ? AR[x.artist].sig.bpm : HT.GE[x.genre].sig ? parseInt(HT.GE[x.genre].sig.bpm) : 128), myBpm = s ? s.bpm : bpmOf(e);
   // another genre at a close tempo only counts when it has the same texture too: tempo alone put smooth trance beside jagged industrial
   const sameTex = (x) => !s || (x.artist && AR[x.artist].sig && AR[x.artist].sig.tex === s.tex);
-  const nearTempo = upcomingEvents().filter((x) => x.genre !== e.genre && !close.includes(x) && sameTex(x) && Math.abs(bpmOf(x) - myBpm) <= 10).sort((x, y) => Math.abs(bpmOf(x) - myBpm) + later(x) - Math.abs(bpmOf(y) - myBpm) - later(y) || HT.sortByDate(x, y));
+  const nearTempo = upcomingEvents().filter((x) => x.genre !== e.genre && nearby(x) && !close.includes(x) && sameTex(x) && Math.abs(bpmOf(x) - myBpm) <= 10).sort((x, y) => Math.abs(bpmOf(x) - myBpm) + later(x) - Math.abs(bpmOf(y) - myBpm) - later(y) || HT.sortByDate(x, y));
   const related = [...sameG.slice(0, 2), ...close, ...sameG.slice(2), ...nearTempo].slice(0, 4);
   // the artist's hue tints the page and every surface on it (set once on the body; the stylesheet does the rest)
   // near coral (HT.nearCoral) the tint stays quiet, so coral buttons keep standing out
@@ -89,7 +91,7 @@ HT.page((main) => {
       ${venueBlock()}
     </div>
     ${past || (free && held >= 10) ? "" : `<div class="ev-sticky"><div><strong>${free ? "Free" : `${money(HT.allIn(e))} <small>all-in</small>`}</strong><span>${when} · ${HT.time(e.start)}</span></div><button type="button" class="btn btn-primary" data-jump>${free ? (held ? "Add spots" : "Reserve") : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></button></div>`}
-    ${past ? "" : related.length && s && HT.night ? soundsLike() : related.length ? `<section class="section"><div class="section-head" data-reveal><h2 class="section-title">${s ? `If you like ${esc(a.name)}` : related.every((x) => x.genre === e.genre) ? `More ${g.name}` : "Nights like this"}</h2><a class="link-arrow" href="genre.html?g=${g.id}">${g.name} page ${I.arrowR}</a></div><div class="event-grid ev-related" data-stagger>${related.map((x) => eventCard(x, { venue: true }) /* the site's usual show card, ending in a price and an arrow; "Get tickets" stays for Wishlist (F16) */).join("")}</div></section>` : ""}`;
+    ${past ? "" : related.length && s && HT.night ? soundsLike() : related.length ? `<section class="section"><div class="section-head" data-reveal><h2 class="section-title">${s ? `If you like ${esc(a.name)}` : related.every((x) => x.genre === e.genre) ? `More ${g.name}` : "Nights like this"}</h2><a class="link-arrow" href="genre.html?g=${g.id}">More ${g.name} nights ${I.arrowR}</a></div><div class="event-grid ev-related" data-stagger>${related.map((x) => eventCard(x, { venue: true }) /* the site's usual show card, ending in a price and an arrow; "Get tickets" stays for Wishlist (F16) */).join("")}</div></section>` : ""}`;
 
   // a ticket type as a stub: the ticket on the left, the tear-off on the right with how many it admits
   // and a small barcode; more than one ticket stacks ghost stubs behind the chosen one
@@ -174,7 +176,7 @@ HT.page((main) => {
         <img class="evl-img" src="${x.img}" alt="" loading="lazy"${b && b.focus ? ` style="object-position:${b.focus}"` : ""}>
         <div class="evl-meta"><span class="evl-k">${why(b, x)}</span><a class="evl-name" href="event.html?id=${b && b.slug ? b.slug : x.id}">${esc(x.title)}</a><span class="evl-sub">${sig ? `${tex(sig.tex)} · ` : ""}${fmt(x.date, { weekday: "short", month: "short", day: "numeric" })} · ${esc(venueName(x.venue))}</span><span class="evl-price">${x.price === 0 ? "Free" : money(HT.allIn(x))}</span></div>
       </li>`; };
-    return `<section class="section ev-like" aria-labelledby="evl-h"><div class="section-head" data-reveal><h2 class="section-title" id="evl-h">${alike ? `Sounds like ${esc(a.name)}` : shown.every((x) => x.genre === e.genre) ? `More ${g.name}` : `If you like ${esc(a ? a.name : e.title)}`}</h2><a class="link-arrow" href="genre.html?g=${g.id}">${g.name} page ${I.arrowR}</a></div>
+    return `<section class="section ev-like" aria-labelledby="evl-h"><div class="section-head" data-reveal><h2 class="section-title" id="evl-h">${alike ? `Sounds like ${esc(a.name)}` : shown.every((x) => x.genre === e.genre) ? `More ${g.name}` : `If you like ${esc(a ? a.name : e.title)}`}</h2><a class="link-arrow" href="genre.html?g=${g.id}">More ${g.name} nights ${I.arrowR}</a></div>
       <ul class="evl-list">
         ${shown.map(item).join("")}
       </ul></section>`;
@@ -226,7 +228,7 @@ HT.page((main) => {
     if (jump) jump.firstChild.textContent = free ? (held ? "Add spots" : "Reserve") : HT.cart.held(e.id) && !touched ? (HT.cart.items().some((i) => i.eventId !== e.id) ? "Review cart" : "Check out") : "Get tickets";
     if (!atLimit()) {
       const mine = HT.cart.items().filter((i) => i.eventId === e.id);
-      if (mine.length) box.insertAdjacentHTML("beforeend", `<p class="ev-limit ev-incart" role="status">${I.check}<span>In your cart: ${mine.map((i) => `${i.qty} × ${HT.tierShort(e, i.tier)}`).join(" + ")}${free ? "" : ` · ${money(mine.reduce((t, i) => t + HT.allIn(e, i.tier) * i.qty, 0))}`}${room() < 5 ? ` · ${room()} more allowed (limit 10 per show)` : ""}</span><span class="ev-incart-a"><a href="cart.html">View cart</a></span></p>`);
+      if (mine.length) box.insertAdjacentHTML("beforeend", `<p class="ev-limit ev-incart" role="status">${I.check}<span>In your cart: ${mine.map((i) => `${i.qty} × ${HT.tierShort(e, i.tier)}`).join(" + ")}${free ? "" : ` · ${money(mine.reduce((t, i) => t + HT.allIn(e, i.tier) * i.qty, 0))}`}${room() < 5 ? ` · ${room()} more allowed (limit 10 per show)` : ""}</span></p>`); /* Check out right below already goes to the cart (F3) */
       else if (room() < 5) box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status">${room()} more allowed (limit 10 per show)</p>`);
       return;
     }

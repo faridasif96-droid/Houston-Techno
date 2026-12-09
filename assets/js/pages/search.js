@@ -142,7 +142,7 @@ HT.page((main) => {
     const more = (k, arr, n) => (tab === "all" && kinds > 1 && arr.length > n ? `<button type="button" class="link-arrow sx-more" data-tab="${k}">See all ${k} ${I.arrowR}</button>` : "");
     const groups = [
       ["events", r.events, () => `<div class="event-grid">${lim(r.events, 4).map(card).join("")}</div>${more("events", r.events, 4)}`],
-      ["artists", r.artists, () => `<div class="artist-grid">${lim(r.artists, 4).map((a) => artistCard(a, { follow: true })).join("")}</div>${more("artists", r.artists, 4)}`],
+      ["artists", r.artists, () => `<div class="artist-grid">${lim(r.artists, 4).map((a) => artistCard(a, { follow: true })).join("")}</div>${tab === "all" && kinds > 1 && allArtists.length > Math.min(r.artists.length, 4) ? `<button type="button" class="link-arrow sx-more" data-tab="artists">See all ${allArtists.length} artists ${I.arrowR}</button>` : ""}`],
       ["genres", r.genres, () => `<div class="genre-tiles">${r.genres.map(HT.genreTile).join("")}</div>`],
       ["venues", r.venues, () => `<div class="result-list">${r.venues.map((v) => { const n = showsAt(v.id).length; return `<a class="result-row" href="venue.html?v=${v.id}"><span class="ico">${I.venue}</span><span><strong>${highlight(v.name, hl)}</strong><span>${esc(v.area)} · ${n} upcoming show${n === 1 ? "" : "s"}</span></span><span class="go">${I.chevR}</span></a>`; }).join("")}</div>`],
       ["help", r.help, () => `<div class="result-list">${r.help.map((h) => `<a class="result-row" href="help.html#${h.id}"><span class="ico">${I.wave || I.search}</span><span><strong>${highlight(h.t, hl)}</strong><span>Help</span></span><span class="go">${I.chevR}</span></a>`).join("")}</div>`],

@@ -96,7 +96,7 @@ HT.page((main) => {
       </section>` : ""}
     </div>`;
 
-  const tagOf = (e) => (e.artist ? AR[e.artist].tag : GE[e.genre].name);
+  const tagOf = HT.styleTag;
   const where = (e) => `${venueName(e.venue)}${D.venues[e.venue] ? `, ${D.venues[e.venue].area}` : ""}`; // the venue and its part of town
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (window.HTWave) window.HTWave(main.querySelector(".hh-wave")); // the hero's wave plays whether or not shows are listed

@@ -495,10 +495,10 @@
     const held = opts.going ?? orders.heldFor(e.id), unit = e.price === 0 ? "spot" : "ticket";
     if (opts.buy) opts = { ...opts, going: held };
     return `<article class="event-card">
-      <div class="media"><img src="${e.img}" alt="" loading="lazy"><span class="badge">${esc(e.artist ? AR[e.artist].tag : g.name)}</span></div>
+      <div class="media"><img src="${e.img}" alt="" loading="lazy"><span class="badge">${esc(styleTag(e))}</span></div>
       <div class="body">
         <div class="row"><${opts.h || "h3"}><a class="card-link" href="event.html?id=${e.id}">${esc(e.title)}</a></${opts.h || "h3"}><span class="date">${(opts.rel && relDay(e.date)) || `${fmt(e.date, { weekday: "short" })}, ${fmtShort(e.date)}`}</span></div>
-        ${opts.venue ? `<p class="desc desc-1"><span class="card-time">${time(e.start)}</span> · ${esc(venueName(e.venue))}${e.artist && e.subtitle ? `<span class="card-sub"> · “${esc(e.subtitle)}”</span>` : ""}</p>` : `<p class="desc">${esc(e.blurb)}</p>`}
+        ${opts.venue ? `<p class="desc desc-1"><span class="card-time">${time(e.start)}</span>${opts.venue === "here" ? "" : ` · ${esc(venueName(e.venue))}`}${e.artist && e.subtitle ? `<span class="card-sub"> · “${esc(e.subtitle)}”</span>` : ""}</p>` : `<p class="desc">${esc(e.blurb)}</p>`}
         ${opts.quiet ? `<div class="foot">${held ? `<span class="going">You're going · ${held} ${unit}${held === 1 ? "" : "s"}</span>` : `<span class="price">${e.price === 0 ? "Free" : money(allIn(e))}</span>`}<span class="card-go" aria-hidden="true">${I.arrowR}</span></div>` : ""}
         ${opts.buy && !isUpcoming(e) ? `<div class="foot"><span class="price muted">Ended</span></div>` : opts.buy ? (opts.going ? `<div class="foot"><span class="going"><span class="g-long">You're going · ${opts.going} ${unit}${opts.going === 1 ? "" : "s"}</span><span class="g-short" aria-hidden="true">Going · ${opts.going}</span></span><a class="btn btn-ghost btn-sm" href="orders.html#t-${e.id}">Your ${unit}${opts.going === 1 ? "" : "s"}<span class="sr-only"> for ${esc(e.title)}</span></a></div>` : `<div class="foot"><span class="price">${e.price === 0 ? "Free" : money(allIn(e))}</span><a class="btn btn-primary btn-sm" href="event.html?id=${e.id}">${e.price === 0 ? "Reserve" : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></a></div>`) : ""}
       </div>
@@ -566,6 +566,11 @@
   }
   // a venue as a place: a stylised street tile (not a real map) whose streets and pin are drawn from the venue's id,
   // so every room keeps its own tile on its card and on its page, and none of them borrows an artist's face
+  // a show's sound in words: the artist's own style, with its genre beside it when the style doesn't already name it,
+  // so "EBM" reads "EBM · Industrial" and leads somewhere on the six genre pages (F6)
+  const GSHORT = { dnb: "D&B", melodic: "Melodic" };
+  const styleTag = (e) => { const g = GE[e.genre], t = e.artist && AR[e.artist] ? AR[e.artist].tag : ""; if (!t) return g.name;
+    const short = GSHORT[e.genre] || g.name; return t.includes(g.name.split(" ")[0]) || t.includes(short) ? t : `${t} · ${short}`; };
   const streetTile = (id, cls = "", word = "") => { let h = 7; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) % 100003;
     const pick = (lo, span, k) => lo + ((h >> k) % span);
     return `<div class="st-tile ${cls}" aria-hidden="true" style="--r1:${pick(100, 40, 0)}deg;--r2:${pick(2, 28, 3)}deg;--r3:${pick(64, 50, 6)}deg;--px:${word ? pick(80, 9, 2) : pick(34, 32, 2)}%;--py:${word ? pick(68, 14, 5) : pick(36, 22, 5)}%;--bx:${pick(-10, 120, 4)}%;--by:${pick(-20, 90, 7)}%;--ba:${(h >> 9) % 3 ? .08 : 0};--bs:${pick(48, 30, 8)}%">${word ? `<span class="st-word" style="--wl:${Math.max(word.length, 6)}">${esc(word)}</span>` : ""}<span class="evv-pin"></span></div>`; };
@@ -649,10 +654,10 @@
     // the next six artists to play, each with the date of their show
     const firstShow = up.filter((e, i, l) => e.artist && AR[e.artist] && l.findIndex((x) => x.artist === e.artist) === i);
     const artists = firstShow.slice(0, 6)
-      .map((e) => `<a href="event.html?id=${e.id}"><span>${esc(AR[e.artist].name)}</span><small>${parseDate(e.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</small></a>`).join("");
+      .map((e) => `<a href="event.html?id=${e.id}"${next(e, AR[e.artist].name)}><span>${esc(AR[e.artist].name)}</span><small>${parseDate(e.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</small></a>`).join("");
     const venues = busiestVenues(6).map((v) => { const nx = up.find((e) => e.venue === v); return `<a href="venue.html?v=${v}"${next(nx, D.venues[v].name)}${page === "venue" && qs("v") === v ? ' aria-current="page"' : ""}><span>${esc(D.venues[v].name)}</span>${nx ? `<small>${day(nx)}</small>` : ""}</a>`; }).join("");
     const col = (h, links, href, all, cur) => `<div class="nx-col"><p class="nx-h" aria-hidden="true">${h}</p>${links}<a class="nav-genres-all" href="${href}"${cur ? ' aria-current="page"' : ""}>${all} ${I.arrowR}</a></div>`;
-    return col("Genres", genres, "genres.html", "All genres", page === "genres") + col("Artists", artists, "artists.html", "All artists", page === "artists") + col("Venues", venues, "venues.html", "All venues", page === "venues");
+    return col("Genres", genres, "genres.html", "All genres", page === "genres") + col("Playing next", artists, "artists.html", "All artists", page === "artists") + col("Venues", venues, "venues.html", "All venues", page === "venues");
   }
   function header() {
     return `<header class="site-header">
@@ -1419,7 +1424,7 @@
       d.firstChild.animate([{ transform: "none", opacity: 1 }, { transform: `translateY(${-dir * 100}%)`, opacity: 0 }], { ...o, fill: "forwards" })
         .finished.then(() => { if (--left === 0 && el.isConnected && el.dataset.v === to) { el.textContent = to; delete el.dataset.v; } }, () => {}); });
   }
-  window.HT = { EASE_OUT, roll, tabTravel, fromKey, softSwap, loadSample, WAVE_COLORS, waveColor, WAVE_MODES, waveMode, NAV_WAVES, navWave, byFavourite, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, soonDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, clearToasts, ticketStub, flyToCart, flyToSaved, saveTicketImage, saveWord, onPhone, calendarFile, mapsUrl, streetTile, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, allIn, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, shareBtn, searchAll, reveal, page: pageInit, updateBadges };
+  window.HT = { EASE_OUT, roll, tabTravel, fromKey, softSwap, loadSample, WAVE_COLORS, waveColor, WAVE_MODES, waveMode, NAV_WAVES, navWave, byFavourite, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, soonDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, clearToasts, ticketStub, flyToCart, flyToSaved, saveTicketImage, saveWord, onPhone, calendarFile, mapsUrl, streetTile, styleTag, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, allIn, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, shareBtn, searchAll, reveal, page: pageInit, updateBadges };
 })();
 
 /* Card to page: open a show from any card or row and its photo grows into the event page's photo, its title into

@@ -28,6 +28,7 @@ HT.page((main) => {
     const inCart = HT.cart.count();
     main.innerHTML = `
       <h1 class="page-title">My tickets</h1>
+      ${HT.qs("missing") ? `<p class="cf-keep tk-missing" role="status"><strong>That order isn't saved in this browser.</strong> Tickets live on the device they were bought on. <a href="help.html#lost-phone">Bought on another device?</a></p>` : ""}
       ${next ? `<section class="tk-next" aria-labelledby="tk-next-h">
         <div class="tk-next-copy">
           <h2 class="sx-h" id="tk-next-h" tabindex="-1">Your next show</h2>
