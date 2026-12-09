@@ -1115,7 +1115,7 @@
     const id = genreId(k), was = k.toLowerCase();
     if (!id && (/^techno( music)?$/.test(was.replace(/[-_+]+/g, " ")) || lev(was.replace(/[^a-z]/g, ""), "techno") <= 2)) { location.replace("search.html?q=techno"); return ""; }
     if (id && /^(acid|detroit|hard ?techno|hardstyle|hard ?dance|psy ?trance)$/.test(was.replace(/[-_+]+/g, " "))) { const w = was.replace(/[-_+]+/g, " "); setTimeout(() => toast(`${w[0].toUpperCase() + w.slice(1)} nights are listed under ${GE[id].name}`), 400); }
-    else if (!id) { const g = guessGenre(k); if (g) { setTimeout(() => toast(`Showing ${GE[g].name} for “${k.slice(0, 24)}”`), 400); return g; } setTimeout(() => toast(`There's no genre “${k.slice(0, 24)}”, so every genre is showing`), 400); }
+    else if (!id) { const g = guessGenre(k); if (g) { setTimeout(() => toast(`Showing ${GE[g].name} for “${k.slice(0, 24)}”`), 400); return g; } setTimeout(() => toast(`There's no genre “${k.slice(0, 24)}”, so it was ignored`), 400); }
     return id;
   };
   // a mistyped link or name ("kinetk"): the show whose id or title is within two letters

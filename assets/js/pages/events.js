@@ -46,8 +46,8 @@ const evPage = (main) => {
       let t = qs("to") === null && ok(f) ? last : qs("to"), now = HT.localISO();
       if (ok(f) && ok(t) && f > t && qs("from") !== null && qs("to") !== null) { [f, t] = [t, f]; setTimeout(() => HT.toast("Those dates were the wrong way round, so they're swapped"), 400); }
       let good = ok(f) && ok(t) && f <= t, note = "";
-      if (good && t < now) { good = false; note = "Those dates have passed, so here's every show"; }
-      else if (asked && !good) note = "Those dates aren't valid, so here's every show";
+      if (good && t < now) { good = false; note = "Those dates have passed, so they were ignored"; }
+      else if (asked && !good) note = "Those dates aren't valid, so they were ignored";
       if (note) setTimeout(() => HT.toast(note), 400);
       const season = (/^(Winter|Spring|Summer|Fall)\b/.exec(qs("label") || "") || [])[1];
       const span = !good ? "" : (() => { const a = HT.parseDate(f), b = HT.parseDate(t), mo = (d) => d.toLocaleDateString("en-US", { month: "short" }), yr = `, ${b.getFullYear()}`;
@@ -62,7 +62,7 @@ const evPage = (main) => {
       const monthLabel = ml ? `${ml[1]} ${ml[2] || HT.parseDate(t || f || HT.localISO()).getFullYear()}` : "";
       return { openTo: qs("to") === null, openFrom: qs("from") === null, from: good ? f : "", to: good ? t : "", label: good ? (season ? `${season}: ${span}` : monthLabel || span) : "" };
     })(),
-    sort: ["date", "price-asc", "price-desc", "az"].includes(qs("sort")) ? qs("sort") : "date",
+    sort: ["date", "price-asc", "price-desc", "az"].includes(qs("sort")) ? qs("sort") : qs("sort") ? ignored("sort order", qs("sort"), "date") : "date",
     shown: Math.max(0, parseInt(qs("n"), 10) || 0),
   };
 
@@ -100,6 +100,7 @@ const evPage = (main) => {
           <button class="chip ev-saved" type="button" data-saved aria-pressed="false">${I.heartSm}Wishlist</button>
           <label class="sort"><span>Sort by</span><select data-sort><option value="date">Soonest</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option><option value="az">A–Z</option></select></label>
         </div>
+        <button class="ev-clear" type="button" data-reset hidden>Clear filters</button>
       </div>
       <div class="ev-results" id="grid"></div>
       <div class="ev-pager"><p class="sr-only" id="count"></p><button class="btn btn-ghost btn-lg" type="button" id="more">Show more events</button></div>
@@ -113,7 +114,7 @@ const evPage = (main) => {
   const cols = () => { const g = grid.querySelector(".event-grid"); const n = g ? getComputedStyle(g).gridTemplateColumns.split(" ").filter(Boolean).length : 0; return n || (phone.matches ? 1 : wide.matches ? 4 : 2); };
   const batch = () => (cols() > 1 ? cols() * 2 : 10);
   let lastRemote = "";
-  let onScreen = 0, grew = st.shown > 0; // only "Show more" (or a shared link that had it) puts n in the address
+  let onScreen = 0, grew = st.shown > 0; // Show more, a shared link with n, or a resize that leaves more than the first view puts n in the address
   // the first view is four rows (about two months); each Show more adds two
   const first = () => (cols() > 1 ? cols() * 4 : 12);
   if (!st.shown) st.shown = first();
@@ -242,7 +243,7 @@ const evPage = (main) => {
     let shown = Math.min(list.length, st.sort === "date" ? st.shown : Math.ceil(st.shown / n) * n);
     // grouped by date, a batch never stops halfway through a month
     if (st.sort === "date" && shown > 0) { const k = groupOf(list[shown - 1]); while (shown < list.length && groupOf(list[shown]) === k) shown++; }
-    onScreen = shown; // the address records what's on screen (st.shown stays what was asked for, so resizing never adds shows)
+    onScreen = shown; // the address records what's on screen (st.shown stays what was asked for: resizing keeps at least what's on screen and fills the new rows)
     { const h = main.querySelector(".ev-hero"); if (h) h.hidden = filteredView(); }
     // the big show above is also a card in the list, so the counts are the list's own. The line says what changed:
     // the filters on (with the sort, if it isn't the usual one), a new sort, or (once anything was changed) that every show is back.
@@ -267,6 +268,7 @@ const evPage = (main) => {
     const n2 = activeFilters().filter(([k]) => PANEL.includes(k)).length, badge = main.querySelector(".ev-filter-n");
     badge.hidden = !n2; badge.textContent = n2;
     main.querySelector(".ev-filter-toggle").setAttribute("aria-label", n2 ? `Filters, ${n2} on` : "Filters");
+    main.querySelector(".ev-clear").hidden = !(list.length && activeFilters().length > 1);
     pinChips();
     syncUrl();
     lastRemote = remoteKey(); // what this draw already shows
@@ -338,8 +340,10 @@ const evPage = (main) => {
     if (drop) {
       const k = drop.dataset.drop;
       if (k === "range") clearRange(); else if (k === "collection") clearColl(); else if (k === "when") st.when = "all"; else if (k === "free" || k === "saved" || k === "follow") { st[k] = false; if (k === "follow") main.querySelector("[data-follow-clear]")?.remove(); } else st[k] = "";
-      const row = () => [...main.querySelectorAll("[data-dates]:not([hidden]) button")], at = row().indexOf(drop);
-      changed(); if (at >= 0) { const now = row(); (now[at] || now[at - 1] || ftg).focus(); return; }
+      const where = drop.closest(".ev-empty-chips") ? ".ev-empty-chips button" : "[data-dates]:not([hidden]) button";
+      const row = () => [...main.querySelectorAll(where)], at = row().indexOf(drop);
+      changed(); const now = row(); if (at >= 0 && now.length) { (now[at] || now[at - 1]).focus(); return; }
+      if (at >= 0 && ftg.offsetParent) { ftg.focus(); return; }
       (main.querySelector("[data-drop]") || main.querySelector(".event-card .card-link") || main.querySelector("[data-when]"))?.focus(); return;
     }
     const tg = e.target.closest(".ev-filter-toggle");
