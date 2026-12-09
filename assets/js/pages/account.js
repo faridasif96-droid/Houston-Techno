@@ -26,7 +26,7 @@ HT.page((main) => {
     <aside class="acc-side">
       <div class="acc-user"><div class="avatar" id="av" aria-hidden="true">${initials()}</div><div><strong id="un">${esc(s.profile.name) || "Your account"}</strong><span id="ue" title="${esc(s.profile.email)}">${mail(s.profile.email)}</span></div></div>
       <div class="acc-nav" role="tablist" aria-orientation="vertical" aria-label="Account sections">${tabs.map(([k, l]) => `<button role="tab" id="tab-${k}" aria-controls="pane" data-tab="${k}">${l}</button>`).join("")}</div>
-      <nav class="acc-links" aria-label="Your lists"><a href="orders.html">My tickets <span>${I.chevR}</span></a><a href="wishlist.html">Wishlist <span>${I.chevR}</span></a><a href="help.html">Help <span>${I.chevR}</span></a></nav>
+      <nav class="acc-links" aria-label="Help"><a href="help.html">Help <span>${I.chevR}</span></a></nav>
     </aside>
     <div class="acc-main" id="pane" role="tabpanel" tabindex="-1"></div>
   </div>`;
@@ -41,8 +41,8 @@ HT.page((main) => {
       const t = nextTicket(), w = nextSaved();
       return `${head("Profile")}
       <div class="acc-stats" data-reveal>
-        ${stat("orders.html", "My tickets", t ? `Next: ${esc(t.title)}, ${day(t.date)}` : "Nothing booked yet")}
-        ${stat("wishlist.html", "Wishlist", w ? `Not booked yet: ${esc(w.title)}, ${day(w.date)}` : savedSoon().length ? "Every saved show is booked" : "Save a show with its heart")}
+        ${stat("orders.html", "My tickets", t ? `Next: ${day(t.date)} · ${esc(t.title)}` : "Nothing booked yet")}
+        ${stat("wishlist.html", "Wishlist", w ? `Not booked: ${day(w.date)} · ${esc(w.title)}` : savedSoon().length ? "Every saved show is booked" : "Save a show with its heart")}
         ${s.orders.length ? stat("orders.html?tab=all", "Orders", "Receipts and past nights") : ""}
       </div>
       <form class="panel" id="pform" data-reveal novalidate>
@@ -52,7 +52,7 @@ HT.page((main) => {
           <div class="field"><label for="f-email">Email address</label><input class="input" id="f-email" name="email" type="email" required value="${esc(s.profile.email)}" autocomplete="email" aria-describedby="e-email"><p class="field-err" id="e-email"></p></div>
           <input type="hidden" name="bio" value="${esc(s.profile.bio || "")}"><!-- no public profile shows a bio, so there's no field for one; a bio saved before is kept as it was -->
         </div>
-        <div class="acc-save-row"><button class="btn btn-primary acc-save" type="submit">Save changes</button><p class="acc-dirty"><span id="acc-dirty" role="status"></span> <button type="button" class="link-btn" id="acc-discard" hidden>Discard</button></p></div>
+        <div class="acc-save-row"><button class="btn btn-primary acc-save${isDirty() ? "" : " is-idle"}" type="submit">Save changes</button><p class="acc-dirty"><span id="acc-dirty" role="status"></span> <button type="button" class="link-btn" id="acc-discard" hidden>Discard</button></p></div>
       </form>`;
     },
     following: () => {
@@ -62,11 +62,11 @@ HT.page((main) => {
         <img src="${a.img}" alt="" loading="lazy">
         <div class="acc-f-txt"><a class="acc-f-link" href="event.html?id=${a.id}">${esc(a.name)}</a><span>${e ? `Next: ${day(e.date)} · ${esc(venueName(e.venue))}` : esc(a.tag)}</span></div>
         ${followBtn(a, "acc-fbtn")}</li>`; };
-      const genre = (g) => { const n = HT.upcomingEvents().filter((e) => e.genre === g.id).length; return `<li class="acc-f">
+      const genre = (g) => { const e = HT.upcomingEvents().find((x) => x.genre === g.id); return `<li class="acc-f">
         <img src="${g.thumb}" alt="" loading="lazy">
-        <div class="acc-f-txt"><a class="acc-f-link" href="genre.html?g=${g.id}">${esc(g.name)}</a><span>${n} upcoming show${n === 1 ? "" : "s"}</span></div>
+        <div class="acc-f-txt"><a class="acc-f-link" href="genre.html?g=${g.id}">${esc(g.name)}</a><span>${e ? `Next: ${day(e.date)} · ${esc(venueName(e.venue))}` : "No shows coming up"}</span></div>
         <button class="ar-follow acc-fbtn" type="button" data-gfollow="${g.id}" aria-pressed="true"><span class="on" aria-hidden="true">Following</span><span class="off" aria-hidden="true">Follow</span><span class="sr-only">Follow ${esc(g.name)}</span></button></li>`; };
-      const block = (title, list, render, empty, suggest = "") => `<section class="acc-fblock" data-reveal><h2 class="acc-h2">${title} <span>${list.length}</span></h2>${list.length ? `<ul class="acc-flist">${list.map(render).join("")}</ul>` : `<p class="acc-empty"><span>${empty}</span></p>`}${list.length < 3 && suggest.includes("<li") ? `${list.length ? `<p class="acc-note acc-more">More to follow</p>` : ""}${suggest}` : ""}</section>`;
+      const block = (title, list, render, empty, suggest = "") => `<section class="acc-fblock" data-reveal><h2 class="acc-h2">${title}</h2>${list.length ? `<ul class="acc-flist">${list.map(render).join("")}</ul>` : `<p class="acc-empty"><span>${empty}</span></p>`}${list.length < 3 && suggest.includes("<li") ? `${list.length ? `<p class="acc-note acc-more">More to follow</p>` : ""}${suggest}` : ""}</section>`;
       return `${head("Following")}
         ${block("Artists", as, artist, `You don't follow any artists yet. A few to start with, or <a href="artists.html">see all artists</a>.`, `<ul class="acc-flist acc-suggest">${HT.D.artists.filter((a) => nextOf(a) && !follows().includes(a.id)).sort((a, b) => HT.sortByDate(nextOf(a), nextOf(b))).slice(0, 4).map(artist).join("")}</ul>`)}
         ${block("Genres", gs, genre, "You don't follow any genres yet. Follow one to keep it one tap away here.", `<ul class="acc-flist acc-suggest">${HT.D.genres.filter((g) => !follows().includes(g.id)).sort((a, b) => HT.upcomingEvents().filter((e) => e.genre === b.id).length - HT.upcomingEvents().filter((e) => e.genre === a.id).length).slice(0, 4).map((g) => genre(g).replace('aria-pressed="true"', 'aria-pressed="false"')).join("")}</ul>`)}`;
@@ -82,8 +82,8 @@ HT.page((main) => {
         <div class="swatches opts-3" role="radiogroup" aria-labelledby="navwave-h">${HT.NAV_WAVES.map(([id, name, note]) => `<label class="swatch swatch-look"><input type="radio" name="navWave" value="${id}"${HT.navWave()[0] === id ? " checked" : ""}><span class="look-prev" aria-hidden="true"><canvas data-look="${id}"></canvas></span><span class="swatch-name">${name}${id === "line" ? `<small>Default</small>` : `<small>${note}</small>`}</span></label>`).join("")}</div>
       </div>
       <div class="panel" data-reveal><h2 id="fav-h">Your genres</h2>
-        <p class="acc-note" id="fav-d">The genres you follow come first in Browse by genre on the home page, and in search.</p>
-        <div class="chip-row fav-chips" role="group" aria-labelledby="fav-h" aria-describedby="fav-d">${D.genres.map((g) => `<button type="button" class="chip" data-gfollow="${g.id}" aria-pressed="${follows().includes(g.id)}">${g.name}</button>`).join("")}</div>
+        <p class="acc-note">The genres you follow come first in Browse by genre on the home page, and in search.</p>
+        <p class="fav-now">${followedGenres().length ? `You follow ${followedGenres().map((g) => esc(g.name)).join(", ")}.` : "You don't follow any genres yet."} <button type="button" class="link-btn" data-tab="following">Choose them on Following</button></p>
       </div>
       <div class="panel" data-reveal><h2 id="clock-h">Times</h2>
         <p class="acc-note" id="clock-d">How show times read across the site.</p>
@@ -138,7 +138,7 @@ HT.page((main) => {
     Object.entries(pdraft).forEach(([k, v]) => { if (f.elements[k]) f.elements[k].value = v; });
     const dirtyLine = pane.querySelector("#acc-dirty"), discard = pane.querySelector("#acc-discard");
     let was = null;
-    const showDirty = () => { const d = isDirty(); if (d === was) return; was = d; dirtyLine.textContent = d ? (canKeep ? "Unsaved changes, kept in this tab ·" : "Unsaved changes ·") : ""; discard.hidden = !d; };
+    const showDirty = () => { const d = isDirty(); if (d === was) return; was = d; pane.querySelector(".acc-save")?.classList.toggle("is-idle", !d); dirtyLine.textContent = d ? (canKeep ? "Unsaved changes, kept in this tab ·" : "Unsaved changes ·") : ""; discard.hidden = !d; };
     f.addEventListener("input", (e) => { if (e.target.name) { pdraft[e.target.name] = e.target.value; keepDraft(); showDirty(); } });
     if (!pane.dataset.discardBound) pane.dataset.discardBound = "1", pane.addEventListener("click", (e) => {
       if (!e.target.closest("#acc-discard")) return;
@@ -315,13 +315,9 @@ HT.page((main) => {
       s.follows = on ? [...follows().filter((x) => x !== id), id] : follows().filter((x) => x !== id);
       HT.save();
       g.setAttribute("aria-pressed", on);
-      const recount = recountAll;
-      recount();
-      HT.toast(on ? `Following ${GE[id].name}` : `Unfollowed ${GE[id].name}`, on ? null : { label: "Undo", onClick: () => { const l = follows().filter((x) => x !== id); l.splice(at < 0 ? l.length : Math.min(at, l.length), 0, id); s.follows = l; HT.save(); g.setAttribute("aria-pressed", "true"); recount(); setTimeout(() => HT.toast(`Following ${GE[id].name} again`), 50); return document.contains(g) ? g : pane.querySelector(`[data-gfollow="${id}"]`); } });
+      HT.toast(on ? `Following ${GE[id].name}` : `Unfollowed ${GE[id].name}`, on ? null : { label: "Undo", onClick: () => { const l = follows().filter((x) => x !== id); l.splice(at < 0 ? l.length : Math.min(at, l.length), 0, id); s.follows = l; HT.save(); g.setAttribute("aria-pressed", "true"); setTimeout(() => HT.toast(`Following ${GE[id].name} again`), 50); return document.contains(g) ? g : pane.querySelector(`[data-gfollow="${id}"]`); } });
     }
   });
-  function recountAll() { pane.querySelectorAll(".acc-fblock").forEach((b) => { const c = b.querySelector(".acc-h2 span"); if (!c) return; c.textContent = follows().filter((x) => (b.querySelector("[data-gfollow]") || /genre/i.test(b.querySelector(".acc-h2")?.textContent || "") ? GE[x] : AR[x])).length; }); }
-  document.addEventListener("ht:follow", () => { if (cur === "following") recountAll(); });
   pane.addEventListener("click", (e) => {
     const b = e.target.closest(".acc-suggest [data-follow], .acc-suggest [data-gfollow]"); if (!b) return;
     const sel = b.dataset.follow ? `[data-follow="${b.dataset.follow}"]` : `[data-gfollow="${b.dataset.gfollow}"]`;
@@ -346,7 +342,6 @@ HT.page((main) => {
       if (!isDirty()) pane.querySelector(".acc-remote")?.remove();
       else if (clash && !pane.querySelector(".acc-remote")) pane.querySelector(".acc-save-row")?.insertAdjacentHTML("beforebegin", `<p class="acc-remote" role="status">Your details changed in another tab. <button type="button" class="link-btn" data-theirs>Use theirs</button></p>`); } }
     seenProfile = { ...s.profile };
-    if (cur === "following" && shown() === lastShown) recountAll();
     if (shown() === lastShown) return;
     if (isDirty() || pane.contains(document.activeElement)) { remoteWaiting = true; return; }
     draw(false, true);

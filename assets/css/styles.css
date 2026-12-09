@@ -2616,7 +2616,6 @@ img[src*="e-echo-chamber"] { object-position: 62% center; }
 /* the movement samples: full, calm (faint) and off (a ghost of the wave) */
 .swatch[data-mode="calm"] .swatch-wave { opacity: .45; }
 .swatch[data-mode="off"] .swatch-wave { opacity: .12; }
-.fav-chips { margin-top: var(--s-4); }
 .swatch { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 8px 12px; border-radius: var(--r); border: 1px solid var(--line); cursor: pointer; transition: border-color var(--dur-1) linear, background-color var(--dur-1) linear; }
 @media (hover: hover) { .swatch:hover { border-color: var(--line-strong); } }
 .swatch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
@@ -3731,3 +3730,21 @@ body[data-page="event"] :is(.ev-where a, .ev-facts a, .detail a.badge)::after { 
   .ab-night { padding: 18px; }
   .ab-night .evn-ends { flex-wrap: nowrap; white-space: nowrap; font-size: var(--fs-xs); }
 }
+
+/* Account, first critique fixes */
+.acc-head:not(:has(.acc-lede)) { display: contents; } /* the heading is for screen readers only, so it takes no row and both columns start level */
+.acc-stats { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); } /* two cards fill the row as well as three */
+.acc-stat .nx { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } /* the date leads and a long title takes a second line */
+.acc-f-link { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; } /* a long name wraps instead of cutting off */
+@media (max-width: 360px) { /* small phones: the follow button goes under the words, so the name has the row */
+  .acc-f { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 12px; row-gap: var(--s-2); align-items: start; }
+  .acc-f img { width: 48px; height: 48px; grid-row: span 2; }
+  .acc-f .acc-fbtn { grid-column: 2; justify-self: start; }
+}
+.swatch-look, .swatches.opts-2 .swatch { --sw: var(--coral); } /* every chosen option takes the same coral border and tint */
+.look-prev { height: 48px; background: var(--surface-2); }
+.look-prev canvas { filter: brightness(1.9) contrast(1.15); } /* the header's faint wave, brought up so each style reads at a glance */
+@media (max-width: 640px) { .swatches:not(.opts-3):not(.opts-2) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2); } .swatches:not(.opts-3):not(.opts-2) .swatch { padding-inline: 4px; } .swatches:not(.opts-3):not(.opts-2) .swatch-wave { width: 40px; height: 22px; } } /* seven colours in two rows */
+.acc-save.is-idle { background: transparent; color: var(--text); box-shadow: inset 0 0 0 1px var(--line-strong); } /* quiet until there's something to save */
+.fav-now { margin-top: var(--s-3); color: var(--muted); font-size: var(--fs-md); }
+@media (max-width: 1120px) { .account { align-content: start; } } /* the rows keep their own height, so no empty band opens under the tabs on a tall screen */
