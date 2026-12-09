@@ -2,12 +2,13 @@ HT.page((main) => {
   const { D, AR, EV, GE, I, esc, fmt, venueName, money } = HT;
   // the featured artist: picked at random on each visit from everyone with a show coming up (and a photo big
   // enough for the hero), never the same artist twice in a row
-  const pool = D.artists.filter((a) => EV[a.id] && HT.isUpcoming(EV[a.id]) && !a.smallPhoto);
+  const rising = HT.risingArtists(4), risingIds = new Set(rising.map((a) => a.id));
+  // the featured artist is never also one of the four rising cards right under it
+  const pool0 = D.artists.filter((a) => EV[a.id] && HT.isUpcoming(EV[a.id]) && !a.smallPhoto), pool = pool0.some((a) => !risingIds.has(a.id)) ? pool0.filter((a) => !risingIds.has(a.id)) : pool0;
   let lastStar = ""; try { lastStar = sessionStorage.getItem("ht:star") || ""; } catch (err) { /* storage blocked */ }
   const picks = pool.length > 1 ? pool.filter((a) => a.id !== lastStar) : pool;
   const star = picks[Math.floor(Math.random() * picks.length)] || AR.sonicflux, starEv = EV[star.id];
   try { sessionStorage.setItem("ht:star", star.id); } catch (err) { /* storage blocked */ }
-  const rising = HT.risingArtists(4);
   const day = (iso) => fmt(iso, { weekday: "short", month: "short", day: "numeric" });
 
   // following lives with the rest of the saved state (the genre page keeps its follows there too)
@@ -146,7 +147,8 @@ HT.page((main) => {
   }
   function paint() {
     const sorters = {
-      next: (a, b) => HT.sortByDate(EV[a.id], EV[b.id]),
+      // a show that has already happened is no "next show": those artists go last, A–Z
+      next: (a, b) => { const ua = EV[a.id] && HT.isUpcoming(EV[a.id]), ub = EV[b.id] && HT.isUpcoming(EV[b.id]); return ua && ub ? HT.sortByDate(EV[a.id], EV[b.id]) : ua !== ub ? (ua ? -1 : 1) : a.name.localeCompare(b.name); },
       az: (a, b) => a.name.localeCompare(b.name),
     };
     const list = D.artists.filter((a) => filter === "all" || (filter === "following" ? isFollowing(a.id) : a.genre === filter)).sort(sorters[sort]);

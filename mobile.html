@@ -10,13 +10,13 @@
 <link rel="preload" href="assets/fonts/righteous-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/roboto-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/roboto-condensed-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/styles.css?v=20261208183621">
+<link rel="stylesheet" href="assets/css/styles.css?v=20261208185159">
 <style>
   /* The site as a phone sees it: the real pages, in a 390px-wide frame, so every phone layout applies */
   html, body { height: 100%; }
   body { overflow: hidden; display: flex; flex-direction: column; }
   .mv-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); padding: var(--s-3) var(--s-5); border-bottom: 1px solid rgba(255, 255, 255, .1); }
-  .mv-bar p { margin: 0; color: var(--muted); font-size: 14px; }
+  .mv-bar h1 { margin: 0; color: var(--muted); font-family: var(--font-body); font-size: 14px; font-weight: 400; line-height: 1.4; letter-spacing: 0; text-transform: none; } /* the page's heading, set as the quiet bar line it always was */
   .mv-bar strong { color: var(--text); font-weight: 500; }
   .mv-back { display: inline-flex; align-items: center; min-height: 40px; padding: 0 var(--s-4); border: 1px solid rgba(255, 255, 255, .18); border-radius: 999px; color: var(--text); font-family: var(--font-label); font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; text-decoration: none; transition: border-color var(--dur-2), background-color var(--dur-2); }
   .mv-back:hover { border-color: var(--coral); background: rgba(255, 126, 126, .08); }
@@ -34,7 +34,7 @@
 </head>
 <body>
 <div class="mv-bar">
-  <p><strong>Mobile version</strong> · the site as it looks on a phone</p>
+  <h1><strong>Mobile version</strong> · the site as it looks on a phone</h1>
   <a class="mv-back" id="mv-back" href="index.html" target="_top">Desktop version</a>
 </div>
 <div class="mv-stage">
