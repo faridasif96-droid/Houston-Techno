@@ -105,6 +105,8 @@ HT.page((main) => {
     if (tab === "artists") r.artists = allArtists;
     const kinds = TABS.filter(([k]) => k !== "all" && counts[k]).length;
     tabsWrap.innerHTML = kinds < 2 ? "" : `<div class="tabs" role="tablist" aria-label="Result types">${TABS.filter(([k]) => k === "all" || counts[k]).map(([k, l]) => `<button type="button" role="tab" id="st-${k}" aria-controls="results" data-tab="${k}" aria-selected="${tab === k}" tabindex="${tab === k ? 0 : -1}"${counts[k] || k === "all" ? "" : " disabled"}>${l}<span class="sr-only">, </span><span class="n">${counts[k]}</span><span class="sr-only"> result${counts[k] === 1 ? "" : "s"}</span></button>`).join("")}</div>`;
+    // a tab row wider than the screen fades at its edge until you scroll to its end, so the hidden tabs are hinted (F13)
+    { const t = tabsWrap.querySelector(".tabs"); if (t) { const edge = () => t.classList.toggle("has-more", t.scrollLeft + t.clientWidth < t.scrollWidth - 4); t.addEventListener("scroll", edge, { passive: true }); requestAnimationFrame(edge); const sel = t.querySelector('[aria-selected="true"]'); if (sel && sel.offsetLeft + sel.offsetWidth > t.clientWidth) t.scrollLeft = sel.offsetLeft - 24; } }
     if (kinds < 2) { tab = "all"; results.removeAttribute("role"); results.removeAttribute("aria-labelledby"); } else { results.setAttribute("role", "tabpanel"); results.setAttribute("aria-labelledby", `st-${tab}`); }
     say(counts.all ? `${counts.all} result${counts.all === 1 ? "" : "s"} for ${term}` : `No results for ${term}`);
 

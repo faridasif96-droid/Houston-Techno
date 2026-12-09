@@ -89,7 +89,7 @@ HT.page((main) => {
       ${venueBlock()}
     </div>
     ${past || (free && held >= 10) ? "" : `<div class="ev-sticky"><div><strong>${free ? "Free" : `From ${money(HT.allIn(e))} <small>all-in</small>`}</strong><span>${when} · ${HT.time(e.start)}</span></div><button type="button" class="btn btn-primary" data-jump>${free ? (held ? "Add spots" : "Reserve") : "Get tickets"}<span class="sr-only"> for ${esc(e.title)}</span></button></div>`}
-    ${past ? "" : related.length && s && HT.night ? soundsLike() : related.length ? `<section class="section"><div class="section-head" data-reveal><h2 class="section-title">${s ? `If you like ${esc(a.name)}` : related.every((x) => x.genre === e.genre) ? `More ${g.name}` : "Nights like this"}</h2><a class="link-arrow" href="genre.html?g=${g.id}">${g.name} page ${I.arrowR}</a></div><div class="event-grid ev-related" data-stagger>${related.map((x) => eventCard(x, { buy: true, venue: true })).join("")}</div></section>` : ""}`;
+    ${past ? "" : related.length && s && HT.night ? soundsLike() : related.length ? `<section class="section"><div class="section-head" data-reveal><h2 class="section-title">${s ? `If you like ${esc(a.name)}` : related.every((x) => x.genre === e.genre) ? `More ${g.name}` : "Nights like this"}</h2><a class="link-arrow" href="genre.html?g=${g.id}">${g.name} page ${I.arrowR}</a></div><div class="event-grid ev-related" data-stagger>${related.map((x) => eventCard(x, { venue: true }) /* the site's usual show card, ending in a price and an arrow; "Get tickets" stays for Wishlist (F16) */).join("")}</div></section>` : ""}`;
 
   // a ticket type as a stub: the ticket on the left, the tear-off on the right with how many it admits
   // and a small barcode; more than one ticket stacks ghost stubs behind the chosen one
@@ -333,7 +333,8 @@ HT.page((main) => {
   // buttons (or Reserve) are on screen, and comes back as soon as the Buy button itself scrolls up out of sight,
   // so there is always a way to buy in view
   // (the line it must clear is the bar's own top while it shows, the tab bar's while it doesn't)
-  const check = () => { const r = target().getBoundingClientRect(), edge = innerHeight - (last ? sticky.offsetHeight : covered()), on = !atLimit() && (wide.matches && !covered() ? buyBtn().getBoundingClientRect().top >= innerHeight : (r.bottom > edge || buyBtn().getBoundingClientRect().bottom < headH())); if (on !== last) { last = on; show(on); } };
+  // phones (F11): once the ticket choices themselves are on screen the bar steps aside, so it never covers them
+  const check = () => { const edge = innerHeight - (last ? sticky.offsetHeight : covered()), on = !atLimit() && (wide.matches && !covered() ? buyBtn().getBoundingClientRect().top >= innerHeight : ((box || target()).getBoundingClientRect().top > edge - 24 || buyBtn().getBoundingClientRect().bottom < headH())); if (on !== last) { last = on; show(on); } };
   // checked on every scroll, so a fling lands the same way
   addEventListener("scroll", check, { passive: true }); addEventListener("resize", () => { check(); if (last !== null) show(last); }); check();
   sticky.querySelector("[data-jump]").addEventListener("click", () => {

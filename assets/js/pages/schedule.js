@@ -355,7 +355,7 @@ HT.page((main) => {
         <div class="sc-next-media" aria-hidden="true"><img src="${e.img}" alt=""></div>
         <div class="sc-next-copy">
           <h2><a href="event.html?id=${e.id}">${esc(e.title)}</a></h2>
-          <p><span class="sc-next-label" id="next-label"></span> · ${dayName(e.date)} · ${HT.time(e.start)} · ${esc(venueName(e.venue))}</p>
+          <p><span class="sc-next-label" id="next-label"></span> · ${dayName(e.date)} · ${HT.time(e.start)} · <span class="nowrap">${esc(venueName(e.venue))}</span></p>
           <a class="btn btn-primary btn-sm" href="event.html?id=${e.id}">${yours ? "View your tickets" : e.price === 0 ? "Reserve" : `Tickets · ${money(HT.allIn(e))}`}</a>
         </div>
         <div class="sc-cd" aria-hidden="true"><strong></strong><span></span></div>`;
