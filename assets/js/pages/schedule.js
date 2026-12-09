@@ -32,7 +32,7 @@ HT.page((main) => {
   const mByName = (() => { const r = /^(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:[ _-]?(20\d\d))?$/i.exec((HT.qs("m") || "").trim()); if (!r) return ""; const pad = String(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"].indexOf(r[1].toLowerCase().slice(0, 3)) + 1).padStart(2, "0"); const hit = months.find((m) => m.endsWith(`-${pad}`) && (!r[2] || m.startsWith(r[2]))); if (hit) return hit; const now = HT.localISO().slice(0, 7); return `${r[2] || (`${now.slice(0, 4)}-${pad}` >= now ? now.slice(0, 4) : +now.slice(0, 4) + 1)}-${pad}`; })();
   const want = askDay ? askDay.slice(0, 7) : mByName || HT.qs("m");
   let mi = Math.max(0, months.indexOf(months.includes(want) ? want : months[0]));
-  if (!askDay && !HT.qs("m") && (genre || mine)) { const hit = months.findIndex((m) => events().some((e) => e.date.startsWith(m))); if (hit > 0) mi = hit; }
+  if (!askDay && !HT.qs("m") && (genre || mine)) { const hit = months.findIndex((m) => events().some((e) => e.date.startsWith(m))); if (hit > 0) { mi = hit; setTimeout(() => HT.toast(`${mine && !genre ? "Nothing of yours" : `No ${genre ? HT.GE[genre].name : "shows"}`} in ${fmt(`${months[0]}-01`, { month: "long" })}, so here's ${fmt(`${months[hit]}-01`, { month: "long" })}`), 400); } }
   {
     const rawDay = HT.qs("day"), rawM = mByName || HT.qs("m"), okDay = askDay && HT.localISO(HT.parseDate(askDay)) === askDay;
     const here = () => fmt(`${months[mi]}-01`, { month: "long", year: "numeric" });
@@ -68,7 +68,7 @@ HT.page((main) => {
         <select class="select ev-select" data-genre aria-label="Genre"><option value="">All genres</option>${D.genres.map((g) => `<option value="${g.id}"${g.id === genre ? " selected" : ""}>${g.name}</option>`).join("")}</select>
       </div>
     </div>
-    <section class="sc-next" id="next" aria-label="Next show"></section>
+    <p class="sc-nextline" id="next" hidden></p>
 
     <div id="sc-panel" role="region" aria-labelledby="mname" tabindex="-1">
       <div class="sc-month-head">
@@ -103,7 +103,7 @@ HT.page((main) => {
     const said = [genre && `${GE[genre].name} only`, mine && "your nights"].filter(Boolean).join(" · ");
     main.querySelector("#mcount").innerHTML = `${said ? esc(said.charAt(0).toUpperCase() + said.slice(1)) : ""}<span class="sr-only">${said ? ", " : ""}${inMonth.length} show${inMonth.length === 1 ? "" : "s"} in ${mLabel(m, { month: "long" })}</span>`;
     panel.classList.toggle("is-empty", !inMonth.length);
-    main.querySelector(".sc-month-head").classList.toggle("is-quiet", !said); // with no filter there are no words to show, so the row takes no room
+    main.querySelector(".sc-month-head").classList.toggle("is-quiet", !said || !inMonth.length); // an empty month's message already names the filter // with no filter there are no words to show, so the row takes no room
     main.querySelector("[data-mine]").setAttribute("aria-pressed", mine);
 
     // month chips: a bar for how busy each month is (with the current filters)
@@ -115,8 +115,8 @@ HT.page((main) => {
       b.setAttribute("aria-label", `${mLabel(months[i], { month: "long", year: "numeric" })}, ${per[i]} show${per[i] === 1 ? "" : "s"}`);
       b.title = `${per[i]} show${per[i] === 1 ? "" : "s"}`;
     });
-    main.querySelector('[data-step="-1"]').disabled = mi === 0;
-    main.querySelector('[data-step="1"]').disabled = mi === months.length - 1;
+    main.querySelector('[data-step="-1"]').disabled = stepTo(-1) < 0;
+    main.querySelector('[data-step="1"]').disabled = stepTo(1) < 0;
 
     // the month at a glance: nights with shows carry the first show's photo, and one link down to the list
     const first = new Date(y, mo - 1, 1), offset = (first.getDay() + 6) % 7, days = new Date(y, mo, 0).getDate();
@@ -182,14 +182,23 @@ HT.page((main) => {
     syncNext();
   }
   // the Next show panel steps aside on its own month, where it's already a row of the list
-  function syncNext() { const e = all.find((x) => hEnd(x) > new Date()); main.querySelector("#next")?.classList.toggle("is-listed", !!e && months[mi] === e.date.slice(0, 7)); }
+  // on another month: one quiet line back to the next show that fits the filters (on its own month it's already a row of the list)
+  function syncNext() {
+    const el = main.querySelector("#next"), e = events().find((x) => hEnd(x) > new Date());
+    el.hidden = !e || months[mi] === e.date.slice(0, 7);
+    if (el.hidden) return;
+    el.innerHTML = `<button type="button" class="link-btn" data-next="${e.date}">Next${genre ? ` ${esc(GE[genre].name)}` : mine ? " of yours" : " show"}: ${esc(e.title)}, ${fmt(e.date, { weekday: "short", month: "short", day: "numeric" })}</button>`;
+  }
   // a filter that leaves this month empty moves to the nearest month that has a match, and says so
   const hasIn = (i) => events().some((e) => e.date.startsWith(months[i]));
+  // the nearest month either way with a match (a tie goes forward); -1 if none
+  function nearest(from) { for (let d = 1; d < months.length; d++) { if (from + d < months.length && hasIn(from + d)) return from + d; if (from - d >= 0 && hasIn(from - d)) return from - d; } return -1; }
+  // one month on or back; with a filter on, the next month that has a match that way (-1 when there's none)
+  function stepTo(dir) { if (!genre && !mine) { const i = mi + dir; return i >= 0 && i < months.length ? i : -1; } for (let i = mi + dir; i >= 0 && i < months.length; i += dir) if (hasIn(i)) return i; return -1; }
   function refilter() {
     if (!hasIn(mi)) {
-      const later = months.findIndex((m, i) => i > mi && hasIn(i)), earlier = [...months.keys()].reverse().find((i) => i < mi && hasIn(i));
-      const to = later >= 0 ? later : earlier;
-      if (to !== undefined && to >= 0) { const from = mLabel(months[mi], { month: "long" }); mi = to; HT.toast(`${mine && !genre ? "Nothing of yours" : `No ${genre ? GE[genre].name : "shows"}`} in ${from}, so here's ${mLabel(months[mi], { month: "long" })}`); }
+      const to = nearest(mi);
+      if (to >= 0) { const from = mLabel(months[mi], { month: "long" }); mi = to; HT.toast(`${mine && !genre ? "Nothing of yours" : `No ${genre ? GE[genre].name : "shows"}`} in ${from}, so here's ${mLabel(months[mi], { month: "long" })}`); }
     }
     draw();
   }
@@ -295,9 +304,8 @@ HT.page((main) => {
 
   // ---------- controls ----------
   main.addEventListener("click", (e) => {
-    const s = e.target.closest("[data-step]"); if (s) { const dir = +s.dataset.step; let to = mi + dir;
-      if (genre || mine) { for (let i = mi + dir; i >= 0 && i < months.length; i += dir) if (hasIn(i)) { to = i; break; } } // with a filter on, the arrows skip months it leaves empty
-      mi = Math.min(months.length - 1, Math.max(0, to)); draw(); return; }
+    const s = e.target.closest("[data-step]"); if (s) { const to = stepTo(+s.dataset.step); if (to >= 0) { mi = to; draw(); } return; }
+    const nx = e.target.closest("[data-next]"); if (nx) { mi = months.indexOf(nx.dataset.next.slice(0, 7)); draw(); setTimeout(() => jumpTo(nx.dataset.next), 60); return; }
     const c = e.target.closest("[data-mi]"); if (c) { mi = +c.dataset.mi; draw(); return; }
     const g = e.target.closest("[data-go]"); if (g) { mi = +g.dataset.go; draw(); panel.focus(); return; }
     if (e.target.closest("[data-all]")) { genre = ""; mine = false; main.querySelector("[data-genre]").value = ""; draw(); return; }
@@ -359,37 +367,4 @@ HT.page((main) => {
   // a shared night: open on it and mark it
   if (askDay && main.querySelector(`#day-${askDay}`)) setTimeout(() => jumpTo(askDay), 80);
 
-  // ---------- next show: when it is, said the way the rest of the site says it ("In 3 days · Doors 9 PM"), or "On now" ----------
-  const nextEl = main.querySelector("#next");
-  let tick = 0, shownId = "";
-  const nextShow = () => { const n = new Date(); return all.find((e) => hEnd(e) > n); };
-  function renderNext() {
-    const e = nextShow();
-    if (!e) { nextEl.remove(); clearInterval(tick); return; }
-    nextEl.classList.toggle("is-listed", months[mi] === e.date.slice(0, 7));
-    if (e.id !== shownId) {
-      shownId = e.id;
-      const yours = ticketIds().has(e.id);
-      nextEl.innerHTML = `
-        <div class="sc-next-media" aria-hidden="true"><img src="${e.img}" alt=""></div>
-        <div class="sc-next-copy">
-          <h2><a href="event.html?id=${e.id}">${esc(e.title)}</a></h2>
-          <p><span class="sc-next-label" id="next-label"></span> · ${dayName(e.date)} · ${HT.time(e.start)} · <span class="nowrap">${esc(venueName(e.venue))}</span></p>
-          <a class="btn btn-primary btn-sm" href="event.html?id=${e.id}">${yours ? "View your tickets" : e.price === 0 ? "Reserve" : `Tickets · ${money(HT.allIn(e))}`}</a>
-        </div>
-        <div class="sc-cd" aria-hidden="true"><strong></strong><span></span></div>`;
-      if (yours) nextEl.querySelector(".btn").href = `orders.html#t-${e.id}`;
-    }
-    const n = new Date(), live = hStart(e) <= n;
-    nextEl.classList.toggle("is-live", live);
-    nextEl.querySelector("#next-label").textContent = live ? "On now" : ticketIds().has(e.id) ? "Your next night" : "Next show";
-    const t = HT.night && HT.night.tonight(e), d = Math.round((HT.parseDate(e.date) - HT.parseDate(HT.localISO())) / 864e5);
-    const doors = HT.night ? HT.night.hm(HT.night.run(e).doors) : HT.time(e.start);
-    const big = t ? t.label : d <= 0 ? "Tonight" : d === 1 ? "Tomorrow" : d <= 13 ? `In ${d} days` : fmt(e.date, { month: "short", day: "numeric" });
-    const small = t && t.state !== "soon" ? "" : `Doors ${doors}`;
-    const [bEl, sEl] = nextEl.querySelectorAll(".sc-cd strong, .sc-cd span");
-    if (bEl.textContent !== big) bEl.textContent = big; if (sEl.textContent !== small) sEl.textContent = small;
-    nextEl.setAttribute("aria-label", live ? `On now: ${e.title}` : `Next show: ${e.title}, ${dayName(e.date)} at ${HT.time(e.start)}`);
-  }
-  renderNext(); tick = setInterval(renderNext, 30000); // nothing on it changes faster than a minute
 });
