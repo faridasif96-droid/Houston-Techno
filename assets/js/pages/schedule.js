@@ -68,6 +68,7 @@ HT.page((main) => {
         <select class="select ev-select" data-genre aria-label="Genre"><option value="">All genres</option>${D.genres.map((g) => `<option value="${g.id}"${g.id === genre ? " selected" : ""}>${g.name}</option>`).join("")}</select>
       </div>
     </div>
+    <section class="sc-next" id="next" aria-label="Next show"></section>
 
     <div id="sc-panel" role="region" aria-labelledby="mname" tabindex="-1">
       <div class="sc-month-head">
@@ -82,12 +83,11 @@ HT.page((main) => {
       <div class="sc-list" id="list"></div>
     </div>
     </div>
-    <section class="sc-next" id="next" aria-label="Next show"></section>
 
     <section class="panel sc-export" aria-labelledby="export-title">
       <h2 id="export-title">Every show in your calendar</h2>
       <p class="muted">Every show on sale in one calendar file, in Houston time.</p>
-      <div class="chip-row"><button class="btn btn-ghost btn-sm" type="button" id="ics">Add all ${all.length} shows to your calendar</button></div>
+      <div class="chip-row"><button class="btn btn-ghost btn-sm" type="button" id="ics">Add every show to your calendar</button></div>
     </section>`;
 
   const chips = main.querySelector("#mchips"), cal = main.querySelector("#cal"), list = main.querySelector("#list"), panel = main.querySelector("#sc-panel"), peek = main.querySelector("#peek");
@@ -99,7 +99,11 @@ HT.page((main) => {
     main.querySelector("#mtitle").textContent = mLabel(m, { month: "long", year: "numeric" });
     // one month at a time between the arrows, instead of a row of eleven month chips (F1)
     main.querySelector("#mname").textContent = mLabel(m, { month: "long", year: "numeric" });
-    main.querySelector("#mcount").textContent = `${inMonth.length} show${inMonth.length === 1 ? "" : "s"}${genre ? ` · ${GE[genre].name}` : ""}${mine ? " · yours" : ""}`;
+    // the filter in words; the number of shows only for screen readers, since the grid already shows them
+    const said = [genre && `${GE[genre].name} only`, mine && "your nights"].filter(Boolean).join(" · ");
+    main.querySelector("#mcount").innerHTML = `${said ? esc(said.charAt(0).toUpperCase() + said.slice(1)) : ""}<span class="sr-only">${said ? ", " : ""}${inMonth.length} show${inMonth.length === 1 ? "" : "s"} in ${mLabel(m, { month: "long" })}</span>`;
+    panel.classList.toggle("is-empty", !inMonth.length);
+    main.querySelector(".sc-month-head").classList.toggle("is-quiet", !said); // with no filter there are no words to show, so the row takes no room
     main.querySelector("[data-mine]").setAttribute("aria-pressed", mine);
 
     // month chips: a bar for how busy each month is (with the current filters)
@@ -155,11 +159,10 @@ HT.page((main) => {
       const block = blockOf(d);
       let marker = "";
       if (block !== lastBlock) {
-        const n = inMonth.filter((e) => blockOf(e.date) === block).length;
         const nights = new Set(inMonth.filter((e) => blockOf(e.date) === block).map((e) => e.date)).size;
         const mid = block.startsWith("mid-"), from = mid ? block.slice(4) : block, to = HT.parseDate(from);
         to.setDate(to.getDate() + (mid ? 3 : 2));
-        if (nights > 1) marker = `<div class="sc-weekend${mid ? " is-midweek" : ""}"><span>${mid ? "Midweek" : "Weekend"} · ${span(from, isoOf(to))}</span><span>${n} show${n === 1 ? "" : "s"}</span></div>`;
+        if (nights > 1) marker = `<div class="sc-weekend${mid ? " is-midweek" : ""}"><span>${mid ? "Midweek" : "Weekend"} · ${span(from, isoOf(to))}</span></div>`;
       }
       lastBlock = block;
       return `${marker}<section class="sc-night" id="day-${d}" tabindex="-1" aria-labelledby="h-${d}">
@@ -168,14 +171,27 @@ HT.page((main) => {
         ${es.map((e) => { const mk = mineOf(e, t, s); return `<div class="sc-row${mk ? ` is-${mk}` : ""}">
           <img src="${e.img}" alt="" loading="lazy">
           <span class="sc-time">${HT.time(e.start)}</span>
-          <span class="sc-info"><a class="sc-row-link" href="event.html?id=${e.id}" aria-label="${esc(`${e.title}, ${HT.time(e.start)}, ${venueName(e.venue)}, ${styleOf(e)}, ${e.price === 0 ? "free" : money(HT.allIn(e))}${mk === "ticket" ? ", you have tickets" : mk === "saved" ? ", saved" : ""}`)}">${esc(e.title)}</a><span>${[e.artist && e.subtitle, venueName(e.venue), styleOf(e)].filter(Boolean).map((t, i, l) => `<span class="nowrap">${esc(t)}${i < l.length - 1 ? " ·" : ""}</span>`).join(" ") /* each dot stays at the end of its item, so a wrapped line never starts with one (F4) */}</span>${mk ? `<span class="sc-tag">${mk === "ticket" ? `${I.ticket}Your ticket` : `${I.heartSm}Saved`}</span>` : ""}</span>
-          <span class="sc-price">${e.price === 0 ? "Free" : money(HT.allIn(e))}</span>
+          <span class="sc-info"><a class="sc-row-link" href="${mk === "ticket" ? `orders.html#t-${e.id}` : `event.html?id=${e.id}`}" aria-label="${esc(`${e.title}, ${HT.time(e.start)}, ${venueName(e.venue)}, ${styleOf(e)}, ${e.price === 0 ? "free" : money(HT.allIn(e))}${mk === "ticket" ? ", you have tickets: view your ticket" : mk === "saved" ? ", saved" : ""}`)}">${esc(e.title)}</a><span>${[e.artist && e.subtitle, venueName(e.venue), styleOf(e)].filter(Boolean).map((t, i, l) => `<span class="nowrap">${esc(t)}${i < l.length - 1 ? " ·" : ""}</span>`).join(" ") /* each dot stays at the end of its item, so a wrapped line never starts with one (F4) */}</span>${mk ? `<span class="sc-tag">${mk === "ticket" ? `${I.ticket}Your ticket` : `${I.heartSm}Saved`}</span>` : ""}</span>
+          <span class="sc-price">${mk === "ticket" ? "View ticket" : e.price === 0 ? "Free" : money(HT.allIn(e))}</span>
           <button class="sc-icon-btn" type="button" data-remind="${e.id}" aria-label="Add ${esc(e.title)} to your calendar, with a reminder the day before">${ICON_ADD}</button>
         </div>`; }).join("")}
       </section>`;
     }).join("") : emptyMonth(m, evs);
     const p = new URLSearchParams({ m }); if (genre) p.set("genre", genre); if (mine) p.set("mine", "1"); if (focusDay && focusDay.startsWith(m)) p.set("day", focusDay);
     history.replaceState(null, "", `?${p}`);
+    syncNext();
+  }
+  // the Next show panel steps aside on its own month, where it's already a row of the list
+  function syncNext() { const e = all.find((x) => hEnd(x) > new Date()); main.querySelector("#next")?.classList.toggle("is-listed", !!e && months[mi] === e.date.slice(0, 7)); }
+  // a filter that leaves this month empty moves to the nearest month that has a match, and says so
+  const hasIn = (i) => events().some((e) => e.date.startsWith(months[i]));
+  function refilter() {
+    if (!hasIn(mi)) {
+      const later = months.findIndex((m, i) => i > mi && hasIn(i)), earlier = [...months.keys()].reverse().find((i) => i < mi && hasIn(i));
+      const to = later >= 0 ? later : earlier;
+      if (to !== undefined && to >= 0) { const from = mLabel(months[mi], { month: "long" }); mi = to; HT.toast(`${mine && !genre ? "Nothing of yours" : `No ${genre ? GE[genre].name : "shows"}`} in ${from}, so here's ${mLabel(months[mi], { month: "long" })}`); }
+    }
+    draw();
   }
   /* Month turn: the calendar is one surface. Going to another month, the month you leave slides out as the next
      slides in beside it, from the side you moved towards; the weekday row stays put. Changing a filter keeps
@@ -279,11 +295,13 @@ HT.page((main) => {
 
   // ---------- controls ----------
   main.addEventListener("click", (e) => {
-    const s = e.target.closest("[data-step]"); if (s) { mi = Math.min(months.length - 1, Math.max(0, mi + +s.dataset.step)); draw(); return; }
+    const s = e.target.closest("[data-step]"); if (s) { const dir = +s.dataset.step; let to = mi + dir;
+      if (genre || mine) { for (let i = mi + dir; i >= 0 && i < months.length; i += dir) if (hasIn(i)) { to = i; break; } } // with a filter on, the arrows skip months it leaves empty
+      mi = Math.min(months.length - 1, Math.max(0, to)); draw(); return; }
     const c = e.target.closest("[data-mi]"); if (c) { mi = +c.dataset.mi; draw(); return; }
     const g = e.target.closest("[data-go]"); if (g) { mi = +g.dataset.go; draw(); panel.focus(); return; }
     if (e.target.closest("[data-all]")) { genre = ""; mine = false; main.querySelector("[data-genre]").value = ""; draw(); return; }
-    if (e.target.closest("[data-mine]")) { mine = !mine; draw(); return; }
+    if (e.target.closest("[data-mine]")) { mine = !mine; refilter(); return; }
     const r = e.target.closest("[data-remind]"); if (r) { remind(HT.EV[r.dataset.remind]); return; }
     const sh = e.target.closest("[data-share]"); if (sh) { share(sh.dataset.share); return; }
   });
@@ -294,7 +312,7 @@ HT.page((main) => {
     mi = Math.min(months.length - 1, Math.max(0, to)); draw();
     chips.querySelector(`[data-mi="${mi}"]`).focus();
   });
-  main.querySelector("[data-genre]").addEventListener("change", (e) => { genre = e.target.value; draw(); });
+  main.querySelector("[data-genre]").addEventListener("change", (e) => { genre = e.target.value; refilter(); });
   document.addEventListener("ht:wish", () => { if (mine) draw(); });
 
   // ---------- share a night; per-show calendar files ----------
