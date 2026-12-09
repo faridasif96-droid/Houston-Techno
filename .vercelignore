@@ -1,0 +1,20 @@
+# Only the site goes to Vercel: working folders, notes and originals stay local
+.claude
+.impeccable
+.playwright-mcp
+.taste-skill
+Music
+review
+before
+after
+plans
+scripts
+CLAUDE.md
+DESIGN.md
+PRODUCT.md
+GLOSSARY.md
+assets/img/* Image.jpg
+assets/img/*Genre Card.jpg
+assets/img/Trance Music Genre.jpg
+.env*
+.vercel

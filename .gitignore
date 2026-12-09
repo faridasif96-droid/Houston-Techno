@@ -12,3 +12,6 @@ node_modules/
 Music/
 # local preview launcher
 .claude/
+
+.vercel
+.env*
