@@ -566,9 +566,9 @@
   }
   // a venue as a place: a stylised street tile (not a real map) whose streets and pin are drawn from the venue's id,
   // so every room keeps its own tile on its card and on its page, and none of them borrows an artist's face
-  const streetTile = (id, cls = "") => { let h = 7; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) % 100003;
+  const streetTile = (id, cls = "", word = "") => { let h = 7; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) % 100003;
     const pick = (lo, span, k) => lo + ((h >> k) % span);
-    return `<div class="st-tile ${cls}" aria-hidden="true" style="--r1:${pick(100, 40, 0)}deg;--r2:${pick(2, 28, 3)}deg;--r3:${pick(64, 50, 6)}deg;--px:${pick(34, 32, 2)}%;--py:${pick(36, 22, 5)}%"><span class="evv-pin"></span></div>`; };
+    return `<div class="st-tile ${cls}" aria-hidden="true" style="--r1:${pick(100, 40, 0)}deg;--r2:${pick(2, 28, 3)}deg;--r3:${pick(64, 50, 6)}deg;--px:${pick(34, 32, 2)}%;--py:${word ? pick(62, 16, 5) : pick(36, 22, 5)}%;--bx:${pick(-10, 120, 4)}%;--by:${pick(-20, 90, 7)}%;--ba:${(h >> 9) % 3 ? .08 : 0};--bs:${pick(48, 30, 8)}%">${word ? `<span class="st-word" style="--wl:${Math.max(word.length, 6)}">${esc(word)}</span>` : ""}<span class="evv-pin"></span></div>`; };
   const mapsUrl = (e) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venueName(e.venue) + " Houston TX")}`;
   function downloadData() {
     const held = orders.upcoming().flatMap((o) => orders.shows(o).map((x) => ({ order: o.id, show: x.e.title, date: x.e.date, start: x.e.start, venue: venueName(x.e.venue), tickets: x.tiers.map((t) => `${t.qty} × ${seatOf(x.e, t.tier)}`).join(", ") })));

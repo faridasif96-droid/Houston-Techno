@@ -19,7 +19,7 @@ HT.page((main) => {
     const gCount = {}; shows.forEach((e) => { gCount[e.genre] = (gCount[e.genre] || 0) + 1; });
     const genres = Object.keys(gCount).filter((g) => HT.GE[g]).sort((a, b) => gCount[b] - gCount[a]).slice(0, 3);
     return `<li class="ag-card vn-card" data-area="${esc(v.area)}" data-v="${id}">
-      <div class="ag-media">${HT.streetTile(id, "vn-tile")}</div>
+      <div class="ag-media">${HT.streetTile(id, "vn-tile", v.name.replace(/^The /, ""))}</div>
       <div class="ag-body">
         <div class="ag-top"><h2 class="ag-name"><a href="venue.html?v=${id}">${esc(v.name)}</a></h2><span class="ag-bpm">${esc(v.area)}</span></div>
         <dl class="ag-facts">
