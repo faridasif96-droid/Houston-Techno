@@ -258,9 +258,9 @@ const evPage = (main) => {
     if (filteredView() || st.sort !== "date") touched = true;
     const said = !list.length ? emptyTitle() : filteredView() ? [`${n1}${range}`, sortNote].filter(Boolean).join(" · ") : sortNote ? `${n1} · ${sortNote}` : touched ? `All ${n1}` : "";
     if (meta.textContent !== said) meta.textContent = said; // the same words again would be read out again
-    const title = main.querySelector("#upcoming-title"), named = st.saved && activeFilters().length === 1 ? "Your wishlist" : "Upcoming events";
+    const title = main.querySelector("#upcoming-title"), named = onlySaved() ? "Your wishlist" : "Upcoming events";
     if (title.textContent !== named) title.textContent = named;
-    main.querySelector("#upcoming .section-sub").hidden = !list.length; // no prices to qualify over an empty state
+    main.querySelector("#upcoming .section-sub").classList.toggle("is-moot", !list.length); // no prices to qualify over an empty state; it keeps its space so nothing below jumps
     sortSaid = false;
     grid.innerHTML = list.length ? render(list.slice(0, shown)) : emptyState();
     grid.dataset.shown = shown;
@@ -279,8 +279,9 @@ const evPage = (main) => {
     syncUrl();
     lastRemote = remoteKey(); // what this draw already shows
   }
-  // every filter that is on, in the order the empty state names them; the panel holds the last three on phones
+  // every filter that is on, in the order the empty state names them; on phones the panel holds genre, Free only and Wishlist
   const PANEL = ["genre", "free", "saved"];
+  const onlySaved = () => st.saved && activeFilters().length === 1;
   function activeFilters() {
     return [st.from ? ["range", st.label || "Selected dates"] : st.when !== "all" && ["when", WHEN.find(([k]) => k === st.when)[1]],
       st.genre && ["genre", HT.GE[st.genre].name], st.collection && ["collection", D.collections.find((c) => c.id === st.collection).name],
@@ -292,11 +293,27 @@ const evPage = (main) => {
   function pinChips() {
     const on = phone.matches && !grid.querySelector(".ev-empty") ? activeFilters().filter(([k]) => PANEL.includes(k)) : [];
     const many = phone.matches && !grid.querySelector(".ev-empty") && activeFilters().length > 1;
-    const html = on.map(([k, l]) => `<button class="chip is-active" type="button" data-drop="${k}" aria-label="Showing ${esc(l)}. Remove this filter">${esc(l)} ${I.close || "×"}</button>`).join("");
+    const html = on.map(([k, l]) => `<button class="chip is-active" type="button" data-drop="${k}" aria-label="Showing ${esc(l)}. Remove this filter">${esc(l)} ${I.close || "×"}</button>`).join("")
+      + (on.length ? `<button class="chip ev-more-pin" type="button" aria-controls="ev-more-filters" hidden></button>` : "");
     main.querySelector(".ev-clear-pin").hidden = !many;
     if (html !== lastPin) main.querySelector(".ev-phone-chips").innerHTML = lastPin = html;
+    fitChips();
     // the chip row is only a group when it holds a visible button (a chip or Clear all)
     const dd = sel("dates"); dd.hidden = !dd.querySelector("button:not([hidden])") || !!grid.querySelector(".ev-empty");
+  }
+  // the pinned row never hides a chip under its edge fade: the ones that won't fit fold into "+N", which opens the panel
+  function fitChips() {
+    const row = sel("dates"), more = row.querySelector(".ev-more-pin"), chips = [...row.querySelectorAll(".ev-phone-chips [data-drop]")];
+    if (!more) return;
+    chips.forEach((c) => { c.hidden = false; }); more.hidden = true; row.classList.remove("is-fitted");
+    if (!phone.matches || row.hidden || fbox.dataset.open === "true") return;
+    const edge = row.getBoundingClientRect().right - 40, past = (el) => el.getBoundingClientRect().right > edge;
+    if (!chips.some(past)) return;
+    const label = (n) => { more.textContent = `+${n}`; more.setAttribute("aria-label", `${n} more ${n === 1 ? "filter is" : "filters are"} on. Open Filters`); };
+    // once folded nothing runs past the edge, so the fade goes and the full width is used
+    let n = 0; more.hidden = false; row.classList.add("is-fitted");
+    const end = row.getBoundingClientRect().right;
+    for (let i = chips.length - 1; i >= 0 && (n === 0 || more.getBoundingClientRect().right > end); i--) { chips[i].hidden = true; label(++n); }
   }
   // nothing matches: with one filter on, say which in plain words
   function emptyTitle() {
@@ -308,10 +325,10 @@ const evPage = (main) => {
   // nothing matches: name each filter that's on, so one tap removes the one in the way
   function emptyState() {
     const on = activeFilters();
-    const onlySaved = st.saved && on.length === 1;
-    return `<div class="empty ev-empty"><h3 tabindex="-1">${onlySaved ? "Your wishlist is empty" : esc(emptyTitle())}</h3>
-      <p>${onlySaved ? "Use the heart on any show to keep it here." : "Remove a filter to see more."}</p>
-      <div class="ev-empty-chips">${onlySaved ? `<button class="btn btn-ghost" type="button" data-drop="saved">See every show</button>` : on.map(([k, l]) => `<button class="chip" type="button" data-drop="${k}" aria-label="Remove ${esc(l)}">${esc(l)} ${I.close || "×"}</button>`).join("")}${on.length > 1 ? `<button class="btn btn-ghost" type="button" data-reset aria-label="Clear all filters">Clear all</button>` : ""}</div></div>`;
+    const justSaved = onlySaved();
+    return `<div class="empty ev-empty"><h3 tabindex="-1">${justSaved ? "Your wishlist is empty" : esc(emptyTitle())}</h3>
+      <p>${justSaved ? "Use the heart on any show to keep it here." : "Remove a filter to see more."}</p>
+      <div class="ev-empty-chips">${justSaved ? `<button class="btn btn-ghost" type="button" data-drop="saved">See every show</button>` : on.map(([k, l]) => `<button class="chip" type="button" data-drop="${k}" aria-label="Remove ${esc(l)}">${esc(l)} ${I.close || "×"}</button>`).join("")}${on.length > 1 ? `<button class="btn btn-ghost" type="button" data-reset aria-label="Clear all filters">Clear all</button>` : ""}</div></div>`;
   }
   // phones: Filters opens the rest of the filters; scrolling on down the list closes them again, so only the top row stays pinned
   const fbox = main.querySelector(".ev-filters"), ftg = main.querySelector(".ev-filter-toggle");
@@ -322,7 +339,8 @@ const evPage = (main) => {
   fbox.addEventListener("keydown", (e) => { if (e.key !== "Escape" || !phone.matches || fbox.dataset.open !== "true") return; e.preventDefault(); setOpen(false); ftg.focus(); });
   // (a frame later the page may have moved by the panel's own height; anything past that is the visitor scrolling)
   const mark = () => { const y = scrollY; openAt = y; requestAnimationFrame(() => { openAt = Math.min(scrollY, y + moreBox.offsetHeight + 8); }); };
-  const setOpen = (open) => { ftg.setAttribute("aria-expanded", open); fbox.dataset.open = open; mark(); };
+  const setOpen = (open) => { ftg.setAttribute("aria-expanded", open); fbox.dataset.open = open; mark(); fitChips(); };
+  fbox.addEventListener("focusout", (e) => { if (phone.matches && fbox.dataset.open === "true" && e.relatedTarget && !fbox.contains(e.relatedTarget)) setOpen(false); });
   addEventListener("scroll", () => {
     if (fbox.dataset.open !== "true" || !phone.matches || scrollY - openAt <= 160) return;
     const inside = moreBox.contains(document.activeElement);
@@ -348,13 +366,14 @@ const evPage = (main) => {
     if (drop) {
       const k = drop.dataset.drop;
       if (k === "range") clearRange(); else if (k === "collection") clearColl(); else if (k === "when") st.when = "all"; else if (k === "free" || k === "saved" || k === "follow") { st[k] = false; if (k === "follow") main.querySelector("[data-follow-clear]")?.remove(); } else st[k] = "";
-      const where = drop.closest(".ev-empty-chips") ? ".ev-empty-chips [data-drop]" : "[data-dates]:not([hidden]) button:not([data-reset])";
+      const where = drop.closest(".ev-empty-chips") ? ".ev-empty-chips [data-drop]" : "[data-dates]:not([hidden]) button:not([data-reset]):not(.ev-more-pin):not([hidden])";
       const row = () => [...main.querySelectorAll(where)], at = row().indexOf(drop);
       changed(); const now = row(); if (at >= 0 && now.length) { (now[at] || now[at - 1]).focus(); return; }
       if (at >= 0 && where.startsWith(".ev-empty")) { sel("when").focus(); return; }
       if (at >= 0 && ftg.offsetParent) { ftg.focus(); return; }
       (main.querySelector("[data-drop]") || main.querySelector(".event-card .card-link") || main.querySelector("[data-when]"))?.focus(); return;
     }
+    if (e.target.closest(".ev-more-pin")) { setOpen(true); sel("genre").focus(); return; }
     const tg = e.target.closest(".ev-filter-toggle");
     if (tg) { setOpen(tg.getAttribute("aria-expanded") !== "true"); return; }
     if (e.target.closest("[data-reset]")) { Object.assign(st, { when: "all", free: false, saved: false, follow: false, genre: "" }); clearColl(); main.querySelector("[data-follow-clear]")?.remove(); clearRange(); changed(); main.querySelector("[data-when]").focus(); }
@@ -393,6 +412,9 @@ const evPage = (main) => {
   main.querySelector(".ev-hero-actions")?.addEventListener("focusout", (e) => { if (!e.currentTarget.contains(e.relatedTarget)) requestAnimationFrame(heroSync); });
   // the pinned filter chips are for phones only: crossing 599px redraws just them (a change of columns redraws the list, keeping focus);
   // narrowing with focus in the filters opens the panel so it stays in sight; a chip that had focus and is gone hands it to its own control
+  // the pinned row refits when its width changes or the fonts arrive
+  new ResizeObserver(() => fitChips()).observe(sel("dates"));
+  document.fonts?.ready.then(fitChips);
   let lostIn = null, lostAt = 0;
   fbox.addEventListener("focusout", (e) => { if (!e.relatedTarget && !e.target.getClientRects().length) { lostIn = e.target; lostAt = performance.now(); } });
   fbox.addEventListener("pointerdown", () => { lostIn = null; });
@@ -400,7 +422,7 @@ const evPage = (main) => {
     const f = document.activeElement, k = f && f.dataset ? f.dataset.drop : "";
     const was = f === document.body && lostIn && performance.now() - lostAt < 1000 ? lostIn : f; lostIn = null;
     pinChips();
-    if (was && was.matches && was.matches(".ev-filters [data-reset]")) { const r = main.querySelector(phone.matches ? ".ev-clear-pin" : ".ev-filter-row .ev-clear"); (r && !r.hidden && r.getClientRects().length ? r : sel("when")).focus({ preventScroll: true }); }
+    if (was && was.matches && was.matches(".ev-filters [data-reset]")) { const r = [...main.querySelectorAll(".ev-clear-pin, .ev-filter-row .ev-clear")].find((x) => !x.hidden && x.getClientRects().length); (r || sel("when")).focus({ preventScroll: true }); }
     else if (phone.matches && f === document.body && was && was !== f && was.isConnected && moreBox.contains(was)) { setOpen(true); was.focus({ preventScroll: true }); }
     else if (phone.matches && f && moreBox.contains(f)) setOpen(true);
     else if (f && f !== document.body && !f.isConnected) sel(k === "free" || k === "saved" ? k : "genre").focus({ preventScroll: true });
