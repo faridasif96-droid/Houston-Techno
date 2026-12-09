@@ -761,7 +761,7 @@
         ${group("Help", [["help.html#tickets", "My tickets"], ["help.html#fees", "Fees"], ["help.html#refunds", "Refunds and changes"], ["help.html#contact", "Contact us"], ["help.html#accessibility", "Accessibility"], ["about.html", "About this site"]])}
       </nav>
     </div>
-    <div class="footer-legal"><p>© ${new Date().getFullYear()} HTX Underground · Houston, TX</p><ul>${viewSwitch()}<li><a href="help.html#privacy">Privacy</a></li><li><a href="help.html#terms">Terms</a></li></ul></div></footer>`;
+    <div class="footer-legal"><p>© ${new Date().getFullYear()} HTX Underground · Houston, TX<span class="ft-concept">A concept site: no real tickets are sold.</span></p><ul>${viewSwitch()}<li><a href="help.html#privacy">Privacy</a></li><li><a href="help.html#terms">Terms</a></li></ul></div></footer>`;
   }
   // footer groups are open lists on wide screens and tap-to-open sections on phones
   function setupFooter() {

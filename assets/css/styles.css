@@ -3787,3 +3787,4 @@ body[data-page="event"] :is(.ev-where a, .ev-facts a, .detail a.badge)::after { 
 @media (min-width: 561px) and (max-width: 820px) { .sc-day.has:not(.past) { background: var(--coral-tint-2); } }
 @media (max-width: 820px) { .sc-day.past .sc-dn, .sc-day.out .sc-dn { font-weight: 400; } } /* nights gone by stay quieter than nights still to come */
 @media (max-width: 360px) { .sc-filters > * { flex: 1 1 100%; } } /* Your nights and the genre menu each take the row, so the genre reads in full */
+.ft-concept { display: block; margin-top: 2px; font-size: var(--fs-xs); color: var(--muted); } /* on every page, so nobody takes the site for a real ticket seller */
