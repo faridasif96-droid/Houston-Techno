@@ -751,6 +751,9 @@
       };
       logo.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") wave(); }); // not on focus: tabbing past the logo is a keyboard move, and those don't animate
     });
+    // the first page of a visit opens with the full wave (rings, and a crest through the letters); after that, hover is rings and glow
+    let first = true; try { first = !sessionStorage.getItem("ht:logo-waved"); sessionStorage.setItem("ht:logo-waved", "1"); } catch (err) { /* storage blocked */ }
+    if (first && !calm) setTimeout(() => document.querySelectorAll(".logo").forEach((l) => { l.classList.add("is-waving"); setTimeout(() => l.classList.remove("is-waving"), 1500); }), 350);
   }
   // Explore: genres, artists and venues side by side, each column ending on its full list
   function exploreMenu() {
