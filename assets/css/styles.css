@@ -4001,5 +4001,5 @@ html.vt-arrive body[data-page="event"] .detail .photo :is(.share-btn, .heart) { 
 .logo.is-pinging .logo-mark::before { animation: logoRing 1s var(--ease-out) both; }
 .logo.is-pinging .logo-mark::after { animation: logoRing 1s var(--ease-out) .18s both; }
 .logo.is-pinging svg { animation: logoThump .5s var(--ease-out); }
-.logo .logo-word { transition: text-shadow .3s var(--ease-out); }
-@media (hover: hover) { .logo:hover .logo-word { text-shadow: 0 0 18px var(--coral-tint-3), 0 0 6px var(--coral-tint-2); } }
+.logo .logo-word { transition: text-shadow .3s var(--ease-out), color .3s var(--ease-out); }
+@media (hover: hover) { .logo:hover .logo-word { color: var(--coral); text-shadow: 0 0 18px var(--coral-tint-3), 0 0 6px var(--coral-tint-2); } }
