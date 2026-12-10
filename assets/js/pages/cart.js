@@ -43,7 +43,8 @@ HT.page((main) => {
   // leaving Pay: Back lands on Continue to payment; Edit lands on the first ticket, ready to change
   let toLines = false; // set by Edit just before history.back(); the popstate it causes reads and clears it
   const backToCart = (edit) => { const t = edit && main.querySelector(".cart-item [data-xt][aria-pressed=\"true\"], .cart-item .qty button:not(:disabled)");
-    if (t) { main.querySelector(".cart-items").scrollIntoView({ block: "start", behavior: "auto" }); t.focus({ preventScroll: true }); } else (main.querySelector("#go-pay") || main.querySelector("h1"))?.focus(); };
+    if (t) { main.querySelector(".cart-items").scrollIntoView({ block: "start", behavior: "instant" }); t.focus({ preventScroll: true }); }
+    else { const g = main.querySelector("#go-pay") || main.querySelector("h1"); if (g) { const r = g.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) g.scrollIntoView({ block: "center", behavior: "instant" }); g.focus({ preventScroll: true }); } } }; // the jump happens inside the fold, never as a glide under it
   window.addEventListener("popstate", () => { const edit = toLines; toLines = false; if (express) return; const want = new URLSearchParams(location.search).get("step") === "pay" ? "pay" : "cart"; if (want === step) return; step = want; if (step === "pay") HT.clearToasts(); fold(() => { draw(); if (step === "pay") main.querySelector("#pay")?.focus(); else backToCart(edit); }); });
   const still = matchMedia("(prefers-reduced-motion: reduce)"); // read live, so a change in the setting applies at once
   /* Cart folds into Pay: moving between Cart and Pay runs as one view transition. The cart lines fold into the short
@@ -362,8 +363,8 @@ HT.page((main) => {
       step = "pay"; setURL(true); HT.clearToasts();
       fold(() => {
         draw();
-        if (matchMedia("(min-width: 901px)").matches) { const sm = main.querySelector("#summary"), r = sm.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight * 0.6) sm.scrollIntoView({ block: "start", behavior: "auto" }); }
-        else window.scrollTo({ top: 0, behavior: "auto" });
+        if (matchMedia("(min-width: 901px)").matches) { const sm = main.querySelector("#summary"), r = sm.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight * 0.6) sm.scrollIntoView({ block: "start", behavior: "instant" }); }
+        else window.scrollTo({ top: 0, behavior: "instant" });
         { const h = main.querySelector("h1"); h.tabIndex = -1; h.focus({ preventScroll: true }); }
       });
       return;

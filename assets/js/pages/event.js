@@ -335,9 +335,9 @@ HT.page((main) => {
   // (the line it must clear is the bar's own top while it shows, the tab bar's while it doesn't)
   // phones: the bar stays until the Buy buttons themselves are on screen, so a way to buy is always in view;
   // it sits where the tab bar was, so it covers nothing the tab bar wouldn't
-  const check = () => { const edge = innerHeight - (last ? sticky.offsetHeight : covered()), on = !atLimit() && (wide.matches && !covered() ? buyBtn().getBoundingClientRect().top >= innerHeight : (buyBtn().getBoundingClientRect().bottom > edge || buyBtn().getBoundingClientRect().bottom < headH())); if (on !== last) { last = on; show(on); } };
+  const check = () => { const edge = innerHeight - (last ? sticky.offsetHeight : covered()), br = buyBtn().getBoundingClientRect(), on = !atLimit() && (wide.matches && !covered() ? br.top >= innerHeight : (br.bottom > edge || br.bottom < headH())); if (on !== last) { last = on; show(on); } };
   // checked on every scroll, so a fling lands the same way
-  addEventListener("scroll", check, { passive: true }); addEventListener("resize", () => { check(); if (last !== null) show(last); }); check();
+  let checkQ = 0; addEventListener("scroll", () => { if (!checkQ) checkQ = requestAnimationFrame(() => { checkQ = 0; check(); }); }, { passive: true }); // once a frame at most addEventListener("resize", () => { check(); if (last !== null) show(last); }); check();
   sticky.querySelector("[data-jump]").addEventListener("click", () => {
     if (!free && HT.cart.held(e.id) && !touched) { location.href = main.querySelector("#ev-checkout").href; return; }
     const r = buyRow.getBoundingClientRect(), top = box.getBoundingClientRect().top, room2 = innerHeight - covered() - 16;

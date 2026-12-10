@@ -54,7 +54,10 @@ HT.page((main) => {
     const t = document.getElementById(a.hash.slice(1)); if (!t || !t.closest(".help-body")) return;
     e.preventDefault(); jump(a.hash.slice(1));
   });
-  main.addEventListener("click", (e) => { const b = e.target.closest(".help-fold-btn"); if (!b) return; const open = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", open); main.querySelector(`#${b.getAttribute("aria-controls")}`).hidden = !open; });
+  main.addEventListener("click", (e) => { const b = e.target.closest(".help-fold-btn"); if (!b) return; const open = b.getAttribute("aria-expanded") !== "true", body = main.querySelector(`#${b.getAttribute("aria-controls")}`); b.setAttribute("aria-expanded", open);
+    clearTimeout(body._t); body.classList.remove("is-closing");
+    if (open) { body.hidden = false; return; }
+    body.classList.add("is-closing"); body._t = setTimeout(() => { body.hidden = true; body.classList.remove("is-closing"); }, 150); }); // closing fades, as opening does
   const f = main.querySelector("[data-contact]");
   const orderId = HT.qs("order"), order = orderId && HT.orders.all().find((o) => o.id === orderId);
   const count = () => { main.querySelector("#c-msg-n").textContent = `${f.elements.msg.value.length} / 1500`; };

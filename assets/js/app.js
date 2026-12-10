@@ -104,10 +104,15 @@
   const time = (t) => { if (!t) return ""; const [h, m] = t.split(":").map(Number); if (state.prefs.clock === "24") return `${String(h).padStart(2, "0")}:${String(m || 0).padStart(2, "0")}`; return `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""}\u00a0${h < 12 ? "AM" : "PM"}`; };
   const fmtShort = (iso) => fmt(iso, { month: "short", day: "numeric" });
   // the moment a Houston wall-clock time happens, as a real instant (America/Chicago, daylight saving included)
+  // (one formatter, built once, and each answer remembered: this runs for every card on every redraw)
+  const CHI = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" });
+  const chiMs = (ms) => { const p = {}; CHI.formatToParts(new Date(ms)).forEach((x) => (p[x.type] = +x.value)); return Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute); };
+  const hdMemo = new Map();
   const houstonDate = (iso, t = "00:00") => {
-    const [y, mo, d] = iso.split("-").map(Number), [h, mi] = t.split(":").map(Number), guess = Date.UTC(y, mo - 1, d, h, mi);
-    const inTz = (zone) => new Date(new Date(guess).toLocaleString("en-US", { timeZone: zone }));
-    return new Date(guess + (inTz("UTC") - inTz("America/Chicago")));
+    const k = `${iso} ${t}`; let v = hdMemo.get(k);
+    if (v === undefined) { const [y, mo, d] = iso.split("-").map(Number), [h, mi] = t.split(":").map(Number), guess = Date.UTC(y, mo - 1, d, h, mi);
+      const c = guess + (guess - chiMs(guess)); v = guess + (c - chiMs(c)); hdMemo.set(k, v); } // the offset read at the real moment, so the night clocks change on is right
+    return new Date(v);
   };
   const emailError = (v) => (!String(v).trim() ? "Enter your email address." : isEmail(v) ? "" : "That email address looks incomplete, for example name@example.com.");
   const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v).trim());
@@ -388,7 +393,11 @@
   // F6 reaches the newest message's action: only that one names it
   const markF6 = () => { const btn = $$(".toast:not(.out) :is(a, button)").pop(); $$(".toast [aria-keyshortcuts]").forEach((x) => { if (x === btn) return; const v = x.getAttribute("aria-keyshortcuts").replace(/\s*F6$/, ""); if (v) x.setAttribute("aria-keyshortcuts", v); else x.removeAttribute("aria-keyshortcuts"); });
     if (btn && !/F6$/.test(btn.getAttribute("aria-keyshortcuts") || "")) btn.setAttribute("aria-keyshortcuts", `${btn.getAttribute("aria-keyshortcuts") || ""} F6`.trim()); };
-  const leave = (x) => { if (x.classList.contains("out")) return; x.classList.add("out"); markF6(); setTimeout(() => x.remove(), 400); };
+  // a toast that goes: the ones still showing slide into its place instead of jumping
+  const dropToast = (x) => { const wrap = x.parentElement; if (!wrap) return; const sib = [...wrap.children].filter((s) => s !== x), before = sib.map((s) => s.getBoundingClientRect().top); x.remove();
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    sib.forEach((s, i) => { const dy = before[i] - s.getBoundingClientRect().top; if (Math.abs(dy) > 0.5) s.animate([{ translate: `0 ${dy}px` }, { translate: "0 0" }], { duration: 200, easing: EASE_OUT }); }); };
+  const leave = (x) => { if (x.classList.contains("out")) return; x.classList.add("out"); markF6(); setTimeout(() => dropToast(x), 400); };
   let wishGone = { ids: [], before: [] };
   function toast(msg, link, key) {
     const wrap = toastWrap();
@@ -402,7 +411,7 @@
     wrap.appendChild(t);
     markF6();
     for (let kids = [...wrap.children].filter((x) => !x.classList.contains("out")); kids.length > 3; kids = [...wrap.children].filter((x) => !x.classList.contains("out"))) { const old = kids.find((x) => x !== t && !x.querySelector("button")) || kids[0]; if (liveUndo && liveUndo.toast === old) liveUndo = null; leave(old); }
-    const out = () => { if (t.classList.contains("out")) return; if (t.contains(document.activeElement) || !$$(".toast:not(.out)").some((x) => x !== t)) f6from = null; t.classList.add("out"); markF6(); t.addEventListener("transitionend", (ev) => { if (ev.propertyName === "opacity") t.remove(); }); setTimeout(() => t.remove(), 600); };
+    const out = () => { if (t.classList.contains("out")) return; if (t.contains(document.activeElement) || !$$(".toast:not(.out)").some((x) => x !== t)) f6from = null; t.classList.add("out"); markF6(); t.addEventListener("transitionend", (ev) => { if (ev.propertyName === "opacity") dropToast(t); }); setTimeout(() => t.remove(), 600); };
     const act = () => {
       if (liveUndo === act) liveUndo = null;
       f6from = null;
@@ -428,7 +437,8 @@
       b.className = "dialog-backdrop";
       b.innerHTML = `<div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t" aria-describedby="dlg-b"><h2 id="dlg-t">${esc(title)}</h2><p id="dlg-b">${esc(body)}</p>${extra}<div class="actions"><button type="button" class="btn btn-ghost btn-sm" data-x>Cancel</button><button type="button" class="btn ${danger ? "btn-danger" : "btn-primary"} btn-sm"${danger && /erase|delete/i.test(ok) ? ' data-ico="trash"' : ""} data-ok>${esc(ok)}</button></div></div>`;
       const others = [...document.body.children].filter((el) => el !== b && !el.inert && !el.classList.contains("toast-wrap"));
-      const done = (v) => { if (v && read) v = read(b); others.forEach((el) => (el.inert = false)); b.remove(); document.removeEventListener("keydown", onKey); prev?.focus?.(); res(v); };
+      const done = (v) => { if (b.classList.contains("is-closing")) return; if (v && read) v = read(b); others.forEach((el) => (el.inert = false)); document.removeEventListener("keydown", onKey); prev?.focus?.(); res(v);
+        b.classList.add("is-closing"); setTimeout(() => b.remove(), 160); }; // a short fade out, as it faded in
       const onKey = (e) => {
         if (e.key === "Escape") return done(false);
         if (e.key !== "Tab") return;
@@ -1340,12 +1350,12 @@
     const btn = wrap.querySelector(".nav-genres-btn"), menu = wrap.querySelector(".nav-genres-menu");
     let t = 0, openT = 0, byHover = false; // byHover: the pointer opened it, so the click that usually follows must not close it
     const set = (open) => {
-      clearTimeout(t); clearTimeout(openT); if (!open) byHover = false; menu.inert = !open; btn.setAttribute("aria-expanded", open); wrap.classList.toggle("is-open", open);
+      clearTimeout(t); clearTimeout(openT); if (!open) byHover = false; if (open) fit(); menu.inert = !open; btn.setAttribute("aria-expanded", open); wrap.classList.toggle("is-open", open);
     };
     // a wide menu never runs off the right edge of the screen, open or closed (closed, it would still widen the page)
     const fit = () => { menu.style.left = ""; const over = menu.getBoundingClientRect().right - (document.documentElement.clientWidth - 16); if (over > 0) menu.style.left = `${parseFloat(getComputedStyle(menu).left) - over}px`; };
-    fit(); addEventListener("resize", fit);
     const isOpen = () => wrap.classList.contains("is-open");
+    addEventListener("resize", () => { if (isOpen()) fit(); });
     // a click opens the menu, or keeps it open if hovering just opened it; only a second click closes it
     btn.addEventListener("click", () => { if (byHover) { byHover = false; set(true); return; } set(!isOpen()); });
     wrap.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { clearTimeout(t); openT = setTimeout(() => { if (!isOpen()) byHover = true; set(true); }, 140); } });
@@ -1448,9 +1458,11 @@
     const main = $("#main"); if (!main) return;
     const hashEl = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
     // the units that ease in: a block no taller than most of a screen; a taller one is split into its own blocks (a grid into its cards)
+    // never the things you scan or use: cards, rows, list items, tabs, controls, the ticket box, the order summary
+    const KEEP = ".event-card, .event-row, .result-row, .tabs, [role=tablist], .sr-only, li, a, button, input, select, .detail, .summary, .info-card";
     const units = (el, d) => [...el.children].flatMap((k) => { const r = k.getBoundingClientRect(), cs = getComputedStyle(k);
-      if (!r.height || /fixed|sticky/.test(cs.position) || cs.viewTransitionName !== "none") return [];
-      return r.height > innerHeight * 0.7 && k.children.length > 1 && d < 6 ? units(k, d + 1) : [k]; });
+      if (!r.height || /fixed|sticky/.test(cs.position) || cs.viewTransitionName !== "none" || k.matches(KEEP)) return [];
+      return r.height > innerHeight * 0.7 && k.children.length > 1 && d < 2 ? units(k, d + 1) : [k]; });
     // only blocks laid out in the page's column (not a skip link parked off to the side), below the first screen
     const list = units(main, 0).filter((el) => { const r = el.getBoundingClientRect(); return r.top > innerHeight && r.right > 0 && r.left < innerWidth && !(hashEl && el.contains(hashEl)) && !el.contains(document.activeElement); });
     if (!list.length) return;
@@ -1473,7 +1485,9 @@
       requestAnimationFrame(scrollReveal);
       // a photo that fills its frame (object-fit: cover) is drawn wider than the frame when the frame is taller than the photo,
       // so it asks for the width it is drawn at; the photo's shape is known once its first copy loads
-      const fit = (img) => { const w = img.offsetWidth || img.parentElement.offsetWidth || 400, h = img.offsetHeight, r = img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 0;
+      const RATIO = {"a-ac1d":1.333,"a-beatwave":0.667,"a-cyberpulse":0.667,"a-darkmatter":0.667,"a-djzane":0.667,"a-echowave":0.667,"a-electrowave":0.667,"a-hwoev":1.5,"a-lunarorbit":0.667,"a-novalink":0.563,"a-pulsewave":0.562,"a-qausar":0.75,"a-retropulse":0.8,"a-rhythmnest":0.667,"a-sonicflow":0.667,"a-sonicflux":1,"a-sqenix":0.667,"a-staticdrift":1.547,"a-synth":0.865,"a-v1b3":0.809,"a-voidwalker":0.853,"ac-1":0.854,"ac-2":1,"ac-3":0.667,"ac-4":1.779,"de-1":0.667,"de-2":1.251,"de-3":1.5,"de-4":1.5,"e-afterglow":1.39,"e-ascend":1.501,"e-bass-pressure":0.667,"e-deep-sea":0.714,"e-echo-chamber":1.501,"e-harmony-haven":0.75,"e-house-night":1.776,"e-magic-trance":0.75,"e-melodies-sky":1.768,"e-minimal-hero":0.75,"e-reduction-card":1.777,"e-reduction":0.75,"g-acid-hero":1.75,"g-acid-thumb":1.5,"g-detroit-hero":0.75,"g-detroit-thumb":1.509,"g-industrial-hero":1.75,"g-industrial-thumb":1.5,"g-trance-tex":1.5,"in-1":1.5,"in-2":0.667,"in-3":0.667,"in-4":0.667,"spotlight-stage":2.286,"tr-1":0.857,"tr-2":0.8,"tr-3":0.75,"tr-4":1.5};
+      const known = (img) => RATIO[((img.getAttribute("src") || "").match(/img\/([a-z0-9-]+?)(?:-(?:xs|sm|md|xl))?\.(?:jpg|webp)/) || [])[1]] || 0;
+      const fit = (img) => { const w = img.offsetWidth || img.parentElement.offsetWidth || 400, h = img.offsetHeight, r = img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : known(img);
         const drawn = r && h && getComputedStyle(img).objectFit === "cover" ? Math.max(w, h * r) : w; img.sizes = `${Math.max(1, Math.ceil(drawn))}px`; };
       // photos: each gets its smaller copies as a srcset and asks for the width it is drawn at, so small boxes load small files
       const thumbs = (root) => $$('img[src*="assets/img/a-"], img[src*="assets/img/e-"], img[src*=".webp"]', root).forEach((img) => {
@@ -1484,10 +1498,10 @@
         img.srcset = HT_srcset(s0);
         const f = FOCUS[(s0.match(/a-([a-z0-9]+)/) || [])[1]]; if (f && !img.style.objectPosition) img.style.objectPosition = f;
         fit(img);
-        if (!img.complete) img.addEventListener("load", () => fit(img), { once: true });
+        if (!img.complete && !known(img)) img.addEventListener("load", () => fit(img), { once: true }); // only a photo of unknown shape is measured again
       });
       thumbs(document);
-      let resizeT = 0; addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => $$("img[srcset]").forEach((img) => { if (img.offsetWidth) fit(img); }), 200); });
+      let resizeT = 0; addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => $$("img[srcset]:not([data-sizes])").forEach((img) => { if (img.offsetWidth) fit(img); }), 200); });
       new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => n.nodeType === 1 && thumbs(n.tagName === "IMG" ? n.parentElement : n)))).observe(document.body, { childList: true, subtree: true });
       // the site's sound waves, faint, behind the top of every page (home has the full terrain)
       if (window.HTWave && page !== "home" && !$(".page-wave")) {
@@ -1617,7 +1631,7 @@
     else if (!calm() && !genre && here && to && !toId && e.activation.navigationType === "traverse") { p = onPage(); msg = { id: here, to: "list" }; } // Back to the list
     p = photoOnly(p);
     if (!p) { // any other page: the header and tab bar hold still and the page under them fades over, instead of snapping
-      if (calm() || !to || new URL(to).origin !== location.origin) { e.viewTransition.skipTransition(); return; }
+      if (!to || new URL(to).origin !== location.origin) { e.viewTransition.skipTransition(); return; } // reduced motion fades too: only movement is left out
       const none = { img: null, title: null }; name(none); unname(none, e.viewTransition);
       try { sessionStorage.setItem(KEY, JSON.stringify({ to: "fade" })); } catch (err) { e.viewTransition.skipTransition(); }
       return;
@@ -1635,13 +1649,13 @@
     let msg = null; try { msg = JSON.parse(sessionStorage.getItem(KEY) || "null"); sessionStorage.removeItem(KEY); } catch (err) { /* storage blocked */ }
     let p = null;
     const fade = () => { const root = document.documentElement, none = { img: null, title: null }; root.classList.add("vt-fade", "vt-came"); /* vt-came stays: the page's entrances must not start late once the fade is done */ name(none); unname(none, e.viewTransition); e.viewTransition.finished.finally(() => root.classList.remove("vt-fade")); };
-    if (msg && msg.to === "fade" && !calm()) { fade(); return; }
+    if (msg && msg.to === "fade") { fade(); return; }
     if (msg && !calm()) {
       if (msg.to === "event" && same(hereId(), msg.id)) p = onPage();
       else if (msg.to === "list") p = [...document.querySelectorAll(LINKS)].filter((a) => same(idOf(a.href), msg.id)).map((a) => pieces(a, idOf(a.href), true)).find(Boolean);
     }
     p = photoOnly(p);
-    if (!p) { if (msg && !calm()) fade(); else e.viewTransition.skipTransition(); return; } // the photo has nowhere to land: fade like any other page rather than snap
+    if (!p) { if (msg) fade(); else e.viewTransition.skipTransition(); return; } // the photo has nowhere to land: fade like any other page rather than snap
     const root = document.documentElement;
     root.style.setProperty("--vt-r0", `${msg.r || 0}px`); root.style.setProperty("--vt-r1", `${p.img ? rad(p.img) : 0}px`);
     if (msg.to === "event") { root.classList.add("vt-arrive"); const gh = document.querySelector(".gn-hero, .vn-hero"); if (gh) gh.classList.add("is-carried"); } // the show's (or genre's, or venue's) details rise in under the photo as it lands

@@ -50,7 +50,7 @@ HT.page((main) => {
 
   main.innerHTML = `
     <section class="gn-hero${/genre\.html/.test(document.referrer) ? " is-switch" : ""}" data-genre="${g.id}">
-      <img src="${g.hero}" alt="" fetchpriority="high">
+      <img src="${g.hero}"${/img\/e-|\.webp/.test(g.hero) && HT.srcset(g.hero) ? ` srcset="${HT.srcset(g.hero)}" sizes="100vw" data-sizes` : ""} alt="" fetchpriority="high">
       <div class="gn-copy">
         <nav class="breadcrumb gn-crumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><a href="genres.html">Genres</a><span>›</span><span aria-current="page">${g.name}</span></nav>
         <h1>${g.name}</h1>

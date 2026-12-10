@@ -187,6 +187,8 @@ HT.page((main) => {
       if (!open && location.hash.startsWith("#t-")) history.replaceState(null, "", location.pathname + location.search);
       draw();
       main.querySelector(`.order[data-key="${key}"] [data-toggle]`).focus();
+      // the ticket unrolls down from its row instead of the page jumping by its height
+      if (open === key && !matchMedia("(prefers-reduced-motion: reduce)").matches) { const od = main.querySelector(`#od-${CSS.escape(key)}`); if (od) od.animate([{ clipPath: "inset(0 0 100% 0)", opacity: 0.4 }, { clipPath: "inset(0 0 0 0)", opacity: 1 }], { duration: 280, easing: HT.EASE_OUT }); }
     }
   });
   main.addEventListener("keydown", (e) => {

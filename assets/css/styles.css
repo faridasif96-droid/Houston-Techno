@@ -59,7 +59,7 @@
 @font-face {
   font-family: "Roboto Condensed";
   font-style: normal;
-  font-weight: 400;
+  font-weight: 400 700;
   font-display: swap;
   src: url("../fonts/roboto-condensed-latin-ext.woff2") format("woff2");
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
@@ -67,23 +67,7 @@
 @font-face {
   font-family: "Roboto Condensed";
   font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("../fonts/roboto-condensed-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Roboto Condensed";
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url("../fonts/roboto-condensed-latin-ext.woff2") format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: "Roboto Condensed";
-  font-style: normal;
-  font-weight: 700;
+  font-weight: 400 700;
   font-display: swap;
   src: url("../fonts/roboto-condensed-latin.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
@@ -91,7 +75,7 @@
 @font-face {
   font-family: "Roboto";
   font-style: normal;
-  font-weight: 400;
+  font-weight: 400 700;
   font-display: swap;
   src: url("../fonts/roboto-latin-ext.woff2") format("woff2");
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
@@ -99,39 +83,7 @@
 @font-face {
   font-family: "Roboto";
   font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("../fonts/roboto-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Roboto";
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url("../fonts/roboto-latin-ext.woff2") format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: "Roboto";
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url("../fonts/roboto-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Roboto";
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url("../fonts/roboto-latin-ext.woff2") format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: "Roboto";
-  font-style: normal;
-  font-weight: 700;
+  font-weight: 400 700;
   font-display: swap;
   src: url("../fonts/roboto-latin.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
@@ -219,7 +171,7 @@
   color-scheme: dark;
 }
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: no-preference) { html:focus-within { scroll-behavior: smooth; } } /* in-page jumps glide; Back and reloads land at once */
 body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-body); font-size: var(--fs-md); line-height: 1.5; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; overflow-x: hidden; }
 img { display: block; max-width: 100%; }
 a { color: inherit; text-decoration: none; }
@@ -3412,23 +3364,17 @@ body.is-checkout .ft-nav > :not(:nth-last-child(-n + 2)) { display: none; }
    crossfades quickly underneath, so the photo is what moves. */
 @view-transition { navigation: auto; }
 /* the page you leave goes first, then the new one fades in: never two layouts on top of each other */
-::view-transition-old(root) { animation: vtOut 60ms var(--ease) both; } /* the old page is gone before the show's title flies over it */
-::view-transition-new(root) { animation: vtIn .24s var(--ease) .08s both; }
+::view-transition-old(root) { animation: vtOut .12s var(--ease) both; } /* the old page fades as the new one comes up: never a blank screen between */
+::view-transition-new(root) { animation: vtIn .2s var(--ease) both; }
 @keyframes vtOut { to { opacity: 0; } }
 @keyframes vtIn { from { opacity: 0; } }
-::view-transition-group(ev-photo), ::view-transition-group(ev-title) { animation-duration: .45s; animation-timing-function: var(--ease-out); }
+::view-transition-group(ev-photo) { animation-duration: .45s; animation-timing-function: var(--ease-out); }
 ::view-transition-group(ht-head), ::view-transition-group(ht-mhead), ::view-transition-group(ht-tabs) { animation-duration: .25s; z-index: 2; }
 ::view-transition-old(ht-head), ::view-transition-old(ht-mhead), ::view-transition-old(ht-tabs) { animation: none; opacity: 0; }
 ::view-transition-new(ht-head), ::view-transition-new(ht-mhead), ::view-transition-new(ht-tabs) { animation: none; }
 ::view-transition-image-pair(ev-photo) { overflow: clip; animation: vtRadius .45s var(--ease-out) both; }
 @keyframes vtRadius { from { border-radius: var(--vt-r0, 0px); } to { border-radius: var(--vt-r1, 0px); } }
-::view-transition-old(ev-photo), ::view-transition-new(ev-photo) { width: 100%; height: 100%; object-fit: cover; animation-duration: .3s; }
-::view-transition-old(ev-photo) { animation-duration: .1s; } /* the old crop is gone before the two could double-expose */
-/* the title keeps its shape and fades across sizes instead of stretching */
-::view-transition-old(ev-title), ::view-transition-new(ev-title) { width: auto; height: 100%; object-fit: contain; object-position: left top; }
-/* the two sizes of title hand over quickly, so the words are never seen twice */
-::view-transition-old(ev-title) { animation: vtOut .14s var(--ease) both; }
-::view-transition-new(ev-title) { animation: vtIn .2s var(--ease) .04s both; }
+::view-transition-old(ev-photo), ::view-transition-new(ev-photo) { width: 100%; height: 100%; object-fit: cover; animation-duration: .2s; animation-delay: 0s; } /* same photo, same clock: it stays solid as it flies */
 /* Cart folds into Pay (cart.js): named only while the step changes */
 .co-fold .cart-items, .co-fold .co-top { view-transition-name: co-lines; }
 .co-fold .co-steps [aria-current="step"] > span { view-transition-name: co-step; }
@@ -3443,7 +3389,8 @@ body.is-checkout .ft-nav > :not(:nth-last-child(-n + 2)) { display: none; }
 ::view-transition-old(co-title), ::view-transition-new(co-title), ::view-transition-old(co-step), ::view-transition-new(co-step) { width: auto; height: 100%; object-fit: contain; object-position: left top; }
 ::view-transition-old(co-title), ::view-transition-old(co-step), ::view-transition-old(co-dock) { animation: vtOut .14s var(--ease) both; }
 ::view-transition-new(co-title), ::view-transition-new(co-step), ::view-transition-new(co-dock) { animation: vtIn .2s var(--ease) .06s both; }
-@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  ::view-transition-old(root) { animation: vtOut .15s ease both !important; } ::view-transition-new(root) { animation: vtIn .15s ease both !important; } } /* no movement, but pages still fade */
 
 /* Desktop header: the links keep their width and the search box gives up room first, so "Calendar" never runs under it */
 .header-left, .header-icons { flex: none; }
@@ -3523,8 +3470,7 @@ body[data-page="orders"] .ticket:not(.is-torn) .tb::before, body[data-page="orde
 ::view-transition-group(door-tk) { animation-duration: .42s; animation-timing-function: var(--ease-out); }
 ::view-transition-image-pair(door-tk) { overflow: clip; border-radius: var(--r-lg); }
 /* the list ticket gives way quickly, so its words never sit on top of the door card's */
-::view-transition-old(door-tk) { animation-duration: .12s; }
-::view-transition-new(door-tk) { animation-duration: .3s; animation-delay: .05s; }
+::view-transition-old(door-tk), ::view-transition-new(door-tk) { animation-duration: .15s; animation-delay: 0s; animation-timing-function: var(--ease); } /* matched, so the ticket never thins out mid-way */
 @media (prefers-reduced-motion: no-preference) {
   /* a slow band of light crosses the ticket: a screenshot can't do this */
   .door-card::after { content: ""; position: absolute; z-index: 1; top: 0; bottom: 0; left: 0; width: 40%; background: linear-gradient(100deg, transparent 0%, rgb(var(--white-rgb) / .07) 50%, transparent 100%); transform: translateX(-100%); animation: doorShine 4.2s linear infinite; pointer-events: none; }
@@ -3844,7 +3790,7 @@ html.vt-came :is(.hero-copy > *, .detail > [data-reveal] > :not(.info-card):not(
 @media (max-width: 360px) { .vn-actions > .btn-ghost { padding: 0 12px; } }
 
 /* Scroll reveal (app.js scrollReveal): a section below the first screen eases in the first time it scrolls into view */
-html.rv-on .rv { opacity: 0; transform: translateY(12px); transition: opacity .5s var(--ease-out), transform .5s var(--ease-out); }
+html.rv-on .rv { opacity: 0; transform: translateY(8px); transition: opacity .3s var(--ease-out), transform .3s var(--ease-out); }
 html.rv-on .rv.rv-in { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { html.rv-on .rv { opacity: 1; transform: none; transition: none; } }
 
@@ -4004,3 +3950,23 @@ html.vt-arrive body[data-page="event"] .detail .photo :is(.share-btn, .heart) { 
 .logo .logo-word { transition: text-shadow .3s var(--ease-out), color .3s var(--ease-out); }
 @media (hover: hover) { .logo:hover .logo-word { color: var(--coral); text-shadow: 0 0 18px var(--coral-tint-3), 0 0 6px var(--coral-tint-2); } }
 @media (min-width: 641px) { .swatches.opts-3.opts-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); } } /* five header waves side by side */
+
+/* Smoothness (2026-12-10) */
+/* 7: on phones the tab bar stays under the buy or cart bar until that bar has slid over it */
+@media (max-width: 820px) {
+  .tabbar { transition: visibility 0s; }
+  body.has-sticky .tabbar, body:has(.cart-dock:not(.is-hidden)) .tabbar { transform: none; visibility: hidden; transition: visibility 0s linear var(--dur-2); }
+  .ev-sticky, .cart-dock { z-index: calc(var(--z-nav) + 10); }
+  .cart-dock { transition: transform var(--dur-2) var(--ease-out), visibility 0s; }
+  /* a toast rides up with the bottom bar instead of jumping */
+  .toast-wrap { transition: bottom var(--dur-2) var(--ease-out); }
+}
+/* 9: a dialog fades out as it closes */
+.dialog-backdrop.is-closing { animation: dlgOut .15s var(--ease-out) both; pointer-events: none; }
+.dialog-backdrop.is-closing .dialog { animation: dlgBoxOut .15s var(--ease-out) both; }
+@keyframes dlgOut { to { opacity: 0; } }
+@keyframes dlgBoxOut { to { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .dialog-backdrop.is-closing .dialog { animation: dlgOut .15s ease both; } }
+/* bridge: a help answer fades as it closes */
+.help-fold-body.is-closing { opacity: 0; transform: translateY(-4px); }
+@media (prefers-reduced-motion: reduce) { .help-fold-body.is-closing { transform: none; } }

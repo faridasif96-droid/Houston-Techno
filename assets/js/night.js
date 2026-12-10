@@ -9,7 +9,12 @@
   const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* ---------- The night's run: doors, start, close as real times ---------- */
+  const runMemo = new Map();
   function run(e) {
+    const k = `${e.id}|${e.date}|${e.start}|${e.end}|${e.venue}`; const m = runMemo.get(k); if (m) return { doors: new Date(m.doors), start: new Date(m.start), end: new Date(m.end) };
+    const r = run0(e); runMemo.set(k, r); return { doors: new Date(r.doors), start: new Date(r.start), end: new Date(r.end) };
+  }
+  function run0(e) {
     // Houston wall-clock times as real instants, so a visitor in another time zone sees the same countdown as the hero
     const start = HT.houstonDate(e.date, e.start), end = HT.houstonDate(e.date, e.end || e.start);
     if (end <= start) end.setTime(end.getTime() + 864e5); // a show that runs past midnight
@@ -19,8 +24,9 @@
   }
   // shown and compared in Houston time, whatever the visitor's clock says
   const HOU = { timeZone: "America/Chicago" };
-  const hm = (d) => { const p = new Intl.DateTimeFormat("en-US", { ...HOU, hour: "numeric", minute: "2-digit", hourCycle: "h23" }).formatToParts(d), g = (t) => (p.find((x) => x.type === t) || {}).value; return HT.time(`${+g("hour")}:${g("minute")}`); };
-  const hDay = (d) => d.toLocaleDateString("en-CA", HOU);
+  const HM = new Intl.DateTimeFormat("en-US", { ...HOU, hour: "numeric", minute: "2-digit", hourCycle: "h23" }), HDAY = new Intl.DateTimeFormat("en-CA", HOU); // built once
+  const hm = (d) => { const p = HM.formatToParts(d), g = (t) => (p.find((x) => x.type === t) || {}).value; return HT.time(`${+g("hour")}:${g("minute")}`); };
+  const hDay = (d) => HDAY.format(d);
   const span = (ms) => { const m = Math.max(1, Math.round(ms / 6e4)); return m < 60 ? `${m} min` : m < 90 ? "1h" : `${Math.round(m / 60)}h`; };
 
   /* ---------- Tonight: where a show stands right now ---------- */
@@ -34,7 +40,9 @@
     if (now >= r.doors) return { e, ...r, state: "doors", label: "Doors open", long: `Doors open · starts ${hm(r.start)}` };
     return { e, ...r, state: "soon", label: `Doors in ${span(r.doors - now)}`, long: `Doors in ${span(r.doors - now)} · ${hm(r.doors)}` };
   }
-  const liveShows = () => Object.values(EV).map((e) => tonight(e)).filter(Boolean).sort((a, b) => a.start - b.start);
+  // remembered for the minute: a cart change can't change which shows are on tonight
+  let liveAt = 0, liveList = null;
+  const liveShows = () => { const now = Date.now(); if (liveList && now - liveAt < 15000) return liveList; liveAt = now; return (liveList = Object.values(EV).map((e) => tonight(e)).filter(Boolean).sort((a, b) => a.start - b.start)); };
 
   // cards for a show on tonight breathe, and say where the night is instead of the date
   function markCards(root = document) {
@@ -91,7 +99,9 @@
 
   /* ---------- Keep it current ---------- */
   function tick() { strip(); markCards(); }
-  const mo = new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && !n.closest(".tonight-bar")) markCards(n.parentElement || n); });
+  // added cards are marked once per parent, however many arrive together
+  const mo = new MutationObserver((ms) => { const roots = new Set(); for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && !n.closest(".tonight-bar")) roots.add(n.parentElement || n);
+    roots.forEach((r) => { for (const o of roots) if (o !== r && o.contains(r)) { roots.delete(r); break; } }); roots.forEach((r) => markCards(r)); });
   const boot = () => { tick(); mo.observe(document.body, { childList: true, subtree: true }); setInterval(tick, 60000); };
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 0)) : setTimeout(boot, 0);
   document.addEventListener("ht:change", () => strip());
