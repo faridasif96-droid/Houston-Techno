@@ -7,6 +7,7 @@ HT.page((main) => {
     document.title = "Show not found — HTX Underground";
     const asked = (HT.qs("id") || "").replace(/[-_]+/g, " ").trim(), guess = asked ? HT.searchAll(asked).events[0] || HT.searchAll(asked.split(" ")[0]).events[0] || HT.closestEvent(asked) : null;
     main.innerHTML = `<div class="nf"><h1 class="page-title">Show not found</h1><p>This link may be out of date, or the show has been taken down.${guess ? ` Did you mean <a class="sx-sug" href="event.html?id=${guess.id}">${esc(guess.title)}</a>?` : ""}</p>
+      <form class="nf-search" action="search.html" role="search"><label class="label" for="nf-q">Look for the show</label><div class="nf-search-row"><input id="nf-q" name="q" type="search" value="${esc(asked)}" autocomplete="off" spellcheck="false"><button type="submit" class="btn btn-ghost">Search</button></div></form>
       <div class="nf-actions"><a class="btn btn-primary" href="events.html">See what's on</a><a class="btn btn-ghost" href="schedule.html">Open the calendar</a></div></div>`;
     return;
   }
@@ -15,7 +16,9 @@ HT.page((main) => {
   if (a && a.slug && a.slug !== a.id && HT.qs("id") !== a.slug) { const u = new URL(location.href); u.searchParams.set("id", a.slug); history.replaceState(history.state, "", u); }
   document.title = `${e.title} — HTX Underground`;
   const free = e.price === 0, past = !HT.isUpcoming(e);
-  let tier = (HT.qs("tier") || "").toLowerCase() === "vip" ? "vip" : "ga", qty = Math.max(1, Math.min(10, Math.floor(+HT.qs("qty")) || 1));
+  const linkTier = (HT.qs("tier") || "").toLowerCase();
+  let tier = linkTier === "vip" ? "vip" : "ga", qty = Math.max(1, Math.min(10, Math.floor(+HT.qs("qty")) || 1));
+  if (!linkTier && !free) { const inCart = HT.cart.items().filter((i) => i.eventId === e.id); if (inCart.length) tier = inCart[inCart.length - 1].tier === "vip" ? "vip" : "ga"; }
   const s = a && a.sig;
   const related = HT.moreLike(e); // the nights most like this one (shared with About's example, so both always agree)
   // the artist's hue tints the page and every surface on it (set once on the body; the stylesheet does the rest)
@@ -33,41 +36,42 @@ HT.page((main) => {
     <div class="top-row">${HT.backBtn(`genre.html?g=${g.id}`)}<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><a href="genre.html?g=${g.id}">${g.name}</a><span>›</span><span aria-current="page">${esc(e.title)}</span></nav></div>
     ${s ? `<div class="ev-backdrop" aria-hidden="true" style="--bd:url('${new URL((e.photo || e.img).replace(".jpg", "-sm.jpg"), location.href).href}')"></div>` : ""}
     <div class="detail"${s ? ` data-look="${s.look}" data-frame="${s.tex}"` : ""}>
-      <div class="ph-col"><div class="photo"><img src="${e.photo || e.img}" alt="${esc(e.title)}"${a && a.focus ? ` style="object-position:${a.focus}"` : ""}>${HT.shareBtn(`event.html?id=${e.id}`, e.title, `${e.title} · ${fmt(e.date, { weekday: "short", month: "short", day: "numeric" })} at ${venueName(e.venue)}`)}${HT.heartBtn(e.id, e.title)}</div></div>
       <div data-reveal>
         <a class="badge badge-solid" href="genre.html?g=${g.id}">${a ? (a.tag === g.name ? g.name : `${esc(a.tag)} · ${g.name}`) : `${g.name} night`}<span class="sr-only">, more shows like this</span></a>
         <div class="ev-head"><h1${e.title.length > 14 ? ' class="is-long"' : ""}>${esc(e.title)}</h1></div>
-        <p class="ev-sub">${past ? `<strong class="ev-over">Ended</strong> · ` : ""}${a && e.subtitle ? `${esc(e.title)} presents ${esc(e.subtitle)} · ` : ""}${when} · ${HT.time(e.start)}–${HT.time(e.end)}${a ? "" : " · Lineup TBA"}</p>
+        <p class="ev-sub">${past ? `<strong class="ev-over">Ended</strong> · ` : ""}${a && e.subtitle ? `${esc(e.subtitle)} · ` : ""}<span class="nowrap">${when} ·</span> <span class="nowrap">${HT.time(e.start)}–${HT.time(e.end)}${a ? "" : " ·"}</span>${a ? "" : " Lineup TBA"}</p>
         <p class="ev-where"><a href="venue.html?v=${e.venue}">${esc(venueName(e.venue))}</a>${HT.D.venues[e.venue] ? `, ${esc(HT.D.venues[e.venue].area)}` : ""}</p>
         <div class="info-card">
+          ${!past && HT.night && HT.night.tonight(e) ? `<p class="ev-tonight"><span class="tb-dot" aria-hidden="true"></span><span class="ev-tonight-t">${HT.night.tonight(e).long}</span></p>` : ""}
           ${held ? `<a class="ev-going" href="orders.html#t-${e.id}"><span>You're going · ${held} ${free ? "spot" : "ticket"}${held === 1 ? "" : "s"}</span><span class="link-arrow">${free ? `See your spot${held === 1 ? "" : "s"}` : `Your ticket${held === 1 ? "" : "s"}`} ${I.arrowR}</span></a>` : ""}
           ${past ? pastNext() : free && held >= 10 ? `<p class="ev-facts">10 spots is the most per show.</p><button type="button" class="btn btn-ghost btn-sm" id="release">Can't make it? Release your spots</button>` : free ? `
           <h2 class="sr-only">Reserve spots</h2>
           <div class="qty-tier">
             <div class="ev-qty-row"><span class="label" id="qty-l">Free spots</span>
-              <div class="qty-line"><div class="qty" role="group" aria-labelledby="qty-l"><button type="button" class="minus" data-q="-1" aria-label="One fewer spot" disabled>−</button><output>1</output><button type="button" class="plus" data-q="1" aria-label="One more spot">+</button></div><span class="qty-stack" aria-hidden="true"></span></div></div>
+              <div class="qty-line"><div class="qty" role="group" aria-labelledby="qty-l"><button type="button" class="minus" data-q="-1" aria-label="One fewer spot" disabled>−</button><output>1</output><button type="button" class="plus" data-q="1" aria-label="One more spot">+</button></div></div></div>
           </div>
           <div class="buy-row"><span id="total" hidden></span><button type="button" class="btn btn-primary btn-block" id="reserve">Reserve 1 spot</button></div>
-          ${held ? `<button type="button" class="btn btn-ghost btn-sm ev-release" id="release">Can't make it? Release ${held === 1 ? "your spot" : "your spots"}</button>` : `<p class="ev-facts">Spots go straight to Tickets. Reserving means you agree to the <a href="help.html#terms">venue's entry rules</a>.</p>`}` : `
+          ${held ? `<button type="button" class="btn btn-ghost btn-sm ev-release" id="release">Can't make it? Release ${held === 1 ? "your spot" : "your spots"}</button>` : `<p class="ev-facts">Spots go straight to My tickets. Reserving means you agree to the <a href="help.html#terms">venue's entry rules</a>.</p>`}` : `
           <h2 class="sr-only">Buy tickets</h2>
           <div class="qty-tier">
             <span class="label">Ticket type</span>
             <div class="tiers" role="radiogroup" aria-label="Ticket type">
-              ${stubBtn("ga", "General admission", money(HT.allIn(e, "ga")), "Standard entry", true)}
-              ${stubBtn("vip", "VIP", money(HT.allIn(e, "vip")), "Fast entry + lounge", false)}
+              ${stubBtn("ga", "General admission", money(HT.allIn(e, "ga")), "Standard entry", tier === "ga")}
+              ${stubBtn("vip", "VIP", money(HT.allIn(e, "vip")), "Fast entry + lounge", tier === "vip")}
             </div>
             <div class="ev-qty-row"><span class="label" id="qty-l">Quantity</span>
-              <div class="qty-line"><div class="qty" role="group" aria-labelledby="qty-l"><button type="button" class="minus" data-q="-1" aria-label="One fewer ticket" disabled>−</button><output>1</output><button type="button" class="plus" data-q="1" aria-label="One more ticket">+</button></div><span class="qty-stack" aria-hidden="true"></span></div></div>
+              <div class="qty-line"><div class="qty" role="group" aria-labelledby="qty-l"><button type="button" class="minus" data-q="-1" aria-label="One fewer ticket" disabled>−</button><output>1</output><button type="button" class="plus" data-q="1" aria-label="One more ticket">+</button></div></div></div>
             <p class="ev-grouprule" hidden>One barcode admits your whole group, so you arrive together. Someone coming later? <a href="help.html#transfer">Give them their own order</a></p>
-            ${(() => { const age = HT.entryOf(e).split(" · ").filter((x) => /\+|ages|ID/.test(x)); return age.length ? `<p class="ev-door"><span class="label">At the door</span> ${esc(age.join(" · "))}${age.some((x) => /ID/.test(x)) ? " for everyone in your group" : ""}</p>` : ""; })()}
           </div>
-          <div class="buy-row"><div><span class="label" id="total-l">Total</span><div class="total" id="total" aria-live="polite"></div><div class="total-fee" id="total-fee"></div></div>
+          <div class="buy-row"><div><span class="label" id="total-l">Total</span><div class="total" id="total"></div><div class="total-fee" id="total-fee"></div></div>
             <div class="buy-btns"><button type="button" class="btn btn-ghost" id="add">Add to cart</button><button type="button" class="btn btn-primary" id="buy">Buy now</button><a class="btn btn-primary" id="ev-checkout" href="cart.html?step=pay" hidden>Check out</a></div></div>
           <p class="ev-co-plain" hidden><a href="cart.html?step=pay"></a></p>
+          ${(() => { const age = HT.entryOf(e).split(" · ").filter((x) => /\+|ages|ID/.test(x)); return age.length ? `<p class="ev-door"><span class="label">At the door</span> ${esc(age.join(" · "))}${age.some((x) => /ID/.test(x)) ? " for everyone in your group" : ""}</p>` : ""; })()}
           <p class="ev-facts">Refunds only if a show is cancelled or moved. <a href="help.html#refunds">How refunds work</a></p>`}
         </div>
         ${past || !HT.night ? "" : nightRun()}
       </div>
+      <div class="ph-col"><div class="photo"><img src="${e.photo || e.img}" alt="${esc(e.title)}"${a && a.focus ? ` style="object-position:${a.focus}"` : ""}>${HT.shareBtn(`event.html?id=${e.id}`, e.title, `${e.title} · ${fmt(e.date, { weekday: "short", month: "short", day: "numeric" })} at ${venueName(e.venue)}`)}${past ? "" : HT.heartBtn(e.id, e.title)}</div></div>
     </div>
     <div class="ev-after">
       <div class="ev-flyer">
@@ -95,7 +99,7 @@ HT.page((main) => {
     const r = HT.night.run(e), total = r.end - r.doors, pc = (d) => `${(((d - r.doors) / total) * 100).toFixed(2)}%`, hm = HT.night.hm;
     return `<section class="ev-night ev-mini" id="the-night" aria-labelledby="ev-night-h">
       <h2 class="sr-only" id="ev-night-h">The night</h2>
-      <p class="evn-now-txt" aria-live="polite"></p>
+      <p class="evn-now-txt"></p>
       <div class="evn-track">
         ${r.start > r.doors ? `<span class="evn-seg evn-doors" style="width:${pc(r.start)}"></span>` : ""}
         <span class="evn-seg evn-show" style="left:${pc(r.start)}"></span>
@@ -124,12 +128,16 @@ HT.page((main) => {
     const r = HT.night.run(e), t = HT.night.tonight(e), now = new Date(), mark = box.querySelector(".evn-now"), txt = box.querySelector(".evn-now-txt");
     box.classList.toggle("is-live", !!t);
     if (!t) { mark.hidden = true; const d = Math.round((HT.parseDate(e.date) - HT.parseDate(HT.localISO())) / 864e5);
-      txt.textContent = d > 13 ? `Doors ${HT.fmt(e.date, { month: "short", day: "numeric" })} · ${HT.night.hm(r.doors)}` : d > 1 ? `Doors in ${d} days · ${HT.night.hm(r.doors)}` : d === 1 ? `Doors tomorrow · ${HT.night.hm(r.doors)}` : ""; return; }
+      txt.textContent = d > 13 ? `Doors ${HT.night.hm(r.doors)}` : d > 1 ? `Doors in ${d} days · ${HT.night.hm(r.doors)}` : d === 1 ? `Doors tomorrow · ${HT.night.hm(r.doors)}` : ""; return; }
     const at = Math.max(0, Math.min(1, (now - r.doors) / (r.end - r.doors)));
     mark.hidden = now < r.doors; mark.style.left = `${(at * 100).toFixed(2)}%`;
     txt.textContent = t.long;
+    const top = main.querySelector(".ev-tonight-t"); if (top) top.textContent = t.long;
   }
   nightNow(); setInterval(nightNow, 30000);
+  { const n = main.querySelector(".ev-night"), col = main.querySelector(".detail .ph-col"), txt = main.querySelector(".detail > [data-reveal]"), tab = matchMedia("(min-width: 700px) and (max-width: 960px)");
+    const place = () => { if (!n) return; (tab.matches ? col : txt).appendChild(n); };
+    place(); tab.addEventListener?.("change", place); }
   // a link to "#the-night" (from About) lands on the night line: the page is drawn after load, so the browser's own jump missed it
   if (location.hash === "#the-night") { const n = main.querySelector("#the-night"); if (n) requestAnimationFrame(() => n.scrollIntoView({ block: "center" })); }
   // the artist's colour, for the night strip and the Sounds like list
@@ -158,12 +166,13 @@ HT.page((main) => {
     const allSame = related.slice(0, 3).every((x) => x.genre === e.genre); // the heading already says the genre, so the cards don't repeat it (F7)
     const genreWhy = (x) => (x.genre === e.genre ? `Also ${GE[x.genre].name}` : GE[x.genre].name);
     // each card says what it shares in plain words: the genre, and the texture when it matches (no tempo talk: F6)
-    const why = (b, x) => [allSame ? "" : genreWhy(x), b && b.sig && s && b.sig.tex === s.tex ? "Same texture" : ""].filter(Boolean).join(" · ");
+    const why = (b, x) => (allSame ? "" : genreWhy(x));
+    const same = (b) => b && b.sig && s && b.sig.tex === s.tex;
     const shown = related.slice(0, 3).sort(HT.sortByDate) /* picked by sound, listed by date (F1) */; // "Sounds like" only when the texture matches (HT.moreLikeTitle)
     const item = (x) => { const b = x.artist ? AR[x.artist] : null, sig = b && b.sig;
       return `<li class="evl-item" data-voice="${x.id}">
         <img class="evl-img" src="${x.img}" alt="" loading="lazy"${b && b.focus ? ` style="object-position:${b.focus}"` : ""}>
-        <div class="evl-meta">${why(b, x) ? `<span class="evl-k">${why(b, x)}</span>` : ""}<a class="evl-name" href="event.html?id=${b && b.slug ? b.slug : x.id}">${esc(x.title)}</a><span class="evl-sub">${sig ? `${tex(sig.tex)} · ` : GE[x.genre].sig ? `${GE[x.genre].sig.moods[0]}, ${GE[x.genre].sig.moods[1].toLowerCase()} sound · ` : ""}${fmt(x.date, { weekday: "short", month: "short", day: "numeric" })} · ${esc(venueName(x.venue))}</span><span class="evl-price">${x.price === 0 ? "Free" : money(HT.allIn(x))}</span></div>
+        <div class="evl-meta">${why(b, x) ? `<span class="evl-k">${why(b, x)}</span>` : ""}<a class="evl-name" href="event.html?id=${b && b.slug ? b.slug : x.id}">${esc(x.title)}</a><span class="evl-sub">${sig ? `${same(b) ? `Same ${tex(sig.tex).toLowerCase()}` : tex(sig.tex)} · ` : GE[x.genre].sig ? `${GE[x.genre].sig.moods[0]}, ${GE[x.genre].sig.moods[1].toLowerCase()} sound · ` : ""}${fmt(x.date, { weekday: "short", month: "short", day: "numeric" })} · ${esc(venueName(x.venue))}</span><span class="evl-price">${x.price === 0 ? "Free" : money(HT.allIn(x))}</span></div>
       </li>`; };
     return `<section class="section ev-like" aria-labelledby="evl-h"><div class="section-head" data-reveal><h2 class="section-title" id="evl-h">${esc(HT.moreLikeTitle(e, shown))}</h2><a class="link-arrow" href="genre.html?g=${g.id}">More ${g.name} nights ${I.arrowR}</a></div>
       <ul class="evl-list">
@@ -184,7 +193,7 @@ HT.page((main) => {
   const out = main.querySelector(".qty output"), minus = main.querySelector('[data-q="-1"]'), plus = main.querySelector('[data-q="1"]'), total = main.querySelector("#total");
   const atLimit = () => room() === 0;
   // the ticket stack beside the count: one small ticket per person, the newest sliding onto the pile (the count says it for screen readers)
-  const pile = main.querySelector(".qty-stack"), still = matchMedia("(prefers-reduced-motion: reduce)"), EASE = HT.EASE_OUT;
+  const pile = null, still = matchMedia("(prefers-reduced-motion: reduce)"), EASE = HT.EASE_OUT;
   const TILT = [-4, 3, -2, 4, -3, 2, -4, 3, -1, 4], rest = (i) => `rotate(${TILT[i % 10]}deg)`;
   let piled = 0;
   const drawPile = (n) => {
@@ -202,7 +211,7 @@ HT.page((main) => {
     pile.querySelectorAll(".qs-t:not(.qs-out)").forEach((t, i, all) => t.classList.toggle("is-top", i === all.length - 1));
     piled = n;
   };
-  let touched = qty > 1 || tier === "vip"; // a choice carried in from a link counts as chosen
+  let touched = qty > 1 || linkTier === "vip"; // a choice carried in from a link counts as chosen
   const limitNote = () => {
     const box = main.querySelector(".qty-tier"), inCart = HT.cart.held(e.id);
     box.querySelector(".ev-limit")?.remove();
@@ -221,7 +230,8 @@ HT.page((main) => {
       else if (room() < 5) box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status">${room()} more allowed (limit 10 per show)</p>`);
       return;
     }
-    box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status" tabindex="-1">${inCart ? `You have ${[held && `${held} ticket${held === 1 ? "" : "s"}`, `${inCart} in your cart`].filter(Boolean).join(" and ")}. ` : ""}10 is the most per show.${inCart ? ` <a href="cart.html">View cart</a>` : ""}</p>`);
+    box.insertAdjacentHTML("beforeend", `<p class="ev-limit" role="status" tabindex="-1">${inCart ? `You have ${[held && `${held} ticket${held === 1 ? "" : "s"}`, `${inCart} in your cart`].filter(Boolean).join(" and ")}. ` : ""}10 is the most per show.${inCart ? ` <a href="cart.html">View cart</a>` : held ? ` Someone can't come? <a href="help.html#transfer">Give them a ticket</a>` : ""}</p>`);
+    if (held >= 10) { const h = main.querySelector(".info-card h2.sr-only"); if (h) h.textContent = "Your tickets"; }
     if (!free) main.querySelector(".info-card .ev-facts")?.setAttribute("hidden", "");
   };
   const evLive = Object.assign(main.appendChild(document.createElement("p")), { className: "sr-only" }); evLive.setAttribute("role", "status");
@@ -336,13 +346,12 @@ HT.page((main) => {
     scrollBy({ top: dy, behavior: still.matches ? "auto" : "smooth" });
     (main.querySelector('[data-tier][aria-checked="true"]') || main.querySelector("#reserve")).focus({ preventScroll: true });
   });
-  if (tier === "vip") main.querySelectorAll("[data-tier]").forEach((b) => { b.setAttribute("aria-checked", b.dataset.tier === "vip"); b.tabIndex = b.dataset.tier === "vip" ? 0 : -1; });
   // arrow keys move between ticket types, as in any radio group
   main.querySelector(".tiers")?.addEventListener("keydown", (ke) => { const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[ke.key]; if (!k) return; ke.preventDefault();
     const bs = [...main.querySelectorAll("[data-tier]")], to = bs[(bs.indexOf(ke.target.closest("[data-tier]")) + k + bs.length) % bs.length]; to.click(); to.focus(); });
   update();
   // wide screens: the photo's top lines up with the ticket box's, however many lines the name and the night take
-  { const col = main.querySelector(".detail .ph-col"), card = main.querySelector(".detail .info-card"), wide = matchMedia("(min-width: 1121px)");
+  { const col = main.querySelector(".detail .ph-col"), card = main.querySelector(".detail .info-card"), wide = matchMedia("(min-width: 961px)");
     const line = () => { if (!col || !card) return; col.style.marginTop = ""; if (!wide.matches) return;
       const d = card.getBoundingClientRect().top - col.parentElement.getBoundingClientRect().top; /* from the grid's top, which never sticks */ if (d > 0) col.style.marginTop = `${Math.round(d)}px`; };
     if (col && card) { line(); if (window.ResizeObserver) new ResizeObserver(line).observe(card.parentElement); wide.addEventListener?.("change", line); } }

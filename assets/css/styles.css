@@ -490,7 +490,7 @@ body.drawer-open { overflow: hidden; }
 /* ---------- Reveal animation ---------- */
 /* Hero entrance: once, on load. Nothing else animates in on scroll. */
 @keyframes enterUp { from { opacity: 0; transform: translateY(14px); } }
-.hero-copy > *, .detail > div:last-child > :not(.info-card):not(.about), .search-hero > *, .confirm-card { animation: enterUp var(--dur-enter) var(--ease-out) both; }
+.hero-copy > *, .detail > [data-reveal] > :not(.info-card):not(.about), .search-hero > *, .confirm-card { animation: enterUp var(--dur-enter) var(--ease-out) both; }
 .hero-copy > :nth-child(2), .search-hero > :nth-child(2) { animation-delay: 80ms; }
 .hero-copy > :nth-child(3), .search-hero > :nth-child(3) { animation-delay: 160ms; }
 .hero-copy > :nth-child(4), .search-hero > :nth-child(4) { animation-delay: 240ms; }
@@ -2152,7 +2152,7 @@ img[src*="e-reduction-card"] { object-position: 60% 78%; }
 /* Event page: one block on the spacing scale (24 between card sections on wide screens, 16 on phones) */
 .detail h1 { margin: var(--s-3) 0 var(--s-2); }
 .detail .ev-sub { margin: 0; color: var(--text-soft); }
-.detail > div:last-child .badge { margin-bottom: 0; }
+.detail > [data-reveal] .badge { margin-bottom: 0; }
 .detail .info-card { margin-top: var(--s-5); padding: 0 var(--s-6) var(--s-5); }
 .detail .info-card + .info-card { margin-top: var(--s-4); }
 .detail .info-card > .row:first-child { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: nowrap; gap: var(--s-3); padding: var(--s-5) 0 var(--s-4); }
@@ -2962,17 +2962,17 @@ a.evl-name::after { content: ""; position: absolute; inset: 0; border-radius: in
 .evf-k { flex: none; min-width: 64px; font-family: var(--font-label); font-weight: 700; font-size: var(--fs-xs); letter-spacing: .1em; text-transform: uppercase; color: var(--wc, var(--coral)); }
 @media (max-width: 640px) {
   /* phones: name, then the date, then the night box */
-  .detail > div:last-child { display: flex; flex-direction: column; align-items: flex-start; }
-  .detail > div:last-child > * { order: 3; }
-  .detail > div:last-child > .badge, .ev-head { order: 0; }
+  .detail > [data-reveal] { display: flex; flex-direction: column; align-items: flex-start; }
+  .detail > [data-reveal] > * { order: 3; }
+  .detail > [data-reveal] > .badge, .ev-head { order: 0; }
   .ev-head { display: contents; }
-  .detail > div:last-child > .ev-sub, .detail > div:last-child > .ev-where { order: 1; }
+  .detail > [data-reveal] > .ev-sub, .detail > [data-reveal] > .ev-where { order: 1; }
   .ev-mini { order: 2; align-self: stretch; margin-top: var(--s-3); flex: none; }
-  .detail > div:last-child > .info-card { align-self: stretch; }
+  .detail > [data-reveal] > .info-card { align-self: stretch; }
 }
 /* wide screens: the name and tickets ride up beside the breadcrumb, so Buy now sits in the first view */
 @media (min-width: 1121px) {
-  .detail > div:last-child { align-self: start; margin-top: calc(-1 * (var(--btn-h) + var(--s-5))); }
+  .detail > [data-reveal] { align-self: start; margin-top: calc(-1 * (var(--btn-h) + var(--s-5))); }
   .detail .ph-col { align-self: start; } /* event.js sets its margin so the photo's top meets the ticket box's */
   .detail .info-card { margin-top: var(--s-4); }
 }
@@ -2988,7 +2988,7 @@ a.evl-name::after { content: ""; position: absolute; inset: 0; border-radius: in
   .ev-head h1 { word-break: normal; overflow-wrap: normal; min-width: min-content; }
 }
 @media (min-width: 1121px) {
-  .detail > div:last-child > .badge { vertical-align: top; }
+  .detail > [data-reveal] > .badge { vertical-align: top; }
   .detail h1:not(.is-long) { font-size: clamp(44px, 3.6vw, 64px); }
 }
 @media (min-width: 641px) {
@@ -3208,7 +3208,7 @@ a.evl-name::after { content: ""; position: absolute; inset: 0; border-radius: in
 .ev-filter-top .ev-select { flex: 0 0 auto; }
 /* buying pages: the content arrives with a short fade, no zoom or slide, so the price and button are there at once */
 body[data-page="event"] .detail .photo img, body[data-page="event"] .detail .photo { animation: fadeIn .2s var(--ease-out) both; }
-body[data-page="event"] .detail > div:last-child > :not(.info-card):not(.about), body[data-page="cart"] .page-enter, body[data-page="cart"] .hero-copy > * { animation: fadeIn .18s var(--ease-out) both; }
+body[data-page="event"] .detail > [data-reveal] > :not(.info-card):not(.about), body[data-page="cart"] .page-enter, body[data-page="cart"] .hero-copy > * { animation: fadeIn .18s var(--ease-out) both; }
 /* summary: the total first, then the fee it already includes */
 .summary .r-incl { margin-top: calc(-1 * var(--s-2)); color: var(--muted); font-size: var(--fs-sm); }
 .r-incl .r-help { white-space: nowrap; }
@@ -3800,7 +3800,7 @@ body[data-page="event"] :is(.ev-where a, .ev-facts a, .detail a.badge)::after { 
    screen never dips to black between them; and the new page's own entrances stay still, the fade is its entrance */
 html.vt-fade::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
 html.vt-fade::view-transition-new(root) { animation: vtIn 200ms var(--ease-out) both; mix-blend-mode: normal; }
-html.vt-came :is(.hero-copy > *, .detail > div:last-child > :not(.info-card):not(.about), .search-hero > *) { animation: none; } /* not the confirmation card: it starts hidden and its own fade (or the ticket landing) is what shows it */
+html.vt-came :is(.hero-copy > *, .detail > [data-reveal] > :not(.info-card):not(.about), .search-hero > *) { animation: none; } /* not the confirmation card: it starts hidden and its own fade (or the ticket landing) is what shows it */
 
 /* The site's cursor (app.js recolours it with the visitor's accent), like a club flyer: a fat accent arrow with a black
    outline and a hard black shadow, and over anything clickable an accent disc with a black arrow pointing the same way.
@@ -3950,3 +3950,49 @@ body.is-paying .cart-layout { width: 100%; } /* F4: the same box as the Back row
 .co-card-open { text-decoration: none; }
 .co-card-open .u { text-decoration: underline; text-decoration-color: var(--coral); text-underline-offset: 3px; }
 @media (hover: hover) { .co-card-open:hover .u { text-decoration-color: var(--text); } }
+
+/* Event page (critique 2026-12-10) */
+/* F20: the text column comes first in the page order; the photo still shows first */
+.detail > .ph-col { order: -1; }
+/* F4: keyboard focus on a ticket type is a white ring; coral stays for the chosen type */
+.tstub:focus-visible .ts-body { outline: 2px solid #fff; outline-offset: 3px; }
+/* F3: on the night, the doors line opens the ticket box: news, not an alarm */
+.ev-tonight { display: flex; align-items: center; gap: 10px; margin: 0 0 var(--s-3); padding: 10px var(--s-4); border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); font-size: var(--fs-sm); font-weight: 600; color: var(--text); }
+.ev-tonight .tb-dot { flex-shrink: 0; }
+/* F1: "You're going" is one quiet line, and At the door sits under the buttons */
+.detail .info-card > .ev-going { padding: 10px var(--s-4); }
+.detail .ev-door { margin: var(--s-4) 0 0; }
+/* F1: laptops 961-1120px: compact ticket stubs and the count beside its label, so Buy now is on the first screen */
+@media (min-width: 961px) and (max-width: 1120px) {
+  .detail > [data-reveal] { align-self: start; margin-top: calc(-1 * (var(--btn-h) + var(--s-5))); }
+  .detail .info-card { margin-top: var(--s-4); }
+  .tstub .ts-body { min-height: 76px; }
+  .tstub .ts-main { padding: 10px var(--s-4); }
+  .tstub .ts-bars { display: none; }
+  .tstub .ts-tear { justify-content: center; padding: 10px; }
+  .detail .ev-qty-row { flex-direction: row; align-items: center; justify-content: space-between; }
+  .detail .qty-tier { gap: var(--s-3); }
+}
+/* F13: the artist's bio reads as running text */
+.evf-quote p { font-family: var(--font-body); font-size: clamp(18px, 1.4vw, 20px); line-height: 1.55; color: var(--text-soft); }
+/* F16: the phone bar keeps "all-in" at 320 (the date goes first) */
+@media (max-width: 359px) { .ev-sticky strong small { display: inline; } }
+/* F18: arriving by the photo morph, Share and Save appear once the photo has landed */
+html.vt-arrive body[data-page="event"] .detail .photo :is(.share-btn, .heart) { animation: fadeIn .2s var(--ease-out) .3s both; }
+@media (prefers-reduced-motion: reduce) { html.vt-arrive body[data-page="event"] .detail .photo :is(.share-btn, .heart) { animation: none; } }
+/* F19: the genre link is a full-size target */
+.detail > [data-reveal] > a.badge { min-height: 28px; }
+/* F17: tablets: the night strip under the photo, beside the ticket box */
+.detail .ph-col > .ev-night { margin-top: var(--s-4); }
+/* F12: a search on the not-found page */
+.nf-search { margin: var(--s-5) 0; max-width: 520px; }
+.nf-search .label { display: block; margin-bottom: var(--s-2); }
+.nf-search-row { display: flex; gap: var(--s-2); }
+.nf-search-row input { flex: 1; min-width: 0; height: var(--btn-h); padding: 0 var(--s-4); border-radius: var(--r); border: 1px solid var(--line-strong); background: var(--bg-2); color: var(--text); font: inherit; }
+.nf-search-row input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (min-width: 961px) and (max-width: 1120px) {
+  .tstub .ts-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-3); align-items: baseline; align-content: center; }
+  .tstub .ts-main .sr-only { position: absolute; }
+  .tstub .ts-perk { grid-column: 1 / -1; margin-top: 0; padding-top: 2px; }
+}
+.nf .nf-search { display: flex; flex-direction: column; align-items: stretch; width: 100%; }
