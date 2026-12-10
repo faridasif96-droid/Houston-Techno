@@ -3897,3 +3897,31 @@ html:has(body[data-page="confirmation"]) { scrollbar-gutter: stable; }
 @media (max-width: 360px) { .ticket .k-long { display: none; } .ticket .k-short { display: inline; } }
 @media (min-width: 600px) and (max-width: 820px) { .tk-next-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tk-next-actions .btn-primary { grid-column: 1 / -1; } }
 .tk-next.is-tonight .door-btn { display: none; } /* on the night the main button opens the door view */
+
+/* Cart (critique 2026-12-10) */
+/* F1: the demo card form is folded under one quiet link until asked for */
+.co-card[hidden] { display: none; }
+.co-card-open { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: var(--s-2); }
+.co-card-open .opt { text-transform: none; color: var(--muted); font-weight: 400; font-family: var(--font-body); }
+.co-card-open[aria-expanded="true"] { display: none; }
+/* F5: at 1 the minus is a remove button, so phones need no bin in the far corner */
+.qty .is-rm svg { width: 18px; height: 18px; }
+@media (max-width: 599px) { .cart-items:not(.is-locked) .cart-item .trash { display: none; } .cart-items:not(.is-locked) .cart-item { grid-template-columns: 88px minmax(0, 1fr); } }
+@media (max-width: 359px) { .cart-items:not(.is-locked) .cart-item { grid-template-columns: 64px minmax(0, 1fr); } }
+/* F9: what VIP adds, under the switch */
+.tier-perk { margin-top: 6px; color: var(--muted); font-size: var(--fs-sm); }
+/* F7: on the narrowest phones the time takes its own line, never starting with a dot */
+@media (max-width: 359px) { .cart-item .ci-t { display: block; } .cart-item .ci-t .sep { display: none; } }
+/* F6: tablets get the summary beside the lines */
+@media (min-width: 768px) and (max-width: 900px) {
+  .cart-layout { grid-template-columns: minmax(0, 1fr) 300px; gap: var(--s-5); }
+  .summary { position: sticky; top: calc(var(--header-h) + 16px); }
+}
+/* F8: the empty cart's words and button sit together */
+.cart-empty.cart-empty-cart { justify-content: flex-start; max-width: 860px; column-gap: var(--s-5); }
+/* F10: a focused field is ringed in white; red stays for fields with a problem */
+.input:focus-visible:not([aria-invalid="true"]), .select:focus-visible:not([aria-invalid="true"]), .textarea:focus-visible:not([aria-invalid="true"]) { outline-color: var(--text); }
+.input:focus:not([aria-invalid="true"]), .textarea:focus:not([aria-invalid="true"]), .select:not(.ev-select):focus:not([aria-invalid="true"]) { border-color: var(--line-strong); box-shadow: none; }
+.cart-item .ci-t { white-space: nowrap; }
+.cart-item.is-one > .trash { visibility: hidden; } /* at 1 the stepper's own remove button does it, beside your thumb */
+.cart-empty.cart-empty-cart p { flex: 0 1 auto; }
