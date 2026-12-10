@@ -307,8 +307,8 @@
   // the chosen colour replaces coral everywhere the stylesheet uses it (coral itself clears back to the stylesheet's values)
   // the site's cursor, like a club flyer: a fat accent arrow with a black outline and a hard black shadow; over anything
   // clickable, an accent disc with a black arrow pointing the same way
-  const NEEDLE = (c) => `<svg xmlns="http://www.w3.org/2000/svg" width="34" height="36" viewBox="0 0 34 36"><path d="M3 3 L3 27 L9.5 21 L14 31 L19 28.8 L14.6 19 L23.5 19 Z" transform="translate(3 3)" fill="#0A0A0B"/><path d="M3 3 L3 27 L9.5 21 L14 31 L19 28.8 L14.6 19 L23.5 19 Z" fill="${c}" stroke="#0A0A0B" stroke-width="2" stroke-linejoin="round"/></svg>`;
-  const RING = (c) => `<svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="0 0 38 38"><circle cx="20" cy="20" r="15" fill="#0A0A0B"/><circle cx="18" cy="18" r="15" fill="${c}" stroke="#0A0A0B" stroke-width="2"/><path d="M23 23 L13 13 M21 13 L13 13 L13 21" fill="none" stroke="#0A0A0B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const NEEDLE = (c) => `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 36 36"><path d="M3 3 L3 27 L9.5 21 L14 31 L19 28.8 L14.6 19 L23.5 19 Z" transform="translate(3 3)" fill="#0A0A0B"/><path d="M3 3 L3 27 L9.5 21 L14 31 L19 28.8 L14.6 19 L23.5 19 Z" fill="${c}" stroke="#0A0A0B" stroke-width="2" stroke-linejoin="round"/></svg>`;
+  const RING = (c) => `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 38 38"><circle cx="20" cy="20" r="15" fill="#0A0A0B"/><circle cx="18" cy="18" r="15" fill="${c}" stroke="#0A0A0B" stroke-width="2"/><path d="M23 23 L13 13 M21 13 L13 13 L13 21" fill="none" stroke="#0A0A0B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const applyAccent = () => {
     const root = document.documentElement.style, [id, , rgb] = waveColor(), keys = ["--coral", "--coral-hover", "--coral-tint-1", "--coral-tint-2", "--coral-tint-3", "--card-hover"];
     // the browser tab's icon takes the colour too
