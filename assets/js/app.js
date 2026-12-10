@@ -63,7 +63,7 @@
     if ("newsletter" in st.prefs) st.prefs.newsletter = st.prefs.newsletter === true;
     st.recent = st.recent.filter((x) => typeof x === "string").slice(0, 8);
     st.wishlist = [...new Set(st.wishlist.filter((x) => typeof x === "string"))];
-    st.follows = [...new Set(st.follows.filter((x) => typeof x === "string" && (D.artists.some((a) => a.id === x) || D.genres.some((g) => g.id === x))))];
+    st.follows = [...new Set(st.follows.filter((x) => typeof x === "string" && (D.artists.some((a) => a.id === x) || D.genres.some((g) => g.id === x) || !!D.venues[x])))];
     return st;
   }
   tidy(state);
@@ -1487,7 +1487,7 @@
     }
     return words;
   };
-  const HERO = { event: [".detail .photo img", ".ev-head h1"], genre: [".gn-hero > img", ".gn-hero h1"], venue: [".vn-hero .st-tile", ".vn-hero h1"] };
+  const HERO = { event: [".detail .photo img", ".ev-head h1"], genre: [".gn-hero > img", ".gn-hero h1"], venue: [".vn-hero .vn-hero-photo, .vn-hero .st-tile", ".vn-hero h1"] };
   const onPage = () => { const [is, hs] = HERO[document.body.dataset.page] || HERO.event, img = document.querySelector(is), h = document.querySelector(hs); return img && shown(img) ? { img, title: h && shown(h, 8) ? h : null } : null; };
   // the header and tab bar hold still while the page underneath changes
   const chrome = () => [[".site-header", "ht-head"], [".m-header", "ht-mhead"], [".tabbar", "ht-tabs"]].map(([sel, n]) => [document.querySelector(sel), n]).filter(([el]) => el);

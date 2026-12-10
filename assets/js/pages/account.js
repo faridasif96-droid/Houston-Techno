@@ -21,6 +21,7 @@ HT.page((main) => {
   const follows = () => s.follows || [];
   const followedArtists = () => follows().filter((id) => AR[id]).map((id) => AR[id]);
   const followedGenres = () => follows().filter((id) => GE[id]).map((id) => GE[id]);
+  const followedVenues = () => follows().filter((id) => HT.D.venues[id]).map((id) => ({ id, ...HT.D.venues[id] }));
 
   main.innerHTML = `<div class="account">
     <aside class="acc-side">
@@ -56,7 +57,11 @@ HT.page((main) => {
       </form>`;
     },
     following: () => {
-      const as = followedArtists(), gs = followedGenres();
+      const as = followedArtists(), gs = followedGenres(), vs = followedVenues();
+      const venue = (v) => { const e = HT.upcomingEvents().find((x) => x.venue === v.id); return `<li class="acc-f">
+        ${v.photo ? `<img src="${v.photo}" alt="" loading="lazy">` : `<span class="acc-f-pin" aria-hidden="true">${HT.I.venue}</span>`}
+        <div class="acc-f-txt"><a class="acc-f-link" href="venue.html?v=${v.id}">${esc(v.name)}</a><span>${e ? `<span class="nw">Next: ${day(e.date)} ·</span> <span class="nw">${esc(e.title)}</span>` : "No shows coming up"}</span></div>
+        <button class="ar-follow acc-fbtn" type="button" data-gfollow="${v.id}" aria-pressed="true"><span class="on" aria-hidden="true">Following</span><span class="off" aria-hidden="true">Follow</span><span class="sr-only">Follow ${esc(v.name)}</span></button></li>`; };
       const nextOf = (a) => HT.upcomingEvents().find((e) => e.artist === a.id);
       const artist = (a) => { const e = nextOf(a); return `<li class="acc-f">
         <img src="${a.img}" alt="" loading="lazy">
@@ -69,7 +74,8 @@ HT.page((main) => {
       const block = (title, list, render, empty, suggest = "") => `<section class="acc-fblock" data-reveal><h2 class="acc-h2" id="fol-${title.toLowerCase()}" tabindex="-1">${title}</h2>${list.length ? `<ul class="acc-flist">${list.map(render).join("")}</ul>` : `<p class="acc-empty"><span>${empty}</span></p>`}${list.length < 3 && suggest.includes("<li") ? `${list.length ? `<h3 class="acc-more">More to follow</h3>` : ""}${suggest}` : ""}</section>`;
       return `${head("Following")}
         ${block("Artists", as, artist, `You don't follow any artists yet. A few to start with, or <a href="artists.html">see all artists</a>.`, `<ul class="acc-flist acc-suggest">${HT.D.artists.filter((a) => nextOf(a) && !follows().includes(a.id)).sort((a, b) => HT.sortByDate(nextOf(a), nextOf(b))).slice(0, as.length ? 2 : 4).map(artist).join("")}</ul>`)}
-        ${block("Genres", gs, genre, "You don't follow any genres yet. Follow one to keep it one tap away here.", `<ul class="acc-flist acc-suggest">${HT.D.genres.filter((g) => !follows().includes(g.id)).sort((a, b) => HT.upcomingEvents().filter((e) => e.genre === b.id).length - HT.upcomingEvents().filter((e) => e.genre === a.id).length).slice(0, gs.length ? 2 : 4).map((g) => genre(g).replace('aria-pressed="true"', 'aria-pressed="false"')).join("")}</ul>`)}`;
+        ${block("Genres", gs, genre, "You don't follow any genres yet. Follow one to keep it one tap away here.", `<ul class="acc-flist acc-suggest">${HT.D.genres.filter((g) => !follows().includes(g.id)).sort((a, b) => HT.upcomingEvents().filter((e) => e.genre === b.id).length - HT.upcomingEvents().filter((e) => e.genre === a.id).length).slice(0, gs.length ? 2 : 4).map((g) => genre(g).replace('aria-pressed="true"', 'aria-pressed="false"')).join("")}</ul>`)}
+        ${vs.length ? block("Venues", vs, venue, "") : ""}`;
     },
     settings: () => `${head("Settings")}
       <div class="panel" data-reveal><h2>Colour and waves</h2>
@@ -315,7 +321,8 @@ HT.page((main) => {
       s.follows = on ? [...follows().filter((x) => x !== id), id] : follows().filter((x) => x !== id);
       HT.save();
       g.setAttribute("aria-pressed", on);
-      HT.toast(on ? `Following ${GE[id].name}` : `Unfollowed ${GE[id].name}`, on ? null : { label: "Undo", onClick: () => { const l = follows().filter((x) => x !== id); l.splice(at < 0 ? l.length : Math.min(at, l.length), 0, id); s.follows = l; HT.save(); g.setAttribute("aria-pressed", "true"); setTimeout(() => HT.toast(`Following ${GE[id].name} again`), 50); return document.contains(g) ? g : pane.querySelector(`[data-gfollow="${id}"]`); } });
+      const nm = (GE[id] || HT.D.venues[id]).name;
+      HT.toast(on ? `Following ${nm}` : `Unfollowed ${nm}`, on ? null : { label: "Undo", onClick: () => { const l = follows().filter((x) => x !== id); l.splice(at < 0 ? l.length : Math.min(at, l.length), 0, id); s.follows = l; HT.save(); g.setAttribute("aria-pressed", "true"); setTimeout(() => HT.toast(`Following ${nm} again`), 50); return document.contains(g) ? g : pane.querySelector(`[data-gfollow="${id}"]`); } });
     }
   });
   // Settings' link to your genres opens Following at the Genres list, not at the top
