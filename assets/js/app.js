@@ -1528,7 +1528,7 @@
     if (!e.viewTransition) return;
     let msg = null; try { msg = JSON.parse(sessionStorage.getItem(KEY) || "null"); sessionStorage.removeItem(KEY); } catch (err) { /* storage blocked */ }
     let p = null;
-    const fade = () => { const root = document.documentElement, none = { img: null, title: null }; root.classList.add("vt-fade"); name(none); unname(none, e.viewTransition); e.viewTransition.finished.finally(() => root.classList.remove("vt-fade")); };
+    const fade = () => { const root = document.documentElement, none = { img: null, title: null }; root.classList.add("vt-fade", "vt-came"); /* vt-came stays: the page's entrances must not start late once the fade is done */ name(none); unname(none, e.viewTransition); e.viewTransition.finished.finally(() => root.classList.remove("vt-fade")); };
     if (msg && msg.to === "fade" && !calm()) { fade(); return; }
     if (msg && !calm()) {
       if (msg.to === "event" && same(hereId(), msg.id)) p = onPage();

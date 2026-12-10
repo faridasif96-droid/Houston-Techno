@@ -3790,8 +3790,11 @@ body[data-page="event"] :is(.ev-where a, .ev-facts a, .detail a.badge)::after { 
 .ft-concept { display: block; margin-top: 2px; font-size: var(--fs-xs); color: var(--muted); } /* on every page, so nobody takes the site for a real ticket seller */
 /* Page to page (app.js): the header and tab bar hold still; the old page dims away quickly while the new one fades in
    over it, short enough that the two never read as one muddled layout */
-html.vt-fade::view-transition-old(root) { animation: vtOut 120ms var(--ease-out) both; }
-html.vt-fade::view-transition-new(root) { animation: vtIn 220ms var(--ease-out) 40ms both; }
+/* page to page: a true cross-fade. The old page holds at full strength while the new one fades in over it, so the
+   screen never dips to black between them; and the new page's own entrances stay still, the fade is its entrance */
+html.vt-fade::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+html.vt-fade::view-transition-new(root) { animation: vtIn 200ms var(--ease-out) both; mix-blend-mode: normal; }
+html.vt-came :is(.hero-copy > *, .detail > div:last-child > :not(.info-card):not(.about), .search-hero > *, .confirm-card) { animation: none; }
 
 /* The site's cursor (app.js recolours it with the visitor's accent), like a club flyer: a fat accent arrow with a black
    outline and a hard black shadow, and over anything clickable an accent disc with a black arrow pointing the same way.
