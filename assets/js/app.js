@@ -1493,6 +1493,10 @@
   const chrome = () => [[".site-header", "ht-head"], [".m-header", "ht-mhead"], [".tabbar", "ht-tabs"]].map(([sel, n]) => [document.querySelector(sel), n]).filter(([el]) => el);
   const name = (p) => { if (p.img) p.img.style.viewTransitionName = "ev-photo"; if (p.title) p.title.style.viewTransitionName = "ev-title"; chrome().forEach(([el, n]) => { el.style.viewTransitionName = n; }); };
   const unname = (p, vt) => vt.finished.finally(() => { if (p.img) p.img.style.viewTransitionName = ""; setTimeout(() => document.documentElement.classList.remove("vt-arrive"), 500); if (p.title) p.title.style.viewTransitionName = ""; chrome().forEach(([el]) => { el.style.viewTransitionName = ""; }); });
+  // a show's page swaps its link's id for the artist's name in the address (?id=beatwave becomes ?id=vanta): both are the same show
+  const same = (a, b) => !!a && !!b && (a === b || (/^event:/.test(a) && /^event:/.test(b) && !!HT.findEvent(a.slice(6)) && HT.findEvent(a.slice(6)) === HT.findEvent(b.slice(6))));
+  // only the photo morphs; the name stays with its page and fades over with everything else
+  const photoOnly = (p) => (p && p.img ? { img: p.img, title: null } : null);
   const rad = (el) => { for (let i = 0; el && i < 4; i++, el = el.parentElement) { const r = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0; if (r) return r; } return 0; };
   let last = null; // the link that was just followed
   addEventListener("click", (e) => { last = e.target.closest && e.target.closest("a[href]"); }, true);
@@ -1505,6 +1509,7 @@
     const genre = /^genre:/.test(toId || "") || /^genre:/.test(here || ""); // a genre page opens and closes plainly: no photo popping up into its hero, or back into its tile
     if (!calm() && !genre && toId && toId !== here && !sameKind && last && idOf(last.href) === toId) { p = pieces(last, toId); msg = { id: toId, to: "event" }; } // a card, opening its show
     else if (!calm() && !genre && here && to && !toId && e.activation.navigationType === "traverse") { p = onPage(); msg = { id: here, to: "list" }; } // Back to the list
+    p = photoOnly(p);
     if (!p) { // any other page: the header and tab bar hold still and the page under them fades over, instead of snapping
       if (calm() || !to || new URL(to).origin !== location.origin) { e.viewTransition.skipTransition(); return; }
       const none = { img: null, title: null }; name(none); unname(none, e.viewTransition);
@@ -1526,9 +1531,10 @@
     const fade = () => { const root = document.documentElement, none = { img: null, title: null }; root.classList.add("vt-fade"); name(none); unname(none, e.viewTransition); e.viewTransition.finished.finally(() => root.classList.remove("vt-fade")); };
     if (msg && msg.to === "fade" && !calm()) { fade(); return; }
     if (msg && !calm()) {
-      if (msg.to === "event" && hereId() === msg.id) p = onPage();
-      else if (msg.to === "list") p = [...document.querySelectorAll(LINKS)].filter((a) => idOf(a.href) === msg.id).map((a) => pieces(a, msg.id, true)).find(Boolean);
+      if (msg.to === "event" && same(hereId(), msg.id)) p = onPage();
+      else if (msg.to === "list") p = [...document.querySelectorAll(LINKS)].filter((a) => same(idOf(a.href), msg.id)).map((a) => pieces(a, idOf(a.href), true)).find(Boolean);
     }
+    p = photoOnly(p);
     if (!p) { if (msg && !calm()) fade(); else e.viewTransition.skipTransition(); return; } // the photo has nowhere to land: fade like any other page rather than snap
     const root = document.documentElement;
     root.style.setProperty("--vt-r0", `${msg.r || 0}px`); root.style.setProperty("--vt-r1", `${p.img ? rad(p.img) : 0}px`);
