@@ -3794,7 +3794,7 @@ body[data-page="event"] :is(.ev-where a, .ev-facts a, .detail a.badge)::after { 
    screen never dips to black between them; and the new page's own entrances stay still, the fade is its entrance */
 html.vt-fade::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
 html.vt-fade::view-transition-new(root) { animation: vtIn 200ms var(--ease-out) both; mix-blend-mode: normal; }
-html.vt-came :is(.hero-copy > *, .detail > div:last-child > :not(.info-card):not(.about), .search-hero > *, .confirm-card) { animation: none; }
+html.vt-came :is(.hero-copy > *, .detail > div:last-child > :not(.info-card):not(.about), .search-hero > *) { animation: none; } /* not the confirmation card: it starts hidden and its own fade (or the ticket landing) is what shows it */
 
 /* The site's cursor (app.js recolours it with the visitor's accent), like a club flyer: a fat accent arrow with a black
    outline and a hard black shadow, and over anything clickable an accent disc with a black arrow pointing the same way.
