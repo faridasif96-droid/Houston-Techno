@@ -3,6 +3,10 @@
 HT.page((main) => {
   const { esc, fmt, venueName, money, I } = HT;
   const TABS = [["upcoming", "Upcoming"], ["past", "Past"], ["all", "All orders"]];
+  // tickets handed over from a laptop by the confirmation page's QR code: add them here, then open them
+  if (HT.qs("add")) { const got = HT.orders.adopt(HT.qs("add")), o = got && HT.orders.all().find((x) => x.id === got);
+    history.replaceState(null, "", o ? `orders.html#t-${HT.orders.shows(o)[0].eventId}` : "orders.html");
+    setTimeout(() => HT.toast(o ? `${HT.orders.tickets(o) === 1 ? "Ticket" : "Tickets"} added to this phone` : "Those tickets couldn't be added here: the show may have passed"), 300); }
   let tab = TABS.some(([k]) => k === HT.qs("tab")) ? HT.qs("tab") : "upcoming";
   let open = location.hash.startsWith("#t-") ? location.hash.slice(3) : null; // a show id (upcoming) or an order id (receipts)
   const when = (iso) => fmt(iso, { weekday: "short", month: "short", day: "numeric" });

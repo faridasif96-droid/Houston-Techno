@@ -14,9 +14,20 @@ HT.page((main) => {
   // a "buy now" can leave the same show sitting in the cart: offer to clear it
   const boughtIds = new Set(shows.map((x) => x.eventId));
   const leftover = isNew ? HT.cart.items().filter((i) => boughtIds.has(i.eventId)).map((i) => ({ ...i, e: HT.EV[i.eventId] })) : [];
-  const when = (e) => fmt(e.date, { weekday: "short", month: "short", day: "numeric" });
+  const when = (e) => fmt(e.date, { weekday: "long", month: "long", day: "numeric" }); // as the ticket writes it
   const rel = (e) => { const n = Math.round((HT.parseDate(e.date) - HT.parseDate(HT.localISO())) / 864e5); return n === 0 ? "tonight" : n === 1 ? "tomorrow" : n < 14 ? `in ${n} days` : n < 60 ? `in ${Math.round(n / 7)} weeks` : `in ${Math.round(n / 30.4)} months`; };
-  const head = (afterRelease && order.released ? `${order.released} ${order.released === 1 ? "spot" : "spots"} released. ` : "") + (added ? `${added} more spot${added === 1 ? "" : "s"} added, ${tickets} in all. ` : "") + (short ? `${short} didn't fit: 10 is the most per show. ` : "") + (shows.length === 1 ? `See you at ${esc(first.title)}, ${/^to/.test(rel(first)) ? rel(first) : when(first)} at ${HT.time(first.start)}, ${esc(venueName(first.venue))}` : `You're going to ${shows.length} shows, the first is ${esc(first.title)}, ${/^to/.test(rel(first)) ? rel(first) : when(first)} at ${HT.time(first.start)}`);
+  const notes = (afterRelease && order.released ? `${order.released} ${order.released === 1 ? "spot" : "spots"} released. ` : "") + (added ? `${added} more spot${added === 1 ? "" : "s"} added, ${tickets} in all. ` : "") + (short ? `${short} didn't fit: 10 is the most per show. ` : "");
+  const soon = /^to/.test(rel(first));
+  const see = shows.length === 1 ? `See you at ${esc(first.title)}, ${soon ? rel(first) : when(first)} at ${HT.time(first.start)}, ${esc(venueName(first.venue))}` : `You're going to ${shows.length} shows, the first is ${esc(first.title)}, ${soon ? rel(first) : when(first)} at ${HT.time(first.start)}`;
+  // beside the ticket (wide screens) the ticket already says what and when: the sentence stays only when it says "tonight" or "tomorrow"
+  const head = `${notes}<span class="cf-see${soon || free ? " is-kept" : ""}">${see}.</span>`;
+  // the last line: when the doors open, then see you there
+  const doors = ((HT.entryOf(first) || "").match(/doors ([^·]+)/) || [])[1];
+  const endLine = `${doors ? `Doors ${doors.trim()}` : `Starts ${HT.time(first.start)}`} ${soon ? rel(first) : `on ${when(first)}`}${shows.length > 1 ? ` for ${esc(first.title)}` : ""}. See you there.`;
+  // the cart can still hold the shows just bought: say how many of what, for which show
+  const leftText = (list) => `Your cart still has ${list.map((x) => `${x.qty} ${x.e.price === 0 ? (x.qty === 1 ? "spot" : "spots") : `${HT.seatOf(x.e, x.tier)} ${x.qty === 1 ? "ticket" : "tickets"}`} for ${esc(x.e.title)}`).join(" and ")}.`;
+  // on a laptop: a code the phone's camera opens, which adds these tickets to My tickets there
+  const handoff = `${location.origin}${location.pathname.replace(/[^/]*$/, "")}orders.html?add=${encodeURIComponent(HT.orderCode(order)).replace(/%7E/gi, "~")}`;
   const words = free ? ["You're", "on", "the", "list!"] : ["Your", `ticket${tickets === 1 ? "" : "s"}`, tickets === 1 ? "is" : "are", "in!"];
   const title = free ? (afterRelease && order.released ? "Reservation updated" : tickets === 1 ? "Spot reserved" : "Spots reserved") : tickets === 1 ? "Ticket confirmed" : "Tickets confirmed";
   document.title = `${title} — HTX Underground`;
@@ -32,28 +43,28 @@ HT.page((main) => {
       <div class="intro-tk" inert>${HT.ticketStub(order, shows[0])}</div>
       <canvas class="intro-wave" aria-hidden="true"></canvas>
     </div><button type="button" class="btn btn-ghost btn-sm intro-skip">Skip</button>` : ""}
-    <div class="confirm-card">
+    <div class="confirm-card"${isNew && !matchMedia("(prefers-reduced-motion: reduce)").matches ? " inert" : ""}>
       <div class="check is-stamp" aria-hidden="true">${I.ticket.replace(/<path d="M23 6\.5v11"[^>]*\/>/, "").replace("</svg>", '<path d="M12 12.4l4 4 8.5-8.8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>')}</div>
       <h1 tabindex="-1">${title}</h1>
-      <p class="cf-lede">${head}.${free ? "" : ` Total ${money(HT.orders.total(order))}, including the ${money(HT.orders.fees(order))} booking fee${order.card ? `, on ${esc(order.card.brand)} ending ${esc(order.card.last4)}` : ""}. This is a demo, so nothing was charged.`}</p>
+      <p class="cf-lede">${head}${free ? "" : ` Total ${money(HT.orders.total(order))}, including the ${money(HT.orders.fees(order))} booking fee${order.card ? `, on ${esc(order.card.brand)} ending ${esc(order.card.last4)}` : ""}. This is a demo, so nothing was charged.`}</p>
       <!-- keeping a copy is part of finishing (F5): the note and Save come before the ticket itself -->
       <p class="cf-keep"><strong>Saved only in this browser.</strong> Clearing it removes your ${free ? "spots" : "tickets"}, so keep a copy on your phone.</p>
       <div class="cf-save">
         <button type="button" class="btn btn-primary btn-lg btn-block" id="cf-img">${I.ticket} ${HT.saveWord(tickets, free)}</button>
-        ${HT.onPhone() ? "" : `<p class="cf-send">Then send it to your phone, for example by AirDrop or by emailing it to yourself.</p>`}
-        <a class="btn btn-ghost btn-block cf-move" href="help.html#lost-phone">Other ways to keep ${tickets === 1 ? "it" : "them"} ${I.arrowR}</a>
+        ${HT.onPhone() ? "" : `<div class="cf-send">${HT.qrSvg(handoff) ? `<div class="cf-qr">${HT.qrSvg(handoff)}</div><p><strong>Or scan this with your phone's camera</strong> to add ${tickets === 1 ? "it" : "them"} to My tickets there.</p>` : `<p>Then send it to your phone, for example by AirDrop or by emailing it to yourself.</p>`}</div>`}
+        <a class="link-btn cf-move" href="help.html#lost-phone">Other ways to keep ${tickets === 1 ? "it" : "them"} ${I.arrowR}</a>
       </div>
       <h2 class="sr-only">Your ${free ? "spot" : "ticket"}${tickets === 1 ? "" : "s"}</h2>
       <div class="cf-tickets">${shows.map((it) => HT.ticketStub(order, it, { h: "h3" })).join("")}</div>
       <div class="cf-actions">
         <div class="cf-sub">
           <button type="button" class="btn btn-ghost" id="cal">${I.calendar} Add to calendar</button>
-          <a class="btn btn-ghost" href="${HT.mapsUrl(first)}" target="_blank" rel="noopener">${I.pin} Directions${shows.length > 1 ? " to the first show" : ""}</a>
+          <a class="btn btn-ghost" href="${HT.mapsUrl(first)}" target="_blank" rel="noopener">${I.pin} Directions<span class="sr-only"> to ${esc(venueName(first.venue))}${shows.length > 1 ? `, for ${esc(first.title)}` : ""}</span></a>
         </div>
         <div class="cf-links"><a class="link-btn" href="orders.html${shows.length === 1 ? `#t-${first.id}` : ""}">Open My tickets</a></div>
       </div>
-      ${leftover.length ? `<div class="cf-left" id="cf-left" role="status"><p>Your cart still has ${leftover.map((x) => `${x.qty} ${HT.tierShort(x.e, x.tier)}`).join(" + ")} for ${shows.length === 1 ? "this show" : "these shows"}.</p><div class="nf-actions"><button type="button" class="btn btn-ghost btn-sm" id="cf-clear">Remove from cart</button><a class="btn btn-ghost btn-sm" href="cart.html">Keep and view cart</a></div></div>` : ""}
-      <p class="cf-note">Show the barcode at the door.${free && (isNew || afterRelease) && shows.length === 1 ? ` <button type="button" class="link-btn" id="cf-release">Changed your mind? Release</button>` : ""}</p>
+      ${leftover.length ? `<div class="cf-left" id="cf-left" role="status"><p>${leftText(leftover)}</p><div class="nf-actions"><button type="button" class="btn btn-ghost btn-sm" id="cf-clear">Remove from cart</button><a class="btn btn-ghost btn-sm" href="cart.html">Keep and view cart</a></div></div>` : ""}
+      <p class="cf-note"><span class="cf-end">${endLine}</span>${free && (isNew || afterRelease) && shows.length === 1 ? ` <button type="button" class="cf-release" id="cf-release">Changed your mind? Release ${tickets === 1 ? "your spot" : "spots"}</button>` : ""}</p>
     </div>
   </div>`;
 
@@ -65,7 +76,7 @@ HT.page((main) => {
   main.querySelector("#cf-img").addEventListener("click", () => HT.saveTicketImage(main.querySelectorAll(".cf-tickets .ticket"), `htx-underground-${order.id}`, `${first.title} tickets`));
   const stage = main.querySelector(".confirm-stage"), intro = main.querySelector(".intro"), skipBtn = main.querySelector(".intro-skip");
   // once the card is up, focus its heading so it's announced
-  const reveal = (flew) => { stage.classList.add("revealed"); if (!flew && isNew && !matchMedia("(prefers-reduced-motion: reduce)").matches) main.querySelectorAll(".cf-tickets .ticket").forEach((t, i) => setTimeout(() => t.classList.add("tear-snap"), 520 + i * 160)); setTimeout(() => main.querySelector(".confirm-card h1").focus({ preventScroll: true }), 50); };
+  const reveal = (flew) => { main.querySelector(".confirm-card").inert = false; stage.classList.add("revealed"); if (!flew && isNew && !matchMedia("(prefers-reduced-motion: reduce)").matches) main.querySelectorAll(".cf-tickets .ticket").forEach((t, i) => setTimeout(() => t.classList.add("tear-snap"), 520 + i * 160)); setTimeout(() => main.querySelector(".confirm-card h1").focus({ preventScroll: true }), 50); };
   main.addEventListener("click", (ce) => { if (!ce.target.closest("#cf-clear")) return;
     const st = HT.state(), before = st.cart.slice(), orig = main.querySelector("#cf-left").innerHTML;
     st.cart = st.cart.filter((i) => !boughtIds.has(i.eventId)); HT.save(); HT.updateBadges();
@@ -76,8 +87,8 @@ HT.page((main) => {
       before.filter((i) => boughtIds.has(i.eventId)).forEach((r) => { want += r.qty; const x = cur.find((y) => y.eventId === r.eventId && y.tier === r.tier), have = x ? x.qty : 0, add = Math.max(0, Math.min(r.qty - have, HT.cart.room(r.eventId))); put += add + Math.min(have, r.qty); if (!add) return; if (x) x.qty += add; else cur.push({ ...r, qty: add }); });
       HT.save(); HT.updateBadges(); if (put < want) setTimeout(() => HT.toast(`Put back ${put} of ${want}: 10 is the most per show`), 50);
       const left = HT.cart.items().filter((i) => boughtIds.has(i.eventId));
-      if (!left.length) { box.innerHTML = `<p tabindex="-1">Nothing of these shows is left in your cart.</p>`; return box.querySelector("p"); }
-      box.innerHTML = orig; box.querySelector("p").textContent = `Your cart still has ${left.map((i) => `${i.qty} ${HT.tierShort(HT.EV[i.eventId], i.tier)}`).join(" + ")} for ${shows.length === 1 ? "this show" : "these shows"}.`; return box.querySelector("#cf-clear");
+      if (!left.length) { box.innerHTML = `<p tabindex="-1">None of these tickets are left in your cart.</p>`; return box.querySelector("p"); }
+      box.innerHTML = orig; box.querySelector("p").innerHTML = leftText(left.map((i) => ({ ...i, e: HT.EV[i.eventId] }))); return box.querySelector("#cf-clear");
     } });
   });
   document.addEventListener("ht:change", (ev) => { if (!ev.detail || !ev.detail.remote) return; const box = main.querySelector("#cf-left"); if (box && box.querySelector("button") && !HT.cart.items().some((i) => boughtIds.has(i.eventId))) box.innerHTML = `<p>Your cart changed in another tab, so there's nothing left to tidy here.</p>`; });
@@ -101,8 +112,15 @@ HT.page((main) => {
     const from = intro.querySelector(".intro-tk .ticket"), to = main.querySelector(".cf-tickets .ticket");
     if (!from || !to || !from.animate) return false;
     stage.classList.add("is-flight"); to.classList.add("is-landing");
-    const f = from.getBoundingClientRect(), t = to.getBoundingClientRect(), w = to.offsetWidth;
-    if (t.top > innerHeight - 160 || t.bottom < 0 || !w) { stage.classList.remove("is-flight"); to.classList.remove("is-landing"); return false; }
+    // the part of the screen it can land in: under the header, above the phone's tab bar
+    const bar = document.querySelector(".tabbar"), floor = bar && bar.offsetHeight ? bar.getBoundingClientRect().top : innerHeight, ceil = (document.querySelector(".site-header, .m-header") || { getBoundingClientRect: () => ({ bottom: 0 }) }).getBoundingClientRect().bottom;
+    let t = to.getBoundingClientRect();
+    // below the fold: scroll while the intro still covers the page (the intro moves with it, so nothing on screen jumps),
+    // far enough to show the ticket, or its top 260px when it's taller than the room
+    const need = Math.min(t.height, 260, floor - ceil - 32), over = t.top + need - (floor - 16);
+    if (over > 0) { const by = Math.min(over, Math.max(0, t.top - ceil - 16)); scrollBy({ top: by, behavior: "instant" }); intro.style.top = `${by + (parseFloat(intro.style.top) || 0)}px`; t = to.getBoundingClientRect(); }
+    const f = from.getBoundingClientRect(), w = to.offsetWidth;
+    if (t.top + Math.min(t.height, 120) > floor || t.bottom < ceil || !w) { stage.classList.remove("is-flight"); to.classList.remove("is-landing"); return false; }
     const tk = to.cloneNode(true);
     tk.classList.remove("is-landing"); tk.classList.add("tk-fly"); tk.setAttribute("aria-hidden", "true"); tk.inert = true;
     tk.style.width = `${w}px`;

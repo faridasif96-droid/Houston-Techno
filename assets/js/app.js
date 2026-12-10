@@ -186,6 +186,18 @@
       try { sessionStorage.setItem("ht:just-placed", id); } catch (e) { /* storage blocked */ }
       return id;
     },
+    // tickets handed over from another device (a QR code on the confirmation page): rebuild the order here, once
+    adopt(code) {
+      const parts = String(code || "").split("~"), id = parts[0];
+      if (!/^HT-\d{5}$/.test(id) || parts.length < 3) return null;
+      if (state.orders.some((o) => o.id === id)) return id;
+      const items = parts.slice(1, -1).map((p) => { const [eventId, tier, q] = p.split("."), qty = parseInt(q, 10); return { eventId, tier, qty }; })
+        .filter((i) => EV[i.eventId] && isUpcoming(EV[i.eventId]) && (i.tier === "ga" || i.tier === "vip") && i.qty >= 1 && i.qty <= 10);
+      if (!items.length) return null;
+      const total = items.reduce((s, i) => { const e = EV[i.eventId]; return s + tierPrice(e, i.tier) * i.qty + lineFee(e, i.qty); }, 0), name = parts[parts.length - 1].slice(0, 80);
+      state.orders.unshift({ id, items: items.map((i) => ({ ...i, venue: EV[i.eventId].venue })), status: "upcoming", placed: localISO(), total: Math.round(total * 100) / 100, venue: EV[items[0].eventId].venue, ...(name ? { name } : {}) });
+      save(); return id;
+    },
     // the order's shows, soonest first, and the date that decides where it sorts
     shows(o) {
       const by = {};
@@ -548,19 +560,72 @@
       </div>
     </article>`;
   }
+
+  /* A QR code (byte mode, error correction L, versions 1 to 6: up to 134 bytes) drawn as an SVG, for handing tickets
+     from a laptop to a phone: the phone's camera opens the link and the tickets are added there. */
+  function qrSvg(text) {
+    const bytes = [...new TextEncoder().encode(text)];
+    const ECC = [0, 7, 10, 15, 20, 26, 18], BLK = [0, 1, 1, 1, 1, 1, 2], TOT = [0, 26, 44, 70, 100, 134, 172], AL = [0, 0, 18, 22, 26, 30, 34];
+    let ver = 1; while (ver <= 6 && 12 + bytes.length * 8 > (TOT[ver] - ECC[ver] * BLK[ver]) * 8) ver++;
+    if (ver > 6) return "";
+    const size = ver * 4 + 17, dataCw = TOT[ver] - ECC[ver] * BLK[ver], deg = ECC[ver];
+    const bits = [], put = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push((v >>> i) & 1); };
+    put(4, 4); put(bytes.length, 8); bytes.forEach((b) => put(b, 8));
+    put(0, Math.min(4, dataCw * 8 - bits.length)); while (bits.length % 8) bits.push(0);
+    for (let pad = 0xEC; bits.length < dataCw * 8; pad ^= 0xEC ^ 0x11) put(pad, 8);
+    const data = []; for (let i = 0; i < bits.length; i += 8) data.push(bits.slice(i, i + 8).reduce((a, b) => a * 2 + b, 0));
+    // Reed-Solomon over GF(256), x^8 + x^4 + x^3 + x^2 + 1
+    const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z; };
+    const div = new Array(deg).fill(0); div[deg - 1] = 1; let root = 1;
+    for (let i = 0; i < deg; i++) { for (let j = 0; j < deg; j++) { div[j] = mul(div[j], root); if (j + 1 < deg) div[j] ^= div[j + 1]; } root = mul(root, 2); }
+    const rs = (d) => { const r = new Array(deg).fill(0); d.forEach((b) => { const f = b ^ r.shift(); r.push(0); div.forEach((c, i) => { r[i] ^= mul(c, f); }); }); return r; };
+    const per = dataCw / BLK[ver], blocks = Array.from({ length: BLK[ver] }, (_, k) => data.slice(k * per, (k + 1) * per)), eccs = blocks.map(rs), all = [];
+    for (let i = 0; i < per; i++) blocks.forEach((b) => all.push(b[i]));
+    for (let i = 0; i < deg; i++) eccs.forEach((e) => all.push(e[i]));
+    const mod = Array.from({ length: size }, () => new Array(size).fill(false)), fn = Array.from({ length: size }, () => new Array(size).fill(false));
+    const set = (x, y, v) => { mod[y][x] = v; fn[y][x] = true; };
+    for (let i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+    [[3, 3], [size - 4, 3], [3, size - 4]].forEach(([cx, cy]) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const x = cx + dx, y = cy + dy, d = Math.max(Math.abs(dx), Math.abs(dy)); if (x >= 0 && y >= 0 && x < size && y < size) set(x, y, d !== 2 && d !== 4); } });
+    if (ver > 1) { const c = AL[ver]; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(c + dx, c + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }
+    const format = (mask) => { const d = (1 << 3) | mask; let r = d; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537); const b = ((d << 10) | r) ^ 0x5412, bit = (i) => ((b >>> i) & 1) === 1;
+      for (let i = 0; i <= 5; i++) set(8, i, bit(i)); set(8, 7, bit(6)); set(8, 8, bit(7)); set(7, 8, bit(8)); for (let i = 9; i < 15; i++) set(14 - i, 8, bit(i));
+      for (let i = 0; i < 8; i++) set(size - 1 - i, 8, bit(i)); for (let i = 8; i < 15; i++) set(8, size - 15 + i, bit(i)); set(8, size - 8, true); };
+    format(0);
+    let k = 0;
+    for (let right = size - 1; right >= 1; right -= 2) { if (right === 6) right = 5;
+      for (let v = 0; v < size; v++) for (let j = 0; j < 2; j++) { const x = right - j, y = ((right + 1) & 2) === 0 ? size - 1 - v : v;
+        if (!fn[y][x] && k < all.length * 8) { mod[y][x] = ((all[k >>> 3] >>> (7 - (k & 7))) & 1) === 1; k++; } } }
+    const MASK = [(x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, (x) => x % 3 === 0, (x, y) => (x + y) % 3 === 0, (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => (x * y) % 2 + (x * y) % 3 === 0, (x, y) => ((x * y) % 2 + (x * y) % 3) % 2 === 0, (x, y) => ((x + y) % 2 + (x * y) % 3) % 2 === 0];
+    const flip = (m) => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!fn[y][x] && MASK[m](x, y)) mod[y][x] = !mod[y][x]; };
+    // the mask with the lowest penalty (runs, 2x2 blocks, finder-like patterns, balance)
+    const penalty = () => { let p = 0, dark = 0;
+      const line = (get) => { let run = 1, s = ""; for (let i = 0; i < size; i++) { const c = get(i); s += c ? "1" : "0"; if (i && c === get(i - 1)) { run++; if (run === 5) p += 3; else if (run > 5) p++; } else run = 1; }
+        p += 40 * ((s.match(/(?=10111010000|00001011101)/g) || []).length); };
+      for (let i = 0; i < size; i++) { line((j) => mod[i][j]); line((j) => mod[j][i]); }
+      for (let y = 0; y < size - 1; y++) for (let x = 0; x < size - 1; x++) { const c = mod[y][x]; if (c === mod[y][x + 1] && c === mod[y + 1][x] && c === mod[y + 1][x + 1]) p += 3; }
+      mod.forEach((r) => r.forEach((c) => { if (c) dark++; })); return p + 10 * Math.floor(Math.abs(dark * 20 - size * size * 10) / (size * size)); };
+    let best = 0, low = Infinity;
+    for (let m = 0; m < 8; m++) { flip(m); format(m); const p = penalty(); if (p < low) { low = p; best = m; } flip(m); }
+    flip(best); format(best);
+    const q = 4, n = size + 2 * q; let d = "";
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (mod[y][x]) d += `M${x + q} ${y + q}h1v1h-1z`;
+    return `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" aria-hidden="true"><rect width="${n}" height="${n}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+  }
+  // an order as a short code for that link (id~show.tier.qty~…~name), and back: the phone rebuilds the order from it
+  const orderCode = (o) => [o.id, ...o.items.map((i) => `${i.eventId}.${i.tier}.${i.qty}`), o.name || ""].join("~");
   // a phone (touch first) saves the ticket image through the share sheet; a laptop downloads it
   const onPhone = () => matchMedia("(pointer: coarse)").matches;
   const saveWord = (n = 1, free = false) => (onPhone() ? `Save ${n === 1 ? (free ? "spot" : "ticket") : free ? "spots" : "tickets"} to your phone` : `Download ${free ? "spot" : "ticket"} image`);
   // the tickets on screen as one PNG: the same name, date, venue, barcode and order number as each card
   function saveTicketImage(list, name, title) {
     const rows = [...list]; if (!rows.length) return;
-    const W = 720, H = 420 * rows.length + 40;
+    const W = 720, H = 450 * rows.length + 40;
     const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d"), css = getComputedStyle(document.body);
     const col = (v, f) => css.getPropertyValue(v).trim() || f, font = css.getPropertyValue("--font-body").trim() || "sans-serif";
     g.fillStyle = col("--bg", "#111"); g.fillRect(0, 0, W, H);
     rows.forEach((t, n) => {
-      const y = 20 + n * 420, txt = (sel) => (t.querySelector(sel)?.textContent || "").trim();
-      g.fillStyle = col("--surface", "#1b1b1b"); g.fillRect(20, y, W - 40, 400);
+      const y = 20 + n * 450, txt = (sel) => (t.querySelector(sel)?.textContent || "").trim();
+      g.fillStyle = col("--surface", "#1b1b1b"); g.fillRect(20, y, W - 40, 430);
       g.fillStyle = col("--coral", "#ff6b4a"); g.font = `700 20px ${font}`; g.fillText(txt(".k").toUpperCase(), 50, y + 50);
       g.fillStyle = col("--text", "#fff"); g.font = `700 36px ${font}`; g.fillText(txt(".nm"), 50, y + 100, W - 100);
       g.font = `400 22px ${font}`; g.fillStyle = col("--muted", "#aaa");
@@ -568,7 +633,9 @@
       const bars = [...t.querySelectorAll(".barcode i")], bx = 50, bw = W - 100, step = bw / bars.length;
       g.fillStyle = col("--text", "#fff");
       bars.forEach((b, i) => { const w = parseFloat(b.style.getPropertyValue("--w")) * 2, h = parseFloat(b.style.getPropertyValue("--h")) / 100 * 80; g.fillRect(bx + i * step, y + 340 - h, w, h); });
-      g.fillStyle = col("--muted", "#aaa"); g.font = `400 18px ${font}`; g.fillText(`${t.hasAttribute("data-free") ? "Reservation" : "Order"} ${t.dataset.order || ""} · HTX Underground`, 50, y + 375);
+      // what the door needs: how many the code admits, age, ID and doors (the stub's entry line)
+      if (txt(".ticket-entry")) { g.fillStyle = col("--text-soft", "#ccc"); g.font = `400 19px ${font}`; g.fillText(txt(".ticket-entry"), 50, y + 375, W - 100); }
+      g.fillStyle = col("--muted", "#aaa"); g.font = `400 18px ${font}`; g.fillText(`${t.hasAttribute("data-free") ? "Reservation" : "Order"} ${t.dataset.order || ""} · HTX Underground`, 50, y + 410);
     });
     cv.toBlob((b) => {
       const file = new File([b], `${name}.png`, { type: "image/png" });
@@ -1492,7 +1559,7 @@
       d.firstChild.animate([{ transform: "none", opacity: 1 }, { transform: `translateY(${-dir * 100}%)`, opacity: 0 }], { ...o, fill: "forwards" })
         .finished.then(() => { if (--left === 0 && el.isConnected && el.dataset.v === to) { el.textContent = to; delete el.dataset.v; } }, () => {}); });
   }
-  window.HT = { moreLike, moreLikeTitle, EASE_OUT, roll, tabTravel, fromKey, softSwap, loadSample, WAVE_COLORS, waveColor, WAVE_MODES, waveMode, NAV_WAVES, navWave, byFavourite, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, soonDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, clearToasts, ticketStub, flyToCart, flyToSaved, saveTicketImage, saveWord, onPhone, calendarFile, mapsUrl, streetTile, styleTag, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, allIn, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, shareBtn, searchAll, reveal, page: pageInit, updateBadges };
+  window.HT = { qrSvg, orderCode, moreLike, moreLikeTitle, EASE_OUT, roll, tabTravel, fromKey, softSwap, loadSample, WAVE_COLORS, waveColor, WAVE_MODES, waveMode, NAV_WAVES, navWave, byFavourite, typing, srcset: HT_srcset, tidy, lev, norm, FRIDAY_ON, suggest, guessGenre, genreId, genreFromLink, dateAnswer, relDay, soonDay, nearCoral, findEvent, closestEvent, entryOf, downloadData, emailError, houstonDate, time, isEmail, localISO, busiestVenues, tierShort, clearToasts, ticketStub, flyToCart, flyToSaved, saveTicketImage, saveWord, onPhone, calendarFile, mapsUrl, streetTile, styleTag, seatOf, searchTerms, followBtn, isFollowing, risingArtists, D, I, $, $$, esc, state: () => state, save, cart, wish, orders, EV, AR, GE, fmt, fmtShort, fmtLong, fmtDay, money, venueName, tierPrice, lineFee, FEE, allIn, parseDate, today, isUpcoming, upcomingEvents, sortByDate, qs, toast, confirmDialog, releaseSpots, going, backBtn, highlight, eventCard, genreTile, eventRow, artistCard, heartBtn, shareBtn, searchAll, reveal, page: pageInit, updateBadges };
 })();
 
 /* Card to page: open a show from any card or row and its photo grows into the event page's photo, its title into
