@@ -85,7 +85,7 @@ HT.page((main) => {
         <h3 class="set-h" id="wmode-h">Movement</h3>
         <div class="swatches opts-3" role="radiogroup" aria-labelledby="wmode-h">${HT.WAVE_MODES.map(([id, name, note]) => `<label class="swatch" data-mode="${id}" style="--sw:rgb(${HT.waveColor()[2]})"><input type="radio" name="waveMode" value="${id}"${HT.waveMode()[0] === id ? " checked" : ""}><span class="swatch-wave" aria-hidden="true"></span><span class="swatch-name">${name}<small>${note}</small></span></label>`).join("")}</div>
         <h3 class="set-h" id="navwave-h">Header wave</h3>
-        <div class="swatches opts-3" role="radiogroup" aria-labelledby="navwave-h">${HT.NAV_WAVES.map(([id, name, note]) => `<label class="swatch swatch-look"><input type="radio" name="navWave" value="${id}"${HT.navWave()[0] === id ? " checked" : ""}><span class="look-prev" aria-hidden="true"><canvas data-look="${id}" data-preview></canvas></span><span class="swatch-name">${name}${id === "line" ? `<small>Default</small>` : `<small>${note}</small>`}</span></label>`).join("")}</div>
+        <div class="swatches opts-3 opts-5" role="radiogroup" aria-labelledby="navwave-h">${HT.NAV_WAVES.map(([id, name, note]) => `<label class="swatch swatch-look"><input type="radio" name="navWave" value="${id}"${HT.navWave()[0] === id ? " checked" : ""}><span class="look-prev" aria-hidden="true"><canvas data-look="${id}" data-preview></canvas></span><span class="swatch-name">${name}${id === "line" ? `<small>Default</small>` : `<small>${note}</small>`}</span></label>`).join("")}</div>
       </div>
       <div class="panel" data-reveal><h2 id="fav-h">Your genres</h2>
         <p class="acc-note">The genres you follow come first in Browse by genre on the home page, and in search.</p>

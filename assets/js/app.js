@@ -351,8 +351,8 @@
   const markStill = () => document.documentElement.classList.toggle("is-still", waveMode()[0] === "off");
   markStill();
   document.addEventListener("ht:change", markStill);
-  // the header's wave: line (the default), tide or bars
-  const NAV_WAVES = [["line", "Line", "The header's edge breathes"], ["tide", "Tide", "Waves drift through it"], ["bars", "Bars", "A slow level meter"]];
+  // the header's wave: line (the default), tide, bars, pulse or ripple
+  const NAV_WAVES = [["line", "Line", "The header's edge breathes"], ["tide", "Tide", "Waves drift through it"], ["bars", "Bars", "A slow level meter"], ["pulse", "Pulse", "A beat runs along the edge"], ["ripple", "Ripple", "Rings spread through dots"]];
   const navWave = () => NAV_WAVES.find((m) => m[0] === state.prefs.navWave) || NAV_WAVES[0];
   // the genres the visitor follows are their favourites: they lead the genre lists (otherwise the order is kept)
   const byFavourite = (list) => { const f = state.follows || []; return list.slice().sort((a, b) => (f.includes(b.id) ? 1 : 0) - (f.includes(a.id) ? 1 : 0)); };

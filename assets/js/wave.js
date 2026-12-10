@@ -168,6 +168,9 @@ window.HTWave = function (canvas, opts = {}) {
    "tide"               — three thin waveforms braid through the empty middle at different depths and speeds,
                           and thin out to nothing before the words and icons
    "bars"               — a row of slim, rounded level bars on the bottom edge, rising and falling in a slow travelling wave
+   "pulse"              — a faint line on the bottom edge; every couple of seconds a beat runs along it, a short bright
+                          ripple that crosses the empty middle and dies away (the logo's sonar, laid flat)
+   "ripple"             — a fine grid of dots in the empty middle, lit by rings that spread slowly out from its centre
    Settings' Movement applies (Calm is slower and fainter, Off draws nothing); reduced motion draws one still frame.
    It runs at about 24 frames a second, pauses in hidden tabs, and stops for a header that isn't showing.
    `look` is a name, or a function that returns the current one (the header follows Settings as it changes). */
@@ -225,13 +228,41 @@ window.HTNavWave = function (canvas, look) {
       ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - bw / 2, base - bh, bw, bh, [1, 1, 0, 0]); else ctx.rect(x - bw / 2, base - bh, bw, bh); ctx.fill();
     }
   }
+  function drawPulse(t, rgb, fade) {
+    // the resting line, then a beat every 2.6s: a damped ripple that travels the empty stretch and fades as it goes
+    const lift = preview ? Math.round(h / 2 - 3) : 0, base = h - 1 - lift, [a, b] = zone;
+    ctx.beginPath(); ctx.moveTo(0, base); ctx.lineTo(w, base); ctx.lineWidth = 1; ctx.strokeStyle = fadeAcross(rgb, 0.22 * fade, 0.12); ctx.stroke();
+    const period = 2.6, ph = (t % period) / period, x0 = a - 60 + (b - a + 120) * ph, life = Math.sin(Math.PI * Math.min(1, ph * 1.15));
+    const y = (x) => { const d = (x - x0) / 46; return base - Math.abs(Math.sin((x - x0) * 0.16)) * 6 * Math.exp(-d * d) * life * env(x, 0, 120); };
+    const from = Math.max(0, x0 - 140), to = Math.min(w, x0 + 140);
+    const path = () => { ctx.beginPath(); for (let x = from; x <= to; x += 1.5) x === from ? ctx.moveTo(x, y(x)) : ctx.lineTo(x, y(x)); };
+    const g = (alpha) => { const gr = ctx.createLinearGradient(from, 0, to, 0); gr.addColorStop(0, rgba(rgb, 0)); gr.addColorStop(0.5, rgba(rgb, alpha * life * env(x0, 0, 120))); gr.addColorStop(1, rgba(rgb, 0)); return gr; };
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    path(); ctx.lineWidth = 4; ctx.strokeStyle = g(0.14 * fade); ctx.stroke(); // the glow
+    path(); ctx.lineWidth = 1.2; ctx.strokeStyle = g(0.85 * fade); ctx.stroke();
+  }
+  function drawRipple(t, rgb, fade) {
+    // dots 8px apart in a few rows along the bottom; rings spread from the middle of the empty stretch, lighting them as they pass
+    const [a, b] = zone, cx = (a + b) / 2, rows = preview ? 3 : tight ? 1 : 2, gap = 8, top = preview ? (h - (rows - 1) * gap) / 2 : h - 4 - (rows - 1) * gap;
+    for (let r = 0; r < rows; r++) {
+      const yy = top + r * gap, rowFade = preview ? 1 : 0.45 + 0.55 * (r / Math.max(1, rows - 1)); // the bottom row brightest
+      for (let x = (cx % gap); x < w; x += gap) {
+        const e = env(x, 0, 110); if (e < 0.02) continue;
+        const d = Math.hypot((x - cx) / 1, (yy - h) * 3);
+        const ring = Math.pow(0.5 + 0.5 * Math.cos(d * 0.045 - t * 1.6), 6); // narrow bright rings moving outward
+        const reach = Math.max(0, 1 - d / Math.max(120, (b - a) * 0.6)); // they fade as they spread
+        const al = (0.07 + 0.6 * ring * (0.35 + 0.65 * reach)) * e * rowFade * fade;
+        ctx.fillStyle = rgba(rgb, al); ctx.beginPath(); ctx.arc(x, yy, 1.1 + ring * 0.5, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
   function draw(now) {
     ctx.clearRect(0, 0, w, h);
     const mode = (window.HTWaveMode && window.HTWaveMode()) || "full";
     if (mode === "off") return;
     const calm = mode === "calm", t = ((now - t0) / 1000) * (calm ? 0.45 : 1), fade = (calm ? 0.55 : 1) * (preview ? 3 : 1);
     const rgb = (window.HTWaveRGB && window.HTWaveRGB()) || "255,126,126", l = lookNow(); // accent fallback: before app.js loads
-    (l === "tide" ? drawTide : l === "bars" ? drawBars : drawLine)(t, rgb, fade);
+    ({ tide: drawTide, bars: drawBars, pulse: drawPulse, ripple: drawRipple }[l] || drawLine)(t, rgb, fade);
   }
   // stops for a header that isn't showing (the phone one on a laptop) or a preview that's gone, and in hidden tabs
   function frame(now) {
