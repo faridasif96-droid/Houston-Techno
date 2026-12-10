@@ -305,11 +305,18 @@
   // the accent's hue, so page tints near it stay quiet and the accent keeps standing out
   const accentHue = () => { const [r, g, b] = waveColor()[2].split(",").map((n) => n / 255), mx = Math.max(r, g, b), d = mx - Math.min(r, g, b); if (!d) return 0; const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return Math.round(((h * 60) + 360) % 360); };
   // the chosen colour replaces coral everywhere the stylesheet uses it (coral itself clears back to the stylesheet's values)
+  // the site's cursor: a sharp arrow with an accent tip (a tonearm's needle), and over anything clickable an accent ring
+  const NEEDLE = (c) => `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><path d="M3 2 L3 21 L8 16.5 L11.5 24 L14.5 22.6 L11 15.2 L17.5 15.2 Z" fill="#FFFFFF" stroke="#0A0A0B" stroke-width="1.5" stroke-linejoin="round"/><path d="M3 2 L3 9 L8.5 7.8 Z" fill="${c}"/></svg>`;
+  const RING = (c) => `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="12.5" fill="none" stroke="#0A0A0B" stroke-width="4"/><circle cx="16" cy="16" r="11" fill="none" stroke="${c}" stroke-width="2"/><circle cx="16" cy="16" r="2.5" fill="#FFFFFF" stroke="#0A0A0B" stroke-width="1"/></svg>`;
   const applyAccent = () => {
     const root = document.documentElement.style, [id, , rgb] = waveColor(), keys = ["--coral", "--coral-hover", "--coral-tint-1", "--coral-tint-2", "--coral-tint-3", "--card-hover"];
     // the browser tab's icon takes the colour too
     const icon = document.querySelector('link[rel="icon"]');
     if (icon) { if (!icon.dataset.base) icon.dataset.base = icon.getAttribute("href"); icon.setAttribute("href", id === "coral" ? icon.dataset.base : "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30"><circle cx="15" cy="15" r="15" fill="#0A0A0B"/>${I.logo.replace(/<\/?svg[^>]*>/g, "").replace('fill="currentColor"', `fill="rgb(${rgb})"`)}</svg>`)); }
+    // the needle cursor's tip and link ring take the colour too (the stylesheet's own --cur and --cur-link are coral)
+    const cur = (svg) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+    if (id === "coral") { root.removeProperty("--cur"); root.removeProperty("--cur-link"); }
+    else { root.setProperty("--cur", cur(NEEDLE(`rgb(${rgb})`))); root.setProperty("--cur-link", cur(RING(`rgb(${rgb})`))); }
     if (id === "coral") { keys.forEach((k) => root.removeProperty(k)); return; }
     const c = rgb.split(",").map(Number), hover = c.map((n) => Math.round(n + (255 - n) * 0.18)).join(", "), a = (x) => `rgba(${c.join(", ")}, ${x})`;
     [`rgb(${c.join(", ")})`, `rgb(${hover})`, a(0.08), a(0.15), a(0.35), a(0.5)].forEach((v, i) => root.setProperty(keys[i], v));
