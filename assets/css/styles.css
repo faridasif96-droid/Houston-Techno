@@ -3903,7 +3903,7 @@ html:has(body[data-page="confirmation"]) { scrollbar-gutter: stable; }
 .co-card[hidden] { display: none; }
 .co-card-open { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: var(--s-2); }
 .co-card-open .opt { text-transform: none; color: var(--muted); font-weight: 400; font-family: var(--font-body); }
-.co-card-open[aria-expanded="true"] { display: none; }
+
 /* F5: at 1 the minus is a remove button, so phones need no bin in the far corner */
 .qty .is-rm svg { width: 18px; height: 18px; }
 @media (max-width: 599px) { .cart-items:not(.is-locked) .cart-item .trash { display: none; } .cart-items:not(.is-locked) .cart-item { grid-template-columns: 88px minmax(0, 1fr); } }
@@ -3925,3 +3925,28 @@ html:has(body[data-page="confirmation"]) { scrollbar-gutter: stable; }
 .cart-item .ci-t { white-space: nowrap; }
 .cart-item.is-one > .trash { visibility: hidden; } /* at 1 the stepper's own remove button does it, beside your thumb */
 .cart-empty.cart-empty-cart p { flex: 0 1 auto; }
+
+/* Checkout (critique 2026-12-10) */
+/* F2: on Pay, red means a problem and nothing else: help links are white with a coral underline, the card button is quiet text */
+body.is-paying :is(.co-form, .summary) .link-btn, body.is-paying .co-form .r-help, body.is-paying .summary .r-help { color: var(--text); text-decoration: underline; text-decoration-color: var(--coral); text-underline-offset: 3px; text-transform: none; font-family: var(--font-body); font-weight: 400; letter-spacing: 0; }
+.co-quiet { padding: 0; border: 0; background: none; font: inherit; font-size: var(--fs-sm); color: var(--text); cursor: pointer; }
+.co-card-open { margin-top: calc(-1 * var(--s-3)); gap: 8px; text-decoration: underline; text-decoration-color: var(--coral); text-underline-offset: 3px; }
+.co-card-open > span[aria-hidden] { font-size: var(--fs-lg); line-height: 1; text-decoration: none; display: inline-block; }
+.co-card-open .opt { text-decoration: none; display: inline-block; }
+@media (hover: hover) { .co-quiet:hover { text-decoration-color: var(--text); } }
+.cc-name-open { align-self: flex-start; min-height: 44px; }
+.cc-name-wrap[hidden] { display: none; }
+/* the tonight note is news, not an error: a neutral panel with the coloured dot */
+.cart-tonight { background: var(--surface); border-color: var(--line); }
+/* F5: an error pushes the next row down instead of a blank slot held open for it */
+.co-card .cc-row .field-err:empty { display: none; }
+.co-card .cc-row .field-err { min-height: 0; }
+/* F12: on Buy now the venue takes its own line, no leading dot */
+.cart-items.is-locked .cart-item .cart-venue { display: block; }
+.cart-items.is-locked .cart-item .cart-venue .sep { display: none; }
+/* F13: no word left alone on the last line of the Buy now note */
+.cart-aside p, .co-hint, .co-note { text-wrap: pretty; }
+body.is-paying .cart-layout { width: 100%; } /* F4: the same box as the Back row above it, so Back sits on the title's edge */
+.co-card-open { text-decoration: none; }
+.co-card-open .u { text-decoration: underline; text-decoration-color: var(--coral); text-underline-offset: 3px; }
+@media (hover: hover) { .co-card-open:hover .u { text-decoration-color: var(--text); } }
