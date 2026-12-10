@@ -58,18 +58,16 @@ HT.page((main) => {
   const f = main.querySelector("[data-contact]");
   const orderId = HT.qs("order"), order = orderId && HT.orders.all().find((o) => o.id === orderId);
   const count = () => { main.querySelector("#c-msg-n").textContent = `${f.elements.msg.value.length} / 1500`; };
+  // the visitor's name and email (a test one until they change it under Account) are filled in, so only the message needs typing
+  f.elements.name.value = HT.state().profile.name || ""; f.elements.email.value = HT.state().profile.email || "";
   if (order) {
     const shows = HT.orders.shows(order).map((x) => x.e.title).join(", ");
     f.elements.msg.value = `About order ${order.id} (${shows}): `;
-    if (HT.state().profile.name) f.elements.name.value = HT.state().profile.name;
-    if (HT.state().profile.email) f.elements.email.value = HT.state().profile.email;
     count();
     requestAnimationFrame(() => { const t = f.elements.msg; t.focus({ preventScroll: true }); t.setSelectionRange(t.value.length, t.value.length); });
   } else if (orderId) {
     f.insertAdjacentHTML("afterbegin", `<p class="help-note" role="status">We couldn't find order ${esc(orderId)} on this device. We've put the number in your message so we can look it up.</p>`);
     f.elements.msg.value = `About order ${orderId}: `;
-    if (HT.state().profile.name) f.elements.name.value = HT.state().profile.name;
-    if (HT.state().profile.email) f.elements.email.value = HT.state().profile.email;
     count();
   }
   f.elements.msg.addEventListener("input", count);

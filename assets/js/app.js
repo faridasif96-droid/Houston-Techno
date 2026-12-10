@@ -41,8 +41,10 @@
 
   /* ---------------- Store (localStorage, fails soft) ---------------- */
   const KEY = "houston-techno:v1";
-  // a new visitor starts with nothing of anyone else's: no orders, saved shows or name (sample tickets load on request)
-  const fresh = () => ({ cart: [], wishlist: [], orders: [], follows: [], recent: [], profile: { name: "", email: "", bio: "" }, prefs: { newsletter: false } });
+  // this is a test site: a visitor starts with a ready test name and email, so checkout, the contact form and the Friday email
+  // need no typing; both are theirs to change under Account. No orders or saved shows (sample tickets load on request)
+  const TEST_PROFILE = { name: "Alex Rivera", email: "alex.rivera@example.com" };
+  const fresh = () => ({ cart: [], wishlist: [], orders: [], follows: [], recent: [], profile: { ...TEST_PROFILE, bio: "" }, prefs: { newsletter: false } });
   const SAMPLE_PROFILE = { name: "John Doe", email: "john.doe@example.com", bio: "Houston based techno enthusiast. Lover of drum & bass and melodic techno." };
   const fromRaw = (raw) => { let v = null; try { v = JSON.parse(raw); } catch (e) { /* unreadable */ } return v && typeof v === "object" && !Array.isArray(v) ? { ...v } : {}; };
   let state;
@@ -59,6 +61,9 @@
     st.profile = { name: str(st.profile.name), email: str(st.profile.email), bio: str(st.profile.bio) };
     // the old built-in sample profile, never edited, is not the visitor's name: clear it so tickets aren't issued to it
     if (st.profile.name === SAMPLE_PROFILE.name && st.profile.email === SAMPLE_PROFILE.email && st.profile.bio === SAMPLE_PROFILE.bio) st.profile = { name: "", email: "", bio: "" };
+    // an empty name or email takes the test one, so nothing ever has to be typed
+    if (!st.profile.name.trim()) st.profile.name = TEST_PROFILE.name;
+    if (!st.profile.email.trim()) st.profile.email = TEST_PROFILE.email;
     st.prefs = Object.fromEntries(Object.entries(st.prefs).filter(([, v]) => typeof v === "boolean" || typeof v === "string"));
     if ("newsletter" in st.prefs) st.prefs.newsletter = st.prefs.newsletter === true;
     st.recent = st.recent.filter((x) => typeof x === "string").slice(0, 8);
@@ -727,7 +732,7 @@
   }
   const newsBlock = (signed) => (signed ? `<p class="ft-news-done">You're on the list for new shows every Friday${(state.prefs || {}).newsletterEmail || (state.profile || {}).email ? `, at ${esc((state.prefs || {}).newsletterEmail || state.profile.email)}` : ""}. This preview sends no email. <a href="account.html#settings">Change in Settings</a></p>` : `<form class="ft-news" data-news novalidate>
           <label for="ft-email">New shows every Friday, straight to your inbox</label>
-          <div class="ft-news-row"><input id="ft-email" class="input" type="email" name="email" autocomplete="email" placeholder="you@example.com" required aria-describedby="ft-news-err"><button class="btn btn-primary btn-sm" type="submit">Sign up</button></div>
+          <div class="ft-news-row"><input id="ft-email" class="input" type="email" name="email" autocomplete="email" placeholder="you@example.com" value="${esc((state.profile || {}).email || "")}" required aria-describedby="ft-news-err"><button class="btn btn-primary btn-sm" type="submit">Sign up</button></div>
           <p class="ft-news-err field-err" id="ft-news-err" role="alert"></p>
         </form>`);
   /* Desktop / mobile version: on a phone the footer offers the full desktop layout (a 1280px-wide page you can pinch),
