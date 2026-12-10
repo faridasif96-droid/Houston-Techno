@@ -1494,8 +1494,9 @@
     const to = e.activation && e.activation.entry && e.activation.entry.url, here = hereId(), toId = to && idOf(to);
     let p = null, msg = null;
     const sameKind = here && toId && here.split(":")[0] === toId.split(":")[0]; // genre to genre (the photo tabs, the next-genre card): the new one is just there, nothing flies
-    if (!calm() && toId && toId !== here && !sameKind && last && idOf(last.href) === toId) { p = pieces(last, toId); msg = { id: toId, to: "event" }; } // a card, opening its show
-    else if (!calm() && here && to && !toId && e.activation.navigationType === "traverse") { p = onPage(); msg = { id: here, to: "list" }; } // Back to the list
+    const genre = /^genre:/.test(toId || "") || /^genre:/.test(here || ""); // a genre page opens and closes plainly: no photo popping up into its hero, or back into its tile
+    if (!calm() && !genre && toId && toId !== here && !sameKind && last && idOf(last.href) === toId) { p = pieces(last, toId); msg = { id: toId, to: "event" }; } // a card, opening its show
+    else if (!calm() && !genre && here && to && !toId && e.activation.navigationType === "traverse") { p = onPage(); msg = { id: here, to: "list" }; } // Back to the list
     if (!p) { e.viewTransition.skipTransition(); return; }
     name(p); unname(p, e.viewTransition); msg.r = p.img ? rad(p.img) : 0;
     // opening a show: the rest of the card (date, venue, price) is left out of the old page's picture, so the flying title

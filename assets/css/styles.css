@@ -1437,7 +1437,7 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
 .gn-hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; animation: drift 30s ease-in-out infinite alternate; }
 .gn-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; }
 .gn-copy { width: 100%; max-width: var(--max); margin-inline: auto; display: flex; flex-direction: column; gap: 14px; }
-.gn-copy > * { animation: enterUp var(--dur-enter) var(--ease-out) both; }
+.gn-copy > * { animation: none; } /* the genre's name, moods and buttons are simply there: no rise-in */
 .gn-copy > :nth-child(2) { animation-delay: 70ms; }
 .gn-copy > :nth-child(3) { animation-delay: 140ms; }
 .gn-copy > :nth-child(4) { animation-delay: 210ms; }
@@ -3555,7 +3555,7 @@ html.vt-arrive body[data-page="event"] .detail > [data-reveal] > .ev-where { ani
 /* Genre tile to genre page: the title is carried over, so it holds still (its own fade would blank it mid-flight);
    the crumb, moods, blurb and buttons rise in 40ms apart as the photo lands, all settled by ~.55s instead of
    trailing past a second. is-carried stays on the hero, so the arrival never replays. */
-.gn-hero.is-carried .gn-copy > * { animation: vtRise .28s var(--ease-out) .14s both; }
+.gn-hero.is-carried .gn-copy > * { animation: none; }
 .gn-hero.is-carried .gn-copy > h1 { animation: none; }
 .gn-hero.is-carried .gn-copy > .gn-moods { animation-delay: .18s; }
 .gn-hero.is-carried .gn-copy > .gn-blurb { animation-delay: .22s; }
