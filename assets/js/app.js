@@ -189,14 +189,16 @@
     // tickets handed over from another device (a QR code on the confirmation page): rebuild the order here, once
     adopt(code) {
       const parts = String(code || "").split("~"), id = parts[0];
-      if (!/^HT-\d{5}$/.test(id) || parts.length < 3) return null;
-      if (state.orders.some((o) => o.id === id)) return id;
-      const items = parts.slice(1, -1).map((p) => { const [eventId, tier, q] = p.split("."), qty = parseInt(q, 10); return { eventId, tier, qty }; })
-        .filter((i) => EV[i.eventId] && isUpcoming(EV[i.eventId]) && (i.tier === "ga" || i.tier === "vip") && i.qty >= 1 && i.qty <= 10);
-      if (!items.length) return null;
+      if (!/^HT-\d{5}$/.test(id) || parts.length < 3) return { error: "unreadable" };
+      if (state.orders.some((o) => o.id === id)) return { id, fresh: false };
+      const read = parts.slice(1, -1).map((p) => { const [eventId, tier, q] = p.split("."), qty = parseInt(q, 10); return { eventId, tier, qty }; })
+        .filter((i) => EV[i.eventId] && (i.tier === "ga" || i.tier === "vip") && i.qty >= 1 && i.qty <= 10);
+      if (!read.length) return { error: "unreadable" };
+      const items = read.filter((i) => isUpcoming(EV[i.eventId]));
+      if (!items.length) return { error: "passed" };
       const total = items.reduce((s, i) => { const e = EV[i.eventId]; return s + tierPrice(e, i.tier) * i.qty + lineFee(e, i.qty); }, 0), name = parts[parts.length - 1].slice(0, 80);
       state.orders.unshift({ id, items: items.map((i) => ({ ...i, venue: EV[i.eventId].venue })), status: "upcoming", placed: localISO(), total: Math.round(total * 100) / 100, venue: EV[items[0].eventId].venue, ...(name ? { name } : {}) });
-      save(); return id;
+      save(); return { id, fresh: true };
     },
     // the order's shows, soonest first, and the date that decides where it sorts
     shows(o) {
@@ -547,7 +549,7 @@
     return `<article class="ticket${opts.torn ? " is-torn" : ""}" data-order="${esc(o.id)}" data-ev="${esc(it.eventId)}"${orders.total(o) === 0 ? " data-free" : ""}>
       <div class="media"><img src="${e.img}" alt=""></div>
       <div class="tb"><span class="perf" aria-hidden="true"></span>
-        <span class="k">${fmt(opts.date || e.date, { weekday: "long", month: "long", day: "numeric", ...(opts.torn ? { year: "numeric" } : {}) })}${opts.torn ? "" : ` · ${time(e.start)}`}</span>
+        <span class="k" data-k="${fmt(opts.date || e.date, { weekday: "long", month: "long", day: "numeric", ...(opts.torn ? { year: "numeric" } : {}) })}${opts.torn ? "" : ` · ${time(e.start)}`}"><span class="k-long">${fmt(opts.date || e.date, { weekday: "long", month: "long", day: "numeric", ...(opts.torn ? { year: "numeric" } : {}) })}</span><span class="k-short">${fmt(opts.date || e.date, { weekday: "short", month: "short", day: "numeric", ...(opts.torn ? { year: "numeric" } : {}) })}</span>${opts.torn ? "" : `<span class="nowrap"> · ${time(e.start)}</span>`}</span>
         <p class="nm">${esc(e.title)}</p>
         <div class="grid">
           <div><span class="label">Venue</span><strong>${esc(venueName(e.venue))}</strong></div>
@@ -626,7 +628,7 @@
     rows.forEach((t, n) => {
       const y = 20 + n * 450, txt = (sel) => (t.querySelector(sel)?.textContent || "").trim();
       g.fillStyle = col("--surface", "#1b1b1b"); g.fillRect(20, y, W - 40, 430);
-      g.fillStyle = col("--coral", "#ff6b4a"); g.font = `700 20px ${font}`; g.fillText(txt(".k").toUpperCase(), 50, y + 50);
+      g.fillStyle = col("--coral", "#ff6b4a"); g.font = `700 20px ${font}`; g.fillText((t.querySelector(".k")?.dataset.k || txt(".k")).toUpperCase(), 50, y + 50);
       g.fillStyle = col("--text", "#fff"); g.font = `700 36px ${font}`; g.fillText(txt(".nm"), 50, y + 100, W - 100);
       g.font = `400 22px ${font}`; g.fillStyle = col("--muted", "#aaa");
       [...t.querySelectorAll(".grid > div")].forEach((d, i) => { const x = 50 + (i % 2) * 320, yy = y + 150 + Math.floor(i / 2) * 60; g.fillText(d.querySelector(".label").textContent, x, yy); g.fillStyle = col("--text", "#fff"); g.fillText(d.querySelector("strong").textContent, x, yy + 28, 300); g.fillStyle = col("--muted", "#aaa"); });

@@ -4,9 +4,14 @@ HT.page((main) => {
   const { esc, fmt, venueName, money, I } = HT;
   const TABS = [["upcoming", "Upcoming"], ["past", "Past"], ["all", "All orders"]];
   // tickets handed over from a laptop by the confirmation page's QR code: add them here, then open them
-  if (HT.qs("add")) { const got = HT.orders.adopt(HT.qs("add")), o = got && HT.orders.all().find((x) => x.id === got);
-    history.replaceState(null, "", o ? `orders.html#t-${HT.orders.shows(o)[0].eventId}` : "orders.html");
-    setTimeout(() => HT.toast(o ? `${HT.orders.tickets(o) === 1 ? "Ticket" : "Tickets"} added to this phone` : "Those tickets couldn't be added here: the show may have passed"), 300); }
+  let handoff = null; // { id, fresh } or { error }: said in a line under the title
+  if (HT.qs("add")) { handoff = HT.orders.adopt(HT.qs("add")); const o = handoff.id && HT.orders.all().find((x) => x.id === handoff.id);
+    history.replaceState(null, "", o ? `orders.html#t-${HT.orders.shows(o)[0].eventId}` : "orders.html"); }
+  const handoffLine = () => { if (!handoff) return "";
+    if (handoff.error) return `<p class="cf-keep tk-missing" role="status"><strong>${handoff.error === "passed" ? "Those shows have already happened," : "That link didn't carry tickets this page can read."}</strong> ${handoff.error === "passed" ? "so there's nothing to add here." : "Scan the code on the confirmation page again."}</p>`;
+    const o = HT.orders.all().find((x) => x.id === handoff.id); if (!o) return "";
+    const n = HT.orders.tickets(o), what = HT.orders.total(o) === 0 ? (n === 1 ? "Your spot is" : "Your spots are") : n === 1 ? "Your ticket is" : "Your tickets are";
+    return `<p class="cf-keep tk-added" role="status"><strong>${handoff.fresh ? `${what} on this phone now.` : `${what} already on this phone.`}</strong>${handoff.fresh ? ` <button type="button" class="tk-undo" data-unadd>Undo</button>` : ""}</p>`; };
   let tab = TABS.some(([k]) => k === HT.qs("tab")) ? HT.qs("tab") : "upcoming";
   let open = location.hash.startsWith("#t-") ? location.hash.slice(3) : null; // a show id (upcoming) or an order id (receipts)
   const when = (iso) => fmt(iso, { weekday: "short", month: "short", day: "numeric" });
@@ -29,27 +34,30 @@ HT.page((main) => {
     const counts = { upcoming: rest.length, past: receipts.past.length, all: receipts.all.length };
     // an empty tab never opens by itself: land on the first one that has something in it
     if (!counts[tab]) { const k = TABS.find(([x]) => counts[x]); if (k) tab = k[0]; }
-    const inCart = HT.cart.count();
+    const inCart = HT.cart.count(), tonight = !!next && Math.round((HT.parseDate(next.s.e.date) - HT.today) / 864e5) <= 0;
+    const onlyNext = !!next && !rest.length && !receipts.past.length && receipts.all.every((o) => next.parts.some((x) => x.o === o));
     main.innerHTML = `
       <h1 class="page-title">My tickets</h1>
-      ${HT.qs("missing") ? `<p class="cf-keep tk-missing" role="status"><strong>That order isn't saved in this browser.</strong> Tickets live on the device they were bought on. <a href="help.html#lost-phone">Bought on another device?</a></p>` : ""}
-      ${next ? `<section class="tk-next" aria-labelledby="tk-next-h">
+      ${HT.qs("missing") ? `<p class="cf-keep tk-missing" role="status"><strong>That order isn't saved in this browser.</strong> Tickets live on the device they were bought on.${next ? ` <a href="help.html#lost-phone">Bought on another device?</a>` : ""}</p>` : ""}${handoffLine()}
+      ${next ? `<section class="tk-next${tonight ? " is-tonight" : ""}" aria-labelledby="tk-next-h">
         <div class="tk-next-copy">
           <h2 class="sx-h" id="tk-next-h" tabindex="-1">Your next show</h2>
           <p class="tk-when">${esc(next.s.e.title)}</p>
-          <p class="tk-when-sub">${until(next.s.e)}</p>${"" /* the ticket beside it carries the date, time and venue, so this line only says how soon (F12) */}
+          <p class="tk-when-sub">${tonight ? `Tonight · ${doorsAt(next.s.e) ? `doors <span class="nowrap">${doorsAt(next.s.e)}</span>` : `<span class="nowrap">${HT.time(next.s.e.start)}</span>`}` : until(next.s.e)}</p>
+          ${HT.entryOf(next.s.e) ? `<p class="tk-door-line">${esc(HT.entryOf(next.s.e).replace(/^(.*?) · doors ([^·]+) · /, (m, a, d) => `Doors ${d.trim()} · ${a} · `))}</p>` : ""}${"" /* the ticket beside it carries the date, time and venue, so this line only says how soon (F12) */}
           <div class="tk-next-actions">
-            <button type="button" class="btn btn-primary btn-sm" data-save>${I.ticket} ${HT.saveWord(next.qty, next.s.e.price === 0)}</button>
-            <button type="button" class="btn btn-ghost btn-sm" data-cal="${next.s.eventId}" aria-label="Add to calendar">${I.calendar} <span class="cal-long">Add to calendar</span><span class="cal-short">Add to calendar</span></button>
+            ${tonight ? `<button type="button" class="btn btn-primary btn-sm" data-door-next>${I.ticket} Show at the door</button>` : ""}
+            <button type="button" class="btn ${tonight ? "btn-ghost" : "btn-primary"} btn-sm" data-save>${I.ticket} ${HT.saveWord(next.qty, next.s.e.price === 0)}</button>
+            ${tonight ? "" : `<button type="button" class="btn btn-ghost btn-sm" data-cal="${next.s.eventId}" aria-label="Add to calendar">${I.calendar} <span class="cal-long">Add to calendar</span><span class="cal-short">Calendar</span></button>`}
             <a class="btn btn-ghost btn-sm" href="${HT.mapsUrl(next.s.e)}" target="_blank" rel="noopener">${I.pin} Directions</a>
             ${next.s.e.price === 0 ? `<button type="button" class="btn btn-ghost btn-sm" data-release="${next.s.eventId}">Release ${next.qty === 1 ? "your spot" : "your spots"}</button>` : ""}
           </div>
           <a class="link-arrow tk-help" href="help.html#door">Help at the door ${I.arrowR}</a>
         </div>
         <div class="tk-stubs">${next.parts.map((x) => HT.ticketStub(x.o, x.s, { h: "h3" })).join("")}</div>
-      </section>` : `<div class="cart-empty"><p>No upcoming tickets. When you buy tickets they'll be here, ready for the door.</p><div class="cart-empty-actions"><a class="btn btn-primary" href="events.html">Find your next night out</a>${HT.state().orders.length ? "" : `<button type="button" class="btn btn-ghost" data-sample>Load sample tickets</button>`}</div>${HT.state().orders.length ? "" : `<p class="cart-empty-note">This is a demo. Sample tickets show how orders, past shows and the door barcode look.</p>`}</div>`}
+      </section>` : `<div class="cart-empty"><p>No upcoming tickets. When you buy tickets they'll be here, ready for the door.</p><div class="cart-empty-actions">${HT.qs("missing") ? `<a class="btn btn-primary" href="help.html#lost-phone">Bought on another device?</a><a class="btn btn-ghost" href="events.html">Find your next night out</a>` : `<a class="btn btn-primary" href="events.html">Find your next night out</a>${HT.state().orders.length ? "" : `<button type="button" class="btn btn-ghost" data-sample>Load sample tickets</button>`}`}</div>${HT.state().orders.length || HT.qs("missing") ? "" : `<p class="cart-empty-note">This is a demo. Sample tickets show how orders, past shows and the door barcode look.</p>`}</div>`}
       ${inCart ? `<a class="tk-cart" href="cart.html"><span class="tk-cart-ico" aria-hidden="true">${I.bag}</span><span><strong>${(() => { const sp = HT.cart.items().filter((i) => HT.EV[i.eventId] && HT.EV[i.eventId].price === 0).reduce((t, i) => t + i.qty, 0), tk = inCart - sp; return [tk && `${tk} ticket${tk === 1 ? "" : "s"}`, sp && `${sp} spot${sp === 1 ? "" : "s"}`].filter(Boolean).join(" + "); })()} in your cart</strong><span>Finish checking out</span></span><span class="go" aria-hidden="true">${I.arrowR}</span></a>` : ""}
-      <section class="tk-orders" aria-labelledby="tk-orders-h"${receipts.all.length ? "" : " hidden"}>
+      <section class="tk-orders" aria-labelledby="tk-orders-h"${receipts.all.length && !onlyNext ? "" : " hidden"}>
         <h2 class="sr-only" id="tk-orders-h">More tickets and orders</h2>
         <div class="tabs" role="tablist" aria-label="Tickets and orders">${TABS.map(([k, l]) => `<button type="button" role="tab" id="tt-${k}" aria-controls="tk-list" data-tab="${k}"${counts[k] || tab === k ? "" : " hidden"} aria-selected="${tab === k}" tabindex="${tab === k ? 0 : -1}">${k === "upcoming" ? (next ? "Later shows" : "Upcoming") : l}<span class="sr-only">, </span><span class="n">${counts[k]}</span></button>`).join("")}</div>
         <div class="orders" id="tk-list" role="tabpanel" aria-labelledby="tt-${tab}">${tab === "upcoming"
@@ -75,7 +83,7 @@ HT.page((main) => {
     const d = document.createElement("dialog");
     d.className = "door"; d.setAttribute("aria-labelledby", "door-h");
     d.innerHTML = `<div class="door-card">
-        <p class="door-k">${esc(txt(".k"))}</p>
+        <p class="door-k">${esc(tk.querySelector(".k")?.dataset.k || txt(".k"))}</p>
         <h2 class="door-nm" id="door-h">${esc(txt(".nm"))}</h2>
         <p class="door-sub">${strongs.map(esc).join(" · ")}</p>
         <div class="door-code">${tk.querySelector(".barcode").outerHTML.replace(" data-door=\"\"", "")}</div>
@@ -104,6 +112,7 @@ HT.page((main) => {
       .then(() => { tk.style.viewTransitionName = ""; });
     if (from && from.isConnected) from.focus({ preventScroll: true });
   }
+  const doorsAt = (e) => ((HT.entryOf(e) || "").match(/doors ([^·]+)/) || [])[1]?.trim();
   // how far off the show is, in plain words
   function until(e) {
     const n = Math.round((HT.parseDate(e.date) - HT.today) / 864e5);
@@ -129,20 +138,22 @@ HT.page((main) => {
   }
   function receipt(o) {
     const shows = HT.orders.shows(o), e = shows[0].e, n = HT.orders.tickets(o), st = o.status, isOpen = open === o.id;
-    const amount = HT.orders.total(o), label = st === "completed" ? "Past" : st === "cancelled" && amount === 0 ? "Released" : st[0].toUpperCase() + st.slice(1);
-    return `<article class="order${isOpen ? " open" : ""}" data-key="${o.id}">
+    // one status word; the Past tab doesn't repeat "Past" on every row
+    const amount = HT.orders.total(o), label = st === "completed" ? (tab === "past" ? "" : "Past") : st === "cancelled" ? (amount === 0 ? "Released" : "Refunded") : st[0].toUpperCase() + st.slice(1);
+    return `<article class="order is-receipt${isOpen ? " open" : ""}" data-key="${o.id}">
       <div class="order-main">
         <span class="thumb media" aria-hidden="true"><img src="${e.img}" alt=""></span>
         <div class="info"><h3>${esc(e.title)}${shows.length > 1 ? ` <span class="more">and ${shows.length - 1} more show${shows.length > 2 ? "s" : ""}</span>` : ""}</h3><div class="sub2">${fmt(o.eventDate || HT.orders.dateOf(o), { weekday: "short", month: "short", day: "numeric", year: "numeric" })} · ${esc(venueName((o.items[0] && o.items[0].venue) || o.venue || e.venue))}</div></div>
-        <div class="st"><span class="status-tag ${st}">${label}</span><span>${countOf(o)}${o.released ? ` (${o.released} released)` : ""}</span></div>
-        <div class="amt"><strong>${amount === 0 ? "Free" : st === "cancelled" ? `<span class="refunded">Refunded</span> ${money(amount)}` : money(amount)}</strong><button type="button" data-toggle aria-expanded="${isOpen}" aria-controls="od-${o.id}">${isOpen ? "Hide receipt" : "Receipt"}</button></div>
+        <div class="st">${label ? `<span class="status-tag ${st}">${label}</span>` : ""}<span>${countOf(o)}${o.released ? ` (${o.released} released)` : ""}</span></div>
+        <div class="amt"><strong>${amount === 0 ? "Free" : money(amount)}</strong><button type="button" data-toggle aria-expanded="${isOpen}" aria-controls="od-${o.id}">${isOpen ? "Hide receipt" : "Receipt"}</button></div>
       </div>
       <div class="order-detail" id="od-${o.id}"${isOpen ? "" : " inert"}><div><div class="inner">
         <div><span class="label">${amount === 0 ? "Reservation" : "Order"}</span><div>${esc(o.id)}</div></div>
         <div><span class="label">Placed</span><div>${fmt(o.placed, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}</div></div>
         <div><span class="label">${amount === 0 ? "Spots" : "Tickets"}</span><div>${shows.map((x) => `${esc(x.e.title)}: ${x.tiers.map((t) => `${t.qty} × ${HT.seatOf(x.e, t.tier)}`).join(", ")}`).join("<br>")}</div></div>
-        ${((st === "completed" && o.eventDate && o.eventDate !== e.date) || st === "cancelled") && HT.isUpcoming(e) ? `<div><span class="label">${o.eventDate && o.eventDate !== e.date ? "Plays again" : "Still on"}</span><div><a href="event.html?id=${e.id}">${fmt(e.date, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}</a></div></div>` : ""}
+        ${((st === "completed" && o.eventDate && o.eventDate !== e.date) || st === "cancelled") && HT.isUpcoming(e) ? `<div><span class="label">${o.eventDate && o.eventDate !== e.date ? (st === "cancelled" ? "New date" : "Plays again") : "Still on"}</span><div><a href="event.html?id=${e.id}">${fmt(e.date, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}</a></div></div>` : ""}
         ${amount === 0 ? "" : `<div><span class="label">${st === "cancelled" ? "Refunded" : "Total"}</span><div>${money(amount)}<span class="muted"> · incl. ${money(HT.orders.fees(o))} booking fee${o.card && st !== "cancelled" ? ` · ${esc(o.card.brand)} ending ${esc(o.card.last4)}` : ""}</span></div></div>`}
+        ${st === "upcoming" && HT.isUpcoming(e) ? `<div><span class="label">${amount === 0 ? "Spots" : "Ticket"}</span><div><a href="#t-${e.id}">Show ${amount === 0 ? (n === 1 ? "spot" : "spots") : n === 1 ? "ticket" : "tickets"}</a></div></div>` : ""}
       </div>${st === "completed" ? `<div class="inner has-tickets rc-stubs">${shows.map((x) => HT.ticketStub(o, x, { h: "h4", torn: true, date: o.eventDate })).join("")}</div>` : ""}</div></div>
     </article>`;
   }
@@ -150,6 +161,9 @@ HT.page((main) => {
   main.addEventListener("click", (e) => {
     const dr = e.target.closest("[data-door]");
     if (dr) { const tk = dr.closest(".ticket"); openDoor(tk, dr.matches("button") ? dr : tk.querySelector("button[data-door]")); return; }
+    const dn = e.target.closest("[data-door-next]");
+    if (dn) { const tk = main.querySelector(".tk-next .ticket"); if (tk) openDoor(tk, dn); return; }
+    if (e.target.closest("[data-unadd]")) { const id = handoff.id; HT.state().orders = HT.state().orders.filter((x) => x.id !== id); HT.save(); handoff = null; open = null; history.replaceState(null, "", "orders.html"); draw(); main.querySelector("h1").tabIndex = -1; main.querySelector("h1").focus(); HT.toast("Those tickets are off this phone again"); return; }
     if (e.target.closest("[data-sample]")) { HT.loadSample(); HT.toast("Sample tickets and saved shows loaded"); location.reload(); return; }
     const head = e.target.closest(".order-main");
     if (head && !e.target.closest("a, button")) { head.querySelector("[data-toggle]")?.click(); return; }
