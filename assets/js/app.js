@@ -1497,7 +1497,12 @@
     const genre = /^genre:/.test(toId || "") || /^genre:/.test(here || ""); // a genre page opens and closes plainly: no photo popping up into its hero, or back into its tile
     if (!calm() && !genre && toId && toId !== here && !sameKind && last && idOf(last.href) === toId) { p = pieces(last, toId); msg = { id: toId, to: "event" }; } // a card, opening its show
     else if (!calm() && !genre && here && to && !toId && e.activation.navigationType === "traverse") { p = onPage(); msg = { id: here, to: "list" }; } // Back to the list
-    if (!p) { e.viewTransition.skipTransition(); return; }
+    if (!p) { // any other page: the header and tab bar hold still and the page under them fades over, instead of snapping
+      if (calm() || !to || new URL(to).origin !== location.origin) { e.viewTransition.skipTransition(); return; }
+      const none = { img: null, title: null }; name(none); unname(none, e.viewTransition);
+      try { sessionStorage.setItem(KEY, JSON.stringify({ to: "fade" })); } catch (err) { e.viewTransition.skipTransition(); }
+      return;
+    }
     name(p); unname(p, e.viewTransition); msg.r = p.img ? rad(p.img) : 0;
     // opening a show: the rest of the card (date, venue, price) is left out of the old page's picture, so the flying title
     // never passes over a line of text; put back once the transition ends, in case Back restores this page
@@ -1510,11 +1515,13 @@
     if (!e.viewTransition) return;
     let msg = null; try { msg = JSON.parse(sessionStorage.getItem(KEY) || "null"); sessionStorage.removeItem(KEY); } catch (err) { /* storage blocked */ }
     let p = null;
+    const fade = () => { const root = document.documentElement, none = { img: null, title: null }; root.classList.add("vt-fade"); name(none); unname(none, e.viewTransition); e.viewTransition.finished.finally(() => root.classList.remove("vt-fade")); };
+    if (msg && msg.to === "fade" && !calm()) { fade(); return; }
     if (msg && !calm()) {
       if (msg.to === "event" && hereId() === msg.id) p = onPage();
       else if (msg.to === "list") p = [...document.querySelectorAll(LINKS)].filter((a) => idOf(a.href) === msg.id).map((a) => pieces(a, msg.id, true)).find(Boolean);
     }
-    if (!p) { e.viewTransition.skipTransition(); return; }
+    if (!p) { if (msg && !calm()) fade(); else e.viewTransition.skipTransition(); return; } // the photo has nowhere to land: fade like any other page rather than snap
     const root = document.documentElement;
     root.style.setProperty("--vt-r0", `${msg.r || 0}px`); root.style.setProperty("--vt-r1", `${p.img ? rad(p.img) : 0}px`);
     if (msg.to === "event") { root.classList.add("vt-arrive"); const gh = document.querySelector(".gn-hero, .vn-hero"); if (gh) gh.classList.add("is-carried"); } // the show's (or genre's, or venue's) details rise in under the photo as it lands
