@@ -33,7 +33,7 @@ HT.page((main) => {
     const upcoming = saved.filter(HT.isUpcoming).sort(HT.sortByDate), ended = saved.filter((e) => !HT.isUpcoming(e));
     main.querySelector("#count").textContent = saved.length ? `${saved.length} show${saved.length === 1 ? "" : "s"} saved, soonest first` : "";
     grid.innerHTML = saved.length ? [...upcoming, ...ended].map((e) => eventCard(e, { buy: true, venue: true, h: "h2", going: HT.orders.heldFor(e.id) })).join("")
-      : `<div class="cart-empty wl-empty"><p>No saved shows yet. Tap the heart on any show to keep it here.</p><a class="btn btn-primary" href="events.html">Find your next night out</a></div><h2 class="section-title wl-empty">Coming up soon</h2>${HT.upcomingEvents().filter((e) => e.artist && !HT.orders.heldFor(e.id)).slice(0, 4).map((e) => eventCard(e, { venue: true, quiet: true, h: "h3" })).join("")}`;
+      : `<div class="cart-empty wl-empty"><p>No saved shows yet. Tap the heart on any show to keep it here.</p><a class="btn btn-primary" href="events.html">Find your next night out</a></div><h2 class="section-title wl-empty">Coming up soon</h2><div class="event-grid wl-empty">${HT.upcomingEvents().filter((e) => e.artist && !HT.orders.heldFor(e.id)).slice(0, 4).map((e) => eventCard(e, { venue: true, quiet: true, h: "h3" })).join("")}</div>`;
     main.querySelector(".center").hidden = !saved.length;
     grid.setAttribute("data-stagger", "");
     HT.reveal(grid);
