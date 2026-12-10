@@ -1,7 +1,7 @@
 /* Search: live results as you type, ranked by how well they match; type tabs with counts;
    a venue view with its shows; recent searches and quick picks before you type. */
 HT.page((main) => {
-  const { D, esc, I, eventCard, artistCard, genreTile, searchAll, highlight, upcomingEvents, venueName } = HT;
+  const { D, EV, esc, I, eventCard, artistCard, genreTile, searchAll, highlight, upcomingEvents, venueName } = HT;
   const s = HT.state();
   const TABS = [["all", "All"], ["events", "Events"], ["artists", "Artists"], ["genres", "Genres"], ["venues", "Venues"], ["help", "Help"]];
   let q = HT.typing(HT.qs("q") || "") || HT.qs("q") || "";
@@ -103,10 +103,9 @@ HT.page((main) => {
     const counts = { all: r.artists.length + r.events.length + r.genres.length + r.venues.length + r.help.length, events: r.events.length, artists: allArtists.length, genres: r.genres.length, venues: r.venues.length, help: r.help.length };
     if (!counts[tab]) tab = "all";
     if (tab === "artists") r.artists = allArtists;
-    // All tab: never a lone artist with no show beside an empty column; show two, those playing soon first (F6)
-    if (tab === "all" && r.artists.length < 2 && allArtists.length > 1) { const plays = (x) => (HT.upcomingEvents().some((e) => e.artist === x.id) ? 0 : 1); r.artists = [...allArtists].sort((x, y) => plays(x) - plays(y)).slice(0, 2); }
-    const kinds = TABS.filter(([k]) => k !== "all" && counts[k]).length;
-    tabsWrap.innerHTML = kinds < 2 ? "" : `<div class="tabs" role="tablist" aria-label="Result types">${TABS.filter(([k]) => k === "all" || counts[k]).map(([k, l]) => `<button type="button" role="tab" id="st-${k}" aria-controls="results" data-tab="${k}" aria-selected="${tab === k}" tabindex="${tab === k ? 0 : -1}"${counts[k] || k === "all" ? "" : " disabled"}>${l}<span class="sr-only">, </span><span class="n">${counts[k]}</span><span class="sr-only"> result${counts[k] === 1 ? "" : "s"}</span></button>`).join("")}</div>`;
+    // tabs only when All holds two kinds of thing: an artist who is also the show listed doesn't count twice
+    const kinds = TABS.filter(([k]) => k !== "all" && (k === "artists" ? r.artists.length : counts[k])).length;
+    tabsWrap.innerHTML = kinds < 2 ? "" : `<div class="tabs" role="tablist" aria-label="Result types">${TABS.filter(([k]) => k === "all" || counts[k]).map(([k, l]) => `<button type="button" role="tab" id="st-${k}" aria-controls="results" data-tab="${k}" aria-selected="${tab === k}" tabindex="${tab === k ? 0 : -1}"${counts[k] || k === "all" ? "" : " disabled"}>${l}${k === "all" ? "" : `<span class="sr-only">, </span><span class="n">${counts[k]}</span><span class="sr-only"> result${counts[k] === 1 ? "" : "s"}</span>`}</button>`).join("")}</div>`;
     // a tab row wider than the screen fades at its edge until you scroll to its end, so the hidden tabs are hinted (F13)
     { const t = tabsWrap.querySelector(".tabs"); if (t) { const edge = () => t.classList.toggle("has-more", t.scrollLeft + t.clientWidth < t.scrollWidth - 4); t.addEventListener("scroll", edge, { passive: true }); requestAnimationFrame(edge); const sel = t.querySelector('[aria-selected="true"]'); if (sel && sel.offsetLeft + sel.offsetWidth > t.clientWidth) t.scrollLeft = sel.offsetLeft - 24; } }
     if (kinds < 2) { tab = "all"; results.removeAttribute("role"); results.removeAttribute("aria-labelledby"); } else { results.setAttribute("role", "tabpanel"); results.setAttribute("aria-labelledby", `st-${tab}`); }
@@ -140,12 +139,13 @@ HT.page((main) => {
       return;
     }
     const show = (k) => tab === "all" || tab === k;
+    const artistRow = (a) => { const e = EV[a.id] && HT.isUpcoming(EV[a.id]) ? EV[a.id] : null; return `<a class="result-row" href="event.html?id=${a.id}"><span class="ico ico-img ico-round"><img src="${a.img}" alt="" loading="lazy"></span><span><strong>${highlight(a.name, hl)}</strong><span>${esc(a.tag)}${e ? ` · ${HT.fmt(e.date, { weekday: "short", month: "short", day: "numeric" })}` : ""}</span></span><span class="go">${I.chevR}</span></a>`; };
     const lim = (arr, n) => (tab === "all" && kinds > 1 ? arr.slice(0, n) : arr);
     const more = (k, arr, n) => (tab === "all" && kinds > 1 && arr.length > n ? `<button type="button" class="link-arrow sx-more" data-tab="${k}">See all ${k} ${I.arrowR}</button>` : "");
     const groups = [
       ["events", r.events, () => `<div class="event-grid">${lim(r.events, 4).map(card).join("")}</div>${more("events", r.events, 4)}`],
-      ["artists", r.artists, () => `<div class="artist-grid">${lim(r.artists, 4).map((a) => artistCard(a, { follow: true })).join("")}</div>${tab === "all" && kinds > 1 && allArtists.length > Math.min(r.artists.length, 4) ? `<button type="button" class="link-arrow sx-more" data-tab="artists">See all ${allArtists.length} artists ${I.arrowR}</button>` : ""}`],
-      ["genres", r.genres, () => `<div class="genre-tiles">${r.genres.map(HT.genreTile).join("")}</div>`],
+      ["artists", r.artists, () => `${tab === "all" ? `<div class="result-list">${lim(r.artists, 4).map(artistRow).join("")}</div>` : `<div class="artist-grid">${r.artists.map((a) => artistCard(a, { follow: true })).join("")}</div>`}${tab === "all" && kinds > 1 && allArtists.length > Math.min(r.artists.length, 4) ? `<button type="button" class="link-arrow sx-more" data-tab="artists">See all ${allArtists.length} artists ${I.arrowR}</button>` : ""}`],
+      ["genres", r.genres, () => (tab === "all" ? `<div class="result-list">${r.genres.map((g) => `<a class="result-row" href="genre.html?g=${g.id}"><span class="ico ico-img"><img src="${g.thumb}" alt="" loading="lazy"></span><span><strong>${highlight(g.name, hl)}</strong><span>Genre page</span></span><span class="go">${I.chevR}</span></a>`).join("")}</div>` : `<div class="genre-tiles">${r.genres.map(HT.genreTile).join("")}</div>`)],
       ["venues", r.venues, () => `<div class="result-list">${r.venues.map((v) => { const n = showsAt(v.id).length; return `<a class="result-row" href="venue.html?v=${v.id}"><span class="ico">${I.venue}</span><span><strong>${highlight(v.name, hl)}</strong><span>${esc(v.area)} · ${n} upcoming show${n === 1 ? "" : "s"}</span></span><span class="go">${I.chevR}</span></a>`; }).join("")}</div>`],
       ["help", r.help, () => `<div class="result-list">${r.help.map((h) => `<a class="result-row" href="${h.id.endsWith(".html") ? h.id : `help.html#${h.id}`}"><span class="ico">${I.wave || I.search}</span><span><strong>${highlight(h.t, hl)}</strong><span>Help</span></span><span class="go">${I.chevR}</span></a>`).join("")}</div>`],
     ];
@@ -195,7 +195,7 @@ HT.page((main) => {
     results.append(layer); setTimeout(() => layer.remove(), 180);
   }
   input.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { q = HT.typing(input.value) || input.value; venue = ""; tab = "all"; drawMoving(); sync(); }, 160); });
-  main.querySelector("#sform").addEventListener("submit", (e) => { e.preventDefault(); q = HT.typing(input.value) || input.value.trim(); input.value = q; venue = ""; remember(q); draw(); sync(); input.blur(); });
+  main.querySelector("#sform").addEventListener("submit", (e) => { e.preventDefault(); q = HT.typing(input.value) || input.value.trim(); input.value = q; venue = ""; remember(q); draw(); sync(); if (matchMedia("(pointer: coarse)").matches) input.blur(); });
   clear.addEventListener("click", () => { input.value = q = ""; venue = ""; draw(); sync(); input.focus(); });
   main.addEventListener("click", (e) => {
     const rm = e.target.closest("[data-rm]");
