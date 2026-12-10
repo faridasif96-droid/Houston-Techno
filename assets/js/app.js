@@ -1361,10 +1361,39 @@
      The hero enters once on load via CSS; reveal() stays as a no-op so page scripts keep working. */
   function reveal() {}
 
+  /* Scroll reveal: a section below the first screen eases in (a 12px rise and a fade, half a second) the first time it
+     scrolls into view; a few that arrive together follow each other by 60ms. Anything on screen when the page opens just
+     shows, and nothing hides on a Back/Forward return or with reduced motion. Once in, the section keeps no transform. */
+  function scrollReveal() {
+    if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+    if (nav && nav.type === "back_forward") return;
+    const main = $("#main"); if (!main) return;
+    const hashEl = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+    // the units that ease in: a block no taller than most of a screen; a taller one is split into its own blocks (a grid into its cards)
+    const units = (el, d) => [...el.children].flatMap((k) => { const r = k.getBoundingClientRect(), cs = getComputedStyle(k);
+      if (!r.height || /fixed|sticky/.test(cs.position) || cs.viewTransitionName !== "none") return [];
+      return r.height > innerHeight * 0.7 && k.children.length > 1 && d < 6 ? units(k, d + 1) : [k]; });
+    // only blocks laid out in the page's column (not a skip link parked off to the side), below the first screen
+    const list = units(main, 0).filter((el) => { const r = el.getBoundingClientRect(); return r.top > innerHeight && r.right > 0 && r.left < innerWidth && !(hashEl && el.contains(hashEl)) && !el.contains(document.activeElement); });
+    if (!list.length) return;
+    document.documentElement.classList.add("rv-on");
+    const io = new IntersectionObserver((ents) => {
+      let i = 0;
+      ents.forEach((en) => { if (!en.isIntersecting) return; const el = en.target; io.unobserve(el);
+        el.style.transitionDelay = `${Math.min(i++, 3) * 60}ms`; el.classList.add("rv-in");
+        const done = () => { el.classList.remove("rv", "rv-in"); el.style.transitionDelay = ""; };
+        el.addEventListener("transitionend", (e) => { if (e.target === el) done(); }, { once: true }); setTimeout(done, 900); });
+    }, { rootMargin: "0px" }); // any pixel in view starts it, so a block at the very end of the page can never stay hidden
+    list.forEach((el) => { el.classList.add("rv"); io.observe(el);
+      el.addEventListener("focusin", () => { io.unobserve(el); el.classList.remove("rv", "rv-in"); }, { once: true }); }); // Tab reaching it shows it at once
+  }
+
   function pageInit(render) {
     const go = () => {
       mountChrome();
       render($("#main"));
+      requestAnimationFrame(scrollReveal);
       // a photo that fills its frame (object-fit: cover) is drawn wider than the frame when the frame is taller than the photo,
       // so it asks for the width it is drawn at; the photo's shape is known once its first copy loads
       const fit = (img) => { const w = img.offsetWidth || img.parentElement.offsetWidth || 400, h = img.offsetHeight, r = img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 0;
