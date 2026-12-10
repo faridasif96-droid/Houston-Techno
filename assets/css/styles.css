@@ -3996,3 +3996,10 @@ html.vt-arrive body[data-page="event"] .detail .photo :is(.share-btn, .heart) { 
   .tstub .ts-perk { grid-column: 1 / -1; margin-top: 0; padding-top: 2px; }
 }
 .nf .nf-search { display: flex; flex-direction: column; align-items: stretch; width: 100%; }
+
+/* Logo hover (2026-12-10): the mark's sonar rings, and a soft glow on the word; the letters don't wave on hover */
+.logo.is-pinging .logo-mark::before { animation: logoRing 1s var(--ease-out) both; }
+.logo.is-pinging .logo-mark::after { animation: logoRing 1s var(--ease-out) .18s both; }
+.logo.is-pinging svg { animation: logoThump .5s var(--ease-out); }
+.logo .logo-word { transition: text-shadow .3s var(--ease-out); }
+@media (hover: hover) { .logo:hover .logo-word { text-shadow: 0 0 18px var(--coral-tint-3), 0 0 6px var(--coral-tint-2); } }

@@ -744,10 +744,10 @@
     document.querySelectorAll(".logo").forEach((logo) => {
       let t = 0;
       const wave = () => {
-        if (calm || logo.classList.contains("is-waving")) return; // let a running wave finish
-        logo.classList.add("is-waving");
+        if (calm || logo.classList.contains("is-pinging")) return; // let running rings finish
+        logo.classList.add("is-pinging"); // hover: the mark sends out its rings and the word glows; the letters stay still
         clearTimeout(t);
-        t = setTimeout(() => logo.classList.remove("is-waving"), 1500);
+        t = setTimeout(() => logo.classList.remove("is-pinging"), 1300);
       };
       logo.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") wave(); }); // not on focus: tabbing past the logo is a keyboard move, and those don't animate
     });
