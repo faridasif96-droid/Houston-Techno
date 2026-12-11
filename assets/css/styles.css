@@ -532,7 +532,7 @@ body.is-paying .page > .top-row { width: 100%; max-width: 1100px; margin-inline:
 .summary .t { display: flex; justify-content: space-between; align-items: baseline; padding-top: var(--s-4); border-top: 1px solid var(--line); font-size: var(--fs-2xl); }
 .summary .t strong { font-size: var(--fs-3xl); }
 /* Confirmation */
-.confirm-stage { min-height: calc(100vh - var(--header-h)); display: flex; align-items: center; justify-content: center; padding: 40px var(--s-4) 80px; position: relative; overflow: hidden; }
+.confirm-stage { min-height: calc(100svh - var(--header-h)); display: flex; align-items: center; justify-content: center; padding: 40px var(--s-4) 80px; position: relative; overflow: hidden; }
 .intro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; background: radial-gradient(70% 60% at 50% 45%, var(--coral-tint-2), transparent 70%), var(--bg); z-index: 5; text-align: center; padding: var(--s-5); }
 .intro.done { animation: introOut var(--dur-2) var(--ease) forwards; }
 @keyframes wordUp { to { opacity: 1; transform: none; } }
@@ -560,7 +560,7 @@ body.is-paying .page > .top-row { width: 100%; max-width: 1100px; margin-inline:
 .confirm-stage.revealed .barcode i { animation: bar .5s var(--ease-out) forwards; }
 @keyframes bar { to { transform: scaleY(1); } }
 /* Account */
-.account { display: grid; grid-template-columns: 280px 1fr; min-height: calc(100vh - var(--header-h)); }
+.account { display: grid; grid-template-columns: 280px 1fr; min-height: calc(100svh - var(--header-h)); }
 .acc-side { border-right: 1px solid var(--line); padding: 40px; display: flex; flex-direction: column; gap: var(--s-5); min-width: 0; }
 .acc-user { display: flex; align-items: center; gap: var(--s-4); padding-bottom: var(--s-6); border-bottom: 1px solid var(--line); }
 .avatar svg { width: 40%; height: auto; color: var(--muted); }
@@ -796,7 +796,7 @@ mark { background: var(--coral-tint-3); color: inherit; border-radius: 3px; padd
   .tabbar a { font-size: var(--fs-xs); gap: 3px; }
   .tabbar a svg { height: 24px; }
   .tabbar a[aria-current="page"] { color: var(--text); }
-  .confirm-stage { min-height: calc(100vh - var(--header-h) - 64px); }
+  .confirm-stage { min-height: calc(100svh - var(--header-h) - 64px); }
   .drawer-nav .in-tabbar, .drawer-nav .in-header { display: none; } /* the menu lists only what the tab bar and the header's search and heart don't: Artists, Venues, Calendar, Help, then genres */
 }
 .drawer { display: flex; flex-direction: column; gap: 28px; overflow-y: auto; }
@@ -3970,3 +3970,26 @@ html.vt-arrive body[data-page="event"] .detail .photo :is(.share-btn, .heart) { 
 /* bridge: a help answer fades as it closes */
 .help-fold-body.is-closing { opacity: 0; transform: translateY(-4px); }
 @media (prefers-reduced-motion: reduce) { .help-fold-body.is-closing { transform: none; } }
+
+/* ---------- Phone polish (2026-12-11) ---------- */
+/* the browser's blue or grey tap flash fights the site's own press states */
+html { -webkit-tap-highlight-color: transparent; }
+/* controls never wait for a double-tap zoom */
+a, button, [role="button"], [role="tab"], label, summary, select { touch-action: manipulation; }
+/* a long press on a control doesn't select its label or pop the link callout; text that is content stays selectable */
+button, [role="button"], [role="tab"], .btn, .chip, .tabbar a, .m-btn { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* scrolling to the end of the menu doesn't scroll the page behind it */
+.drawer { overscroll-behavior: contain; }
+/* the page-not-found search: the box keeps its height when it stacks above Search */
+.nf .nf-search .input { flex: none; height: var(--field-h); }
+/* touch: a whole-card link answers the finger as it lands (in fast, out at the card's own pace) */
+@media (hover: none) {
+  .event-card:has(.card-link:active), .artist-card:has(.card-link:active), .gx-tile:has(.gx-link:active), .ar-rc:has(.ar-rc-link:active),
+  .ax-tile:has(.ax-name:active), .ag-card:has(.ag-name a:active) { transform: scale(.98); transition-duration: .1s; }
+  .sc-row:has(.sc-row-link:active), .result-row:active, .ag-row:has(.ag-link:active), .evl-item:has(.evl-name:active) { background-color: var(--surface-3); transition-duration: .1s; }
+}
+/* touch: plain text links (menu, footer, inline, "All …" arrows) dim as the finger lands, where the browser's flash used to be */
+@media (hover: none) {
+  .drawer a, footer a, .link-arrow, p a, .breadcrumb a { transition: opacity var(--dur-2) var(--ease-out); }
+  .drawer a:active, footer a:active, .link-arrow:active, p a:active, .breadcrumb a:active { opacity: .6; transition-duration: .1s; }
+}

@@ -2,6 +2,8 @@
    components, animations. Each page calls HT.page(render). */
 (function () {
   const D = window.HT_DATA;
+  // iPhone Safari only shows :active press states on a page that listens for touches
+  document.addEventListener("touchstart", () => {}, { passive: true });
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   // the --ease-out token, for animations started from script
