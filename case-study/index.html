@@ -168,6 +168,7 @@ tr.us td{background:var(--coral-t)}tr.us td b{color:var(--coral)}
 @media(max-width:900px){.trace{grid-template-columns:1fr}}
 .trace-h{margin:48px 0 0;font:400 22px/1.2 Righteous}.trace-h+.lede{margin-top:8px}
 .trace.even{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:900px){.trace.even{grid-template-columns:1fr}}
+.barpair{display:grid;grid-template-columns:repeat(2,minmax(0,260px));gap:clamp(16px,3vw,32px);margin-top:28px}.barpair figcaption strong{color:var(--text);font-weight:500}
 .trace code{font:500 14px/1.4 ui-monospace,Consolas,monospace;color:var(--text)}
 .lead-dec{grid-column:1/-1}
 .role{margin-top:32px;max-width:720px;border-left:3px solid var(--coral);padding:4px 0 4px 20px}
@@ -446,10 +447,14 @@ footer{padding:40px max(5vw,16px) 56px;border-top:1px solid var(--line);color:va
   </div>
   <h3 class="trace-h">When a rule was missing: the case study caught the site</h3>
   <p class="lede">The rules only guard what they name. Nothing named the phone checkout, and it slipped.</p>
+  <div class="barpair">
+    <figure><div class="phone"><img src="img/flow-pay-old.jpg" width="780" height="1688" loading="lazy" alt="Pay on a phone on December 10: the bottom bar shows $72.98 for 2 tickets and an outlined Go to Place order button."></div><figcaption><strong>December 10.</strong> "Go to Place order" only scrolls down: a fourth tap.</figcaption></figure>
+    <figure><div class="phone"><img src="img/flow-pay.jpg" width="780" height="1688" loading="lazy" alt="Pay on a phone on December 15: the same screen, with a filled coral Place order button in the bottom bar."></div><figcaption><strong>December 15.</strong> "Place order" buys from the bar: three taps again.</figcaption></figure>
+  </div>
   <div class="trace even">
-    <div><span class="st">What broke</span><p>On December 10 a change to Pay turned the phone bar's button into "Go to place order". It only scrolled down to the real button, so buying took four taps, not three. Nothing failed and nobody noticed. Five days later, re-checking this page's "three taps" against the live site found it.</p></div>
+    <div><span class="st">What broke</span><p>Buying on a phone quietly went from three taps to four. On December 10 a change to Pay turned the phone bar's button into "Go to Place order", which only scrolled down to the real button. It went unnoticed for five days, until re-checking this page's "three taps" against the live site found it.</p></div>
     <div><span class="st">The rule</span><p>"On a phone, a show is three taps from its event page to a held ticket: Get tickets, Buy now, Place order. Pay's bottom bar places the order itself; it never only scrolls to the button." Why: three taps is the promise for buying on the night.</p></div>
-    <div><span class="st">How it's checked now</span><p>A script opens an event page as a phone and taps Get tickets, Buy now and Place order, each only if it's on screen without scrolling, then expects the confirmation page. It passes today; put the old bar back and it fails at the third tap. <code>node scripts/check-three-taps.mjs</code></p></div>
+    <div><span class="st">How it's checked now</span><p>A script now buys a ticket the way a phone would: it taps Get tickets, Buy now and Place order, each only if it's on screen without scrolling, and expects the confirmation page. It passes today; put the old bar back and it fails at the third tap. <code>node scripts/check-three-taps.mjs</code></p></div>
   </div>
   <div class="nums">
     <div><strong>632 → 173 KB</strong><span>of photos on the venues page, so it loads faster on a phone</span></div>

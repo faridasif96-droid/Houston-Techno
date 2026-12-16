@@ -55,7 +55,7 @@ Rules from the site owner's own corrections. Each has its reason; reasons marked
 - **On a phone, a show is three taps from its event page to a held ticket: Get tickets, Buy now, Place order. Pay's bottom bar places the order itself; it never only scrolls to the button.**
   Why: three taps is the site's headline promise for buying on the night. A bar that only scrolled made it four, and nobody noticed for five days.
   Checked by `node scripts/check-three-taps.mjs`.
-  <!-- 2026-12-15: the Dec 10 Pay change made the bar "Go to place order" (scroll only); owner chose "Fix the site" so the claim stays true -->
+  <!-- 2026-12-15: the Dec 10 Pay change made the bar "Go to Place order" (scroll only); owner chose "Fix the site" so the claim stays true -->
 
 - **In the demo checkout, card and payment fields are never required: Place order works with them empty. The name on the tickets may be required, because it goes on the ticket and is not payment information.**
   Why: "It is a demo site."
