@@ -855,7 +855,7 @@
       <nav class="ft-nav" aria-label="Footer">
         ${group("Genres", [...D.genres.map((g) => [`genre.html?g=${g.id}`, g.name]), ["genres.html", "All genres"]])}
         ${group("Venues", [...venues.map((v) => [`venue.html?v=${v}`, D.venues[v].name]), ["venues.html", "All venues"]])}
-        ${group("Help", [["help.html#tickets", "My tickets"], ["help.html#fees", "Fees"], ["help.html#refunds", "Refunds and changes"], ["help.html#contact", "Contact us"], ["help.html#accessibility", "Accessibility"], ["about.html", "About this site"]])}
+        ${group("Help", [["help.html#tickets", "My tickets"], ["help.html#fees", "Fees"], ["help.html#refunds", "Refunds and changes"], ["help.html#contact", "Contact us"], ["help.html#accessibility", "Accessibility"], ["about.html", "About this site"], ["case-study/", "How this site was designed"]])}
       </nav>
     </div>
     <div class="footer-legal"><p>© ${new Date().getFullYear()} HTX Underground · Houston, TX<span class="ft-concept">A concept site: no real tickets are sold.</span></p><ul>${viewSwitch()}<li><a href="help.html#privacy">Privacy</a></li><li><a href="help.html#terms">Terms</a></li></ul></div></footer>`;

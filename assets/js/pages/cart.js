@@ -125,7 +125,7 @@ HT.page((main) => {
         ${paying && !express ? `<div class="co-top"><ul>${lines.map((i) => { const e = EV[i.eventId]; return `<li><b>${esc(e.title)}</b> <span class="nowrap co-d">${day(e.date)}${tonightAt(e)} · ${e.price === 0 ? `${i.qty} spot${i.qty === 1 ? "" : "s"}` : `${HT.tierShort(e, i.tier)} × ${i.qty}`}</span></li>`; }).join("")}</ul><strong>${free ? "Free" : money(t.total)}</strong><a href="cart.html" data-local data-cart-back data-edit>Edit<span class="sr-only"> your cart</span></a></div>` : ""}
         ${paying ? payForm(free) : ""}
       </div>
-      <div class="cart-dock"><div><strong>${free ? "Free" : money(t.total)}</strong><span>${mixLabel(lines, count, unit)}</span></div>${paying ? `<button type="button" class="btn btn-ghost" data-dock-pay>${free ? "Go to Reserve" : "Go to Place order"}</button>` : `<button type="button" class="btn btn-primary" data-go-pay>${free ? "Continue to reserve" : "Continue to payment"}</button>`}</div>
+      <div class="cart-dock"><div><strong>${free ? "Free" : money(t.total)}</strong><span>${mixLabel(lines, count, unit)}</span></div>${paying ? `<button type="submit" form="co" class="btn btn-primary" data-dock-pay>${free ? "Reserve" : "Place order"}</button>` : `<button type="button" class="btn btn-primary" data-go-pay>${free ? "Continue to reserve" : "Continue to payment"}</button>`}</div>
       <section class="summary" id="summary" aria-labelledby="sum-h">
         ${!paying ? `
         <h2 id="sum-h">Order summary</h2>
@@ -278,17 +278,16 @@ HT.page((main) => {
       watchDock(); });
     main.querySelector("[data-card-name]")?.addEventListener("click", (ce) => { cardNameOwn = true; main.querySelector(".cc-name-wrap").hidden = false; ce.currentTarget.remove(); main.querySelector("#cc-name").focus(); });
     main.querySelector("[data-why]")?.addEventListener("click", (we) => { const b = we.currentTarget, w = main.querySelector(`#${b.getAttribute("aria-controls")}`), on = w.hidden; w.hidden = !on; b.setAttribute("aria-expanded", on); });
-    // the phone bar: it only brings the summary (total, terms, Place order) into view, so it says that and looks secondary; ordering is always Place order
+    // the phone bar places the order itself (it submits the same form as Place order), so a phone buys without scrolling to the summary.
+    // A missing name stops it the same way, with the field brought to a third of the way down instead of under the header
     const dock = main.querySelector("[data-dock-pay]");
     const smooth = () => (still.matches ? "auto" : "smooth");
-    if (dock) dock.addEventListener("click", () => {
+    if (dock) dock.addEventListener("click", (de) => {
       const nm = main.querySelector("#co-name");
-      if (nm && nameMsg(nm.value)) { // the same as Place order: marked, announced, focused
-        const nr = nm.getBoundingClientRect(); window.scrollTo({ top: window.scrollY + nr.top - innerHeight / 3, behavior: smooth() }); nameOk(); return;
+      if (nm && nameMsg(nm.value)) {
+        de.preventDefault();
+        const nr = nm.getBoundingClientRect(); window.scrollTo({ top: window.scrollY + nr.top - innerHeight / 3, behavior: smooth() }); nameOk();
       }
-      const pay = main.querySelector("#pay"), r = pay.getBoundingClientRect();
-      window.scrollTo({ top: window.scrollY + r.top - (innerHeight - r.height) / 2, behavior: smooth() });
-      pay.focus({ preventScroll: true });
     });
     // the ticket name is checked when you leave it, and fills the card name until you change that yourself
     const tn = main.querySelector("#co-name"), cn = main.querySelector("#cc-name");

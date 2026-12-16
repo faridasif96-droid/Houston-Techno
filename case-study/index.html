@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HTX Underground case study</title>
+<meta name="claude:search" content="A portfolio case study of HTX Underground, a concept ticketing site for an electronic music scene. It walks through the brief, the design principles, before-and-after screens with a drag-to-compare wipe, the decisions that shaped the buying flow, phone screens, and the build process. Dark night-club styling with a coral accent and a torn ticket stub motif.">
+<meta name="description" content="How HTX Underground, a concept ticket site for Houston's electronic scene, was designed: the brief, the all-in price, the decisions and cuts, and what isn't proven yet.">
+<meta name="theme-color" content="#0A0A0B">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/righteous-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/roboto-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Righteous";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/righteous-400-latin.woff2") format("woff2")}
+@font-face{font-family:"Roboto Condensed";font-style:normal;font-weight:400 700;font-display:swap;src:url("fonts/roboto-condensed-latin.woff2") format("woff2")}
+@font-face{font-family:"Roboto";font-style:normal;font-weight:400 700;font-display:swap;src:url("fonts/roboto-latin.woff2") format("woff2")}
+/* VOICE: plain, direct, the scene's own words; a designer showing the work, not selling it.
+   IDEA: the case study is a ticket to the night: an admission stub up top, the story told as a running order (doors to close).
+   PICTURE: the live home screen held inside a torn ticket, the stub carrying the project facts; a drag wipe from the first build to today.
+   COLOUR and TYPE: the site's own: club black, coral accent, Righteous for names, Roboto Condensed for labels, Roboto for reading.
+   LAYOUT: one column of bands up to 1240px; screens large; notes beside them on wide screens, under them on phones. */
+:root{color-scheme:dark;--wave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 28'%3E%3Cg%3E%3Crect x='0' y='12' width='3' height='4' rx='1.5'/%3E%3Crect x='6' y='8' width='3' height='12' rx='1.5'/%3E%3Crect x='12' y='3' width='3' height='22' rx='1.5'/%3E%3Crect x='18' y='9' width='3' height='10' rx='1.5'/%3E%3Crect x='24' y='0' width='3' height='28' rx='1.5'/%3E%3Crect x='30' y='6' width='3' height='16' rx='1.5'/%3E%3Crect x='36' y='10' width='3' height='8' rx='1.5'/%3E%3Crect x='42' y='4' width='3' height='20' rx='1.5'/%3E%3Crect x='48' y='11' width='3' height='6' rx='1.5'/%3E%3Crect x='54' y='13' width='3' height='2' rx='1'/%3E%3C/g%3E%3C/svg%3E");--bg:#0a0a0b;--panel:#141416;--panel2:#1b1b1e;--line:#2a2a2e;--ink:#f3f1ef;--soft:#c4c0bc;--muted:#8f8a86;--coral:#ff7e7e;--coral-t:color-mix(in srgb,var(--coral) 12%,transparent)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Roboto,system-ui,sans-serif;overflow-x:clip}
+img{display:block;max-width:100%;height:auto}
+a{color:var(--coral)}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--coral);outline-offset:3px}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(40px,6vw,96px) max(5vw,16px)}
+.band+.band{border-top:1px solid var(--line)}
+h1,h2,h3,.name{font-family:Righteous,system-ui,sans-serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(44px,8vw,104px);letter-spacing:-.01em}
+h2{font-size:clamp(32px,4.2vw,52px)}
+h3{font-size:22px;line-height:1.2}
+.lab{font:700 14px/1.3 "Roboto Condensed",sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.lede{font-size:clamp(17px,1.6vw,20px);color:var(--soft);max-width:62ch;margin:18px 0 0}
+p{max-width:68ch}
+.soft{color:var(--soft)}
+/* nav */
+.nav{position:sticky;top:0;z-index:5;background:rgba(10,10,11,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:24px;padding:0 max(5vw,16px);height:56px}
+.logo{display:flex;align-items:center;gap:10px;font-family:Righteous;font-size:19px;color:var(--ink);text-decoration:none;flex:none}
+.links{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-left:auto}
+.links a{flex:none;color:var(--soft);text-decoration:none;font:700 14px/1 "Roboto Condensed";text-transform:uppercase;letter-spacing:.05em;padding:14px 10px;border-radius:6px}
+@media(max-width:1100px) and (min-width:821px){.links{gap:0}.links a{padding:14px 8px}}
+.links a:hover{color:var(--ink)}
+@media(max-width:700px){.logo span{display:none}.nav .wrap{gap:8px}.links{margin-left:0}}
+/* hero ticket */
+.hero{padding-top:clamp(36px,5vw,72px)}
+.hero h1 .c{color:var(--coral)}
+.ticket{margin-top:clamp(28px,4vw,48px);display:grid;grid-template-columns:minmax(0,1fr) 260px;background:var(--panel);border:1px solid var(--line);border-radius:18px;position:relative;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.ticket .shot{padding:14px;border-right:2px dashed #3a3a40;position:relative}
+.ticket .shot img{border-radius:10px;aspect-ratio:1440/900;object-fit:cover;width:100%}
+.ticket::before,.ticket::after{content:"";position:absolute;right:251px;width:20px;height:20px;border-radius:50%;background:var(--bg);border:1px solid var(--line)}
+.ticket::before{top:-11px;clip-path:inset(50% 0 0 0)}.ticket::after{bottom:-11px;clip-path:inset(0 0 50% 0)}
+.hphone{position:absolute;right:4%;bottom:-48px;width:clamp(120px,20%,230px);border-radius:26px;padding:7px;background:#1d1d21;border:1px solid #3a3a42;box-shadow:0 24px 60px rgba(0,0,0,.6)}.ticket .hphone img{border-radius:20px;aspect-ratio:390/844;object-fit:cover;object-position:top}
+@media(max-width:820px){.hphone{bottom:10px;right:6%;width:26%}}
+.hero .note{margin-top:64px}
+.stub{padding:24px 22px;display:flex;flex-direction:column;gap:16px}
+.stub .admit{display:flex;justify-content:space-between;align-items:baseline}
+.stub .admit b{font:400 44px/1 Righteous;color:var(--coral)}
+.stub dl{margin:0;display:grid;gap:12px}
+.stub dt{font:700 12px/1.2 "Roboto Condensed";text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.stub dd{margin:2px 0 0;font-weight:500;font-variant-numeric:tabular-nums}
+.bars{display:flex;align-items:flex-end;gap:3px;height:34px;margin-top:auto}
+.bars i{flex:1;background:var(--coral);border-radius:1px;opacity:.85}
+.note{margin-top:18px;font-size:14px;color:var(--muted)}
+@media(max-width:820px){.ticket{grid-template-columns:1fr}.ticket .shot{border-right:0;border-bottom:2px dashed #3a3a40}
+.ticket::before,.ticket::after{right:auto;top:auto;bottom:auto}.ticket::before{display:none}.ticket::after{display:none}
+.stub dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* brief */
+.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,5vw,72px);align-items:start}
+@media(max-width:860px){.two{grid-template-columns:1fr}}
+.facts{display:grid;gap:0;margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.facts li{display:grid;grid-template-columns:9em minmax(0,1fr);gap:16px;padding:16px 0;border-bottom:1px solid var(--line)}
+.facts li span{font:700 14px/1.5 "Roboto Condensed";text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+@media(max-width:520px){.facts li{grid-template-columns:1fr;gap:4px}}
+/* principles */
+.prin{list-style:none;margin:32px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.prin li{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.prin h3{margin-bottom:8px}.prin p{margin:0;color:var(--soft);font-size:15px}
+/* compare */
+.cmp{margin-top:36px;display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:clamp(20px,3vw,40px);align-items:start}
+.cmp+.cmp{margin-top:64px}
+@media(max-width:960px){.cmp{grid-template-columns:1fr}}
+.wipe{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);aspect-ratio:1440/900;--p:50%;touch-action:pan-y}
+.wipe img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.wipe .old{clip-path:inset(0 calc(100% - var(--p)) 0 0)}
+.wipe .rule{position:absolute;top:0;bottom:0;left:var(--p);width:2px;margin-left:-1px;background:var(--coral);pointer-events:none}
+.wipe .rule::after{content:"";position:absolute;top:50%;left:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:var(--coral);box-shadow:0 4px 18px rgba(0,0,0,.5);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M16 14l-6 6 6 6M24 14l6 6-6 6' fill='none' stroke='%230a0a0b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.wipe input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+.wipe:has(input:focus-visible){outline:2px solid var(--coral);outline-offset:3px}
+.tag{position:absolute;top:12px;padding:6px 10px;border-radius:6px;background:rgba(10,10,11,.85);font:700 13px/1 "Roboto Condensed";text-transform:uppercase;letter-spacing:.05em;pointer-events:none}
+.tag.l{left:12px}.tag.r{right:12px;color:var(--coral)}
+.chg{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:14px}
+.chg li{padding-left:18px;position:relative;color:var(--soft)}
+.chg li::before{content:"";position:absolute;left:0;top:.62em;width:8px;height:8px;border-radius:50%;background:var(--coral)}
+.chg b{color:var(--ink);font-weight:500}
+.price{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:18px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.price s{color:var(--muted)}.price strong{font:400 26px/1 Righteous;color:var(--coral);white-space:nowrap}
+.price span{font-size:14px;color:var(--soft)}
+/* decisions */
+.dec{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:36px}
+@media(max-width:900px){.dec{grid-template-columns:1fr}}
+.dec article{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:10px}
+.dec p{margin:0;color:var(--soft);font-size:15px}
+/* phones */
+.phones{display:grid;grid-template-columns:repeat(2,minmax(0,300px)) minmax(0,1fr);gap:clamp(16px,3vw,40px);margin-top:36px;align-items:start}
+.phone{border-radius:34px;padding:10px;background:#1d1d21;border:1px solid #33333a;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.phone img{border-radius:25px;aspect-ratio:390/844;object-fit:cover;width:100%}
+figure{margin:0}figcaption{margin-top:12px;font-size:14px;color:var(--muted)}
+@media(max-width:900px){.phones{grid-template-columns:repeat(2,minmax(0,1fr))}.phones .side{grid-column:1/-1}}
+@media(max-width:480px){.phones{grid-template-columns:1fr;max-width:320px}}
+/* screens grid */
+.screens{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:36px}
+.screens img{border-radius:12px;border:1px solid var(--line)}
+@media(max-width:700px){.screens{grid-template-columns:1fr}}
+.small{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:4px 28px}
+.small li{padding:14px 0;border-top:1px solid var(--line);color:var(--soft);font-size:15px}
+.small b{display:block;color:var(--ink);font-weight:500;font-size:16px}
+/* process chart */
+.loop{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px;counter-reset:s}
+.loop div{border:1px solid var(--line);border-radius:12px;padding:16px}
+.loop b{display:block;font-family:Righteous;font-weight:400;font-size:18px;margin-bottom:4px}
+.loop span{font-size:15px;color:var(--soft)}
+@media(max-width:760px){.loop{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.loop{grid-template-columns:1fr}}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-top:32px}
+.nums div{border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--panel)}
+.nums strong{display:block;font:400 clamp(28px,3vw,36px)/1.1 Righteous;color:var(--coral);white-space:nowrap}
+.nums span{font-size:15px;color:var(--soft)}
+.band.sum{padding-top:0;border-top:0}
+.tldr{margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.tldr div{padding:22px;border-left:1px solid var(--line)}.tldr div:first-child{border-left:0}
+.tldr dt{font:400 20px/1.2 Righteous;color:var(--coral);margin-bottom:8px}
+.tldr dd{margin:0;color:var(--soft);font-size:15px}
+@media(max-width:960px){.tldr{grid-template-columns:repeat(2,minmax(0,1fr))}.tldr div:nth-child(3){border-left:0}.tldr div:nth-child(n+3){border-top:1px solid var(--line)}}
+@media(max-width:560px){.tldr{grid-template-columns:1fr}.tldr div{border-left:0}.tldr div+div{border-top:1px solid var(--line)}}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(14px,2vw,28px);margin-top:36px}
+.flow figcaption b{display:block;font:400 20px/1.2 Righteous;color:var(--ink);margin-bottom:4px}
+@media(max-width:900px){.flow{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px;margin-inline:calc(max(5vw,16px)*-1);padding-inline:max(5vw,16px);scroll-padding-inline:max(5vw,16px)}.flow figure{flex:0 0 min(72vw,280px);scroll-snap-align:start}}
+.why{padding-top:10px;border-top:1px solid var(--line)}.why b{color:var(--coral);font-weight:500}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;white-space:normal}}
+.tbl{margin-top:32px;border:1px solid var(--line);border-radius:14px;padding:4px 8px}
+table{width:100%;border-collapse:collapse;font-size:15px;min-width:760px}
+th{text-align:left;font:700 13px/1.3 "Roboto Condensed";text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:14px 16px;border-bottom:1px solid var(--line)}
+td{padding:16px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--soft)}
+tr:last-child td{border-bottom:0}
+td b{color:var(--ink);font-weight:500}
+tr.us td{background:var(--coral-t)}tr.us td b{color:var(--coral)}
+@media(max-width:600px){table{min-width:0}.tbl{overflow:visible}.stack tr{padding:12px 16px;border-bottom:1px solid var(--line)}.stack tr:last-child{border-bottom:0}.stack tr.us{background:var(--coral-t)}.stack tr.us td{background:none}.stack td::before{color:var(--muted);font:700 12px/1.6 "Roboto Condensed";text-transform:uppercase;letter-spacing:.05em}}
+.trail{list-style:none;margin:0;padding:0;display:grid;gap:0;border-left:2px solid var(--coral);margin-left:8px}
+.trail li{position:relative;padding:0 0 26px 28px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:baseline}
+.trail li::before{content:"";position:absolute;left:-8px;top:4px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:2px solid var(--coral)}
+.trail .where{font:700 14px/1.3 "Roboto Condensed";text-transform:uppercase;letter-spacing:.05em}
+.trail strong{font:400 30px/1 Righteous;color:var(--coral);white-space:nowrap;font-variant-numeric:tabular-nums}
+.trail .what{grid-column:1/-1;color:var(--soft);font-size:15px}
+.trail li.was{padding-bottom:0}.trail li.was::before{border-color:var(--muted)}.trail li.was strong{color:var(--muted)}
+.hyp .tg{display:block;color:var(--coral);font-weight:500}.hyp .why2{display:block;margin-top:4px;font-size:14px;color:var(--muted)}.hyp td:last-child{min-width:220px}.as{font-style:normal;font:700 12px/1 "Roboto Condensed";text-transform:uppercase;letter-spacing:.05em;color:var(--coral);margin-right:4px}
+@media(max-width:600px){.hyp td:last-child{min-width:0}}
+.prop{margin-top:36px;border:1px dashed #44444b;border-radius:14px;padding:clamp(18px,3vw,28px)}.prop h3{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline}.prop h3 span{font:700 12px/1.4 "Roboto Condensed";text-transform:uppercase;letter-spacing:.06em;color:var(--coral);border:1px solid var(--coral);border-radius:999px;padding:3px 10px}.prop p{margin:10px 0 0}
+.trace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr);gap:12px;margin-top:32px}
+.trace>div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.trace .st{display:block;font:400 18px/1.2 Righteous;color:var(--coral);margin-bottom:8px}
+.trace p{margin:0;color:var(--soft);font-size:15px}.trace img{border-radius:8px;border:1px solid var(--line)}
+@media(max-width:900px){.trace{grid-template-columns:1fr}}
+.lead-dec{grid-column:1/-1}
+.role{margin-top:32px;max-width:720px;border-left:3px solid var(--coral);padding:4px 0 4px 20px}
+.role h3{margin:0 0 8px;font:400 22px/1.2 Righteous}.role p{margin:0;color:var(--soft)}
+.opts{margin:4px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.opts li{border:1px solid var(--line);border-radius:10px;padding:14px;color:var(--soft);font-size:15px}
+.opts b{display:block;color:var(--text,#fff);margin-bottom:4px}.opts .won{border-color:var(--coral)}
+.opts .won b{color:var(--coral)}
+@media(max-width:900px){.opts{grid-template-columns:1fr}}
+.more{margin-top:24px}.more>summary{cursor:pointer;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:999px;font:700 14px/1 "Roboto Condensed";text-transform:uppercase;letter-spacing:.05em}
+.more>summary:focus-visible{outline:2px solid var(--coral);outline-offset:3px}
+.more[open]>summary{margin-bottom:8px}
+/* kit */
+.kh{margin:48px 0 16px;font-size:24px}
+.type{display:grid;gap:12px}
+.spec{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:24px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,3vw,32px)}
+@media(max-width:760px){.spec{grid-template-columns:1fr;gap:14px}}
+.sample.s-d{font:400 clamp(34px,5.4vw,68px)/1.02 Righteous;text-wrap:balance}
+.s-l{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center}
+.btnx{display:inline-flex;align-items:center;height:48px;padding:0 20px;border-radius:999px;background:var(--coral);color:#0a0a0b;font:700 16px/1 "Roboto Condensed";text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+.lx{font:700 16px/1 "Roboto Condensed";text-transform:uppercase;letter-spacing:.05em}
+.s-b{font-size:17px;color:var(--soft);max-width:44ch}
+.meta{display:grid;gap:6px}.meta b{font:400 22px/1.1 Righteous}.meta span{color:var(--soft);font-size:15px}
+code{font:500 13px/1.4 ui-monospace,Consolas,monospace;color:var(--muted)}
+.pal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:900px){.pal{grid-template-columns:1fr}}
+.grp{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.grp>p{margin:0 0 14px;font-weight:500}
+.sw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.sw div{display:grid;gap:2px}
+.sw i{display:block;height:64px;border-radius:10px;border:1px solid rgba(255,255,255,.14);margin-bottom:6px}
+.sw b{font-size:13px;font-weight:500}.sw code{font-size:11px;overflow-wrap:anywhere}
+.picker{margin-top:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 32px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:clamp(18px,3vw,28px);background:var(--coral-t)}
+.picker p{margin:6px 0 0}
+@media(max-width:760px){.picker{grid-template-columns:1fr}}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{width:44px;height:44px;border-radius:50%;border:2px solid transparent;background:var(--c);cursor:pointer;box-shadow:inset 0 0 0 3px var(--bg);transition:transform .15s cubic-bezier(.16,1,.3,1)}
+.chips button[aria-checked=true]{border-color:var(--ink)}
+@media(hover:hover){.chips button:hover{transform:scale(1.06)}}
+.bits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.bit{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;display:grid;gap:14px;align-content:start}
+.bit b{font:400 20px/1.1 Righteous}.bit>span{font-size:14px;color:var(--soft)}
+.rad{display:flex;gap:10px;align-items:center;height:56px}.rad i{width:48px;height:48px;border:2px solid var(--coral);background:var(--coral-t)}
+.sp{display:flex;align-items:flex-end;gap:6px;height:56px}.sp i{background:var(--coral);border-radius:2px;width:10px}
+.ht{display:flex;gap:10px;align-items:flex-end;height:56px}.ht i{display:grid;place-items:center;width:60px;border-radius:10px;border:1px dashed #55555c;font:700 13px/1 "Roboto Condensed";font-style:normal;color:var(--muted)}
+.mo{display:flex;align-items:center;gap:14px;height:56px}
+.mo button{position:relative;width:150px;height:44px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;padding:0}
+.mo button i{position:absolute;left:6px;top:6px;width:30px;height:30px;border-radius:50%;background:var(--coral);transition:transform .45s cubic-bezier(.16,1,.3,1)}
+.mo button.on i{transform:translateX(106px)}
+.wv{height:56px;background:var(--coral);-webkit-mask:var(--wave) left center/auto 100% repeat-x;mask:var(--wave) left center/auto 100% repeat-x;opacity:.9}
+.hues{display:flex;gap:10px;height:56px;align-items:center}.hues i{width:48px;height:48px;border-radius:12px;background:linear-gradient(160deg,hsl(var(--h) 55% 32%),hsl(var(--h) 40% 10%));border:1px solid rgba(255,255,255,.12)}
+@media (prefers-reduced-motion:reduce){.mo button i,.chips button{transition:none}}
+footer{padding:40px max(5vw,16px) 56px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="Case study sections"><div class="wrap">
+  <a class="logo" href="../index.html" aria-label="HTX Underground home"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#f3f1ef"/><path d="M3 17 Q8 9 11 13 T17 8 T23 14 L23 20 Q18 24 13 24 Q6 24 3 17Z" fill="#0a0a0b"/></svg><span>HTX Underground</span></a>
+  <div class="links">
+    <a href="#brief">Brief</a><a href="#prices">Prices</a><a href="#decisions">Decisions</a><a href="#flow">Buying</a><a href="#discovery">Discovery</a><a href="#before-after">Before/after</a><a href="#bets">Bets</a><a href="#process">Process</a><a href="#next">Next</a>
+  </div>
+</div></nav>
+
+<main id="top">
+
+<section class="band hero"><div class="wrap">
+  <h1>A ticket site that knows <span class="c">the music</span></h1>
+  <p class="lede">HTX Underground is a concept site for Houston's electronic scene. It sets out to show what buying a ticket could feel like when the site speaks the scene's language: from finding the night, to an honest price, to the barcode at the door. <a href="../index.html">Try the site</a>.</p>
+
+  <div class="ticket">
+    <div class="shot"><img src="img/now-home-d.jpg" width="1440" height="900" alt="The HTX Underground home page on a laptop: the headline 'Find your sound in Houston's underground' over a coral sound-wave terrain, beside an Up next board showing Chrome Ritual this Friday with Get tickets · $29.49."><div class="hphone"><img src="img/now-home-m.jpg" width="780" height="1688" alt="The same home page on a phone: the headline, then the Up next card for Chrome Ritual with Get tickets · $29.49."></div></div>
+    <div class="stub">
+      <div class="admit"><span class="lab">Admit</span><b>1</b></div>
+      <dl>
+        <div><dt>Role</dt><dd>Product direction and design</dd></div>
+        <div><dt>Timeline</dt><dd>Nov 28 – Dec 15, 2026</dd></div>
+        <div><dt>Platform</dt><dd>Phone first, desktop too</dd></div>
+        <div><dt>Built with</dt><dd>Claude Code; plain HTML, CSS and JS</dd></div>
+      </dl>
+      <div class="bars" aria-hidden="true"></div>
+    </div>
+  </div>
+  <p class="note">A concept: the venues are real Houston venues, the shows and artists are made up, and checkout charges nothing.</p>
+</div></section>
+
+<section class="band sum" aria-label="Summary"><div class="wrap">
+  <dl class="tldr">
+    <div><dt>The problem</dt><dd>Scene regulars buy on a phone, often the week of the show or the night itself, and often for friends. They need to find the night, trust the price and hold the ticket fast.</dd></div>
+    <div><dt>What I did</dt><dd>I set the direction and made the product calls; Claude Code built it. Designed phone first against five principles: fast and sure, honest prices, discovery by sound, the scene's own feel, and a ticket kept safe. Built the whole path as a working site, then put every page through repeated critiques at phone, tablet and desktop widths.</dd></div>
+    <div><dt>Key decisions</dt><dd>Find a night by its sound, with the reason shown on every pick. One all-in price everywhere. Three taps from the event page to a held ticket, and Door mode for the scanner.</dd></div>
+    <div><dt>Where it stands</dt><dd>A working concept from the home page to the barcode at the door. <a href="#next">What isn't proven yet</a> is listed at the end.</dd></div>
+  </dl>
+</div></section>
+
+<section class="band" id="brief"><div class="wrap two">
+  <div>
+    <h2>The brief</h2>
+    <p class="lede">The people who go to these nights already know the sounds. The question here: what would buying feel like if the site helped you find a night by its sound, showed the real price from the first look, and got the door right?</p>
+  </div>
+  <ul class="facts">
+    <li><span>Who</span><div>Houston scene regulars, roughly 21 to 35, who already go out to techno, house, drum &amp; bass and trance.</div></li>
+    <li><span>When</span><div>On a phone, in the week of the show or the same night, often between other things.</div></li>
+    <li><span>How many</span><div>Often a few friends at once. One barcode admits the whole group; the name on it must match a photo ID.</div></li>
+    <li><span>Success</span><div>For the concept: the whole path works on a phone, from the home page to the barcode at the door. For a real launch: the three bets further down.</div></li>
+    <li><span>Constraints</span><div>No build step and no dependencies. No real payments or accounts: cart, orders and profile live in the browser.</div></li>
+  </ul>
+</div></section>
+
+<section class="band" id="compared"><div class="wrap">
+  <h2>What's already out there</h2>
+  <p class="lede">Music-first ticketing isn't new. DICE already shows all-in prices, and Resident Advisor already covers electronic music on its website as well as its app. So the difference has to be narrower: finding a night by its sound, with the reason shown on every pick, and the door handled before you pay.</p>
+  <div class="scroll tbl">
+  <table class="stack">
+    <thead><tr><th>Service</th><th>Built for</th><th>How you find a night</th><th>What stands out</th></tr></thead>
+    <tbody>
+      <tr><td data-l="Service"><b>DICE</b></td><td data-l="Built for">Live music and club nights, app first</td><td data-l="How you find a night">Browse and recommendations in the app</td><td data-l="What stands out">Final price shown up front; a waiting list that passes returned tickets to the next fan</td></tr>
+      <tr><td data-l="Service"><b>Resident Advisor</b></td><td data-l="Built for">Electronic music: listings, editorial and tickets</td><td data-l="How you find a night">Recommendations by taste and location</td><td data-l="What stands out">A face-value resale queue for sold-out events</td></tr>
+      <tr><td data-l="Service"><b>Posh</b></td><td data-l="Built for">Nightlife promoters and their guests</td><td data-l="How you find a night">A social feed of events</td><td data-l="What stands out">Tables and bottle service sold alongside entry</td></tr>
+      <tr><td data-l="Service"><b>Eventbrite</b></td><td data-l="Built for">Every kind of event, from classes to concerts</td><td data-l="How you find a night">Search and categories across all events</td><td data-l="What stands out">Familiar, general-purpose checkout</td></tr>
+      <tr class="us"><td data-l="Service"><b>HTX Underground</b></td><td data-l="Built for">One city's underground scene, phone first</td><td data-l="How you find a night">By sound: genre moods, and Sounds like picks that say why each one is there</td><td data-l="What stands out">The group rule said before paying, and Door mode</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">From each service's public pages, app listings and press coverage, checked December 2026. Features change; this is a snapshot, not a review. <a href="https://ticketnews.com/?p=45289">DICE waiting lists</a> · <a href="https://ra.co/tickets/resale">RA resale</a> · <a href="https://apps.apple.com/us/app/id981952703">RA Guide</a> · <a href="https://apps.apple.com/us/app/-/id1556928106">Posh</a></p>
+</div></section>
+
+<section class="band" id="prices"><div class="wrap two">
+  <div>
+    <h2>One price, from the first look to the receipt</h2>
+    <p class="lede">Ticket buyers are used to a price that grows at checkout. Since May 12, 2025, the FTC's rule on unfair or deceptive fees has required anyone selling live-event tickets in the US to show the total price, mandatory fees included, wherever a price appears, and to say what each fee is for.</p>
+    <p class="soft">The first build missed it: it showed $33.99, the price before the fee. Today the $2.50 booking fee is inside every price on the site, it's named in plain words, and the explanation reads the same everywhere it appears.</p>
+    <p class="note">Context, not a legal review: this is a concept site and sells nothing. <a href="https://www.ftc.gov/business-guidance/resources/rule-unfair-or-deceptive-fees-frequently-asked-questions">FTC: Rule on Unfair or Deceptive Fees, FAQ</a> · <a href="https://www.govinfo.gov/content/pkg/FR-2025-01-10/html/2024-30293.htm">Federal Register, Jan 10, 2025</a></p>
+  </div>
+  <ol class="trail" aria-label="The price of two CyberPulse tickets, step by step">
+    <li><span class="where">Event page</span><strong>$36.49</strong><span class="what">General admission, all-in. "What's this?" beside it says: every paid ticket carries a $2.50 booking fee, already included, so the total is what you pay.</span></li>
+    <li><span class="where">Pay</span><strong>$72.98</strong><span class="what">Two tickets. The button says it too: Place order · $72.98.</span></li>
+    <li><span class="where">Confirmed</span><strong>$72.98</strong><span class="what">"…including the $5.00 booking fee." The fee is named once more, now as a total.</span></li>
+    <li class="was"><span class="where">Nov 28 build</span><strong><s>$33.99</s></strong><span class="what">Where it started: the fee was left out of the listed price.</span></li>
+  </ol>
+</div></section>
+
+<section class="band" id="decisions"><div class="wrap">
+  <h2>What was kept, what was cut</h2>
+  <p class="lede">The choices that shaped the site, one weighed in full, and what each does for the person buying.</p>
+  <div class="dec">
+    <article class="lead-dec"><h3>Sound is shown, never played</h3><p>A genre player was built in full: previews for every genre, a player bar with shuffle, repeat, seek and volume, and a listen-through for the month. Living with it showed two things. It pulled attention away from the artist and the ticket box, which is what the page is for. And it took repeated fixes just to play reliably. So it was cut, and the sound waves stayed as pictures.</p><p class="why"><b>For the buyer:</b> people buy on a phone in public, between other things. Sound that starts on a tap is a risk there. The waves keep the feel without the cost.</p></article>
+    <article class="lead-dec weigh"><h3>Four buttons became two</h3>
+      <p>Once a show was in the cart, its ticket box offered four ways to buy: Add to cart, Buy now, View cart and Check out. A critique on December 5 asked whether Buy now still earned its place, since pressing it could buy the same tickets twice. There were three ways to answer it:</p>
+      <ol class="opts">
+        <li><b>Keep all four</b>Nothing to learn, but four buttons with overlapping jobs, and the double-buy risk stays.</li>
+        <li><b>Drop Buy now everywhere</b>No double buys, but every purchase goes through the cart, which loses the three-tap path.</li>
+        <li class="won"><b>Let the box change with the cart</b>Chosen. Before adding: Add to cart and Buy now. Once the show is in the cart: Buy now goes away, the main button becomes "Check out · 2 in cart", and Add to cart becomes Add more.</li>
+      </ol>
+      <p class="why"><b>For the buyer:</b> there's never more than one obvious next step, and the fast path is still there on a first visit.</p>
+    </article>
+    <article><h3>No numbers on cards</h3><p>BPM, follower counts, growth figures and "7 upcoming" came off cards and artist pages. Screen readers still hear the counts.</p><p class="why"><b>For the buyer:</b> regulars choose by artist, sound and night, not by stats. Fewer numbers make a card quicker to read on a small screen.</p></article>
+    <article><h3>One call to action on the first screen</h3><p>The first screen holds one button, and it buys the next show: "Get tickets · $29.49", with the all-in price on it. The rest of the first screen is the next nights, as a list to scan.</p><p class="why"><b>For the buyer:</b> on a first visit there's one obvious next step, and it's a show, not a page of browsing.</p></article>
+    <article><h3>Group tickets said up front</h3><p>One barcode admits the whole group. Pay says so beside the name field, with a link for friends arriving separately.</p><p class="why"><b>For the buyer:</b> the rule that could ruin the night at the door is read before paying, not found out in the queue.</p></article>
+  </div>
+</div></section>
+
+<section class="band" id="flow"><div class="wrap">
+  <h2>From a show to a held ticket in three taps</h2>
+  <p class="lede">On a phone, Get tickets brings up the ticket box, Buy now goes straight to Pay, and Place order holds the ticket. In the demo nothing needs typing: the name on the tickets starts filled in with a test name, and a test card is optional.</p>
+  <div class="flow" tabindex="0" aria-label="The buying flow on a phone, in four screens">
+    <figure><div class="phone"><img src="img/now-event-m.jpg" width="780" height="1688" loading="lazy" alt="CyberPulse event page on a phone, with a fixed bar at the bottom showing $36.49 all-in and a Get tickets button."></div><figcaption><b>Pick</b>The ticket types are torn stubs. A bar with the all-in price stays until the real buttons come into view.</figcaption></figure>
+    <figure><div class="phone"><img src="img/flow-pay.jpg" width="780" height="1688" loading="lazy" alt="Pay on a phone: CyberPulse, 2 General tickets for $72.98, the name on the tickets filled in, and a note that one barcode admits the whole group with an Arriving separately link."></div><figcaption><b>Pay</b>What you're buying sits on the first screen, and the only required field is the name on the tickets.</figcaption></figure>
+    <figure><div class="phone"><img src="img/flow-confirm.jpg" width="780" height="1688" loading="lazy" alt="Tickets confirmed on a phone: the total of $72.98 including the $5.00 booking fee, a note that tickets are saved only in this browser, and a Save tickets to your phone button."></div><figcaption><b>Held</b>The fee is named again in the total. Because tickets live in the browser, saving a copy is the main button.</figcaption></figure>
+    <figure><div class="phone"><img src="img/flow-door.jpg" width="780" height="1688" loading="lazy" alt="Door mode on a phone: the CyberPulse ticket full screen with a large barcode on white, the order number, entry rules and a live clock."></div><figcaption><b>At the door</b>Door mode puts the barcode on white for the scanner, with a live clock so staff can tell it isn't a screenshot.</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="band" id="discovery"><div class="wrap">
+  <h2>Finding a night you didn't know you wanted</h2>
+  <p class="lede">This is the bet the site exists for: that people find new nights by sound, not by what's popular. Here's one path, start to finish, from a genre you know to an artist you don't.</p>
+  <div class="flow" tabindex="0" aria-label="A discovery path on a phone, in four screens">
+    <figure><div class="phone"><img src="img/disc-genre.jpg" width="780" height="1688" loading="lazy" alt="Industrial genre page on a phone: a warehouse photo, the moods Cold, Harsh, Relentless, a short description and a Follow button."></div><figcaption><b>Start from a feeling</b>Each genre is described by its moods (cold, harsh, relentless), not its numbers.</figcaption></figure>
+    <figure><div class="phone"><img src="img/disc-event.jpg" width="780" height="1688" loading="lazy" alt="Chrome Ritual event page on a phone: the artist photo, an Industrial night, and the all-in price of $29.49."></div><figcaption><b>Pick a night</b>Chrome Ritual, an Industrial night at $29.49 all-in.</figcaption></figure>
+    <figure><div class="phone"><img src="img/disc-like.jpg" width="780" height="1688" loading="lazy" alt="Sounds like Chrome Ritual: Winter Solstice Rave and VoidWalker, both marked Also Industrial, and Arpa Nova, marked Melodic Techno with the same dense, layered sound."></div><figcaption><b>Sounds like</b>Two more Industrial nights, and one from another genre with the same texture. Each says why it's there.</figcaption></figure>
+    <figure><div class="phone"><img src="img/disc-next.jpg" width="780" height="1688" loading="lazy" alt="Arpa Nova event page on a phone: Progressive and Melodic Techno, Fri Jan 8 2027 at The Astorian, $24.49 all-in."></div><figcaption><b>Somewhere new</b>A Melodic Techno night the buyer might never have searched for, a tap away from the night they started on.</figcaption></figure>
+  </div>
+  <ul class="small">
+    <li><b>Why it's there, in words</b>"Also Industrial" sits on every pick from the same genre; a pick from another genre says why, as in "Same dense, layered sound". A suggestion never feels random.</li>
+    <li><b>Aware of what you hold</b>Picks skip nights you already have tickets for.</li>
+    <li><b>Your genres first</b>Followed genres lead the lists, and the calendar can show only Your nights.</li>
+    <li><b>No popularity signals</b>No follower counts or "trending" labels, so new artists aren't buried under big ones.</li>
+  </ul>
+  <div class="prop">
+    <h3>How texture would work for real <span>Proposal, not built</span></h3>
+    <p>In this concept every artist's texture was set by hand. With real shows, I'd do it in three layers:</p>
+    <ul class="chg">
+      <li><b>Promoters tag when they list.</b> A genre plus up to three texture words from a fixed list (jagged, dense, airy, rolling…), so tags stay comparable.</li>
+      <li><b>An editor checks new artists.</b> A weekly pass over first-time artists, since a wrong tag makes a wrong "same sound" match.</li>
+      <li><b>Untagged artists fall back safely.</b> They still appear as "Also Industrial" under their genre, never as a false "same sound" match. The concept already works this way.</li>
+    </ul>
+    <p class="soft">Still open: keeping tags consistent across promoters, and whether analysing a submitted track could suggest tags instead of asking for them.</p>
+  </div>
+</div></section>
+
+<section class="band" id="before-after"><div class="wrap">
+  <h2>Where it landed: the first build and today</h2>
+  <p class="lede">The first version, built from the original design file on November 28, put every page on screen. Using it showed what it lacked: a price without the fee, counts on every card, and a sidebar competing with the shows. Drag across each screen to compare it with today.</p>
+
+  <div class="cmp">
+    <div class="wipe">
+      <img src="img/now-home-d.jpg" width="1440" height="900" alt="Home page today.">
+      <img class="old" src="img/before-index-d.jpg" width="1440" height="900" alt="Home page on November 28: a sidebar of categories and venues, and a large featured banner for CyberPulse.">
+      <div class="rule"></div><span class="tag l">Nov 28</span><span class="tag r">Dec 15</span>
+      <input type="range" min="0" max="100" value="50" aria-label="Compare the home page: drag left for today, right for November 28">
+    </div>
+    <div>
+      <h3>Home</h3>
+      <ul class="chg">
+        <li><b>Less to scan.</b> The sidebar, the counts on every card and the stacked buttons are gone.</li>
+        <li><b>Up next, not an ad.</b> The next real show, its date and its all-in price sit on the first screen, with the following nights as a setlist.</li>
+        <li><b>The sound as the picture.</b> A blurry stock swirl became a sound-wave terrain drawn live in the page, in the visitor's accent colour.</li>
+        <li><b>A name for the scene.</b> Houston Techno became HTX Underground, since the site covers far more than techno.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="cmp">
+    <div class="wipe">
+      <img src="img/now-event-d.jpg" width="1440" height="900" alt="CyberPulse event page today.">
+      <img class="old" src="img/before-event-d.jpg" width="1440" height="900" alt="CyberPulse event page on November 28: artist photo beside a details box with date, time, venue and plain ticket type buttons.">
+      <div class="rule"></div><span class="tag l">Nov 28</span><span class="tag r">Dec 15</span>
+      <input type="range" min="0" max="100" value="50" aria-label="Compare the event page: drag left for today, right for November 28">
+    </div>
+    <div>
+      <h3>Event page</h3>
+      <ul class="chg">
+        <li><b>Photo and ticket box together.</b> Both are visible at once, so nobody scrolls to buy.</li>
+        <li><b>The Back link where people look.</b> Top left on every event, cart and checkout page, where phones put Back too.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="bets"><div class="wrap">
+  <h2>The three bets, and how I'd know</h2>
+  <p class="lede">If these three hold, the product works. Each is written as a test for a first pilot, with the number I'd want to beat and why.</p>
+  <div class="scroll tbl">
+  <table class="stack hyp">
+    <thead><tr><th>Bet</th><th>What I chose</th><th>Measure</th><th>Target, and why</th></tr></thead>
+    <tbody>
+      <tr><td data-l="Bet"><b>One all-in price keeps people through Pay</b></td><td data-l="What I chose">The fee inside every price, named in plain words</td><td data-l="Measure">Orders placed ÷ people who reach Pay</td><td data-l="Target"><span class="tg">60% or more</span><span class="why2">Pay is reached only after choosing tickets, so most should finish; the rest leaves room for people checking the total.</span></td></tr>
+      <tr><td data-l="Bet"><b>Three taps make same-night buying easy</b></td><td data-l="What I chose">Buy now skips the cart; one required field</td><td data-l="Measure">Median time from event page to held ticket, against the same purchase on DICE and Eventbrite</td><td data-l="Target"><span class="tg">Under 60 seconds, and faster than both</span><span class="why2">Short enough to buy while friends wait outside.</span></td></tr>
+      <tr><td data-l="Bet"><b>Sound beats popularity for finding nights</b></td><td data-l="What I chose">Moods and Sounds like are the way in; popularity isn't shown</td><td data-l="Measure">Orders that start from Sounds like, a genre page or Up next</td><td data-l="Target"><span class="tg">1 in 4 orders</span><span class="why2">High enough to show discovery drives sales; most buyers will still arrive knowing the show.</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <h3 class="kh">Smaller trade-offs I'd watch</h3>
+  <ul class="small">
+    <li><b>Tickets live in one browser</b>Saving a copy is the main button after paying. Aim: 8 in 10 orders saved or opened in My tickets before show day; if it falls short, a Wallet pass comes before accounts.</li>
+    <li><b>One barcode for the group</b>Aim: fewer than 2 door questions per 100 orders; if friends keep arriving apart, split tickets per person.</li>
+    <li><b>Web only, no app</b>Nothing to install, but no push alerts either, which a waiting list would need. Watch return visits on the night.</li>
+    <li><b>Up to 10 tickets per show</b>Limits bulk buying. Watch how often real groups hit the cap.</li>
+    <li><b>Refunds only if cancelled or moved</b>One simple rule. Watch requests to pass a ticket on; a waiting list is the fair way out.</li>
+  </ul>
+</div></section>
+
+
+
+<section class="band" id="process"><div class="wrap">
+  <h2>How it was made: every correction becomes a rule</h2>
+  <p class="lede">The site was built with Claude Code from the original design between November 28 and December 15. Each page went through a critique at phone, tablet and desktop widths, every finding was fixed or recorded as a settled decision, and each correction was written down as a rule with its reason, so later work couldn't quietly undo it.</p>
+  <div class="role">
+    <h3>My role</h3>
+    <p>I set the direction, made the product calls and judged every screen. Claude Code wrote the code, ran the critiques and drafted the copy. I decided what the site was for: a ticket site that finds nights by sound. I chose the principles and settled the trade-offs, such as cutting the genre player and keeping one barcode per group. Every correction I made became a written rule, so it held.</p>
+  </div>
+  <div class="trace">
+    <div><span class="st">What it guards against</span><p>A hero, banner or timeline placed above the event photo pushes the ticket box below the first screen, so buying starts with a scroll. Event pages are where that pressure keeps coming back.</p></div>
+    <div><span class="st">The rule</span><p>"An event page opens with the artist photo beside the ticket box, both visible at once. Nothing (hero, banner, timeline) sits above them or pushes the ticket box down." Why: the visitor sees the artist and the ticket together and doesn't have to scroll to buy.</p></div>
+    <div><span class="st">On screen today</span><figure><img src="img/now-event-d.jpg" width="1440" height="900" loading="lazy" alt="CyberPulse event page on a laptop: the artist photo on the left and the ticket box on the right, both in the first screen."></figure></div>
+  </div>
+  <div class="nums">
+    <div><strong>632 → 173 KB</strong><span>of photos on the venues page, so it loads faster on a phone</span></div>
+    <div><strong>⅓</strong><span>of the old work per frame for the hero wave, so scrolling stopped stuttering</span></div>
+  </div>
+</div></section>
+
+<section class="band" id="next"><div class="wrap two">
+  <div><h2>What isn't proven yet, and what's next</h2></div>
+  <div>
+    <p class="soft" style="margin-top:0">Everything that isn't proven is listed here, in one place:</p>
+    <ul class="chg">
+      <li><b>The buyer is assumed.</b> Who buys, when and with how many friends come from the brief, not from research.</li>
+      <li><b>No bet has been measured.</b> The targets above are starting points for a pilot, not results.</li>
+      <li><b>Texture tagging is a proposal.</b> In the concept every artist was tagged by hand.</li>
+      <li><b>Accessibility is checked by a tool only.</b> Automated checks pass; testing with screen reader users is still to do.</li>
+    </ul>
+    <h3 class="kh" style="margin-top:32px">What's next</h3>
+    <ul class="chg">
+      <li><b>Usability sessions with scene regulars,</b> timing how long it takes to go from the home page to a held ticket on a phone.</li>
+      <li><b>Real accounts,</b> so tickets survive a cleared browser instead of relying on a saved image.</li>
+      <li><b>A real payment provider,</b> keeping the short Pay step and the all-in price.</li>
+      <li><b>A waiting list for sold-out shows,</b> the one thing DICE and Resident Advisor do that this concept doesn't.</li>
+      <li><b>Real venue and promoter photos</b> in place of stand-ins.</li>
+    </ul>
+    <h3 class="kh" style="margin-top:32px">Open questions I haven't answered</h3>
+    <ul class="chg">
+      <li><b>Who lists the shows?</b> Why a promoter would choose this over DICE or Resident Advisor, and what they'd need from it.</li>
+      <li><b>Who keeps the $2.50, and why flat?</b> A flat fee is easy to explain, but it weighs more on a cheap ticket than a percentage would.</li>
+      <li><b>Is one city enough?</b> A single scene keeps the site focused, but it also caps how many shows and buyers there can be.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band" id="kit"><div class="wrap">
+  <h2>Appendix: the kit</h2>
+  <p class="lede">One stylesheet of tokens runs the whole site. Colours, type sizes, spacing and corners come from it, so a change in one place reaches every page.</p>
+  <details class="more"><summary>Show the type and colour</summary>
+
+  <h3 class="kh">Type</h3>
+  <div class="type">
+    <div class="spec">
+      <div class="sample s-d">Reduction: Winter Edition</div>
+      <div class="meta"><b>Righteous</b><span>Display. Artist, show and genre names, headlines and big numbers. Names always keep their own mixed case.</span><code>48–88px hero · 24–32px sections</code></div>
+    </div>
+    <div class="spec">
+      <div class="sample s-l"><span class="btnx">Get tickets · $29.49</span><span class="lx">Up next in Houston</span></div>
+      <div class="meta"><b>Roboto Condensed</b><span>Labels, buttons, tabs and times. Uppercase with light tracking, the way a flyer or a wristband reads.</span><code>700 · 12–16px · tracking .04–.06em</code></div>
+    </div>
+    <div class="spec">
+      <div class="sample s-b">Born in Chicago warehouses and raised in Houston clubs. Four-to-the-floor kicks, soulful chords and rolling basslines.</div>
+      <div class="meta"><b>Roboto</b><span>Everything you read. Sizes in rem, so text follows the browser's text-size setting.</span><code>16px body · line height 1.55 · tabular numbers in prices</code></div>
+    </div>
+  </div>
+  <p class="note">All three are served from the site's own font files, not a font service.</p>
+
+  <h3 class="kh">Colour</h3>
+  <div class="pal">
+    <div class="grp"><p>Club black, in four steps</p><div class="sw">
+      <div><i style="background:#0A0A0B"></i><b>Background</b><code>#0A0A0B</code></div>
+      <div><i style="background:#141417"></i><b>Surface</b><code>#141417</code></div>
+      <div><i style="background:#1A1A1A"></i><b>Surface 2</b><code>#1A1A1A</code></div>
+      <div><i style="background:#222226"></i><b>Surface 3</b><code>#222226</code></div>
+    </div></div>
+    <div class="grp"><p>Text, from loud to quiet</p><div class="sw">
+      <div><i style="background:#FFFFFF"></i><b>Text</b><code>#FFFFFF</code></div>
+      <div><i style="background:#CFCFD7"></i><b>Soft</b><code>#CFCFD7</code></div>
+      <div><i style="background:#A1A1AB"></i><b>Muted</b><code>#A1A1AB</code></div>
+      <div><i style="background:#8A8A94"></i><b>Dim</b><code>#8A8A94</code></div>
+    </div></div>
+    <div class="grp"><p>The accent, and a red kept apart from it</p><div class="sw">
+      <div><i style="background:var(--coral)"></i><b>Accent</b><code id="acHex">#FF7E7E</code></div>
+      <div><i style="background:color-mix(in srgb,var(--coral) 35%,#0A0A0B)"></i><b>Tint 35%</b><code>--coral-tint-3</code></div>
+      <div><i style="background:color-mix(in srgb,var(--coral) 15%,#0A0A0B)"></i><b>Tint 15%</b><code>--coral-tint-2</code></div>
+      <div><i style="background:#D93A40"></i><b>Danger</b><code>#D93A40</code></div>
+    </div></div>
+  </div>
+
+  <p class="note">The accent is the visitor's choice: Settings offers seven colours, and every button, coloured word and hover ring follows it. Corners run 4, 12 and 24px, spacing steps from 4 to 64px, buttons are 44px tall, and controls respond in 150 to 450ms, page entrances and photo fades take up to 900ms, and nothing bounces.</p>
+  </details>
+</div></section>
+
+<section class="band"><div class="wrap two">
+  <div><h2>Appendix: accessibility</h2><p class="soft">Designed to WCAG 2.2 AA, and checked with axe-core 4.10 (WCAG 2.2 A and AA rules) on 18 pages and states, at 375px and 1024px wide, plus Door mode.</p><p class="soft">The first run, on December 9, found one serious issue on every page: the footer's section toggles had no accessible name on wide screens. After the fix there were no violations, and a fresh run on December 15 found none either. Automated tools catch only some problems, so this is a floor, not a pass.</p></div>
+  <ul class="facts">
+    <li><span>Keyboard</span><div>Designed so every control is reachable by keyboard, with a visible focus ring, and focus returns to where it was when a panel closes.</div></li>
+    <li><span>Contrast</span><div>A 4.5:1 target for text on the club-black ground. axe found no contrast failures on the 18 pages tested.</div></li>
+    <li><span>Touch</span><div>44px targets on phones, including the ticket tier switch and the quantity stepper.</div></li>
+    <li><span>Motion</span><div>Wave movement can be full, calm or off. Reduced motion keeps the feedback without the movement.</div></li>
+    <li><span>Screen readers</span><div>Sorts, filters and counts are announced, even where the visible count was removed.</div></li>
+  </ul>
+</div></section>
+</main>
+
+<footer><div class="wrap">HTX Underground is a concept site: no real tickets are sold. Venue names are real; shows and artists are fictional. Screens captured December 15, 2026. <a href="../index.html">Back to the site</a></div></footer>
+
+<script>
+{
+  const hs=[40,70,30,90,55,100,35,75,45,85,25,60,95,40,70,50,80,30,65];
+  document.querySelectorAll('.bars').forEach(b=>b.innerHTML=hs.map(h=>`<i style="height:${h}%"></i>`).join(''));
+  document.querySelectorAll('.wipe').forEach(w=>{
+    const r=w.querySelector('input');
+    const set=()=>w.style.setProperty('--p',r.value+'%');
+    r.addEventListener('input',set);set();
+  });
+}
+</script>
+</body>
+</html>
