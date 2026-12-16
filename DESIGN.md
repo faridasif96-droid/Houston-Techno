@@ -52,6 +52,11 @@ Rules from the site owner's own corrections. Each has its reason; reasons marked
   Why: "Everyone knows what they'll be showing on the day of."
   <!-- 2026-12-04: "I don't think what you'll show at the door is really useful in the long run… adjust the spacing… so it doesn't feel so very long" -->
 
+- **On a phone, a show is three taps from its event page to a held ticket: Get tickets, Buy now, Place order. Pay's bottom bar places the order itself; it never only scrolls to the button.**
+  Why: three taps is the site's headline promise for buying on the night. A bar that only scrolled made it four, and nobody noticed for five days.
+  Checked by `node scripts/check-three-taps.mjs`.
+  <!-- 2026-12-15: the Dec 10 Pay change made the bar "Go to place order" (scroll only); owner chose "Fix the site" so the claim stays true -->
+
 - **In the demo checkout, card and payment fields are never required: Place order works with them empty. The name on the tickets may be required, because it goes on the ticket and is not payment information.**
   Why: "It is a demo site."
   <!-- 2026-12-03: "it is a demo site so we don't need the user to input any information"; 2026-12-04: "the user doesn't need to input to place the order since it is a demo site"; 2026-12-06 audit made the ticket name required ("Fix all six") -->

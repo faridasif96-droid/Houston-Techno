@@ -166,6 +166,9 @@ tr.us td{background:var(--coral-t)}tr.us td b{color:var(--coral)}
 .trace .st{display:block;font:400 18px/1.2 Righteous;color:var(--coral);margin-bottom:8px}
 .trace p{margin:0;color:var(--soft);font-size:15px}.trace img{border-radius:8px;border:1px solid var(--line)}
 @media(max-width:900px){.trace{grid-template-columns:1fr}}
+.trace-h{margin:48px 0 0;font:400 22px/1.2 Righteous}.trace-h+.lede{margin-top:8px}
+.trace.even{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:900px){.trace.even{grid-template-columns:1fr}}
+.trace code{font:500 14px/1.4 ui-monospace,Consolas,monospace;color:var(--text)}
 .lead-dec{grid-column:1/-1}
 .role{margin-top:32px;max-width:720px;border-left:3px solid var(--coral);padding:4px 0 4px 20px}
 .role h3{margin:0 0 8px;font:400 22px/1.2 Righteous}.role p{margin:0;color:var(--soft)}
@@ -440,6 +443,13 @@ footer{padding:40px max(5vw,16px) 56px;border-top:1px solid var(--line);color:va
     <div><span class="st">What it guards against</span><p>A hero, banner or timeline placed above the event photo pushes the ticket box below the first screen, so buying starts with a scroll. Event pages are where that pressure keeps coming back.</p></div>
     <div><span class="st">The rule</span><p>"An event page opens with the artist photo beside the ticket box, both visible at once. Nothing (hero, banner, timeline) sits above them or pushes the ticket box down." Why: the visitor sees the artist and the ticket together and doesn't have to scroll to buy.</p></div>
     <div><span class="st">On screen today</span><figure><img src="img/now-event-d.jpg" width="1440" height="900" loading="lazy" alt="CyberPulse event page on a laptop: the artist photo on the left and the ticket box on the right, both in the first screen."></figure></div>
+  </div>
+  <h3 class="trace-h">When a rule was missing: the case study caught the site</h3>
+  <p class="lede">The rules only guard what they name. Nothing named the phone checkout, and it slipped.</p>
+  <div class="trace even">
+    <div><span class="st">What broke</span><p>On December 10 a change to Pay turned the phone bar's button into "Go to place order". It only scrolled down to the real button, so buying took four taps, not three. Nothing failed and nobody noticed. Five days later, re-checking this page's "three taps" against the live site found it.</p></div>
+    <div><span class="st">The rule</span><p>"On a phone, a show is three taps from its event page to a held ticket: Get tickets, Buy now, Place order. Pay's bottom bar places the order itself; it never only scrolls to the button." Why: three taps is the promise for buying on the night.</p></div>
+    <div><span class="st">How it's checked now</span><p>A script opens an event page as a phone and taps Get tickets, Buy now and Place order, each only if it's on screen without scrolling, then expects the confirmation page. It passes today; put the old bar back and it fails at the third tap. <code>node scripts/check-three-taps.mjs</code></p></div>
   </div>
   <div class="nums">
     <div><strong>632 → 173 KB</strong><span>of photos on the venues page, so it loads faster on a phone</span></div>
