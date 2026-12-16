@@ -19,3 +19,4 @@ assets/img/Trance Music Genre.jpg
 .env*
 .vercel
 case-study/raw/
+.githooks/

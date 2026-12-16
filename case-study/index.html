@@ -454,7 +454,7 @@ footer{padding:40px max(5vw,16px) 56px;border-top:1px solid var(--line);color:va
   <div class="trace even">
     <div><span class="st">What broke</span><p>Buying on a phone quietly went from three taps to four. On December 10 a change to Pay turned the phone bar's button into "Go to Place order", which only scrolled down to the real button. It went unnoticed for five days, until re-checking this page's "three taps" against the live site found it.</p></div>
     <div><span class="st">The rule</span><p>"On a phone, a show is three taps from its event page to a held ticket: Get tickets, Buy now, Place order. Pay's bottom bar places the order itself; it never only scrolls to the button." Why: three taps is the promise for buying on the night.</p></div>
-    <div><span class="st">How it's checked now</span><p>A script now buys a ticket the way a phone would: it taps Get tickets, Buy now and Place order, each only if it's on screen without scrolling, and expects the confirmation page. It passes today; put the old bar back and it fails at the third tap. <code>node scripts/check-three-taps.mjs</code></p></div>
+    <div><span class="st">How it's checked now</span><p>A script now buys a ticket the way a phone would: it taps Get tickets, Buy now and Place order, each only if it's on screen without scrolling, and expects the confirmation page. It runs before every push to main, the push that deploys the site, and stops the push if a phone needs a fourth tap. With the old bar back, it fails at the third tap. <code>node scripts/check-three-taps.mjs</code></p></div>
   </div>
   <div class="nums">
     <div><strong>632 → 173 KB</strong><span>of photos on the venues page, so it loads faster on a phone</span></div>

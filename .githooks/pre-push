@@ -1,0 +1,44 @@
+#!/bin/sh
+# Before a push to main (which Vercel deploys to production), check that a phone still buys in
+# three taps: Get tickets, Buy now, Place order (DESIGN.md › Checkout).
+# It checks the commit being pushed, not the working tree: that commit is unpacked into a temporary
+# folder and served on its own port, so no preview server is needed and uncommitted edits don't count.
+# Turned on with: git config core.hooksPath .githooks
+# Skip once (e.g. no Chrome on this machine): git push --no-verify
+
+port=5199
+zero=0000000000000000000000000000000000000000
+sha=""
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$remote_ref" = "refs/heads/main" ] && [ "$local_sha" != "$zero" ] && sha=$local_sha
+done
+[ -z "$sha" ] && exit 0 # not a push to main
+
+root=$(git rev-parse --show-toplevel)
+tmp=$(mktemp -d)
+git archive "$sha" | tar -x -C "$tmp" || { echo "pre-push: couldn't unpack $sha"; rm -rf "$tmp"; exit 1; }
+
+py=python; command -v python >/dev/null 2>&1 || py=python3
+"$py" -m http.server "$port" --bind 127.0.0.1 --directory "$tmp" >/dev/null 2>&1 &
+server=$!
+i=0
+until curl -s -o /dev/null "http://127.0.0.1:$port/index.html"; do
+  i=$((i + 1)); [ $i -gt 50 ] && break; sleep 0.2
+done
+
+echo "pre-push: checking three taps on a phone for $(git log --oneline -1 "$sha" | cut -c1-60)"
+node "$root/scripts/check-three-taps.mjs" "http://127.0.0.1:$port"
+code=$?
+
+kill "$server" 2>/dev/null; wait "$server" 2>/dev/null
+for _ in 1 2 3 4 5; do rm -rf "$tmp" 2>/dev/null && break; sleep 1; done # Windows can hold a file for a moment after the server stops
+
+if [ $code -eq 2 ]; then
+  echo "pre-push: no Chrome found, so the three-tap check was skipped."
+  exit 0
+fi
+if [ $code -ne 0 ]; then
+  echo "pre-push: the push to main was stopped. Buying on a phone no longer takes three taps (see above)."
+  echo "          Fix it, or push with --no-verify if you mean to ship it anyway."
+fi
+exit $code
