@@ -113,14 +113,11 @@ figure{margin:0}figcaption{margin-top:12px;font-size:14px;color:var(--muted)}
 @media(min-width:900px){.small.three{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .small li{padding:14px 0;border-top:1px solid var(--line);color:var(--soft);font-size:15px}
 .small b{display:block;color:var(--ink);font-weight:500;font-size:16px}
-.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-top:32px}
-.nums div{border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--panel)}
-.nums strong{display:block;font:400 clamp(28px,3vw,36px)/1.1 Righteous,sans-serif;color:var(--coral);white-space:nowrap}
-.nums span{font-size:15px;color:var(--soft)}
 .band.sum{padding-top:0;border-top:0}
 .tldr{margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .tldr div{padding:22px;border-left:1px solid var(--line)}.tldr div:first-child{border-left:0}
 .tldr dt{font:400 20px/1.2 Righteous,sans-serif;color:var(--coral);margin-bottom:8px}
+.gapline{margin-top:32px}.axe p:first-child{margin-top:0}
 .tldr dd{margin:0;color:var(--soft);font-size:15px}
 @media(max-width:960px){.tldr{grid-template-columns:repeat(2,minmax(0,1fr))}.tldr div:nth-child(3){border-left:0}.tldr div:nth-child(n+3){border-top:1px solid var(--line)}}
 @media(max-width:560px){.tldr{grid-template-columns:1fr}.tldr div{border-left:0}.tldr div+div{border-top:1px solid var(--line)}}
@@ -135,8 +132,7 @@ th{text-align:left;font:700 13px/1.3 "Roboto Condensed",sans-serif;text-transfor
 td{padding:16px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--soft)}
 tr:last-child td{border-bottom:0}
 td b{color:var(--ink);font-weight:500}
-tr.us td{background:var(--coral-t)}tr.us td b{color:var(--coral)}
-@media(max-width:900px){table{min-width:0}.tbl{overflow:visible}.stack tr{padding:12px 16px;border-bottom:1px solid var(--line)}.stack tr:last-child{border-bottom:0}.stack tr.us{background:var(--coral-t)}.stack tr.us td{background:none}.stack td::before{color:var(--muted);font:700 12px/1.6 "Roboto Condensed",sans-serif;text-transform:uppercase;letter-spacing:.05em}}
+@media(max-width:900px){table{min-width:0}.tbl{overflow:visible}.stack tr{padding:12px 16px;border-bottom:1px solid var(--line)}.stack tr:last-child{border-bottom:0}.stack td::before{color:var(--muted);font:700 12px/1.6 "Roboto Condensed",sans-serif;text-transform:uppercase;letter-spacing:.05em}}
 .trail{list-style:none;margin:0;padding:0;display:grid;gap:0;border-left:2px solid var(--coral);margin-left:8px}
 .trail li{position:relative;padding:0 0 26px 28px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:baseline}
 .trail li::before{content:"";position:absolute;left:-8px;top:4px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:2px solid var(--coral)}
@@ -146,11 +142,10 @@ tr.us td{background:var(--coral-t)}tr.us td b{color:var(--coral)}
 .trail li.was{padding-bottom:0}.trail li.was::before{border-color:var(--muted)}.trail li.was strong{color:var(--muted)}
 .hyp .tg{display:block;color:var(--coral);font-weight:500}.hyp .why2{display:block;margin-top:4px;font-size:14px;color:var(--muted)}.hyp td:last-child{min-width:220px}.as{font-style:normal;font:700 12px/1 "Roboto Condensed",sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--coral);margin-right:4px}
 @media(max-width:900px){.hyp td:last-child{min-width:0}}
-.prop{margin-top:36px;border:1px dashed #44444b;border-radius:14px;padding:clamp(18px,3vw,28px)}.prop h3{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline}.prop h3 span{font:700 12px/1.4 "Roboto Condensed",sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--coral);border:1px solid var(--coral);border-radius:999px;padding:3px 10px}.prop p{margin:10px 0 0}
 .trace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr);gap:12px;margin-top:32px}
 .trace>div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
 .trace .st{display:block;font:400 18px/1.2 Righteous,sans-serif;color:var(--coral);margin-bottom:8px}
-.trace p{margin:0;color:var(--soft);font-size:15px}.trace img{border-radius:8px;border:1px solid var(--line)}
+.trace p{margin:0;color:var(--soft);font-size:15px}
 @media(max-width:900px){.trace{grid-template-columns:1fr}}
 .trace-h{margin:48px 0 0;font:400 22px/1.2 Righteous,sans-serif}.trace-h+.lede{margin-top:8px}
 .trace.even{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:900px){.trace.even{grid-template-columns:1fr}}
@@ -212,10 +207,16 @@ footer{padding:40px max(5vw,16px) 56px;border-top:1px solid var(--line);color:va
 .tp-rows dt{color:var(--soft);font-size:15px}.tp-rows dd{margin:0;font:400 20px/1.2 Righteous,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .tp-rows .gap dd{color:var(--coral)}.tp-rows .gap.none dd{color:var(--muted)}
 .tp-say{margin:14px 0 0;color:var(--soft);font-size:15px}
-.live{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px);grid-template-rows:auto 1fr;gap:0 clamp(24px,5vw,64px);align-items:start;margin-top:64px;padding-top:48px;border-top:1px solid var(--line)}
-.live-phone{grid-area:1/2/span 2/auto;justify-self:end;width:clamp(240px,calc((100vh - 87px)*390/844 + 22px),100%);width:clamp(240px,calc((100svh - 87px)*390/844 + 22px),100%)}.live-again{justify-self:start}
-/* on phones the count keeps room for its longest line, so nothing moves under the thumb mid-demo */
-@media(max-width:760px){.live{grid-template-columns:1fr;grid-template-rows:none}.live-phone{grid-area:auto;max-width:330px;justify-self:center}.live .live-count{min-height:84px;align-content:start}.live-again{justify-self:center}}
+/* the demo and Door mode are the same size, and fit the visible height: 57px menu, 22px frame, 8px air */
+.live{--ph:calc((100vh - 87px)*390/844 + 22px);display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto 1fr;gap:0 clamp(24px,4vw,56px);align-items:start;margin-top:40px}
+@supports(height:1svh){.live{--ph:calc((100svh - 87px)*390/844 + 22px)}}
+.live-phone,.live-door{width:clamp(240px,var(--ph),300px)}
+.live-phone{grid-area:1/2/span 2/auto}.live-door{grid-area:1/3/span 2/auto}.live-again{justify-self:start;grid-column:1}
+.live-door b{display:block;font:400 20px/1.2 Righteous,sans-serif;color:var(--ink);margin-bottom:4px}
+@media(max-width:1023px){.live{grid-template-columns:auto 1fr;grid-template-rows:none}.live>div:first-child{grid-column:1/-1}.live-phone{grid-area:2/1/auto/auto;margin-top:28px}.live-door{grid-area:2/2/auto/auto;margin-top:28px}.live-again{grid-area:3/1/auto/auto}}
+/* on phones the count keeps room for its longest line, so nothing moves under the thumb mid-demo; Door mode is a small picture beside its caption */
+@media(max-width:620px){.live{grid-template-columns:1fr}.live-phone{grid-area:auto;width:clamp(240px,var(--ph),min(100%,330px));justify-self:center;margin-top:0}.live .live-count{min-height:84px;align-content:start}.live-again{grid-area:auto;justify-self:center}
+.live-door{grid-area:auto;width:auto;margin-top:32px;display:grid;grid-template-columns:128px minmax(0,1fr);gap:18px;align-items:center}.live-door figcaption{margin:0}.live-door .phone{border-radius:20px;padding:6px}.live-door .phone img{border-radius:15px}}
 .live h3{margin:0 0 8px;font:400 26px/1.2 Righteous,sans-serif}
 .live-steps{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:8px}
 .live-steps li{display:flex;align-items:center;gap:12px;color:var(--soft)}
@@ -256,7 +257,7 @@ button,summary,.links a{-webkit-user-select:none;user-select:none}
 <nav class="nav" aria-label="Case study sections"><div class="wrap">
   <a class="logo" href="../index.html" aria-label="HTX Underground home"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#f3f1ef"/><path d="M3 17 Q8 9 11 13 T17 8 T23 14 L23 20 Q18 24 13 24 Q6 24 3 17Z" fill="#0a0a0b"/></svg><span>HTX Underground</span></a>
   <div class="links">
-    <a href="#brief">Brief</a><a href="#prices">Prices</a><a href="#decisions">Decisions</a><a href="#flow">Buying</a><a href="#discovery">Discovery</a><a href="#before-after">Before/after</a><a href="#bets">Bets</a><a href="#process">Process</a><a href="#next">Next</a>
+    <a href="#prices">Prices</a><a href="#decisions">Decisions</a><a href="#flow">Buying</a><a href="#discovery">Discovery</a><a href="#before-after">Before/after</a><a href="#bets">Bets</a><a href="#process">Process</a><a href="#next">Next</a>
   </div>
 </div></nav>
 
@@ -284,43 +285,12 @@ button,summary,.links a{-webkit-user-select:none;user-select:none}
 
 <section class="band sum" aria-label="Summary"><div class="wrap">
   <dl class="tldr">
-    <div><dt>The problem</dt><dd>Scene regulars buy on a phone, often the week of the show or the night itself, and often for friends. They need to find the night, trust the price and hold the ticket fast.</dd></div>
+    <div><dt>The problem</dt><dd>Houston scene regulars, roughly 21 to 35, buy on a phone, often the week of the show or the night itself, and often for friends. They need to find the night, trust the price and hold the ticket fast.</dd></div>
     <div><dt>What I did</dt><dd>I set the direction and made the product calls; Claude Code built it. Designed phone first against five principles: fast and sure, honest prices, discovery by sound, the scene's own feel, and a ticket kept safe. Built the whole path as a working site, then put every page through repeated critiques at phone, tablet and desktop widths.</dd></div>
     <div><dt>Key decisions</dt><dd>Find a night by its sound, with the reason shown on every pick. One all-in price everywhere. Three taps from the event page to a held ticket, and Door mode for the scanner.</dd></div>
-    <div><dt>Where it stands</dt><dd>A working concept from the home page to the barcode at the door. <a href="#next">What isn't proven yet</a> is listed at the end.</dd></div>
+    <div><dt>Where it stands</dt><dd>A working concept from the home page to the barcode at the door, with no real payments or accounts. <a href="#next">What isn't proven yet</a> is listed at the end.</dd></div>
   </dl>
-</div></section>
-
-<section class="band" id="brief"><div class="wrap two">
-  <div>
-    <h2>The brief</h2>
-    <p class="lede">The people who go to these nights already know the sounds. The question here: what would buying feel like if the site helped you find a night by its sound, showed the real price from the first look, and got the door right?</p>
-  </div>
-  <ul class="facts">
-    <li><span>Who</span><div>Houston scene regulars, roughly 21 to 35, who already go out to techno, house, drum &amp; bass and trance.</div></li>
-    <li><span>When</span><div>On a phone, in the week of the show or the same night, often between other things.</div></li>
-    <li><span>How many</span><div>Often a few friends at once. One barcode admits the whole group; the name on it must match a photo ID.</div></li>
-    <li><span>Success</span><div>For the concept: the whole path works on a phone, from the home page to the barcode at the door. For a real launch: the three bets further down.</div></li>
-    <li><span>Constraints</span><div>No build step and no dependencies. No real payments or accounts: cart, orders and profile live in the browser.</div></li>
-  </ul>
-</div></section>
-
-<section class="band" id="compared"><div class="wrap">
-  <h2>What's already out there</h2>
-  <p class="lede">Music-first ticketing isn't new. DICE already shows all-in prices, and Resident Advisor already covers electronic music on its website as well as its app. So the difference has to be narrower: finding a night by its sound, with the reason shown on every pick, and the door handled before you pay.</p>
-  <div class="scroll tbl">
-  <table class="stack">
-    <thead><tr><th>Service</th><th>Built for</th><th>How you find a night</th><th>What stands out</th></tr></thead>
-    <tbody>
-      <tr><td data-l="Service"><b>DICE</b></td><td data-l="Built for">Live music and club nights, app first</td><td data-l="How you find a night">Browse and recommendations in the app</td><td data-l="What stands out">Final price shown up front; a waiting list that passes returned tickets to the next fan</td></tr>
-      <tr><td data-l="Service"><b>Resident Advisor</b></td><td data-l="Built for">Electronic music: listings, editorial and tickets</td><td data-l="How you find a night">Recommendations by taste and location</td><td data-l="What stands out">A face-value resale queue for sold-out events</td></tr>
-      <tr><td data-l="Service"><b>Posh</b></td><td data-l="Built for">Nightlife promoters and their guests</td><td data-l="How you find a night">A social feed of events</td><td data-l="What stands out">Tables and bottle service sold alongside entry</td></tr>
-      <tr><td data-l="Service"><b>Eventbrite</b></td><td data-l="Built for">Every kind of event, from classes to concerts</td><td data-l="How you find a night">Search and categories across all events</td><td data-l="What stands out">Familiar, general-purpose checkout</td></tr>
-      <tr class="us"><td data-l="Service"><b>HTX Underground</b></td><td data-l="Built for">One city's underground scene, phone first</td><td data-l="How you find a night">By sound: genre moods, and Sounds like picks that say why each one is there</td><td data-l="What stands out">The group rule said before paying, and Door mode</td></tr>
-    </tbody>
-  </table>
-  </div>
-  <p class="note">From each service's public pages, app listings and press coverage, checked December 2026. Features change; this is a snapshot, not a review. <a href="https://ticketnews.com/?p=45289">DICE waiting lists</a> · <a href="https://ra.co/tickets/resale">RA resale</a> · <a href="https://apps.apple.com/us/app/id981952703">RA Guide</a> · <a href="https://apps.apple.com/us/app/-/id1556928106">Posh</a></p>
+  <p class="lede gapline">Music-first ticketing isn't new: DICE already shows all-in prices, and <a href="https://apps.apple.com/us/app/id981952703">Resident Advisor</a> already covers electronic music. The gap here is narrower: finding a night by its sound, with the reason shown on every pick, and the door handled before you pay.</p>
 </div></section>
 
 <section class="band" id="prices"><div class="wrap two">
@@ -356,7 +326,7 @@ button,summary,.links a{-webkit-user-select:none;user-select:none}
 
 <section class="band" id="decisions"><div class="wrap">
   <h2>What was kept, what was cut</h2>
-  <p class="lede">The choices that shaped the site, one weighed in full, and what each does for the person buying.</p>
+  <p class="lede">The two choices that shaped the site most, and what each does for the person buying.</p>
   <div class="dec">
     <article class="lead-dec"><h3>Sound is shown, never played</h3><p>A genre player was built in full: previews for every genre, a player bar with shuffle, repeat, seek and volume, and a listen-through for the month. Living with it showed two things. It pulled attention away from the artist and the ticket box, which is what the page is for. And it took repeated fixes just to play reliably. So it was cut, and the sound waves stayed as pictures.</p><p class="why"><b>For the buyer:</b> people buy on a phone in public, between other things. Sound that starts on a tap is a risk there. The waves keep the feel without the cost.</p></article>
     <article class="lead-dec weigh"><h3>Four buttons became two</h3>
@@ -368,21 +338,17 @@ button,summary,.links a{-webkit-user-select:none;user-select:none}
       </ol>
       <p class="why"><b>For the buyer:</b> there's never more than one obvious next step, and the fast path is still there on a first visit.</p>
     </article>
-    <article><h3>No numbers on cards</h3><p>BPM, follower counts, growth figures and "7 upcoming" came off cards and artist pages. Screen readers still hear the counts.</p><p class="why"><b>For the buyer:</b> regulars choose by artist, sound and night, not by stats. Fewer numbers make a card quicker to read on a small screen.</p></article>
-    <article><h3>One call to action on the first screen</h3><p>The first screen holds one button, and it buys the next show: "Get tickets · $29.49", with the all-in price on it. The rest of the first screen is the next nights, as a list to scan.</p><p class="why"><b>For the buyer:</b> on a first visit there's one obvious next step, and it's a show, not a page of browsing.</p></article>
-    <article><h3>Group tickets said up front</h3><p>One barcode admits the whole group. Pay says so beside the name field, with a link for friends arriving separately.</p><p class="why"><b>For the buyer:</b> the rule that could ruin the night at the door is read before paying, not found out in the queue.</p></article>
   </div>
+  <ul class="small three">
+    <li><b>No numbers on cards</b>Regulars choose by artist, sound and night, so BPM and follower counts came off.</li>
+    <li><b>One call to action on the first screen</b>One button, and it buys the next show, with the all-in price on it.</li>
+    <li><b>Group tickets said up front</b>Pay says one barcode admits the whole group, so nobody finds out in the queue.</li>
+  </ul>
 </div></section>
 
 <section class="band" id="flow"><div class="wrap">
   <h2>From a show to a held ticket in three taps</h2>
   <p class="lede">On a phone, Get tickets brings up the ticket box, Buy now goes straight to Pay, and Place order holds the ticket. In the demo nothing needs typing: the name on the tickets starts filled in with a test name, and a test card is optional.</p>
-  <div class="flow" tabindex="0" aria-label="The buying flow on a phone, in four screens">
-    <figure><div class="phone"><img src="img/now-event-m.jpg" width="780" height="1688" loading="lazy" alt="CyberPulse event page on a phone, with a fixed bar at the bottom showing $36.49 all-in and a Get tickets button."></div><figcaption><b>Pick</b>The ticket types are torn stubs. A bar with the all-in price stays until the real buttons come into view.</figcaption></figure>
-    <figure><div class="phone"><img src="img/flow-pay.jpg" width="780" height="1688" loading="lazy" alt="Pay on a phone: CyberPulse, 2 General tickets for $72.98, the name on the tickets filled in, and a note that one barcode admits the whole group with an Arriving separately link."></div><figcaption><b>Pay</b>What you're buying sits on the first screen, and the only required field is the name on the tickets.</figcaption></figure>
-    <figure><div class="phone"><img src="img/flow-confirm.jpg" width="780" height="1688" loading="lazy" alt="Tickets confirmed on a phone: the total of $72.98 including the $5.00 booking fee, a note that tickets are saved only in this browser, and a Save tickets to your phone button."></div><figcaption><b>Held</b>The fee is named again in the total. Because tickets live in the browser, saving a copy is the main button.</figcaption></figure>
-    <figure><div class="phone"><img src="img/flow-door.jpg" width="780" height="1688" loading="lazy" alt="Door mode on a phone: the CyberPulse ticket full screen with a large barcode on white, the order number, entry rules and a live clock."></div><figcaption><b>At the door</b>Door mode puts the barcode on white for the scanner, with a live clock so staff can tell it isn't a screenshot.</figcaption></figure>
-  </div>
   <div class="live" id="try">
     <div>
       <h3>Count the taps yourself</h3>
@@ -395,6 +361,7 @@ button,summary,.links a{-webkit-user-select:none;user-select:none}
     <!-- impeccable-disable-next-line cramped-padding -- Agent: a phone screen; the site in it fills it edge to edge, the start button is centred -->
     <div class="live-phone"><div class="phone"><div class="live-screen"><img class="live-poster" src="img/now-event-m.jpg" width="780" height="1688" loading="lazy" alt=""><button type="button" class="live-open">Open the site here</button></div></div></div>
     <button type="button" class="live-again" data-k="again" hidden>Start again</button>
+    <figure class="live-door"><div class="phone"><img src="img/flow-door.jpg" width="780" height="1688" loading="lazy" alt="Door mode on a phone: the CyberPulse ticket full screen with a large barcode on white, the order number, entry rules and a live clock."></div><figcaption><b>Then, at the door</b>Door mode puts the barcode on white for the scanner, with a live clock so staff can tell it isn't a screenshot.</figcaption></figure>
   </div>
 </div></section>
 
@@ -406,22 +373,6 @@ button,summary,.links a{-webkit-user-select:none;user-select:none}
     <figure><div class="phone"><img src="img/disc-event.jpg" width="780" height="1688" loading="lazy" alt="Chrome Ritual event page on a phone: the artist photo, an Industrial night, and the all-in price of $29.49."></div><figcaption><b>Pick a night</b>Chrome Ritual, an Industrial night at $29.49 all-in.</figcaption></figure>
     <figure><div class="phone"><img src="img/disc-like.jpg" width="780" height="1688" loading="lazy" alt="Sounds like Chrome Ritual: Winter Solstice Rave and VoidWalker, both marked Also Industrial, and Arpa Nova, marked Melodic Techno with the same dense, layered sound."></div><figcaption><b>Sounds like</b>Two more Industrial nights, and one from another genre with the same texture. Each says why it's there.</figcaption></figure>
     <figure><div class="phone"><img src="img/disc-next.jpg" width="780" height="1688" loading="lazy" alt="Arpa Nova event page on a phone: Progressive and Melodic Techno, Fri Jan 8 2027 at The Astorian, $24.49 all-in."></div><figcaption><b>Somewhere new</b>A Melodic Techno night the buyer might never have searched for, a tap away from the night they started on.</figcaption></figure>
-  </div>
-  <ul class="small">
-    <li><b>Why it's there, in words</b>"Also Industrial" sits on every pick from the same genre; a pick from another genre says why, as in "Same dense, layered sound". A suggestion never feels random.</li>
-    <li><b>Aware of what you hold</b>Picks skip nights you already have tickets for.</li>
-    <li><b>Your genres first</b>Followed genres lead the lists, and the calendar can show only Your nights.</li>
-    <li><b>No popularity signals</b>No follower counts or "trending" labels, so new artists aren't buried under big ones.</li>
-  </ul>
-  <div class="prop">
-    <h3>How texture would work for real <span>Proposal, not built</span></h3>
-    <p>In this concept every artist's texture was set by hand. With real shows, I'd do it in three layers:</p>
-    <ul class="chg">
-      <li><b>Promoters tag when they list.</b> A genre plus up to three texture words from a fixed list (jagged, dense, airy, rolling…), so tags stay comparable.</li>
-      <li><b>An editor checks new artists.</b> A weekly pass over first-time artists, since a wrong tag makes a wrong "same sound" match.</li>
-      <li><b>Untagged artists fall back safely.</b> They still appear as "Also Industrial" under their genre, never as a false "same sound" match. The concept already works this way.</li>
-    </ul>
-    <p class="soft">Still open: keeping tags consistent across promoters, and whether analysing a submitted track could suggest tags instead of asking for them.</p>
   </div>
 </div></section>
 
@@ -477,14 +428,6 @@ button,summary,.links a{-webkit-user-select:none;user-select:none}
     </tbody>
   </table>
   </div>
-  <h3 class="kh">Smaller trade-offs I'd watch</h3>
-  <ul class="small three">
-    <li><b>Tickets live in one browser</b>Saving a copy is the main button after paying. Aim: 8 in 10 orders saved or opened in My tickets before show day; if it falls short, a Wallet pass comes before accounts.</li>
-    <li><b>One barcode for the group</b>Aim: fewer than 2 door questions per 100 orders; if friends keep arriving apart, split tickets per person.</li>
-    <li><b>Web only, no app</b>Nothing to install, but no push alerts either, which a waiting list would need. Watch return visits on the night.</li>
-    <li><b>Up to 10 tickets per show</b>Limits bulk buying. Watch how often real groups hit the cap.</li>
-    <li><b>Refunds only if cancelled or moved</b>One simple rule. Watch requests to pass a ticket on; a waiting list is the fair way out.</li>
-  </ul>
 </div></section>
 
 
@@ -495,11 +438,6 @@ button,summary,.links a{-webkit-user-select:none;user-select:none}
   <div class="role">
     <h3>My role</h3>
     <p>I set the direction, made the product calls and judged every screen. Claude Code wrote the code, ran the critiques and drafted the copy. I decided what the site was for: a ticket site that finds nights by sound. I chose the principles and settled the trade-offs, such as cutting the genre player and keeping one barcode per group. Every correction I made became a written rule, so it held.</p>
-  </div>
-  <div class="trace">
-    <div><span class="st">What it guards against</span><p>A hero, banner or timeline placed above the event photo pushes the ticket box below the first screen, so buying starts with a scroll. Event pages are where that pressure keeps coming back.</p></div>
-    <div><span class="st">The rule</span><p>"An event page opens with the artist photo beside the ticket box, both visible at once. Nothing (hero, banner, timeline) sits above them or pushes the ticket box down." Why: the visitor sees the artist and the ticket together and doesn't have to scroll to buy.</p></div>
-    <div><span class="st">On screen today</span><figure><img src="img/now-event-d.jpg" width="1440" height="900" loading="lazy" alt="CyberPulse event page on a laptop: the artist photo on the left and the ticket box on the right, both in the first screen."></figure></div>
   </div>
   <h3 class="trace-h">When a rule was missing: the case study caught the site</h3>
   <p class="lede">The rules only guard what they name. Nothing named the phone checkout, and it slipped.</p>
@@ -518,10 +456,6 @@ button,summary,.links a{-webkit-user-select:none;user-select:none}
     <div><span class="st">How it's checked now</span><p>A script now buys a ticket the way a phone would: it taps Get tickets, Buy now and Place order, each only if it's on screen without scrolling, and expects the confirmation page. It runs before every push to main, the push that deploys the site, and stops the push if a phone needs a fourth tap. With the old bar back, it fails at the third tap. <code>node scripts/check-three-taps.mjs</code></p></div>
   </div>
   </div>
-  <div class="nums">
-    <div><strong>632 → 173 KB</strong><span>of photos on the venues page, so it loads faster on a phone</span></div>
-    <div><strong>⅓</strong><span>of the old work per frame for the hero wave, so scrolling stopped stuttering</span></div>
-  </div>
 </div></section>
 
 <section class="band" id="next"><div class="wrap two">
@@ -529,7 +463,7 @@ button,summary,.links a{-webkit-user-select:none;user-select:none}
   <div>
     <p class="soft" style="margin-top:0">Everything that isn't proven is listed here, in one place:</p>
     <ul class="chg">
-      <li><b>The buyer is assumed.</b> Who buys, when and with how many friends come from the brief, not from research.</li>
+      <li><b>The buyer is assumed.</b> Who buys, when and with how many friends hasn't been researched.</li>
       <li><b>No bet has been measured.</b> The targets above are starting points for a pilot, not results.</li>
       <li><b>Texture tagging is a proposal.</b> In the concept every artist was tagged by hand.</li>
       <li><b>Accessibility is checked by a tool only.</b> Automated checks pass; testing with screen reader users is still to do.</li>
@@ -539,7 +473,7 @@ button,summary,.links a{-webkit-user-select:none;user-select:none}
       <li><b>Usability sessions with scene regulars,</b> timing how long it takes to go from the home page to a held ticket on a phone.</li>
       <li><b>Real accounts,</b> so tickets survive a cleared browser instead of relying on a saved image.</li>
       <li><b>A real payment provider,</b> keeping the short Pay step and the all-in price.</li>
-      <li><b>A waiting list for sold-out shows,</b> the one thing DICE and Resident Advisor do that this concept doesn't.</li>
+      <li><b>A waiting list for sold-out shows,</b> which <a href="https://ticketnews.com/?p=45289">DICE</a> has and this concept doesn't; Resident Advisor has a <a href="https://ra.co/tickets/resale">resale queue</a>.</li>
       <li><b>Real venue and promoter photos</b> in place of stand-ins.</li>
     </ul>
     <h3 class="kh" style="margin-top:32px">Open questions I haven't answered</h3>
@@ -552,11 +486,12 @@ button,summary,.links a{-webkit-user-select:none;user-select:none}
 </div></section>
 
 <section class="band" id="kit"><div class="wrap">
-  <h2>Appendix: the kit</h2>
-  <p class="lede">One stylesheet of tokens runs the whole site. Colours, type sizes, spacing and corners come from it, so a change in one place reaches every page.</p>
-  <details class="more"><summary>Show the type and colour</summary>
+  <h2>Appendix</h2>
+  <p class="lede">The type, the colours and the accessibility checks, for anyone who wants the detail.</p>
+  <details class="more"><summary>Show the appendix</summary>
 
   <h3 class="kh">Type</h3>
+  <p class="soft">One stylesheet of tokens runs the whole site, so a change in one place reaches every page.</p>
   <div class="type">
     <div class="spec">
       <div class="sample s-d">Reduction: Winter Edition</div>
@@ -596,11 +531,8 @@ button,summary,.links a{-webkit-user-select:none;user-select:none}
   </div>
 
   <p class="note">The accent is the visitor's choice: Settings offers seven colours, and every button, coloured word and hover ring follows it. Corners run 4, 12 and 24px, spacing steps from 4 to 64px, buttons are 44px tall, and controls respond in 150 to 450ms, page entrances and photo fades take up to 900ms, and nothing bounces.</p>
-  </details>
-</div></section>
-
-<section class="band"><div class="wrap two">
-  <div><h2>Appendix: accessibility</h2><p class="soft">Designed to WCAG 2.2 AA, and checked with axe-core 4.10 (WCAG 2.2 A and AA rules) on 18 pages and states, at 375px and 1024px wide, plus Door mode.</p><p class="soft">The first run, on December 9, found one serious issue on every page: the footer's section toggles had no accessible name on wide screens. After the fix there were no violations, and a fresh run on December 15 found none either. Automated tools catch only some problems, so this is a floor, not a pass.</p></div>
+  <h3 class="kh">Accessibility</h3>
+  <div class="two"><div class="axe"><p class="soft">Designed to WCAG 2.2 AA, and checked with axe-core 4.10 (WCAG 2.2 A and AA rules) on 18 pages and states, at 375px and 1024px wide, plus Door mode.</p><p class="soft">The first run, on December 9, found one serious issue on every page: the footer's section toggles had no accessible name on wide screens. After the fix there were no violations, and a fresh run on December 15 found none either. Automated tools catch only some problems, so this is a floor, not a pass.</p></div>
   <ul class="facts">
     <li><span>Keyboard</span><div>Designed so every control is reachable by keyboard, with a visible focus ring, and focus returns to where it was when a panel closes.</div></li>
     <li><span>Contrast</span><div>A 4.5:1 target for text on the club-black ground. axe found no contrast failures on the 18 pages tested.</div></li>
@@ -608,7 +540,10 @@ button,summary,.links a{-webkit-user-select:none;user-select:none}
     <li><span>Motion</span><div>Wave movement can be full, calm or off. Reduced motion keeps the feedback without the movement.</div></li>
     <li><span>Screen readers</span><div>Sorts, filters and counts are announced, even where the visible count was removed.</div></li>
   </ul>
+  </div>
+  </details>
 </div></section>
+
 </main>
 
 <footer><div class="wrap">HTX Underground is a concept site: no real tickets are sold. Venue names are real; shows and artists are fictional. Screens captured December 15, 2026. <a href="../index.html">Back to the site</a></div></footer>
@@ -657,10 +592,10 @@ button,summary,.links a{-webkit-user-select:none;user-select:none}
   /* The menu marks the section you're reading and keeps it in view */
   const links=document.querySelector('.links');
   if('IntersectionObserver' in window){
-    const inside={compared:'brief'},calm=matchMedia('(prefers-reduced-motion:reduce)'); // a section without its own link counts as the one before it
+    const calm=matchMedia('(prefers-reduced-motion:reduce)');
     const io=new IntersectionObserver(es=>es.forEach(x=>{
       if(!x.isIntersecting)return;
-      const id=inside[x.target.id]||x.target.id,cur=id&&links.querySelector(`a[href="#${id}"]`);
+      const id=x.target.id,cur=id&&links.querySelector(`a[href="#${id}"]`);
       links.querySelectorAll('[aria-current]').forEach(a=>a.removeAttribute('aria-current'));
       if(cur)cur.setAttribute('aria-current','true');
       links.scrollTo({left:cur?cur.offsetLeft-(links.clientWidth-cur.offsetWidth)/2:x.target.classList.contains('hero')?0:links.scrollLeft,behavior:calm.matches?'auto':'smooth'});
