@@ -83,14 +83,14 @@ p{max-width:68ch}
 .cmp{margin-top:36px;display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:clamp(20px,3vw,40px);align-items:start}
 .cmp+.cmp{margin-top:64px}
 @media(max-width:960px){.cmp{grid-template-columns:1fr}}
-.wipe{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);aspect-ratio:1440/900;--p:50%;touch-action:pan-y}
-.wipe img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.wipe{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);aspect-ratio:1440/900;--p:50%;touch-action:pan-y;cursor:ew-resize;-webkit-user-select:none;user-select:none}
+.wipe img{pointer-events:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .wipe .old{clip-path:inset(0 calc(100% - var(--p)) 0 0)}
 .wipe .rule{position:absolute;top:0;bottom:0;left:var(--p);width:2px;margin-left:-1px;background:var(--coral);pointer-events:none}
 .wipe .rule::after{content:"";position:absolute;top:50%;left:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:var(--coral);box-shadow:0 4px 18px rgba(0,0,0,.5);
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M16 14l-6 6 6 6M24 14l6 6-6 6' fill='none' stroke='%230a0a0b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
-.wipe input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
-.wipe:has(input:focus-visible){outline:2px solid var(--coral);outline-offset:3px}
+.wipe input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
+.wipe:not(.mouse):has(input:focus-visible){outline:2px solid var(--coral);outline-offset:3px}
 .tag{position:absolute;top:12px;padding:6px 10px;border-radius:6px;background:rgba(10,10,11,.85);font:700 13px/1 "Roboto Condensed",sans-serif;text-transform:uppercase;letter-spacing:.05em;pointer-events:none}
 .tag.l{left:12px}.tag.r{right:12px;color:var(--coral)}
 .chg{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:14px}
@@ -192,8 +192,12 @@ footer{padding:40px max(5vw,16px) 56px;border-top:1px solid var(--line);color:va
 .seg{display:inline-flex;padding:4px;gap:4px;border:1px solid var(--line);border-radius:999px;background:var(--panel2);flex-wrap:wrap}
 .seg button{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:none;color:var(--soft);font:700 14px/1 "Roboto Condensed",sans-serif;text-transform:uppercase;letter-spacing:.05em;cursor:pointer;transition:background-color .2s cubic-bezier(.2,0,0,1),color .2s cubic-bezier(.2,0,0,1),transform .16s cubic-bezier(.23,1,.32,1)}
 .seg button[aria-pressed="true"]{background:var(--coral);color:#0a0a0b}
+.seg{position:relative}.seg button{position:relative;z-index:1}
+@media(max-width:480px){.seg button{padding:0 10px;letter-spacing:.02em}}
+.seg.slide button[aria-pressed="true"]{background:none}
+.seg.slide::before{content:"";position:absolute;inset:0;background:var(--coral);clip-path:inset(var(--t) var(--r) var(--b) var(--l) round 999px);transition:clip-path .2s cubic-bezier(.77,0,.175,1)}
 @media(hover:hover) and (pointer:fine){.seg button:not([aria-pressed="true"]):hover{color:var(--ink)}}
-.tryprice{margin-top:28px;padding:20px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.tryprice{margin-top:40px;padding:20px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
 .tryprice .lab{margin:0 0 12px}
 .tp-qty{display:flex;align-items:center;gap:10px;margin-top:16px;color:var(--soft);font-size:15px}
 .tp-qty button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font:500 20px/1 Roboto;cursor:pointer}
@@ -204,17 +208,19 @@ footer{padding:40px max(5vw,16px) 56px;border-top:1px solid var(--line);color:va
 .tp-rows dt{color:var(--soft);font-size:15px}.tp-rows dd{margin:0;font:400 20px/1.2 Righteous,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .tp-rows .gap dd{color:var(--coral)}.tp-rows .gap.none dd{color:var(--muted)}
 .tp-say{margin:14px 0 0;color:var(--soft);font-size:15px}
-.live{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px);gap:clamp(24px,5vw,64px);align-items:start;margin-top:64px;padding-top:48px;border-top:1px solid var(--line)}
-@media(max-width:760px){.live{grid-template-columns:1fr}.live-phone{max-width:330px;width:100%;justify-self:center}}
+.live{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px);grid-template-rows:auto 1fr;gap:0 clamp(24px,5vw,64px);align-items:start;margin-top:64px;padding-top:48px;border-top:1px solid var(--line)}
+.live-phone{grid-area:1/2/span 2/auto}.live-again{justify-self:start}
+/* on phones the count keeps room for its longest line, so nothing moves under the thumb mid-demo */
+@media(max-width:760px){.live{grid-template-columns:1fr;grid-template-rows:none}.live-phone{grid-area:auto;max-width:330px;width:100%;justify-self:center}.live .live-count{min-height:84px;align-content:start}.live-again{justify-self:center}}
 .live h3{margin:0 0 8px;font:400 26px/1.2 Righteous,sans-serif}
 .live-steps{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:8px}
 .live-steps li{display:flex;align-items:center;gap:12px;color:var(--soft)}
 .live-steps li::before{content:"";width:22px;height:22px;flex:none;border-radius:50%;border:2px solid var(--line);box-sizing:border-box;transition:background-color .2s,border-color .2s}
 .live-steps li.done{color:var(--ink)}.live-steps li.done::before{border-color:var(--coral);background:var(--coral) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230a0a0b' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E") center/14px no-repeat}
-.live-count{margin:22px 0 0;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;color:var(--soft)}
+.live-count{margin:22px 0 0;display:flex;align-items:baseline;gap:10px;color:var(--soft)}
 .live-count strong{font:400 48px/1 Righteous,sans-serif;color:var(--coral);font-variant-numeric:tabular-nums}
 .live-again{margin-top:18px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--ink);font:700 14px/1 "Roboto Condensed",sans-serif;text-transform:uppercase;letter-spacing:.05em;cursor:pointer}
-.live-again[hidden]{display:none}
+.live-again[hidden]{display:block;visibility:hidden}
 .live-screen{position:relative;aspect-ratio:390/844;overflow:hidden;border-radius:25px;background:#0a0a0b;display:grid;place-items:center}
 .live-screen iframe{position:absolute;left:0;top:0;width:390px;height:844px;border:0;transform:scale(var(--s,1));transform-origin:0 0}
 .live-open{min-height:48px;padding:0 22px;border-radius:999px;border:0;background:var(--coral);color:#0a0a0b;font:700 15px/1 "Roboto Condensed",sans-serif;text-transform:uppercase;letter-spacing:.05em;cursor:pointer}
@@ -227,6 +233,7 @@ button,summary,.links a{-webkit-user-select:none;user-select:none}
 @media(hover:none){a:active{opacity:.6}}
 .live-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.38}
 .live-open{position:relative;top:-11%}
+.live-phone .phone:has(iframe:focus-visible){outline:2px solid var(--coral);outline-offset:3px}
 .live-off{padding:24px;text-align:center;color:var(--soft);font-size:15px}
 .barswitch{margin-top:28px;display:grid;justify-items:start;gap:18px}
 .story{margin-top:28px;display:grid;grid-template-columns:280px minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:center}
@@ -238,7 +245,7 @@ button,summary,.links a{-webkit-user-select:none;user-select:none}
 .stackimg img{transition:opacity .25s cubic-bezier(.2,0,0,1)}
 .barswitch[data-day="old"] .stackimg img.new,.barswitch[data-day="new"] .stackimg img.old{opacity:0}
 .barswitch figcaption strong{color:var(--ink);font-weight:500}
-@media (prefers-reduced-motion:reduce){.seg button,.stackimg img,.live-steps li::before{transition:none}}
+@media (prefers-reduced-motion:reduce){.seg button,.seg.slide::before,.stackimg img,.live-steps li::before{transition:none}}
 </style>
 </head>
 <body>
@@ -317,6 +324,15 @@ button,summary,.links a{-webkit-user-select:none;user-select:none}
     <h2>One price, from the first look to the receipt</h2>
     <p class="lede">Ticket buyers are used to a price that grows at checkout. Since May 12, 2025, the FTC's rule on unfair or deceptive fees has required anyone selling live-event tickets in the US to show the total price, mandatory fees included, wherever a price appears, and to say what each fee is for.</p>
     <p class="soft">The first build missed it: it showed $33.99, the price before the fee. Today the $2.50 booking fee is inside every price on the site, it's named in plain words, and the explanation reads the same everywhere it appears.</p>
+    <p class="note">Context, not a legal review: this is a concept site and sells nothing. <a href="https://www.ftc.gov/business-guidance/resources/rule-unfair-or-deceptive-fees-frequently-asked-questions">FTC: Rule on Unfair or Deceptive Fees, FAQ</a> · <a href="https://www.govinfo.gov/content/pkg/FR-2025-01-10/html/2024-30293.htm">Federal Register, Jan 10, 2025</a></p>
+  </div>
+  <div>
+  <ol class="trail" aria-label="The price of two CyberPulse tickets, step by step">
+    <li><span class="where">Event page</span><strong>$36.49</strong><span class="what">General admission, all-in. "What's this?" beside it says: every paid ticket carries a $2.50 booking fee, already included, so the total is what you pay.</span></li>
+    <li><span class="where">Pay</span><strong>$72.98</strong><span class="what">Two tickets. The button says it too: Place order · $72.98.</span></li>
+    <li><span class="where">Confirmed</span><strong>$72.98</strong><span class="what">"…including the $5.00 booking fee." The fee is named once more, now as a total.</span></li>
+    <li class="was"><span class="where">Nov 28 build</span><strong><s>$33.99</s></strong><span class="what">Where it started: the fee was left out of the listed price.</span></li>
+  </ol>
     <div class="tryprice" id="tryprice">
       <p class="lab">Try it: CyberPulse General tickets, shown two ways</p>
       <div class="seg" role="group" aria-label="How the price is shown">
@@ -331,14 +347,7 @@ button,summary,.links a{-webkit-user-select:none;user-select:none}
       </dl>
       <p class="tp-say" data-k="say" aria-live="polite"></p>
     </div>
-    <p class="note">Context, not a legal review: this is a concept site and sells nothing. <a href="https://www.ftc.gov/business-guidance/resources/rule-unfair-or-deceptive-fees-frequently-asked-questions">FTC: Rule on Unfair or Deceptive Fees, FAQ</a> · <a href="https://www.govinfo.gov/content/pkg/FR-2025-01-10/html/2024-30293.htm">Federal Register, Jan 10, 2025</a></p>
   </div>
-  <ol class="trail" aria-label="The price of two CyberPulse tickets, step by step">
-    <li><span class="where">Event page</span><strong>$36.49</strong><span class="what">General admission, all-in. "What's this?" beside it says: every paid ticket carries a $2.50 booking fee, already included, so the total is what you pay.</span></li>
-    <li><span class="where">Pay</span><strong>$72.98</strong><span class="what">Two tickets. The button says it too: Place order · $72.98.</span></li>
-    <li><span class="where">Confirmed</span><strong>$72.98</strong><span class="what">"…including the $5.00 booking fee." The fee is named once more, now as a total.</span></li>
-    <li class="was"><span class="where">Nov 28 build</span><strong><s>$33.99</s></strong><span class="what">Where it started: the fee was left out of the listed price.</span></li>
-  </ol>
 </div></section>
 
 <section class="band" id="decisions"><div class="wrap">
@@ -378,10 +387,10 @@ button,summary,.links a{-webkit-user-select:none;user-select:none}
         <li>Get tickets</li><li>Buy now</li><li>Place order</li>
       </ol>
       <p class="live-count" aria-live="polite"><strong data-k="n">0</strong><span data-k="msg">taps so far</span></p>
-      <button type="button" class="live-again" data-k="again" hidden>Start again</button>
     </div>
     <!-- impeccable-disable-next-line cramped-padding -- Agent: a phone screen; the site in it fills it edge to edge, the start button is centred -->
     <div class="live-phone"><div class="phone"><div class="live-screen"><img class="live-poster" src="img/now-event-m.jpg" width="780" height="1688" loading="lazy" alt=""><button type="button" class="live-open">Open the site here</button></div></div></div>
+    <button type="button" class="live-again" data-k="again" hidden>Start again</button>
   </div>
 </div></section>
 
@@ -608,9 +617,34 @@ button,summary,.links a{-webkit-user-select:none;user-select:none}
     const r=w.querySelector('input');
     const set=()=>w.style.setProperty('--p',r.value+'%');
     r.addEventListener('input',set);set();
+    // the input keeps the keyboard and screen readers; pointers are handled here, so a finger scrolling past never moves the slider
+    let id=null,x0=0,y0=0,on=false;
+    ['keydown','blur'].forEach(t=>r.addEventListener(t,()=>w.classList.remove('mouse'))); // the focus ring is for the keyboard
+    const to=e=>{const b=w.getBoundingClientRect();r.value=(e.clientX-b.left)/b.width*100;set();};
+    w.addEventListener('pointerdown',e=>{
+      if(id!==null||e.button)return;
+      id=e.pointerId;x0=e.clientX;y0=e.clientY;on=e.pointerType==='mouse';
+      if(on){e.preventDefault();w.setPointerCapture(id);w.classList.add('mouse');r.focus({preventScroll:true});to(e);}
+    });
+    w.addEventListener('pointermove',e=>{
+      if(e.pointerId!==id)return;
+      const dx=Math.abs(e.clientX-x0);
+      if(!on&&dx>6&&dx>Math.abs(e.clientY-y0)){on=true;w.setPointerCapture(id);}
+      if(on)to(e);
+    });
+    const end=e=>{if(e.pointerId===id){id=null;on=false;}};
+    w.addEventListener('pointerup',e=>{if(e.pointerId===id&&!on&&Math.hypot(e.clientX-x0,e.clientY-y0)<6)to(e);end(e);}); // a plain tap jumps there
+    w.addEventListener('pointercancel',end);
   });
 
-  const press=(group,btn)=>group.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===btn));
+  /* One highlight slides between the options of a switch */
+  const slide=g=>{
+    const b=g.querySelector('[aria-pressed="true"]');
+    Object.entries({t:b.offsetTop,l:b.offsetLeft,r:g.clientWidth-b.offsetLeft-b.offsetWidth,b:g.clientHeight-b.offsetTop-b.offsetHeight}).forEach(([k,v])=>g.style.setProperty('--'+k,v+'px'));
+    g.classList.add('slide');
+  };
+  document.querySelectorAll('.seg').forEach(g=>new ResizeObserver(()=>slide(g)).observe(g));
+  const press=(group,btn)=>{group.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===btn));slide(group);};
 
   // iPhone Safari only shows :active press states on a page that listens for touches
   document.addEventListener('touchstart',()=>{},{passive:true});
@@ -648,7 +682,7 @@ button,summary,.links a{-webkit-user-select:none;user-select:none}
         :`The ${$(each)} you see first is what you pay: ${$(total)} for ${n===1?'one ticket':n+' tickets'}, nothing added later.`;
     };
     tp.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.mode;press(b.parentElement,b);draw();}));
-    [less,more].forEach(b=>b.addEventListener('click',()=>{n=Math.min(MAX,Math.max(1,n+ +b.dataset.d));draw();}));
+    [less,more].forEach(b=>b.addEventListener('click',()=>{n=Math.min(MAX,Math.max(1,n+ +b.dataset.d));draw();if(b.disabled)(b===less?more:less).focus();}));
     draw();
   }
 
@@ -703,6 +737,12 @@ button,summary,.links a{-webkit-user-select:none;user-select:none}
         again.hidden=false;show();
       },true);
     };
+    // a phone shows no scrollbar: drop it from each page the frame opens
+    const bare=f=>{
+      if(f!==frame)return;
+      try{const d=f.contentDocument.documentElement;if(d&&d.style.scrollbarWidth!=='none')d.style.scrollbarWidth='none';}catch{}
+      requestAnimationFrame(()=>bare(f));
+    };
     const start=()=>{
       if(!saved)snap();else{restore();localStorage.setItem(KEEP,JSON.stringify(saved));}
       localStorage.removeItem('houston-techno:v1');sessionStorage.clear(); // a first-time visitor
@@ -711,7 +751,8 @@ button,summary,.links a{-webkit-user-select:none;user-select:none}
       frame.title='HTX Underground, the live site, in a phone-sized window';
       frame.addEventListener('load',watch);
       frame.src=START;
-      screen.replaceChildren(poster,frame);scale();
+      screen.replaceChildren(poster,frame);scale();bare(frame);
+      frame.focus({preventScroll:true}); // the button just pressed is gone, so the keyboard carries on inside the demo
     };
     open.addEventListener('click',start);
     again.addEventListener('click',()=>{if(frame){frame.removeEventListener('load',watch);frame.remove();}start();});
