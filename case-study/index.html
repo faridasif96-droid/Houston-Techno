@@ -211,21 +211,24 @@ footer{padding:40px max(5vw,16px) 56px;border-top:1px solid var(--line);color:va
 .tp-rows .gap dd{color:var(--coral)}.tp-rows .gap.none dd{color:var(--muted)}
 .tp-say{margin:14px 0 0;color:var(--soft);font-size:15px}
 /* the demo and Door mode are the same size, and fit the visible height: 57px menu, 22px frame, 8px air */
-.live{--ph:calc((100vh - 87px)*390/844 + 22px);display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto 1fr;gap:0 clamp(24px,4vw,56px);align-items:start;margin-top:40px}
-@supports(height:1svh){.live{--ph:calc((100svh - 87px)*390/844 + 22px)}}
+.live{--room:87px;--ph:calc((100vh - var(--room))*390/844 + 22px);display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto auto 1fr;gap:0 clamp(24px,4vw,56px);align-items:start;margin-top:40px}
+.live-demo{display:contents}.live-steps{grid-area:1/1}.live-count{grid-area:2/1}
+@supports(height:1svh){.live{--ph:calc((100svh - var(--room))*390/844 + 22px)}}
 .live-phone,.live-door{width:clamp(240px,var(--ph),300px)}
-.live-phone{grid-area:1/2/span 2/auto}.live-door{grid-area:1/3/span 2/auto}.live-again{justify-self:start;grid-column:1}
+.live-phone{grid-area:1/2/span 3/auto}.live-door{grid-area:1/3/span 3/auto}.live-again{justify-self:start;grid-area:3/1}
 .live-door b{display:block;font:400 20px/1.2 Righteous,sans-serif;color:var(--ink);margin-bottom:4px}
-@media(max-width:1023px){.live{grid-template-columns:auto 1fr;grid-template-rows:none}.live>div:first-child{grid-column:1/-1}.live-phone{grid-area:2/1/auto/auto;margin-top:28px}.live-door{grid-area:2/2/auto/auto;margin-top:28px}.live-again{grid-area:3/1/auto/auto}}
-/* on phones the count keeps room for its longest line, so nothing moves under the thumb mid-demo; Door mode is a small picture beside its caption */
-@media(max-width:620px){.live{grid-template-columns:1fr}.live-phone{grid-area:auto;width:clamp(240px,var(--ph),min(100%,330px));justify-self:center;margin-top:0}.live .live-count{min-height:84px;align-content:start}.live-again{grid-area:auto;justify-self:center}
-.live-door{grid-area:auto;width:auto;margin-top:32px;display:grid;grid-template-columns:128px minmax(0,1fr);gap:18px;align-items:center}.live-door figcaption{margin:0}.live-door .phone{border-radius:20px;padding:6px}.live-door .phone img{border-radius:15px}}
+@media(max-width:1023px){.live{grid-template-columns:auto 1fr;grid-template-rows:none}.live-steps{grid-column:1/-1}.live-count{grid-column:1/-1}.live-phone{grid-area:3/1;margin-top:28px}.live-door{grid-area:3/2;margin-top:28px}.live-again{grid-area:4/1}}
+/* on phones the count is a slim bar that stays under the menu while the demo is on screen, and keeps room for its longest line so nothing moves under the thumb; Door mode is a small picture beside its caption */
 .live-steps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .live-steps li{display:flex;align-items:center;gap:12px;color:var(--soft)}
 .live-steps li::before{content:"";width:22px;height:22px;flex:none;border-radius:50%;border:2px solid var(--line);box-sizing:border-box;transition:background-color .2s,border-color .2s}
 .live-steps li.done{color:var(--ink)}.live-steps li.done::before{border-color:var(--coral);background:var(--coral) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230a0a0b' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E") center/14px no-repeat}
 .live-count{margin:22px 0 0;display:flex;align-items:baseline;gap:10px;color:var(--soft)}
 .live-count strong{font:400 48px/1 Righteous,sans-serif;color:var(--coral);font-variant-numeric:tabular-nums}
+@media(max-width:620px){.live{--room:143px;display:block}.live-demo{display:block}.live-steps{margin-bottom:12px}
+.live-count{position:sticky;top:57px;z-index:2;box-sizing:border-box;height:56px;margin:0;align-items:center;background:#0a0a0b;font-size:14px;line-height:1.3}.live-count strong{flex:none;font-size:32px}
+.live-phone{width:clamp(240px,var(--ph),min(100%,330px));margin:0 auto}.live-again,.live-again[hidden]{display:block;margin-inline:auto}
+.live-door{width:auto;margin-top:32px;display:grid;grid-template-columns:128px minmax(0,1fr);gap:18px;align-items:center}.live-door figcaption{margin:0}.live-door .phone{border-radius:20px;padding:6px}.live-door .phone img{border-radius:15px}}
 .live-again{margin-top:18px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--ink);font:700 14px/1 "Roboto Condensed",sans-serif;text-transform:uppercase;letter-spacing:.05em;cursor:pointer}
 .live-again[hidden]{display:block;visibility:hidden}
 .live-screen{position:relative;aspect-ratio:390/844;overflow:hidden;border-radius:25px;background:#0a0a0b;display:grid;place-items:center}
@@ -288,8 +291,8 @@ button,summary,.links a{-webkit-user-select:none;user-select:none}
 
 <section class="band sum" aria-label="Summary"><div class="wrap">
   <dl class="tldr">
-    <div><dt>The problem</dt><dd>Houston scene regulars, roughly 21 to 35, buy on a phone, often the week of the show or the night itself, and often for friends. They need to find the night, trust the price and hold the ticket fast.</dd></div>
-    <div><dt>What I did</dt><dd>I set the direction and made the product calls; Claude Code built it. Designed phone first against five principles: fast and sure, honest prices, discovery by sound, the scene's own feel, and a ticket kept safe. Built the whole path as a working site, then put every page through repeated critiques at phone, tablet and desktop widths.</dd></div>
+    <div><dt>The problem</dt><dd>The buyer I designed for: Houston scene regulars, roughly 21 to 35, buying on a phone, often the week of the show or the night itself, and often for friends. They need to find the night, trust the price and hold the ticket fast.</dd></div>
+    <div><dt>What I did</dt><dd>Designed phone first against five principles: fast and sure, honest prices, discovery by sound, the scene's own feel, and a ticket kept safe. Took the whole path to a working site with Claude Code, then put every page through repeated critiques at phone, tablet and desktop widths.</dd></div>
     <div><dt>Key decisions</dt><dd>Find a night by its sound, with the reason shown on every pick. One all-in price everywhere. Three taps from the event page to a held ticket, and Door mode for the scanner.</dd></div>
     <div><dt>Where it stands</dt><dd>A working concept from the home page to the barcode at the door, with no real payments or accounts. <a href="#next">What isn't proven yet</a> is listed at the end.</dd></div>
   </dl>
@@ -342,14 +345,14 @@ button,summary,.links a{-webkit-user-select:none;user-select:none}
   <h2>From a show to a held ticket in three taps</h2>
   <p class="lede">This is the real site in a phone-sized window. Buy a ticket and count the taps. The name is already filled in with a test one, nothing is charged, and the demo order is wiped when you start again or leave this page.</p>
   <div class="live" id="try">
-    <div>
-      <ol class="live-steps" aria-label="The three taps">
+    <ol class="live-steps" aria-label="The three taps">
         <li>Get tickets</li><li>Buy now</li><li>Place order</li>
       </ol>
+    <div class="live-demo">
       <p class="live-count" aria-live="polite"><strong data-k="n">0</strong><span data-k="msg">taps so far</span></p>
-    </div>
     <!-- impeccable-disable-next-line cramped-padding -- Agent: a phone screen; the site in it fills it edge to edge, the start button is centred -->
     <div class="live-phone"><div class="phone"><div class="live-screen"><img class="live-poster" src="img/now-event-m.jpg" width="780" height="1688" loading="lazy" alt=""><button type="button" class="live-open">Open the site here</button></div></div></div>
+    </div>
     <button type="button" class="live-again" data-k="again" hidden>Start again</button>
     <figure class="live-door"><div class="phone"><img src="img/flow-door.jpg" width="780" height="1688" loading="lazy" alt="Door mode on a phone: the CyberPulse ticket full screen with a large barcode on white, the order number, entry rules and a live clock."></div><figcaption><b>Then, at the door</b>Door mode puts the barcode on white for the scanner, with a live clock so staff can tell it isn't a screenshot.</figcaption></figure>
   </div>
