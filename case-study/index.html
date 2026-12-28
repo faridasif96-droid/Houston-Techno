@@ -91,7 +91,7 @@ p{max-width:68ch}
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M16 14l-6 6 6 6M24 14l6 6-6 6' fill='none' stroke='%230a0a0b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 .wipe input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
 .wipe:not(.mouse):has(input:focus-visible){outline:2px solid var(--coral);outline-offset:3px}
-.tag{position:absolute;top:12px;padding:6px 10px;border-radius:6px;background:rgba(10,10,11,.85);font:700 13px/1 "Roboto Condensed",sans-serif;text-transform:uppercase;letter-spacing:.05em;pointer-events:none}
+.tag{position:absolute;bottom:12px;padding:6px 10px;border-radius:6px;background:rgba(10,10,11,.85);font:700 13px/1 "Roboto Condensed",sans-serif;text-transform:uppercase;letter-spacing:.05em;pointer-events:none}
 .tag.l{left:12px}.tag.r{right:12px;color:var(--coral)}
 .chg{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:14px}
 .chg li{padding-left:18px;position:relative;color:var(--soft)}
@@ -110,6 +110,7 @@ p{max-width:68ch}
 .phone img{border-radius:25px;aspect-ratio:390/844;object-fit:cover;width:100%}
 figure{margin:0}figcaption{margin-top:12px;font-size:14px;color:var(--muted)}
 .small{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:4px 28px}
+@media(min-width:900px){.small.three{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .small li{padding:14px 0;border-top:1px solid var(--line);color:var(--soft);font-size:15px}
 .small b{display:block;color:var(--ink);font-weight:500;font-size:16px}
 .nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-top:32px}
@@ -190,12 +191,15 @@ footer{padding:40px max(5vw,16px) 56px;border-top:1px solid var(--line);color:va
 
 /* interactive pieces: one segmented switch style for all of them */
 .seg{display:inline-flex;padding:4px;gap:4px;border:1px solid var(--line);border-radius:999px;background:var(--panel2);flex-wrap:wrap}
-.seg button{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:none;color:var(--soft);font:700 14px/1 "Roboto Condensed",sans-serif;text-transform:uppercase;letter-spacing:.05em;cursor:pointer;transition:background-color .2s cubic-bezier(.2,0,0,1),color .2s cubic-bezier(.2,0,0,1),transform .16s cubic-bezier(.23,1,.32,1)}
+.seg button,.seg-hi span{min-height:44px;padding:0 16px;font:700 14px/1 "Roboto Condensed",sans-serif;text-transform:uppercase;letter-spacing:.05em}
+.seg button{border:0;border-radius:999px;background:none;color:var(--soft);cursor:pointer;transition:background-color .2s cubic-bezier(.2,0,0,1),color .2s cubic-bezier(.2,0,0,1),transform .16s cubic-bezier(.23,1,.32,1)}
 .seg button[aria-pressed="true"]{background:var(--coral);color:#0a0a0b}
 .seg{position:relative}.seg button{position:relative;z-index:1}
-@media(max-width:480px){.seg button{padding:0 10px;letter-spacing:.02em}}
-.seg.slide button[aria-pressed="true"]{background:none}
-.seg.slide::before{content:"";position:absolute;inset:0;background:var(--coral);clip-path:inset(var(--t) var(--r) var(--b) var(--l) round 999px);transition:clip-path .2s cubic-bezier(.77,0,.175,1)}
+@media(max-width:480px){.seg button,.seg-hi span{padding:0 10px;letter-spacing:.02em}}
+.seg.slide button[aria-pressed="true"]{background:none;color:var(--soft)}
+/* the highlight is a coral copy of the whole switch with dark labels, clipped to the chosen option, so text stays readable as it slides */
+.seg-hi{position:absolute;inset:0;z-index:2;display:flex;flex-wrap:wrap;gap:4px;padding:4px;background:var(--coral);color:#0a0a0b;pointer-events:none;-webkit-user-select:none;user-select:none;clip-path:inset(var(--t) var(--r) var(--b) var(--l) round 999px);transition:clip-path .2s cubic-bezier(.77,0,.175,1)}
+.seg-hi span{display:inline-flex;align-items:center;justify-content:center}
 @media(hover:hover) and (pointer:fine){.seg button:not([aria-pressed="true"]):hover{color:var(--ink)}}
 .tryprice{margin-top:40px;padding:20px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
 .tryprice .lab{margin:0 0 12px}
@@ -209,9 +213,9 @@ footer{padding:40px max(5vw,16px) 56px;border-top:1px solid var(--line);color:va
 .tp-rows .gap dd{color:var(--coral)}.tp-rows .gap.none dd{color:var(--muted)}
 .tp-say{margin:14px 0 0;color:var(--soft);font-size:15px}
 .live{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px);grid-template-rows:auto 1fr;gap:0 clamp(24px,5vw,64px);align-items:start;margin-top:64px;padding-top:48px;border-top:1px solid var(--line)}
-.live-phone{grid-area:1/2/span 2/auto}.live-again{justify-self:start}
+.live-phone{grid-area:1/2/span 2/auto;justify-self:end;width:clamp(240px,calc((100vh - 87px)*390/844 + 22px),100%);width:clamp(240px,calc((100svh - 87px)*390/844 + 22px),100%)}.live-again{justify-self:start}
 /* on phones the count keeps room for its longest line, so nothing moves under the thumb mid-demo */
-@media(max-width:760px){.live{grid-template-columns:1fr;grid-template-rows:none}.live-phone{grid-area:auto;max-width:330px;width:100%;justify-self:center}.live .live-count{min-height:84px;align-content:start}.live-again{justify-self:center}}
+@media(max-width:760px){.live{grid-template-columns:1fr;grid-template-rows:none}.live-phone{grid-area:auto;max-width:330px;justify-self:center}.live .live-count{min-height:84px;align-content:start}.live-again{justify-self:center}}
 .live h3{margin:0 0 8px;font:400 26px/1.2 Righteous,sans-serif}
 .live-steps{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:8px}
 .live-steps li{display:flex;align-items:center;gap:12px;color:var(--soft)}
@@ -245,7 +249,7 @@ button,summary,.links a{-webkit-user-select:none;user-select:none}
 .stackimg img{transition:opacity .25s cubic-bezier(.2,0,0,1)}
 .barswitch[data-day="old"] .stackimg img.new,.barswitch[data-day="new"] .stackimg img.old{opacity:0}
 .barswitch figcaption strong{color:var(--ink);font-weight:500}
-@media (prefers-reduced-motion:reduce){.seg button,.seg.slide::before,.stackimg img,.live-steps li::before{transition:none}}
+@media (prefers-reduced-motion:reduce){.seg button,.seg-hi,.stackimg img,.live-steps li::before{transition:none}}
 </style>
 </head>
 <body>
@@ -474,7 +478,7 @@ button,summary,.links a{-webkit-user-select:none;user-select:none}
   </table>
   </div>
   <h3 class="kh">Smaller trade-offs I'd watch</h3>
-  <ul class="small">
+  <ul class="small three">
     <li><b>Tickets live in one browser</b>Saving a copy is the main button after paying. Aim: 8 in 10 orders saved or opened in My tickets before show day; if it falls short, a Wallet pass comes before accounts.</li>
     <li><b>One barcode for the group</b>Aim: fewer than 2 door questions per 100 orders; if friends keep arriving apart, split tickets per person.</li>
     <li><b>Web only, no app</b>Nothing to install, but no push alerts either, which a waiting list would need. Watch return visits on the night.</li>
@@ -642,6 +646,7 @@ button,summary,.links a{-webkit-user-select:none;user-select:none}
     const b=g.querySelector('[aria-pressed="true"]');
     Object.entries({t:b.offsetTop,l:b.offsetLeft,r:g.clientWidth-b.offsetLeft-b.offsetWidth,b:g.clientHeight-b.offsetTop-b.offsetHeight}).forEach(([k,v])=>g.style.setProperty('--'+k,v+'px'));
     g.classList.add('slide');
+    if(!g.querySelector('.seg-hi'))g.insertAdjacentHTML('beforeend',`<div class="seg-hi" aria-hidden="true">${[...g.querySelectorAll('button')].map(b=>`<span>${b.innerHTML}</span>`).join('')}</div>`);
   };
   document.querySelectorAll('.seg').forEach(g=>new ResizeObserver(()=>slide(g)).observe(g));
   const press=(group,btn)=>{group.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===btn));slide(group);};
